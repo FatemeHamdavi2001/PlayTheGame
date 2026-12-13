@@ -1,0 +1,456 @@
+/* ============================================================
+   PTG — ظاهر و انیمیشن (نسخهٔ ۴)
+   • فارسی: Lalezar (تیتر) + Vazirmatn (متن)  ← وزیر کد برای فارسی نیست
+   • کد: Vazir Code
+   • لاتین تیتر: Orbitron
+   • ریسپانسیو: موبایل-first، بدون سرریز، بدون زوم آیفون
+   ============================================================ */
+
+/* ---------- فونت‌ها (همه محلی، بدون CDN) ---------- */
+@font-face {
+  font-family: "Lalezar";
+  src: url("/fonts/Lalezar-arabic.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Lalezar";
+  src: url("/fonts/Lalezar-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/fonts/Vazirmatn-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Vazir Code";
+  src: url("/fonts/Vazir-Code.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Orbitron";
+  src: url("/fonts/Orbitron-var.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+:root {
+  --f-display: "Orbitron", system-ui, sans-serif;      /* تیتر لاتین */
+  --f-title:   "Lalezar", "Vazirmatn", sans-serif;     /* تیتر فارسی */
+  --f-body:    "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
+  --f-code:    "Vazir Code", ui-monospace, Consolas, monospace;
+
+  --neon-pink: #ff3d7f;
+  --neon-violet: #b04cff;
+  --neon-cyan: #30f0ff;
+  --neon-blue: #4c7dff;
+  --space-0: #04010b;
+  --space-1: #0a0318;
+  --space-2: #12062a;
+  --radius: 18px;
+}
+
+/* ⛔ هیچ‌جا «وزیر کد» برای متن فارسی استفاده نشود */
+html, body, button, input, select, textarea, p, span, div, a, li, td, th, label, h1, h2, h3, h4 {
+  font-family: var(--f-body);
+}
+h1, h2, h3, h4, .ptg, .btn, .chip, .tab, .badge, .title, .section-title, .setup-head h2, #act-stage {
+  font-family: var(--f-title) !important;
+  letter-spacing: .01em;
+}
+/* کد همیشه LTR و ارقام لاتین (بدون بیدirection عربی) */
+pre, code, .board .line, .line, .outbox, .line-text, .board .line code, .outstrip-txt {
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+  text-align: left !important;
+}
+
+/* فقط کد → وزیر کد */
+pre, code, .board .line, .line, .outbox, .line-text, .code, [class*="code-block"],
+[class*="codeline"], .board button.line, .board .line code {
+  font-family: var(--f-code) !important;
+  font-feature-settings: "ss01";
+}
+/* عنوان لاتین */
+.ptg, .logo .ptg, h1.ptg {
+  font-family: var(--f-display) !important;
+  letter-spacing: .05em;
+}
+
+/* ---------- پس‌زمینهٔ کهکشانی ---------- */
+#ptg-galaxy {
+  position: fixed; inset: 0; z-index: -2; overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 112%, rgba(176,76,255,.22), transparent 62%),
+    radial-gradient(ellipse 60% 45% at 10% 6%, rgba(48,240,255,.10), transparent 60%),
+    radial-gradient(ellipse 55% 45% at 90% 16%, rgba(255,61,127,.10), transparent 60%),
+    linear-gradient(180deg, var(--space-0), var(--space-1) 45%, var(--space-2));
+}
+#ptg-galaxy::after {
+  content: ""; position: absolute; inset: -20%;
+  background:
+    radial-gradient(circle at 30% 40%, rgba(120,40,220,.18), transparent 45%),
+    radial-gradient(circle at 70% 65%, rgba(20,120,220,.14), transparent 45%);
+  animation: nebulaDrift 46s ease-in-out infinite alternate;
+  filter: blur(30px);
+}
+@keyframes nebulaDrift {
+  0%   { transform: translate3d(-2%, 0, 0) scale(1); }
+  100% { transform: translate3d(2%, -2%, 0) scale(1.08); }
+}
+canvas#ptg-stars { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+#ptg-planets { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+
+/* ---------- سیارات ---------- */
+#ptg-planets .planet { position: absolute; border-radius: 50%; animation: floaty 22s ease-in-out infinite; }
+#ptg-planets .p1 {
+  width: 140px; height: 140px; left: 5%; top: 16%;
+  background: radial-gradient(circle at 32% 30%, #7b5cff, #2a0b52 62%, #12041f);
+  box-shadow: 0 0 60px rgba(123,92,255,.35), inset -14px -14px 40px rgba(0,0,0,.6);
+  animation-duration: 26s;
+}
+#ptg-planets .p2 {
+  width: 78px; height: 78px; right: 8%; top: 10%;
+  background: radial-gradient(circle at 35% 30%, #30f0ff, #0b2a44 60%, #04121f);
+  box-shadow: 0 0 44px rgba(48,240,255,.35), inset -10px -10px 26px rgba(0,0,0,.6);
+  animation-duration: 19s; animation-delay: -6s;
+}
+#ptg-planets .p3 {
+  width: 46px; height: 46px; right: 20%; bottom: 14%;
+  background: radial-gradient(circle at 35% 30%, #ff3d7f, #3d0a1e 62%, #1a030c);
+  box-shadow: 0 0 30px rgba(255,61,127,.4), inset -7px -7px 18px rgba(0,0,0,.6);
+  animation-duration: 16s; animation-delay: -11s;
+}
+#ptg-planets .ring {
+  position: absolute; width: 230px; height: 64px; left: 1%; top: 22%;
+  border-radius: 50%; border: 2px solid rgba(176,76,255,.22);
+  transform: rotate(-18deg); animation: floaty 26s ease-in-out infinite;
+}
+@keyframes floaty {
+  0%,100% { transform: translateY(0) translateX(0); }
+  33%     { transform: translateY(-16px) translateX(8px); }
+  66%     { transform: translateY(10px) translateX(-10px); }
+}
+
+/* ---------- کارت‌ها، شیشه و درخشش ---------- */
+.card, .pane, .sheet, .overlay .sheet {
+  border-radius: var(--radius) !important;
+  box-shadow:
+    0 0 0 1px rgba(176,76,255,.26),
+    0 0 34px rgba(120,40,220,.16),
+    inset 0 1px 0 rgba(255,255,255,.05) !important;
+  backdrop-filter: blur(7px);
+  transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .3s ease;
+}
+.card:hover, .pane:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0 0 1px rgba(48,240,255,.3), 0 0 40px rgba(120,40,220,.26), 0 14px 32px rgba(0,0,0,.35) !important;
+}
+
+/* ---------- دکمه‌ها ---------- */
+.btn {
+  position: relative; overflow: hidden;
+  transition: transform .16s ease, box-shadow .25s ease, filter .2s ease;
+  border-radius: 14px !important;
+}
+.btn:hover { transform: translateY(-1px); box-shadow: 0 0 24px rgba(176,76,255,.45); }
+.btn:active { transform: translateY(1px) scale(.985); }
+.btn::after {
+  content: ""; position: absolute; top: 0; left: -120%; width: 60%; height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.22), transparent);
+  transform: skewX(-18deg); transition: left .6s ease;
+}
+.btn:hover::after { left: 130%; }
+
+/* ---------- تیتر نئونی ---------- */
+.ptg span, .neon-text {
+  background: linear-gradient(92deg, var(--neon-pink), var(--neon-violet) 45%, var(--neon-cyan));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 18px rgba(176,76,255,.35));
+}
+.logo .ptg, h1.ptg {
+  background: linear-gradient(92deg, #ffffff, #ffd6ff 28%, #ff3d7f 54%, #b04cff 80%, #30f0ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 22px rgba(176,76,255,.45));
+}
+
+/* ---------- مدارِ لوگو ---------- */
+.logo .mark { position: relative; }
+.logo .mark::before {
+  content: ""; position: absolute; inset: -8px; border-radius: 50%;
+  border: 1px dashed rgba(48,240,255,.35);
+  animation: spin 14s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- ورود نرم عناصر ---------- */
+@keyframes riseIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.card, .pane, .overlay .sheet { animation: riseIn .45s cubic-bezier(.2,.8,.2,1) both; }
+
+/* ============================================================
+   ✨ انیمیشن‌های نازِ نازی
+   ============================================================ */
+
+/* ۱) کارت بازی امروز: هالهٔ نور چرخان */
+#today-card {
+  position: relative; overflow: hidden; isolation: isolate;
+  animation: riseIn .5s cubic-bezier(.2,.8,.2,1) both, breathe 5s ease-in-out infinite;
+}
+#today-card::before {
+  content: ""; position: absolute; inset: -60%; z-index: -1;
+  background: conic-gradient(from 0deg, transparent, rgba(48,240,255,.14), transparent 28%,
+                             rgba(255,61,127,.10), transparent 55%);
+  animation: spin 20s linear infinite;
+}
+@keyframes breathe {
+  0%,100% { box-shadow: 0 0 0 1px rgba(48,240,255,.3), 0 0 28px rgba(48,240,255,.14); }
+  50%     { box-shadow: 0 0 0 1px rgba(255,61,127,.35), 0 0 48px rgba(176,76,255,.30); }
+}
+
+/* ۲) دکمهٔ اصلی: پالس نور */
+#btn-play-now {
+  font-size: 1.06em; padding: .95em 2.2em;
+  background-image: linear-gradient(92deg, var(--neon-pink), var(--neon-violet) 45%, var(--neon-blue), var(--neon-pink)) !important;
+  background-size: 300% 100% !important;
+  background-repeat: no-repeat !important;
+  color: #fff !important;
+  animation: gradientSlide 6s linear infinite, pulseGlow 2.6s ease-in-out infinite;
+}
+@keyframes gradientSlide { to { background-position: 200% 0; } }
+@keyframes pulseGlow {
+  0%,100% { box-shadow: 0 0 18px rgba(255,61,127,.45); }
+  50%     { box-shadow: 0 0 42px rgba(176,76,255,.65), 0 0 70px rgba(48,240,255,.25); }
+}
+#btn-play-now:disabled { animation: none; opacity: .45; box-shadow: none; cursor: not-allowed; }
+
+/* ۳) خط‌های کد: ورود پله‌ای */
+.board .line, [class*="board"] button.line {
+  animation: lineIn .32s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes lineIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+.board .line:nth-child(1) { animation-delay: .02s }
+.board .line:nth-child(2) { animation-delay: .05s }
+.board .line:nth-child(3) { animation-delay: .08s }
+.board .line:nth-child(4) { animation-delay: .11s }
+.board .line:nth-child(5) { animation-delay: .14s }
+.board .line:nth-child(6) { animation-delay: .17s }
+.board .line:nth-child(7) { animation-delay: .20s }
+.board .line:nth-child(8) { animation-delay: .23s }
+.board .line:nth-child(9) { animation-delay: .26s }
+.board .line:nth-child(10) { animation-delay: .29s }
+
+/* ۴) تیک درست: موج سبز */
+@keyframes correctPop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.04); box-shadow: 0 0 0 3px rgba(74,222,128,.35); }
+  100% { transform: scale(1); }
+}
+.board .line.fixed, .line.fixed { animation: correctPop .38s ease; }
+
+/* ۵) لرزش ملایم برای خطا */
+@keyframes shakeSoft {
+  0%,100% { transform: translateX(0); }
+  25%     { transform: translateX(-5px); }
+  75%     { transform: translateX(5px); }
+}
+.shake { animation: shakeSoft .3s ease; }
+
+/* ۶) ورود تب‌های فرم */
+#pane-login, #pane-signup { animation: riseIn .3s ease both; }
+
+/* ۷) فیلدهای فرم: خط نور زیرین */
+#ov-login input, #ov-login select {
+  transition: border-color .2s, box-shadow .25s, background .2s;
+}
+#ov-login input:focus, #ov-login select:focus {
+  border-color: rgba(48,240,255,.55) !important;
+  box-shadow: 0 0 0 3px rgba(48,240,255,.12), 0 0 22px rgba(48,240,255,.18);
+  background: #120822 !important;
+}
+
+/* ۸) عنوان ورود: درخشش آرام */
+#ov-login .sheet > div:first-child > div:first-child {
+  animation: titleGlow 3.4s ease-in-out infinite;
+}
+@keyframes titleGlow {
+  0%,100% { text-shadow: 0 0 18px #b04cff, 0 0 42px #6a2bff; }
+  50%     { text-shadow: 0 0 26px #30f0ff, 0 0 60px #b04cff; }
+}
+
+/* ۹) ستاره‌های تزئینی گوشهٔ کارت‌ها */
+.pane::after, .card::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, rgba(255,255,255,.5), transparent),
+    radial-gradient(1.5px 1.5px at 78% 32%, rgba(48,240,255,.45), transparent),
+    radial-gradient(1.5px 1.5px at 42% 76%, rgba(255,61,127,.4), transparent);
+  opacity: .5;
+  animation: twinkle 6s ease-in-out infinite alternate;
+}
+@keyframes twinkle { from { opacity: .25; } to { opacity: .7; } }
+
+/* ۱۰) جشن برد */
+#ptg-burst { position: fixed; inset: 0; pointer-events: none; z-index: 990; }
+.ptg-spark {
+  position: absolute; width: 6px; height: 6px; border-radius: 50%;
+  animation: sparkFly var(--dur, 1.1s) cubic-bezier(.1,.7,.3,1) forwards;
+}
+@keyframes sparkFly {
+  0%   { transform: translate(0,0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; }
+}
+.ptg-ring {
+  position: absolute; border-radius: 50%; border: 2px solid rgba(48,240,255,.7);
+  width: 10px; height: 10px;
+  animation: ringGrow 1.2s ease-out forwards;
+}
+@keyframes ringGrow {
+  0% { transform: translate(-50%,-50%) scale(1); opacity: .9; }
+  100% { transform: translate(-50%,-50%) scale(46); opacity: 0; }
+}
+#win-title { animation: winGlow 2.2s ease-in-out infinite; }
+@keyframes winGlow {
+  0%,100% { filter: drop-shadow(0 0 8px rgba(176,76,255,.35)); }
+  50%     { filter: drop-shadow(0 0 26px rgba(48,240,255,.55)); }
+}
+
+/* ============================================================
+   📱 موبایل — اولویت اول
+   ============================================================ */
+html { -webkit-text-size-adjust: 100%; }          /* جلوگیری از بزرگ‌شدن متن در چرخش */
+body { overflow-x: hidden; }                     /* بدون سرریز افقی */
+
+@media (max-width: 900px) {
+  .grid2 { grid-template-columns: 1fr !important; }
+}
+
+@media (max-width: 640px) {
+  /* هدر دو ردیفه و مرتب */
+  .hdr { flex-wrap: wrap; gap: 8px; padding: 10px 12px !important; }
+  .hdr .logo { flex: 1 1 100%; justify-content: center; text-align: center; }
+  .hdr .foot { flex: 1 1 100%; justify-content: center; margin-left: 0 !important; gap: 6px; }
+  .logo .ptg { font-size: clamp(22px, 7vw, 34px) !important; }
+  .sub { font-size: .74em !important; line-height: 1.6; }
+  #btn-help { position: static !important; }
+
+  /* محتوا */
+  main, .wrap, .container { padding-inline: 10px !important; }
+  .card, .pane { padding: 14px !important; }
+  .card h3, .pane h3 { font-size: 1.02em !important; }
+  .card p, .pane p { font-size: .85em !important; line-height: 1.75 !important; }
+  .chip, .badge { font-size: .72em !important; padding: .22em .6em !important; }
+
+  /* کارت بازی امروز */
+  #today-card { margin: 10px 0 !important; padding: 16px 14px !important; }
+  #act-stage { font-size: 1.35em !important; }
+  #btn-play-now { width: 100%; padding: .9em 1em; font-size: 1.02em; }
+
+  /* فرم ورود/ثبت‌نام */
+  .overlay .sheet {
+    width: 96vw !important; max-height: 92vh; overflow: auto;
+    padding: 16px 13px !important; border-radius: 20px !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  #pane-signup { grid-template-columns: 1fr !important; }
+  #pane-signup > div { grid-column: 1 / -1 !important; }
+  input, select, textarea, button { font-size: 16px !important; }   /* جلوگیری از zoom آیفون */
+
+  /* تختهٔ کد: هرگز از عرض صفحه بیرون نزند */
+  .boardwrap {
+    min-width: 0; grid-template-columns: minmax(0, 1fr) !important;
+    overflow-x: hidden; overflow-y: auto;
+  }
+  .boardwrap > * { min-width: 0 !important; max-width: 100% !important; }
+  .board { width: 100% !important; min-width: 0 !important; max-width: 100%; }
+  .board .line { width: 100% !important; min-width: 0 !important; max-width: 100%; }
+  .outstrip { flex-wrap: wrap; row-gap: 2px; }
+  .outstrip-txt {
+    display: block; width: 100%; overflow-wrap: anywhere; white-space: normal !important;
+    font-size: 12px !important; line-height: 1.5;
+  }
+  .outstrip-lbl { font-size: .72em !important; }
+  .board .line, .board .line code, .board .line .badge {
+    font-size: 14px !important;
+    line-height: 1.4 !important;
+  }
+  .board .line code { font-size: 14px !important; }
+  .board .line {
+    padding: 8px 10px !important;
+    white-space: pre-wrap !important;      /* خط‌های بلند می‌شکنند، بریده نمی‌شوند */
+    overflow-wrap: break-word;
+    line-height: 1.45 !important;
+    min-height: 38px;
+  }
+  .board .line code {
+    white-space: pre-wrap !important;
+    overflow-wrap: break-word;
+    display: block; min-width: 0;
+    font-family: var(--f-code) !important;
+  }
+  /* نشانگر شماره خط کوچک‌تر و گوشه‌تر */
+  .board .line .badge { font-size: .66em !important; min-width: 22px; }
+  .outbox { font-size: clamp(12px, 3.6vw, 16px) !important; overflow-x: auto; }
+
+  /* HUD: گرید منظم دو ستونه با فاصله‌های برابر */
+  .hud {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+    padding: 10px !important;
+  }
+  .hud > * {
+    font-size: .78em !important;
+    padding: 7px 8px !important;
+    justify-content: center !important;
+    text-align: center;
+  }
+  .hud .prog, .hud .hud-fill { grid-column: 1 / -1 !important; }
+  .hud .clock { font-size: 1.05em !important; }
+
+  /* جدول افتخار: تبدیل به کارت عمودی */
+  #board-table thead { display: none; }
+  #board-table, #board-table tbody, #board-table tr, #board-table td { display: block; width: 100%; }
+  #board-table tr {
+    background: rgba(255,255,255,.03); border: 1px solid rgba(62,28,97,.6);
+    border-radius: 14px; margin-bottom: 10px; padding: 10px 12px;
+    animation: riseIn .3s ease both;
+  }
+  #board-table td { border: 0; padding: 3px 0; text-align: right; display: flex; justify-content: space-between; gap: 10px; }
+  #board-table td:before {
+    content: attr(data-label); color: var(--muted); font-size: .82em;
+  }
+  #board-table td:first-child { font-size: 1.1em; border-bottom: 1px solid rgba(62,28,97,.5); margin-bottom: 4px; }
+
+  /* دکمه‌های پایین صفحه تمام‌عرض */
+  .sheet .row { flex-direction: column; gap: 8px; }
+  .sheet .row .btn { width: 100%; }
+}
+
+@media (max-width: 380px) {
+  .logo .ptg { font-size: 20px !important; }
+  .foot { gap: 4px !important; }
+  .foot .btn { padding: .4em .6em !important; font-size: .74em !important; }
+}
+
+/* افقی / تبلت */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .grid2 { grid-template-columns: 1fr !important; }
+}
+
+/* ---------- دسترس‌پذیری ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  canvas#ptg-stars { display: none; }
+  #today-card::before { display: none; }
+}
+
+/* ---------- safe-area آیفون ---------- */
+@supports (padding: max(0px)) {
+  body {
+    padding-left: max(0px, env(safe-area-inset-left));
+    padding-right: max(0px, env(safe-area-inset-right));
+  }
+}

@@ -1,0 +1,21 @@
+# دادهٔ واقعی — هرگز به گیت نرود (فقط ساختار پوشه می‌ماند)
+data/*
+!data/.gitkeep
+
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# پایتون
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# سیستم / ادیتور
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+*.zip

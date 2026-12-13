@@ -1,0 +1,41 @@
+# ============================================================
+# PLAY THE GAME — ایمیج آماده برای Docker / Altare Docker Apps
+# ------------------------------------------------------------
+# فقط پایتون استاندارد. بدون pip install، بدون Node، بدون CDN.
+#
+# ساخت:
+#   docker build -t ghcr.io/<user>/ptg:9 .
+#   docker push ghcr.io/<user>/ptg:9
+#
+# اجرا (محلی):
+#   docker run -p 8000:8000 -v ptgdata:/data \
+#     -e SECRET_KEY=$(openssl rand -hex 32) ghcr.io/<user>/ptg:9
+# ============================================================
+FROM python:3.12-slim
+
+# بدون بایت‌کد اضافه، لاگ بی‌بافر (برای پنل لاگ Altare)
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    DATA_DIR=/data \
+    PORT=8000 \
+    TZ=Asia/Tehran
+
+WORKDIR /app
+
+# کد سرور + بازی + فونت‌ها
+COPY src/     ./src/
+COPY public/  ./public/
+COPY assets/  ./assets/
+COPY base/    ./base/
+COPY scripts/ ./scripts/
+
+# پوشهٔ داده — Altare این را روی دیسک دائمی mount می‌کند
+RUN mkdir -p /data
+
+EXPOSE 8000
+
+# Altare/میزبان‌های ابری خودشان $PORT می‌دهند؛ مقادیر پیش‌فرض بالا فقط برای اجرای محلی است
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD python -c "import os,urllib.request as u;u.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8000')+'/healthz',timeout=4)" || exit 1
+
+CMD ["python", "-m", "src.server"]

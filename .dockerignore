@@ -1,0 +1,15 @@
+# چیزهایی که نباید به ایمیج بروند
+data/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+__pycache__/
+*.pyc
+.git/
+.github/
+*.zip
+*.log
+.DS_Store
+راهنمای-*.md
+شروع-از-اینجا.txt
+README.md
