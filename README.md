@@ -87,8 +87,8 @@ PORT=8000 \
 python3 -m src.server
 ```
 
-> ⚠️ پیش از نخستین اجرا حتماً `ADMIN_PASSWORD` را تعیین کنید. اگر خالی بماند، سرور یک
-> رمز جایگزین می‌سازد و هشدار می‌دهد؛ در آن حالت بلافاصله از پنل ادمین رمز را عوض کنید.
+> ⚠️ اگر `ADMIN_PASSWORD` را تعیین نکنید، سرور یک رمز تصادفی می‌سازد و **یک‌بار** در
+> لاگ چاپ می‌کند؛ همان را برای ورود به `/admin` بردارید و از پنل عوضش کنید.
 
 اگر رمز پنل را فراموش کردید، سرور را ببندید و `reset-admin-password.py` (یا
 `reset-admin-password.bat` در ویندوز) را اجرا کنید.
@@ -99,8 +99,8 @@ python3 -m src.server
 
 | متغیر محیطی | پیش‌فرض | توضیح |
 |---|---|---|
-| `SECRET_KEY` | کلید موقت تصادفی | کلید امضای نشست‌ها. در محیط واقعی اجباری است؛ بدون آن با هر ری‌استارت همهٔ نشست‌ها باطل می‌شوند. |
-| `ADMIN_PASSWORD` | — | رمز اولیهٔ پنل برگزارکننده. فقط در اولین راه‌اندازی خوانده می‌شود. |
+| `SECRET_KEY` | خودکار در `DATA_DIR` | کلید امضای نشست‌ها. اگر ست نشود، یک‌بار ساخته و در `DATA_DIR/.session_key` نگه داشته می‌شود تا نشست‌ها با ری‌استارت باطل نشوند. |
+| `ADMIN_PASSWORD` | رمز تصادفی | اگر ست شود، در هر بوت روی پنل اعمال می‌شود. اگر نباشد، یک رمز تصادفی ساخته و یک‌بار در لاگ چاپ می‌شود. |
 | `DATA_DIR` | `./data` | محل نگه‌داری دیتابیس. در داکر روی `/data` تنظیم شده است. |
 | `PORT` | `8000` | پورت شنود سرور. |
 
@@ -196,8 +196,8 @@ SECRET_KEY=change-me ADMIN_PASSWORD=choose-a-strong-one PORT=8000 python3 -m src
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `SECRET_KEY` | ephemeral | Session signing key — set it in production |
-| `ADMIN_PASSWORD` | — | Initial organizer-panel password (read on first launch) |
+| `SECRET_KEY` | auto in `DATA_DIR` | Session signing key; generated once and stored if unset |
+| `ADMIN_PASSWORD` | random, logged once | Applied on every boot when set; otherwise a random password is generated and printed once |
 | `DATA_DIR` | `./data` | SQLite data directory (mounted at `/data` in Docker) |
 | `PORT` | `8000` | Listening port |
 
