@@ -675,8 +675,8 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 /* ============================================================
    صفحهٔ اول بلندتر از یک صفحه شد → داخل خودش اسکرول شود
    ============================================================ */
-#scr-setup { overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; }
-#scr-setup > * { flex: 0 0 auto; }
+#scr-setup { overflow-y: auto; overflow-x: hidden; scrollbar-gutter: auto; }
+#scr-setup > * { flex: 0 0 auto; min-width: 0; max-width: 100%; }
 #scr-setup #today-card { flex: 0 0 auto !important; overflow: visible !important; }
 #scr-setup .poster-hero, #scr-setup .poster-topics,
 #scr-setup .poster-band, #scr-setup .poster-steps, #scr-setup .poster-foot { flex: 0 0 auto; }
@@ -728,14 +728,58 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
   }
 }
 
-/* ---------- نوار دکمه‌های بالای صفحهٔ اول (قوانین / جدول / تمام‌صفحه) ---------- */
-.ptg-hdr-strip {
-  display: flex !important; justify-content: center !important;
-  gap: 8px !important; padding: 0 !important; margin: 10px 0 0 !important;
-  background: none !important; border: 0 !important;
+/* میان‌برها و آواتار حساب، بالای خانه */
+#scr-setup .ptg-hdr-strip {
+  display: flex !important;
+  flex-flow: row nowrap;
+  align-items: center;
+  justify-content: space-between !important;
+  gap: 8px;
+  padding: 4px 2px 10px !important;
+  margin: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  border-bottom: 1px solid #88baff38 !important;
 }
-.ptg-hdr-strip .foot { justify-content: center !important; gap: 8px !important; }
-.ptg-hdr-strip .btn { min-height: 40px; font-size: .82rem; }
+#scr-setup .ptg-hdr-strip .foot {
+  flex: 0 1 auto;
+  margin: 0 !important;
+  margin-inline-start: auto !important;
+  gap: 6px !important;
+}
+#scr-setup .ptg-hdr-strip .btn {
+  min-height: 44px;
+  font-size: clamp(.8rem, 2vw, .9rem) !important;
+  border-radius: 14px !important;
+  clip-path: none !important;
+  background: #0c1b40d9 !important;
+}
+#btn-profile {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 2px;
+  border: none;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #36edff, #927aff 55%, #ff52bb);
+  box-shadow: 0 0 14px #599cff40;
+  cursor: pointer;
+  transition: box-shadow .18s;
+}
+#btn-profile:hover { box-shadow: 0 0 18px #56cfff88; }
+#btn-profile:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  width: 100%; height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+  background: linear-gradient(150deg, #364881, #101536);
+  color: white;
+  font: bold 1.2rem var(--f-body, sans-serif);
+}
+.profile-avatar img { width: 100%; height: 100%; object-fit: cover; min-width: 0; min-height: 0; }
+#today-card #btn-play-now { min-width: min(100%, 260px) !important; min-height: 52px; }
 
 /* ---------- جدول افتخار: ردیف اول طلایی ---------- */
 #board-table { border-collapse: separate !important; border-spacing: 0 6px !important; }
@@ -1216,82 +1260,6 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 .pf-b-nm { font-size: .68rem; }
 @media (max-width: 480px) { .pf-badges { grid-template-columns: repeat(3, 1fr); } }
 
-
-/* ============================================================
-   نسخهٔ ۱۰ — کارت بازیکن + راهنمای سریع (بازطراحی صفحهٔ خانه)
-   ============================================================ */
-
-/* ---------- کارت بازیکن ---------- */
-.ptg-player {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin: 14px 0;
-  padding: 16px 18px;
-  background:
-    radial-gradient(600px 120px at 90% -30%, rgba(34,211,255,.18), transparent 70%),
-    linear-gradient(180deg, rgba(8,26,66,.94), rgba(3,11,32,.96));
-  border: 1px solid rgba(70,160,255,.36);
-  border-inline-start: 3px solid #ff2fa0;
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
-}
-.pp-av {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 56px; height: 56px;
-  font-size: 1.5rem;
-  color: #fff;
-  overflow: hidden;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #2f7bff, #b63bff 55%, #ff2fa0);
-  box-shadow: 0 0 0 2px rgba(10,25,60,.9), 0 0 22px rgba(47,123,255,.55);
-}
-.pp-av img { width: 100%; height: 100%; object-fit: cover; }
-.pp-id { min-width: 0; flex: 1 1 180px; }
-.pp-id b {
-  display: block;
-  font-family: var(--f-title);
-  font-size: clamp(1rem, 2.4vw, 1.25rem);
-  color: #fff;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.pp-id #pp-un {
-  display: block;
-  font-family: var(--f-code);
-  font-size: .78rem;
-  color: var(--p-cyan);
-  direction: ltr;
-  text-align: right;
-}
-.pp-bio {
-  margin-top: 4px;
-  font-size: .78rem;
-  color: var(--p-dim);
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-}
-.pp-stats { display: flex; flex-wrap: wrap; gap: 8px; }
-.pp-stat {
-  padding: .3em .7em;
-  font-size: .74rem;
-  color: var(--p-dim);
-  background: rgba(4,14,36,.85);
-  border: 1px solid rgba(70,160,255,.28);
-  white-space: nowrap;
-}
-.pp-stat b { color: #fff; font-size: .95em; margin-inline-end: .2em; }
-.pp-actions { margin-inline-start: auto; }
-
-@media (max-width: 640px) {
-  .ptg-player { padding: 14px; gap: 10px; }
-  .pp-av { width: 48px; height: 48px; font-size: 1.25rem; }
-  .pp-stats { order: 3; width: 100%; }
-  .pp-actions { order: 4; width: 100%; }
-  .pp-actions .btn { width: 100%; }
-}
 
 /* ---------- پنل راهنمای سریع ---------- */
 .ptg-guide {

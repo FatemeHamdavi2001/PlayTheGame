@@ -221,9 +221,9 @@
     sessionStorage.setItem("ptg.major", ON.major);
     localStorage.setItem("ptg.lastUsername", ON.username);   // فقط برای پرکردن فیلد ورود
     document.getElementById("ov-login")?.remove();
-    // بعد از ورود/ثبت‌نام: کارت بازیکن و وضعیت مرحله فوراً به‌روز شود
+    // بعد از ورود/ثبت‌نام: آواتار و وضعیت مرحله فوراً به‌روز شود
     setTimeout(() => {
-      window.PTGBuildPlayerCard && window.PTGBuildPlayerCard();
+      window.PTGRefreshProfile?.();
       window.PTGSyncStageState && window.PTGSyncStageState();
     }, 120);
   }
@@ -427,7 +427,7 @@
     card.className = "card";
     card.style.cssText = "margin:14px 0;padding:18px;text-align:center";
     card.innerHTML = `
-      <div style="font-size:.8em;color:var(--muted);letter-spacing:.14em">بازی امروز مسابقه</div>
+      <div style="font-size:.8em;color:var(--muted);letter-spacing:.14em">بازی امروز</div>
       <div id="act-stage" style="font-family:var(--f-title);font-size:1.6em;margin:4px 0 10px">مرحلهٔ ۱</div>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:.9em;color:var(--muted)">
         <span>🎮 <b id="act-mode" style="color:#fff">—</b></span>
@@ -438,7 +438,7 @@
       </div>
       <div id="act-countdown" hidden style="margin-top:10px;font-family:var(--f-code);font-size:1.05em;
            color:#22d3ff;letter-spacing:.06em;direction:rtl"></div>
-      <div id="act-played" hidden style="margin-top:10px;display:inline-block;padding:.4em 1em;
+      <div id="act-played" hidden style="margin-top:10px;padding:.4em 1em;
            border:1px solid rgba(255,198,61,.5);background:rgba(255,198,61,.1);color:#ffd76a;
            font-size:.9em"></div>
       <p style="color:var(--muted);font-size:.85em;margin:10px 0 0">
@@ -483,9 +483,10 @@
       const logo = hdr.querySelector(".logo");
       if (logo) logo.style.display = "none";
       hdr.classList.add("ptg-hdr-strip");
-      hero.after(hdr);
+
     }
-    setup.insertBefore(hero, setup.firstChild);
+    if (hdr) hdr.after(hero);
+    else setup.prepend(hero);
 
     /* ۲) ردیف تخصص‌ها */
     const topics = document.createElement("div");
@@ -493,7 +494,7 @@
     topics.innerHTML = TOPICS.map((x) => `
       <div class="pt-item"><span class="pt-ico">${x.ico}</span>
         <b>${x.t1}</b><small>${x.t2}</small></div>`).join("");
-    hero.after(topics);
+
 
     /* ۳) پنل راهنمای سریع — ساده و خوانا (بازطراحی) */
     const guide = document.createElement("section");
@@ -524,8 +525,8 @@
         <a href="https://t.me/UMCS_SA" target="_blank" rel="noopener">✈️ پشتیبانی: @UMCS_SA</a>
       </div>`;
     const todayCard = document.getElementById("today-card");
-    if (todayCard) todayCard.after(guide);
-    else setup.appendChild(guide);
+    if (todayCard) todayCard.after(topics, guide);
+    else setup.append(topics, guide);
 
     /* ۵) فوتر پوستر */
     const foot = document.createElement("div");
@@ -828,15 +829,47 @@
   /* ---------- ۲) دکمهٔ «پروفایل» در هدر ---------- */
   function me() { return { name: ON.playerName || "", username: ON.username || "", major: ON.major || "" }; }
 
-  function addProfileButton() {
-    const strip = document.querySelector(".ptg-hdr-strip .foot");
-    if (!strip || document.getElementById("btn-profile")) return;
-    const b = document.createElement("button");
-    b.className = "btn small";
-    b.id = "btn-profile";
-    b.textContent = "👤 پروفایل";
-    b.onclick = openProfile;
-    strip.prepend(b);
+  function renderAvatar(el, player) {
+    if (player.avatar?.startsWith("data:image/")) {
+      const img = new Image();
+      img.alt = "";
+      img.src = player.avatar;
+      el.replaceChildren(img);
+    } else {
+      el.textContent = player.avatar || (player.first_name || player.name || "؟").trim().slice(0, 2);
+    }
+  }
+
+  function paintProfileButton(player) {
+    const btn = document.getElementById("btn-profile");
+    if (!btn) return;
+    renderAvatar(btn.querySelector(".profile-avatar"), player);
+    btn.title = player.name ? `پروفایل ${player.name}` : "پروفایل من";
+    btn.setAttribute("aria-label", btn.title);
+  }
+
+  async function fetchProfile() {
+    try {
+      const res = await fetch(`${API}/api/profile?player_token=${encodeURIComponent(ON.playerToken)}`, { cache: "no-store" });
+      return await res.json();
+    } catch { return { ok: false }; }
+  }
+
+  async function refreshProfile() {
+    const strip = document.querySelector(".ptg-hdr-strip");
+    if (!strip || !ON.playerToken) return;
+    if (!document.getElementById("btn-profile")) {
+      const btn = document.createElement("button");
+      btn.id = "btn-profile";
+      btn.type = "button";
+      btn.setAttribute("aria-haspopup", "dialog");
+      btn.innerHTML = '<span class="profile-avatar" aria-hidden="true"></span>';
+      btn.onclick = openProfile;
+      strip.prepend(btn);
+    }
+    paintProfileButton(me());
+    const player = await fetchProfile();
+    if (player.ok) paintProfileButton(player);
   }
 
   /* ---------- ۳) مودال پروفایل ---------- */
@@ -860,7 +893,7 @@
     el.className = "overlay on";
     el.id = "ov-profile";
     el.style.zIndex = 210;
-    el.innerHTML = `<div class="sheet center pf-sheet">${html}</div>`;
+    el.innerHTML = `<div class="sheet center pf-sheet" role="dialog" aria-label="پروفایل من">${html}</div>`;
     document.body.appendChild(el);
     el.addEventListener("click", (e) => { if (e.target === el) el.remove(); });
     document.addEventListener("keydown", function esc2(e) {
@@ -883,7 +916,7 @@
           <b id="pf-name">…</b>
           <span id="pf-un">…</span>
         </div>
-        <button class="btn ghost small pf-x" id="pf-close">✕</button>
+        <button class="btn ghost small pf-x" id="pf-close" aria-label="بستن پروفایل">✕</button>
       </div>
       <div class="pf-stats" id="pf-stats"></div>
       <div class="pf-badges-wrap">
@@ -925,10 +958,7 @@
 
     el.querySelector("#pf-close").onclick = () => el.remove();
 
-    const d = await (async () => {
-      try { return await fetch(`${API}/api/profile?player_token=${encodeURIComponent(ON.playerToken)}`).then(r => r.json()); }
-      catch { return { ok: false }; }
-    })();
+    const d = await fetchProfile();
     if (!d || !d.ok) {
       el.querySelector("#pf-name").textContent = me().name || "—";
       el.querySelector("#pf-badges").innerHTML = `<span class="pf-muted">پروفایل در دسترس نیست — اتصال سرور را بررسی کن.</span>`;
@@ -937,13 +967,7 @@
 
     const initial = (d.first_name || d.name || "؟").trim().slice(0, 2);
     const av = el.querySelector("#pf-av");
-    if (d.avatar && d.avatar.startsWith("data:image/")) {
-      av.innerHTML = `<img alt="" src="${d.avatar}">`;
-    } else if (d.avatar) {
-      av.textContent = d.avatar;
-    } else {
-      av.textContent = initial;
-    }
+    renderAvatar(av, d);
     el.querySelector("#pf-name").textContent = d.name || "—";
     el.querySelector("#pf-un").textContent = "@" + (d.username || "—");
 
@@ -1029,8 +1053,8 @@
         sessionStorage.setItem("ptg.name", res.name);
         sessionStorage.setItem("ptg.major", res.major);
         el.querySelector("#pf-name").textContent = res.name;
-        document.getElementById("btn-profile")?.classList.add("on");
-        if (typeof window.PTGRenderPlayerCard === "function") window.PTGRenderPlayerCard();
+        renderAvatar(av, res);
+        paintProfileButton(res);
       } catch (e) {
         msg.textContent = "✕ " + (e.message || "ذخیره نشد");
       } finally { btn.disabled = false; }
@@ -1066,79 +1090,7 @@
 
   window.PTGOpenProfile = openProfile;
 
-  /* ---------- ۴) کارت بازیکن روی صفحهٔ خانه ---------- */
-  function avatarHtml(d) {
-    const initial = (d.first_name || d.name || "؟").trim().slice(0, 2);
-    if (d.avatar && d.avatar.startsWith("data:image/")) {
-      return `<img alt="" src="${d.avatar}">`;
-    }
-    return esc(d.avatar || initial);
-  }
-
-  async function loadPlayerCard() {
-    const el = document.getElementById("ptg-player");
-    if (!el) return;
-    if (!ON.playerToken) { el.remove(); return; }
-
-    let d = null;
-    try {
-      d = await fetch(`${API}/api/profile?player_token=${encodeURIComponent(ON.playerToken)}`, { cache: "no-store" }).then(r => r.json());
-    } catch { /* آفلاین */ }
-    if (!d || !d.ok) d = me();
-
-    const av = el.querySelector("#pp-av");
-    const nm = el.querySelector("#pp-name");
-    const un = el.querySelector("#pp-un");
-    const bio = el.querySelector("#pp-bio");
-    const stats = el.querySelector("#pp-stats");
-    if (!av || !nm || !un || !stats) return;
-
-    av.innerHTML = avatarHtml(d);
-    nm.textContent = d.name || "بازیکن";
-    un.textContent = d.username ? "@" + d.username : "";
-    if (bio) {
-      bio.textContent = d.bio || "";
-      bio.hidden = !d.bio;
-    }
-    if (d.plays !== undefined) {
-      stats.innerHTML = `
-        <span class="pp-stat"><b>${d.plays}</b> بازی</span>
-        <span class="pp-stat"><b>${d.wins}</b> برد</span>
-        <span class="pp-stat"><b>${d.best}</b> بهترین امتیاز</span>`;
-    } else {
-      stats.innerHTML = "";
-    }
-  }
-  window.PTGRenderPlayerCard = loadPlayerCard;
-
-  function buildPlayerCard() {
-    if (!ON.playerToken) return;
-    const setup = document.getElementById("scr-setup");
-    if (!setup) return;
-    if (!document.getElementById("ptg-player")) {
-      const el = document.createElement("section");
-      el.id = "ptg-player";
-      el.className = "ptg-player";
-      el.innerHTML = `
-        <div class="pp-av" id="pp-av">…</div>
-        <div class="pp-id">
-          <b id="pp-name">…</b>
-          <span id="pp-un"></span>
-          <div class="pp-bio" id="pp-bio" hidden></div>
-        </div>
-        <div class="pp-stats" id="pp-stats"></div>
-        <div class="pp-actions">
-          <button class="btn small" id="pp-open" type="button">مشاهده و ویرایش پروفایل</button>
-        </div>`;
-      const today = document.getElementById("today-card");
-      if (today && today.parentNode) today.parentNode.insertBefore(el, today);
-      else setup.appendChild(el);
-      el.querySelector("#pp-open").onclick = () => openProfile();
-    }
-    loadPlayerCard();
-  }
-  window.PTGBuildPlayerCard = buildPlayerCard;
-
-  window.addEventListener("load", () => { setTimeout(addProfileButton, 700); setTimeout(buildPlayerCard, 750); });
-  if (document.readyState !== "loading") { setTimeout(addProfileButton, 700); setTimeout(buildPlayerCard, 750); }
+  window.PTGRefreshProfile = refreshProfile;
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", refreshProfile);
+  else refreshProfile();
 })();
