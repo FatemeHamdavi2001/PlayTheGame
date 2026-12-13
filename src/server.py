@@ -207,6 +207,19 @@ class H(BaseHTTPRequestHandler):
                 return self._json({"ok": True, **prof})
             if p == "/api/active":
                 return self._json({"ok": True, **admin_api.stage_public()})
+            if p == "/api/my-stage":
+                tok = (q.get("player_token") or [""])[0]
+                pl = auth.verify(tok) if tok else None
+                if not pl or pl.get("kind") != "player":
+                    return self._json({"ok": False}, 401)
+                cfg = state.get_active()
+                key = f"{int(cfg.get('stage') or 0)}:{int(cfg.get('start_at') or 0)}"
+                res = state.stage_result(int(pl["pid"]), key)
+                if not res:
+                    return self._json({"ok": True, "played": False})
+                return self._json({"ok": True, "played": True,
+                                   "score": int(res.get("score") or 0),
+                                   "win": bool(res.get("win"))})
             if p == "/api/topics":
                 from src import puzzles as _pz
                 return self._json({"ok": True, "topics": _pz.MODE_NAMES})
@@ -460,8 +473,14 @@ class H(BaseHTTPRequestHandler):
                 if len(avatar) > 16 or any(c in avatar for c in "<>\n\r\t"):
                     return self._fail("تصویر پروفایل نامعتبر است", 400)
 
+        bio = None
+        if "bio" in body:
+            bio = " ".join(str(body.get("bio") or "").split())[:160]
+            if any(c in bio for c in "<>"):
+                return self._fail("متن دربارهٔ من نامعتبر است", 400)
+
         state.update_profile(pid, first_name=first, last_name=last,
-                             phone=phone, major=major, avatar=avatar)
+                             phone=phone, major=major, avatar=avatar, bio=bio)
         prof = state.player_profile(pid)
         return self._json({"ok": True, **prof})
 
@@ -508,6 +527,22 @@ class H(BaseHTTPRequestHandler):
                 else "این مرحله بسته است"
             return self._json({"ok": False, "error": msg}, 403)
         cfg = state.get_active()
+        stage = int(cfg.get("stage") or 0)
+        stage_key = f"{stage}:{int(cfg.get('start_at') or 0)}"
+
+        # ⛔ هر شرکت‌کننده در هر مرحله فقط یک‌بار بازی می‌کند؛ نتیجهٔ اول ثبت و قفل می‌شود
+        done = state.stage_result(pid, stage_key)
+        if done:
+            return self._json({
+                "ok": False,
+                "already_played": True,
+                "score": int(done.get("score") or 0),
+                "win": bool(done.get("win")),
+                "error": "شما این مرحله را قبلاً بازی کرده‌اید — نتیجه‌تان ثبت شده است",
+            }, 403)
+        # دور نیمه‌کاره (رفرش/قطع اتصال) امتیاز ندارد و جای دور تازه را باز می‌کند
+        state.release_open_rounds(pid, stage_key)
+
         mode = str(cfg.get("mode") or "sort")
         lang = str(cfg.get("lang") or "js")
         level = int(cfg.get("level") or 2)
@@ -523,7 +558,7 @@ class H(BaseHTTPRequestHandler):
         round_id = state.create_round(pid, puzzle_key, rd.puzzle.get("title", ""), mode, lang, level,
                                       len(rd.lines), json.dumps(rd.shuffled), rd.seconds, rd.bonus)
         with state.connect() as con:
-            con.execute("UPDATE rounds SET stage=? WHERE id=?", (int(cfg.get("stage") or 0), round_id))
+            con.execute("UPDATE rounds SET stage=?, stage_key=? WHERE id=?", (stage, stage_key, round_id))
         token = auth.sign({
             "kind": "round",
             "rid": round_id, "pid": pid,

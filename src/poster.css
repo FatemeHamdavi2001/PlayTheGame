@@ -1215,3 +1215,180 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 .pf-badges { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 .pf-b-nm { font-size: .68rem; }
 @media (max-width: 480px) { .pf-badges { grid-template-columns: repeat(3, 1fr); } }
+
+
+/* ============================================================
+   نسخهٔ ۱۰ — کارت بازیکن + راهنمای سریع (بازطراحی صفحهٔ خانه)
+   ============================================================ */
+
+/* ---------- کارت بازیکن ---------- */
+.ptg-player {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+  padding: 16px 18px;
+  background:
+    radial-gradient(600px 120px at 90% -30%, rgba(34,211,255,.18), transparent 70%),
+    linear-gradient(180deg, rgba(8,26,66,.94), rgba(3,11,32,.96));
+  border: 1px solid rgba(70,160,255,.36);
+  border-inline-start: 3px solid #ff2fa0;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+.pp-av {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 56px; height: 56px;
+  font-size: 1.5rem;
+  color: #fff;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2f7bff, #b63bff 55%, #ff2fa0);
+  box-shadow: 0 0 0 2px rgba(10,25,60,.9), 0 0 22px rgba(47,123,255,.55);
+}
+.pp-av img { width: 100%; height: 100%; object-fit: cover; }
+.pp-id { min-width: 0; flex: 1 1 180px; }
+.pp-id b {
+  display: block;
+  font-family: var(--f-title);
+  font-size: clamp(1rem, 2.4vw, 1.25rem);
+  color: #fff;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.pp-id #pp-un {
+  display: block;
+  font-family: var(--f-code);
+  font-size: .78rem;
+  color: var(--p-cyan);
+  direction: ltr;
+  text-align: right;
+}
+.pp-bio {
+  margin-top: 4px;
+  font-size: .78rem;
+  color: var(--p-dim);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.pp-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.pp-stat {
+  padding: .3em .7em;
+  font-size: .74rem;
+  color: var(--p-dim);
+  background: rgba(4,14,36,.85);
+  border: 1px solid rgba(70,160,255,.28);
+  white-space: nowrap;
+}
+.pp-stat b { color: #fff; font-size: .95em; margin-inline-end: .2em; }
+.pp-actions { margin-inline-start: auto; }
+
+@media (max-width: 640px) {
+  .ptg-player { padding: 14px; gap: 10px; }
+  .pp-av { width: 48px; height: 48px; font-size: 1.25rem; }
+  .pp-stats { order: 3; width: 100%; }
+  .pp-actions { order: 4; width: 100%; }
+  .pp-actions .btn { width: 100%; }
+}
+
+/* ---------- پنل راهنمای سریع ---------- */
+.ptg-guide {
+  margin: 14px 0;
+  padding: 16px 18px;
+  background: linear-gradient(180deg, rgba(6,20,52,.9), rgba(3,10,30,.94));
+  border: 1px solid rgba(70,160,255,.3);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+.pg-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.pg-head b {
+  font-family: var(--f-title);
+  font-size: clamp(1rem, 2.2vw, 1.2rem);
+  color: #fff;
+}
+.pg-head span { font-size: .76rem; color: var(--p-dim); }
+.pg-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pg-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 13px;
+  background: rgba(4,14,36,.72);
+  border: 1px solid rgba(70,160,255,.24);
+}
+.pg-n {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 26px; height: 26px;
+  font-family: var(--f-title);
+  font-size: .9rem;
+  color: #071a3d;
+  background: linear-gradient(135deg, #22d3ff, #4b8bff);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.pg-step b {
+  display: block;
+  font-family: var(--f-title);
+  font-size: .95rem;
+  color: #fff;
+  line-height: 1.5;
+}
+.pg-step small {
+  display: block;
+  margin-top: 2px;
+  font-size: .74rem;
+  color: var(--p-dim);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.pg-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(70,160,255,.18);
+}
+.pg-meta > * {
+  padding: .28em .7em;
+  font-size: .74rem;
+  color: var(--p-dim);
+  background: rgba(4,14,36,.8);
+  border: 1px solid rgba(70,160,255,.2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.pg-meta a { color: var(--p-cyan); }
+
+@media (max-width: 720px) {
+  .pg-steps { grid-template-columns: 1fr; }
+  .ptg-guide { padding: 14px; }
+}
+
+/* ---------- فیلد دربارهٔ من در پروفایل ---------- */
+.pf-sheet textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: .6em .8em;
+  font-family: var(--f-body, inherit);
+  font-size: .9rem;
+  line-height: 1.7;
+  color: var(--txt, #eaf3ff);
+  background: rgba(2,9,26,.92);
+  border: 1px solid rgba(70,160,255,.34);
+  outline: none;
+  resize: vertical;
+}
+.pf-sheet textarea:focus {
+  border-color: rgba(34,211,255,.7);
+  box-shadow: 0 0 0 2px rgba(34,211,255,.15);
+}

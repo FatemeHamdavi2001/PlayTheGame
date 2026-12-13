@@ -221,6 +221,11 @@
     sessionStorage.setItem("ptg.major", ON.major);
     localStorage.setItem("ptg.lastUsername", ON.username);   // فقط برای پرکردن فیلد ورود
     document.getElementById("ov-login")?.remove();
+    // بعد از ورود/ثبت‌نام: کارت بازیکن و وضعیت مرحله فوراً به‌روز شود
+    setTimeout(() => {
+      window.PTGBuildPlayerCard && window.PTGBuildPlayerCard();
+      window.PTGSyncStageState && window.PTGSyncStageState();
+    }, 120);
   }
 
   async function ensurePlayer() {
@@ -370,7 +375,31 @@
       if (btn) { btn.disabled = true; btn.textContent = "این مرحله بسته است"; }
       if (cd) cd.hidden = true;
     }
+    syncStageState();
   }
+
+  /* آیا این بازیکن مرحلهٔ فعلی را بازی کرده؟ (هر مرحله یک‌بار) */
+  async function syncStageState() {
+    if (!ON.playerToken) return;
+    try {
+      const r = await fetch(`${API}/api/my-stage?player_token=${encodeURIComponent(ON.playerToken)}`, { cache: "no-store" });
+      const d = await r.json();
+      const btn = document.getElementById("btn-play-now");
+      const chip = document.getElementById("act-played");
+      if (d && d.ok && d.played) {
+        if (btn) { btn.disabled = true; btn.textContent = "نتیجهٔ این مرحله ثبت شد ✓"; }
+        if (chip) {
+          chip.hidden = false;
+          chip.textContent = "امتیاز تو: " + d.score + (d.win ? " · برنده 🏆" : "");
+        }
+      } else if (d && d.ok && btn && _activeCache && _activeCache.open) {
+        btn.disabled = false;
+        btn.textContent = "شروع بازی امروز";
+        if (chip) chip.hidden = true;
+      }
+    } catch { /* آفلاین — کاری نکن */ }
+  }
+  window.PTGSyncStageState = syncStageState;
 
   /* شمارش معکوس مرحله — همه‌چیز از time سرور، نه ساعت مرورگر */
   let _cdTimer = 0;
@@ -409,6 +438,9 @@
       </div>
       <div id="act-countdown" hidden style="margin-top:10px;font-family:var(--f-code);font-size:1.05em;
            color:#22d3ff;letter-spacing:.06em;direction:rtl"></div>
+      <div id="act-played" hidden style="margin-top:10px;display:inline-block;padding:.4em 1em;
+           border:1px solid rgba(255,198,61,.5);background:rgba(255,198,61,.1);color:#ffd76a;
+           font-size:.9em"></div>
       <p style="color:var(--muted);font-size:.85em;margin:10px 0 0">
         همهٔ شرکت‌کننده‌ها همین بازی را با همین تنظیمات بازی می‌کنند — رقابت عادلانه.
       </p>
@@ -463,42 +495,37 @@
         <b>${x.t1}</b><small>${x.t2}</small></div>`).join("");
     hero.after(topics);
 
-    /* ۳) نوار «زمان برگزاری» + راهنمای ۴ قدمی */
-    const band = document.createElement("div");
-    band.className = "poster-band";
-    band.innerHTML = `
-      <div class="pb-cell">
-        <div class="pb-k">⏰ زمان برگزاری</div>
-        <div class="pb-v">هر هفته، <b>سه‌شنبه‌ها</b></div>
-        <div class="pb-s">لینک مسابقه در کانال تلگرام انجمن قرار می‌گیرد</div>
+    /* ۳) پنل راهنمای سریع — ساده و خوانا (بازطراحی) */
+    const guide = document.createElement("section");
+    guide.className = "ptg-guide";
+    guide.innerHTML = `
+      <div class="pg-head">
+        <b>چطور شرکت کنم؟</b>
+        <span>سه قدم تا اولین امتیاز</span>
       </div>
-      <div class="pb-cell">
-        <div class="pb-k">🥇 شیوهٔ داوری</div>
-        <div class="pb-v">امتیاز، رتبه و زمان</div>
-        <div class="pb-s">همهٔ نتایج سمت سرور ثبت می‌شود — رقابت عادلانه</div>
+      <div class="pg-steps">
+        <div class="pg-step">
+          <span class="pg-n">۱</span>
+          <div><b>عضو کانال شو</b><small>تلگرام: @UMCS_SA</small></div>
+        </div>
+        <div class="pg-step">
+          <span class="pg-n">۲</span>
+          <div><b>لینک را بگیر</b><small>هر سه‌شنبه، در کانال</small></div>
+        </div>
+        <div class="pg-step">
+          <span class="pg-n">۳</span>
+          <div><b>وارد شو و بازی کن</b><small>همین‌جا، با همین مرورگر</small></div>
+        </div>
       </div>
-      <div class="pb-cell">
-        <div class="pb-k">✈️ پشتیبانی</div>
-        <div class="pb-v"><a href="https://t.me/UMCS_SA" target="_blank" rel="noopener">@UMCS_SA</a></div>
-        <div class="pb-s">کانال رسمی انجمن</div>
+      <div class="pg-meta">
+        <span>⏱ هر سه‌شنبه</span>
+        <span>🏅 امتیاز و رتبه سمت سرور</span>
+        <span>🔒 هر مرحله یک‌بار</span>
+        <a href="https://t.me/UMCS_SA" target="_blank" rel="noopener">✈️ پشتیبانی: @UMCS_SA</a>
       </div>`;
-    const card = document.getElementById("today-card");
-    if (card) card.after(band); else hero.after(band);
-
-    /* ۴) چهار قدم شرکت در چالش */
-    const steps = document.createElement("div");
-    steps.className = "poster-steps";
-    const stepData = [
-      ["۱", "عضو کانال انجمن شو", "تلگرام: @UMCS_SA"],
-      ["۲", "در روز مسابقه لینک را بگیر", "هر سه‌شنبه، در کانال"],
-      ["۳", "وارد سایت شو و بازی کن", "همین‌جا، با همین مرورگر"],
-      ["۴", "امتیاز بگیر و بالا برو", "جدول رتبه‌بندی زنده است"],
-    ];
-    steps.innerHTML = stepData.map(([n, t, s]) => `
-      <div class="ps-item"><span class="ps-n">${n}</span>
-        <span class="ps-t"><b>${t}</b><small>${s}</small></span></div>`).join("");
-    const grid = setup.querySelector(".grid2");
-    setup.appendChild(steps);
+    const todayCard = document.getElementById("today-card");
+    if (todayCard) todayCard.after(guide);
+    else setup.appendChild(guide);
 
     /* ۵) فوتر پوستر */
     const foot = document.createElement("div");
@@ -596,6 +623,12 @@
         S.running = false; S.paused = false;
         requestAnimationFrame(fitBoard);
       } catch (e) {
+        if (e && e.data && e.data.already_played) {
+          toast("این مرحله را قبلاً بازی کرده‌ای — نتیجه‌ات ثبت شده است", 3400);
+          syncStageState();
+          show("scr-setup");
+          return;
+        }
         toast("برای بازی باید ثبت‌نام کنی: " + (e.message || e), 3200);
         show("scr-setup");
       }
@@ -870,6 +903,9 @@
               <option value="">— انتخاب —</option>
             </select>
           </label>
+          <label>دربارهٔ من <small style="color:var(--muted);font-weight:400">(اختیاری — حداکثر ۱۶۰ نویسه)</small>
+            <textarea id="pf-bio" rows="2" maxlength="160" placeholder="مثلاً: دانشجوی ترم ۴، عاشق الگوریتم و مسابقه"></textarea>
+          </label>
           <label>آواتار<div class="pf-avrow" id="pf-avrow"></div></label>
           <div class="row" style="margin:6px 0 0"><button class="btn" type="submit" id="pf-save">ذخیرهٔ پروفایل</button></div>
           <div class="pf-msg" id="pf-msg"></div>
@@ -943,6 +979,8 @@
     el.querySelector("#pf-first").value = d.first_name || "";
     el.querySelector("#pf-last").value = d.last_name || "";
     el.querySelector("#pf-phone").value = d.phone || "";
+    const bioEl = el.querySelector("#pf-bio");
+    if (bioEl) bioEl.value = d.bio || "";
     const sel = el.querySelector("#pf-major");
     const majors = window.PTG_MAJORS || [
       "مهندسی کامپیوتر", "مهندسی نرم‌افزار", "مهندسی فناوری اطلاعات (IT)",
@@ -981,6 +1019,7 @@
             last_name: el.querySelector("#pf-last").value.trim(),
             phone: el.querySelector("#pf-phone").value.trim(),
             major: el.querySelector("#pf-major").value,
+            bio: el.querySelector("#pf-bio") ? el.querySelector("#pf-bio").value : "",
             avatar: chosen,
           }),
         }).then(r => r.json());
@@ -991,6 +1030,7 @@
         sessionStorage.setItem("ptg.major", res.major);
         el.querySelector("#pf-name").textContent = res.name;
         document.getElementById("btn-profile")?.classList.add("on");
+        if (typeof window.PTGRenderPlayerCard === "function") window.PTGRenderPlayerCard();
       } catch (e) {
         msg.textContent = "✕ " + (e.message || "ذخیره نشد");
       } finally { btn.disabled = false; }
@@ -1025,6 +1065,80 @@
   }
 
   window.PTGOpenProfile = openProfile;
-  window.addEventListener("load", () => setTimeout(addProfileButton, 700));
-  if (document.readyState !== "loading") setTimeout(addProfileButton, 700);
+
+  /* ---------- ۴) کارت بازیکن روی صفحهٔ خانه ---------- */
+  function avatarHtml(d) {
+    const initial = (d.first_name || d.name || "؟").trim().slice(0, 2);
+    if (d.avatar && d.avatar.startsWith("data:image/")) {
+      return `<img alt="" src="${d.avatar}">`;
+    }
+    return esc(d.avatar || initial);
+  }
+
+  async function loadPlayerCard() {
+    const el = document.getElementById("ptg-player");
+    if (!el) return;
+    if (!ON.playerToken) { el.remove(); return; }
+
+    let d = null;
+    try {
+      d = await fetch(`${API}/api/profile?player_token=${encodeURIComponent(ON.playerToken)}`, { cache: "no-store" }).then(r => r.json());
+    } catch { /* آفلاین */ }
+    if (!d || !d.ok) d = me();
+
+    const av = el.querySelector("#pp-av");
+    const nm = el.querySelector("#pp-name");
+    const un = el.querySelector("#pp-un");
+    const bio = el.querySelector("#pp-bio");
+    const stats = el.querySelector("#pp-stats");
+    if (!av || !nm || !un || !stats) return;
+
+    av.innerHTML = avatarHtml(d);
+    nm.textContent = d.name || "بازیکن";
+    un.textContent = d.username ? "@" + d.username : "";
+    if (bio) {
+      bio.textContent = d.bio || "";
+      bio.hidden = !d.bio;
+    }
+    if (d.plays !== undefined) {
+      stats.innerHTML = `
+        <span class="pp-stat"><b>${d.plays}</b> بازی</span>
+        <span class="pp-stat"><b>${d.wins}</b> برد</span>
+        <span class="pp-stat"><b>${d.best}</b> بهترین امتیاز</span>`;
+    } else {
+      stats.innerHTML = "";
+    }
+  }
+  window.PTGRenderPlayerCard = loadPlayerCard;
+
+  function buildPlayerCard() {
+    if (!ON.playerToken) return;
+    const setup = document.getElementById("scr-setup");
+    if (!setup) return;
+    if (!document.getElementById("ptg-player")) {
+      const el = document.createElement("section");
+      el.id = "ptg-player";
+      el.className = "ptg-player";
+      el.innerHTML = `
+        <div class="pp-av" id="pp-av">…</div>
+        <div class="pp-id">
+          <b id="pp-name">…</b>
+          <span id="pp-un"></span>
+          <div class="pp-bio" id="pp-bio" hidden></div>
+        </div>
+        <div class="pp-stats" id="pp-stats"></div>
+        <div class="pp-actions">
+          <button class="btn small" id="pp-open" type="button">مشاهده و ویرایش پروفایل</button>
+        </div>`;
+      const today = document.getElementById("today-card");
+      if (today && today.parentNode) today.parentNode.insertBefore(el, today);
+      else setup.appendChild(el);
+      el.querySelector("#pp-open").onclick = () => openProfile();
+    }
+    loadPlayerCard();
+  }
+  window.PTGBuildPlayerCard = buildPlayerCard;
+
+  window.addEventListener("load", () => { setTimeout(addProfileButton, 700); setTimeout(buildPlayerCard, 750); });
+  if (document.readyState !== "loading") { setTimeout(addProfileButton, 700); setTimeout(buildPlayerCard, 750); }
 })();
