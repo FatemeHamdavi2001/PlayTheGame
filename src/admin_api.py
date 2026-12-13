@@ -148,6 +148,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
         <div class="card-head">
           <h2>نتایج</h2>
           <button class="btn ghost sm" id="btn-csv">⬇ CSV</button>
+          <button class="btn ghost sm" id="btn-backup" title="دانلود کل دیتابیس — برای پشتیبان‌گیری">💾 بکاپ</button>
         </div>
         <div class="table-wrap">
           <table id="res-table">

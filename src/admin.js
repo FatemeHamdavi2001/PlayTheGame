@@ -25,7 +25,8 @@ async function api(path, body, method) {
       headers: h, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store',
     });
   } catch { throw new Error('اتصال به سرور قطع است'); }
-  if (res.headers.get('Content-Type')?.includes('csv')) return res.blob();
+  const ctype = res.headers.get('Content-Type') || '';
+  if (ctype.includes('csv') || ctype.includes('sqlite')) return res.blob();
   let d = {};
   try { d = await res.json(); } catch {}
   if (!res.ok) {
@@ -324,6 +325,19 @@ function bind() {
       a.download = 'ptg-results.csv';
       a.click();
       URL.revokeObjectURL(a.href);
+    } catch (e) { toast(e.message, 'err'); }
+  };
+  $('#btn-backup').onclick = async () => {
+    try {
+      const blob = await api('/api/admin/backup.sqlite3');
+      const a = document.createElement('a');
+      const d = new Date();
+      const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ptg-backup-${stamp}.sqlite3`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('بکاپ دانلود شد', 'ok');
     } catch (e) { toast(e.message, 'err'); }
   };
   let timer = 0;

@@ -108,6 +108,32 @@ def ensure_ready() -> None:
     _ready["at"] = now
 
 
+def backup_bytes() -> bytes:
+    """کپی سازگار از کل دیتابیس — حتی وقتی WAL فعال است.
+
+    از API رسمی sqlite3.backup استفاده می‌کند تا فایل نیمه‌نوشته تحویل نشود.
+    """
+    import tempfile
+
+    fd, tmp = tempfile.mkstemp(suffix=".sqlite3")
+    os.close(fd)
+    try:
+        src = sqlite3.connect(DB_PATH)
+        dst = sqlite3.connect(tmp)
+        try:
+            with dst:
+                src.backup(dst)
+        finally:
+            dst.close()
+            src.close()
+        return Path(tmp).read_bytes()
+    finally:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+
+
 def connect() -> sqlite3.Connection:
     con = sqlite3.connect(DB_PATH, timeout=10)
     con.row_factory = sqlite3.Row

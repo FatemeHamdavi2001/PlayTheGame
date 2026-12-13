@@ -240,6 +240,20 @@ class H(BaseHTTPRequestHandler):
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)
                 return admin_api.results_csv(self)
+            if p == "/api/admin/backup.sqlite3":
+                if not admin_ok(self.headers):
+                    return self._fail("دسترسی ادمین لازم است", 403)
+                data = state.backup_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/x-sqlite3")
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Content-Disposition", 'attachment; filename="ptg-backup.sqlite3"')
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.end_headers()
+                if self.command != "HEAD":
+                    self.wfile.write(data)
+                return
             if p.startswith("/fonts/") and p.endswith(".woff2"):
                 f = ROOT / "assets" / "fonts" / p.split("/")[-1]
                 if not f.exists():
