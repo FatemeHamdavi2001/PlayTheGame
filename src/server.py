@@ -182,7 +182,8 @@ class H(BaseHTTPRequestHandler):
             u = urlparse(self.path)
             p, q = u.path, parse_qs(u.query)
             if p == "/healthz":
-                return self._json({"ok": True, "time": int(time.time()), "flags": state.flag_count()})
+                return self._json({"ok": True, "time": int(time.time()), "flags": state.flag_count(),
+                                   "version": os.getenv("PTG_REVISION", "local")})
             if p == "/api/scores":
                 return self._json(state.top_scores(20))
             if p == "/api/me":
@@ -267,6 +268,8 @@ class H(BaseHTTPRequestHandler):
                 if self.command != "HEAD":
                     self.wfile.write(data)
                 return
+            if p == "/assets/lobby.webp":
+                return self._send(200, (ROOT / "assets/lobby.webp").read_bytes(), "image/webp")
             if p.startswith("/fonts/") and p.endswith(".woff2"):
                 f = ROOT / "assets" / "fonts" / p.split("/")[-1]
                 if not f.exists():

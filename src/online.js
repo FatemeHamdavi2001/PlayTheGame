@@ -431,28 +431,24 @@
     if (!setup || document.getElementById("today-card")) return;
     const board = document.getElementById("btn-board-top");
     board.className = "lobby-action";
-    board.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2v2q0 5 6 6m10-8h4v2q0 5-6 6m-4 2v5m-4 1h8"/></svg>جدول افتخار`;
+    board.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2v2q0 5 6 6m10-8h4v2q0 5-6 6m-4 2v5m-4 1h8"/></svg><span class="board-wide">جدول افتخار</span><span class="board-short">رتبه‌ها</span>`;
     const nav = document.createElement("nav");
     nav.className = "lobby-nav";
     nav.innerHTML = `<button id="btn-profile" class="lobby-action" type="button" aria-haspopup="dialog">
       <span class="profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5"/><path d="M3.5 21a8.5 7.5 0 0 1 17 0"/></svg></span>پروفایل</button>`;
-    nav.append(board);
+    const brand = document.createElement("strong");
+    brand.className = "lobby-brand";
+    brand.dir = "ltr";
+    brand.textContent = "PLAY THE GAME!";
+    nav.append(brand, board);
     nav.querySelector("#btn-profile").onclick = () => window.PTGOpenProfile();
     const main = document.createElement("main");
     main.className = "lobby-main";
     main.innerHTML = `
-      <svg class="lobby-pad" aria-hidden="true" viewBox="0 0 210 110">
-        <path fill="#ffdc49" d="M25 27L3 18l9 15-11 4 29 13-12-15zm160 31 23 6-10 7 11 12-26-9 10-6z"/>
-        <g transform="rotate(-10 105 55)">
-          <path fill="#fff" d="M67 17h76q19 0 25 22l10 36c5 21-16 32-30 18l-17-17H79L62 93C48 107 27 96 32 75l10-36q6-22 25-22"/>
-          <path stroke="#d8ceff" stroke-width="8" fill="none" stroke-linecap="round" d="M36 78q-1 23 19 14l20-19h60l20 19q20 9 19-14"/>
-          <path stroke="#422776" stroke-width="10" stroke-linecap="round" d="M55 48h26M68 35v26"/>
-          <circle fill="#f54471" cx="150" cy="45" r="8"/><circle fill="#1fbb93" cx="132" cy="55" r="8"/>
-          <rect x="95" y="35" width="20" height="6" rx="3" fill="#bcb0e5"/>
-        </g>
-      </svg>
-      <h1 dir="ltr" class="lobby-title">PLAY THE GAME<span>!</span></h1>
+      <h1 class="lobby-title">آمادهٔ <span>رقابتی؟</span></h1>
       <section id="today-card" aria-labelledby="act-mode">
+        <img class="lobby-art" src="/assets/lobby.webp" alt="" width="900" height="900">
+        <div class="lobby-details">
         <div class="lobby-state"><span id="act-stage"></span><span id="act-open" role="status">در حال دریافت مرحله…</span></div>
         <h2 id="act-mode"></h2>
         <div class="lobby-facts">
@@ -462,14 +458,11 @@
         </div>
         <div id="act-countdown" hidden></div><div id="act-played" hidden></div>
         <button id="btn-play-now" disabled>شروع مسابقه</button>
+        </div>
       </section>`;
     // Keep the engine's setup controls mounted, but out of the lobby.
     for (const child of setup.children) child.style.display = "none";
-    const bg = document.createElement("div");
-    bg.className = "lobby-bg";
-    bg.setAttribute("aria-hidden", "true");
-    bg.innerHTML = "<i></i><i></i><i></i><i></i>";
-    setup.append(bg, nav, main);
+    setup.append(nav, main);
     main.querySelector("#btn-play-now").onclick = startTodayRound;
   }
 

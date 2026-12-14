@@ -28,6 +28,9 @@ COPY public/  ./public/
 COPY assets/  ./assets/
 COPY base/    ./base/
 COPY scripts/ ./scripts/
+RUN python scripts/build.py
+ARG PTG_REVISION=local
+ENV PTG_REVISION=$PTG_REVISION
 
 # پوشهٔ داده — Altare این را روی دیسک دائمی mount می‌کند
 RUN mkdir -p /data
