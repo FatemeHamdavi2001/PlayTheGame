@@ -34,10 +34,15 @@
     if (!API) throw new Error("offline");
     const r = await fetch(API + path, {
       method,
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json",
+        ...(ON.playerToken ? { Authorization: `Bearer ${ON.playerToken}` } : {}) },
       body: body ? JSON.stringify(body) : undefined,
       cache: "no-store",
     });
+    if (r.status === 401 && ON.playerToken && path !== "/api/login") {
+      clearPlayer();
+      location.replace("/");
+    }
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(data.error || "HTTP " + r.status), { status: r.status, data });
     return data;
@@ -57,17 +62,12 @@
     let el = document.getElementById("ov-login");
     if (el) return el;
     el = document.createElement("div");
-    el.className = "overlay on";
     el.id = "ov-login";
-    el.style.background = "radial-gradient(1200px 700px at 50% -4%, rgba(47,123,255,.42), transparent 62%), radial-gradient(900px 600px at 50% 108%, rgba(255,47,160,.16), transparent 66%), rgba(1,4,16,.94)";
-    el.style.backdropFilter = "blur(10px)";
-    el.style.zIndex = 200;
     el.innerHTML = `
-      <div class="sheet center" role="dialog" aria-label="ورود یا ثبت‌نام" style="max-width:560px;max-height:92vh;overflow:auto;background:linear-gradient(180deg,rgba(10,28,68,.98) 0%,rgba(4,12,34,.99) 100%);border:1px solid rgba(70,160,255,.4);box-shadow:0 40px 120px -20px #000,0 0 34px rgba(34,211,255,.18) inset,0 0 60px rgba(47,123,255,.18)">
-        <button type="button" id="cancel-login" aria-label="بستن">×</button>
-        <div style="text-align:center;margin-bottom:4px">
-          <div class="login-brand" dir="ltr">PLAY THE GAME!</div>
-        </div>
+      <main class="access-card">
+        <div class="access-art"><div class="login-brand" dir="ltr">PLAY THE GAME!</div>
+          <img src="/assets/lobby.webp" alt="" width="900" height="900"></div>
+        <div class="access-form">
         <div style="display:flex;gap:8px;margin:14px 0 6px">
           <button class="btn small" id="tab-login" style="flex:1">ورود</button>
           <button class="btn small ghost" id="tab-signup" style="flex:1">ثبت‌نام</button>
@@ -75,9 +75,9 @@
 
         <!-- ورود -->
         <form id="pane-login" style="display:grid">
-          <label style="${labelCss}">نام کاربری</label>
+          <label for="in-user" style="${labelCss}">نام کاربری</label>
           <input id="in-user" autocomplete="username" placeholder="نام کاربری" style="${inputCss}" dir="ltr">
-          <label style="${labelCss}">رمز عبور</label>
+          <label for="in-pass" style="${labelCss}">رمز عبور</label>
           <input id="in-pass" type="password" autocomplete="current-password" placeholder="••••••••" style="${inputCss}" dir="ltr">
           <button class="btn" type="submit" style="width:100%;margin-top:14px">ورود</button>
         </form>
@@ -106,9 +106,10 @@
 
         <div id="lg-err" style="color:#ff7a9a;font-size:.85em;min-height:1.4em;margin-top:10px;text-align:center"></div>
         <p style="font-size:.75em;color:var(--muted);margin:2px 0 0;text-align:center;line-height:1.8">
-          برای ثبت امتیاز به نام خودت وارد شو.
+          بازیکن و برگزارکننده از همین‌جا وارد می‌شوند.
         </p>
-      </div>`;
+        </div>
+      </main>`;
     document.body.appendChild(el);
 
     // Escape فرم را نمی‌بندد
@@ -175,7 +176,7 @@
     return new Promise((resolve) => {
       const el = loginSheet();
       const done = (d) => { el.remove(); resolve(d); };
-      el.querySelector("#cancel-login").onclick = () => done(null);
+
       const fail = (e) => { fieldError(e.message || "ثبت نشد"); };
 
       el.querySelector("#pane-login").onsubmit = async (ev) => {
@@ -188,6 +189,12 @@
         try {
           const d = await api("/api/login", { username, password });
           if (!el.isConnected) return;
+          if (d.role === "admin") {
+            clearPlayer();
+            sessionStorage.setItem("ptg.admin", d.token);
+            location.replace("/admin");
+            return;
+          }
           saveSession(d); done(d);
         } catch (e) { btn.disabled = false; btn.textContent = "ورود"; fail(e); }
       };
@@ -208,6 +215,11 @@
     });
   }
 
+  function clearPlayer() {
+    ON.playerToken = "";
+    ["player", "name", "sid", "un", "major"].forEach(k => sessionStorage.removeItem("ptg." + k));
+  }
+
   function saveSession(d) {
     ON.playerToken = d.player_token;
     ON.playerName = d.name;
@@ -215,19 +227,13 @@
     ON.username = d.username || "";
     ON.studentId = d.student_id || "";
     ON.major = d.major || "";
-    ["player", "name", "sid", "un", "major"].forEach((k) => {});
+
     sessionStorage.setItem("ptg.player", d.player_token);
     sessionStorage.setItem("ptg.name", d.name);
     sessionStorage.setItem("ptg.sid", ON.studentId);
     sessionStorage.setItem("ptg.un", ON.username);
     sessionStorage.setItem("ptg.major", ON.major);
     localStorage.setItem("ptg.lastUsername", ON.username);   // فقط برای پرکردن فیلد ورود
-    document.getElementById("ov-login")?.remove();
-    // بعد از ورود/ثبت‌نام: آواتار و وضعیت مرحله فوراً به‌روز شود
-    setTimeout(() => {
-      window.PTGRefreshProfile?.();
-      window.PTGSyncStageState && window.PTGSyncStageState();
-    }, 120);
   }
 
   async function ensurePlayer() {
@@ -274,11 +280,12 @@
   }
 
   /* ---------------- پایان دور ---------------- */
-  async function finish({ secondsLeft, clientScore }) {
+  async function finish({ secondsLeft, clientScore, choice, forfeit }) {
     if (!API || !ON.roundToken) return null;
     try {
       const d = await api("/api/finish-round", {
         round_token: ON.roundToken,
+        choice, forfeit,
         seq: ON.seq.length === ON.total ? ON.seq : [],   // فقط اگر کامل بود
         seconds_left: Math.max(0, Math.round(secondsLeft)),
         client_score: clientScore,
@@ -297,51 +304,58 @@
   }
 
   /* ---------------- جدول: همیشه از سرور ---------------- */
-  function fixBoardChrome() {
-    const sub = document.querySelector("#scr-board .sub");
-    if (sub && !sub.dataset.fixed) {
-      sub.textContent = "جدول زنده — همهٔ نتایج روی سرور ثبت می‌شود";
-      sub.dataset.fixed = "1";
-    }
-    const clear = document.getElementById("btn-clear-board");
-    if (clear) clear.style.display = "none";     // پاک‌کردن جدول فقط با توکن ادمین
+  function sectionPage(title, id) {
+    const setup = document.getElementById("scr-setup");
+    setup.querySelector(".member-page")?.remove();
+    setup.querySelector(".lobby-main").hidden = true;
+    const page = document.createElement("main");
+    page.className = "member-page";
+    page.id = id;
+    page.innerHTML = `<header><h1></h1><button id="btn-back-home">بازگشت به مسابقه</button></header>`;
+    page.querySelector("h1").textContent = title;
+    page.querySelector("button").onclick = home;
+    setup.append(page);
+    setup.scrollTop = 0;
+    return page;
+  }
+
+  function home() {
+    document.querySelector(".member-page")?.remove();
+    document.querySelector(".lobby-main").hidden = false;
+    fetchActive().then(paintActiveCard);
   }
 
   async function refreshBoard() {
-    fixBoardChrome();
-    const tbody = document.querySelector("#board-table tbody");
-    if (!tbody) return;
-    const list = await leaderboard();
-    if (!list) return;
-    tbody.innerHTML = "";
-    const empty = document.getElementById("board-empty");
-    if (empty) empty.style.display = list.length ? "none" : "block";
-    if (window.S) S.boardCache = list.slice(0, 60);
-    const esc = (v) => String(v ?? "").replace(/[<>]/g, "");
-    list.slice(0, 60).forEach((r, i) => {
-      const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : String(i + 1);
-      const tr = document.createElement("tr");
-      tr.innerHTML =
-        `<td data-label="">${medal}</td>` +
-        `<td><b>${esc(r.name)}</b>${r.major ? `<div style="font-size:.72em;color:var(--muted)">${esc(r.major)}</div>` : ""}</td>` +
-        `<td data-label="زبان">${esc(r.lang)}</td>` +
-        `<td data-label="سطح">${esc(r.level)}</td>` +
-        `<td data-label="خط‌ها" class="num">${esc(r.lines)}</td>` +
-        `<td data-label="امتیاز" class="num"><b>${esc(r.score)}</b></td>` +
-        `<td data-label="زمان" class="num">${esc(r.timeLeft ?? "-")}s</td>` +
-        `<td data-label="وضعیت">${r.win ? "برنده ✓" : "تلاش"}</td>`;
-      tbody.appendChild(tr);
+    const page = sectionPage("جدول افتخار", "rankings");
+    const card = document.createElement("section");
+    card.className = "member-card";
+    page.append(card);
+    card.textContent = "در حال دریافت نتایج…";
+    const rows = await leaderboard();
+    if (!rows?.length) {
+      card.textContent = rows ? "هنوز نتیجه‌ای برای این مرحله ثبت نشده است." : "دریافت نتایج ممکن نشد.";
+      return;
+    }
+    card.innerHTML = `<div class="rank-row rank-head"><span>رتبه</span><span>بازیکن</span><span>خط‌ها</span><span>امتیاز</span></div>`;
+    rows.forEach((row, i) => {
+      const line = document.createElement("div");
+      line.className = "rank-row";
+      const rank = ["🥇", "🥈", "🥉"][i] || (i + 1).toLocaleString("fa-IR");
+      for (const value of [rank, row.name, row.lines, row.score.toLocaleString("fa-IR")]) {
+        const cell = document.createElement("span");
+        cell.textContent = value;
+        line.append(cell);
+      }
+      card.append(line);
     });
   }
-  window.PTGRefreshBoard = refreshBoard;
 
   /* ---------------- وضعیت مسابقه ---------------- */
   let _activeCache = null;
 
   async function fetchActive() {
     try {
-      const r = await fetch((API || "") + "/api/active", { cache: "no-store" });
-      _activeCache = await r.json();
+      _activeCache = await api("/api/active", null, "GET");
       if (_activeCache && _activeCache.now) {
         _serverSkew = _activeCache.now - Math.floor(Date.now() / 1000);
       }
@@ -388,8 +402,7 @@
   async function syncStageState() {
     if (!ON.playerToken) return;
     try {
-      const r = await fetch(`${API}/api/my-stage?player_token=${encodeURIComponent(ON.playerToken)}`, { cache: "no-store" });
-      const d = await r.json();
+      const d = await api("/api/my-stage", null, "GET");
       const btn = document.getElementById("btn-play-now");
       const chip = document.getElementById("act-played");
       if (d && d.ok && d.played) {
@@ -434,9 +447,11 @@
     board.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2v2q0 5 6 6m10-8h4v2q0 5-6 6m-4 2v5m-4 1h8"/></svg><span class="board-wide">جدول افتخار</span><span class="board-short">رتبه‌ها</span>`;
     const nav = document.createElement("nav");
     nav.className = "lobby-nav";
-    nav.innerHTML = `<button id="btn-profile" class="lobby-action" type="button" aria-haspopup="dialog">
+    nav.innerHTML = `<button id="btn-profile" class="lobby-action" type="button">
       <span class="profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5"/><path d="M3.5 21a8.5 7.5 0 0 1 17 0"/></svg></span>پروفایل</button>`;
-    const brand = document.createElement("strong");
+    board.onclick = refreshBoard;
+    const brand = document.createElement("button");
+    brand.onclick = home;
     brand.className = "lobby-brand";
     brand.dir = "ltr";
     brand.textContent = "PLAY THE GAME!";
@@ -482,10 +497,9 @@
   /* بازی پایه توابع را با نام سراسری می‌شناسد: newRound / pick / win / endRound */
   function bindEngine() {
     if (typeof window.newRound !== "function") return false;
-    const engineNewRound = window.newRound;
-    const enginePick = window.pick;
-    const engineWin = window.win;
     const engineEnd = window.endRound;
+    // Local hints assume a different line ordering than the server.
+    window.scheduleHint = () => {};
 
     // ⛔ بازیکن نباید ریاضی/درست‌بودن را از داده‌ی محلی حدس بزند؛ پس شروعِ دور هم از سرور می‌آید
     window.newRound = async function (keepSameVolunteer) {
@@ -494,7 +508,10 @@
         if (!round) { toast("سرور در دسترس نیست؛ بازی بدون ثبت‌نام اجرا نمی‌شود", 2600); return; }
 
         // داده‌ی خودمان را روی موتور بنشان
-        S.mode = round.mode || "sort";
+        // Online algorithm topics use the server's code-order puzzles.
+        S.mode = ["predict", "flash"].includes(round.mode) ? round.mode : "sort";
+        S.options = round.choices || [];
+        ON.flashPreview = round.preview;
         S.lang = round.lang || "js";
         S.level = round.level || 2;
         S.item = { title: round.title, output: round.output, code: round.lines.join("\n") };
@@ -515,11 +532,11 @@
         $("ready-lang").textContent = LANGS[S.lang].name;
         $("ready-level").textContent = LEVELS[S.level].name;
         $("ready-count").textContent = round.line_count;
-        $("ready-mode").textContent = MODES[S.mode].icon + " " + MODES[S.mode].name;
+        $("ready-mode").textContent = _activeCache.mode_name;
         const outBlock = $("ready-output-block");
         outBlock.style.display = (S.mode === "predict" || S.mode === "graph") ? "none" : "";
         $("ready-output").textContent = round.output || "(بدون خروجی)";
-        $("ready-mode-hint").textContent = "هر کلیک را سرور تأیید می‌کند؛ داوطلب خط بعدی را می‌گوید.";
+        $("ready-mode-hint").textContent = S.mode === "predict" ? "خروجی درست را از بین چهار گزینه انتخاب کن." : "خط‌های کد را به ترتیب انتخاب کن.";
         applyModeLayout();
         show("scr-game");
         ov("ov-ready", true); ov("ov-win", false); ov("ov-lose", false);
@@ -534,42 +551,75 @@
           show("scr-setup");
           return;
         }
-        toast("برای بازی باید ثبت‌نام کنی: " + (e.message || e), 3200);
+        toast("مسابقه شروع نشد: " + (e.message || e), 3200);
         show("scr-setup");
       }
     };
 
     // ⛔ کلاینت نباید «خطِ بعدی درست» را بداند؛ پس با هر کلیک از سرور می‌پرسیم
+    const flash = window.startFlash;
+    window.startFlash = function () {
+      const shuffled = S.lines;
+      S.lines = ON.flashPreview;
+      flash();
+      S.lines = shuffled;
+    };
     window.pick = async function (pos) {
+      if (ON.checking || S.flashPhase === "show" || !S.running || S.paused) return;
       if (!API || !ON.roundToken) { toast("دور آنلاین نیست — از «شروع» دوباره وارد شو", 2400); return; }
-      const res = await PTG_API.click(pos);
+      const index = S.perm[pos];
+      ON.checking = true;
+      const res = await PTG_API.click(index);
+      ON.checking = false;
       if (!res) return;
       if (res.error) { toast("ارتباط با سرور قطع شد — نتیجه ثبت نمی‌شود", 2200); return; }
       if (res.correct) {
         S.fixed = res.fixed;
+        S.order[index] = res.fixed;
         S.combo = (S.combo || 0) + 1;
         S.timeLeft = Math.min(S.timeMax, S.timeLeft + (S.bonus || 2));
         S.score += 100 + (S.combo - 1) * 20;
         beep(720 + S.fixed * 28, 0.07, "sine", 0.13);
-        renderBoard(); updateHud(); scheduleHint && scheduleHint();
+        renderBoard(); updateHud();
         if (S.fixed === S.lines.length) return win();
       } else {
         beep(180, 0.28, "sawtooth", 0.2);
         if (S.shields > 0) {
           S.shields--; S.combo = 0; S.score = Math.floor(S.score / 2);
           toast("یک شیلد سوخت — خط‌ها دوباره به‌هم ریختند!", 2200);
-          S.timeLeft = S.timeMax; resetBoard(); scheduleHint && scheduleHint();
+          S.timeLeft = S.timeMax; S.perm = scramble(S.lines.length); renderBoard(); updateHud();
         } else {
           S.combo = 0; endRound("mistake");
         }
       }
     };
 
-    window.win = async function () {
-      const res = await PTG_API.finish({ secondsLeft: S.timeLeft, clientScore: S.score });
+    window.answerPredict = async function (choice) {
+      if (!S.running || S.paused || S.predictLocked || !S.options[choice]) return;
+      S.predictLocked = true;
+      await window.win(choice);
+    };
+    window.endRound = function (reason) {
+      engineEnd(reason);
+      finish({ secondsLeft: 0, clientScore: S.score, forfeit: true }).then(syncStageState);
+    };
+    window.win = async function (choice) {
+      stopTimers();
+      const res = await PTG_API.finish({ secondsLeft: S.timeLeft, clientScore: S.score, choice });
       if (!res || !res.ok) {
-        toast("برد ثبت نشد — اتصال سرور را بررسی کن", 2600);
+        toast(res?.error || "ارتباط با سرور قطع شد", 2600);
+        show("scr-setup");
         return;
+      }
+      syncStageState();
+      if (S.mode === "predict") {
+        if (!res.win) {
+          engineEnd("mistake");
+          $("lose-title").textContent = "پاسخ نادرست";
+          $("lose-sub").textContent = "نتیجهٔ این مرحله ثبت شد.";
+          return;
+        }
+        S.item.output = S.options[choice];
       }
       // نمایش نتیجه‌ی معتبرِ سرور
       stopTimers(); stopFlash();
@@ -615,14 +665,6 @@
     document.head.appendChild(style);
   }
 
-  function guardBoard() {
-    document.addEventListener("click", (e) => {
-      const b = e.target.closest && e.target.closest('[id*="board"]');
-      if (!b) return;
-      setTimeout(refreshBoard, 60);
-    }, true);
-  }
-
   function guardStart() {
     document.addEventListener("click", (e) => {
       const b = e.target.closest && e.target.closest("#btn-start, #btn-go");
@@ -642,10 +684,40 @@
     }, true);
   }
 
-  function boot2() {
+  async function boot2() {
+    if (sessionStorage.getItem("ptg.admin")) return location.replace("/admin");
+    if (ON.playerToken) {
+      try {
+        const me = await api("/api/me", null, "GET");
+        ON.playerName = me.name;
+      } catch { clearPlayer(); }
+    }
+    if (!ON.playerToken) await askLogin();
     animateScreens();
-    guardStart(); guardBoard();
+    guardStart();
     buildLobby();
+    for (const result of ["win", "lose"]) {
+      const back = document.getElementById(result === "win" ? "btn-next-vol" : "btn-lose-next");
+      back.textContent = "بازگشت به مسابقه";
+      back.onclick = () => { ov("ov-" + result, false); show("scr-setup"); };
+      const rankings = document.getElementById(result === "win" ? "btn-to-board" : "btn-lose-board");
+      rankings.textContent = "جدول افتخار";
+      rankings.onclick = () => {
+        ov("ov-" + result, false); show("scr-board");
+      };
+    }
+    document.getElementById("btn-lose-same").style.display = "none";
+    const engineShow = window.show;
+    window.show = (id) => {
+      if (id === "scr-board") {
+        engineShow("scr-setup");
+        return refreshBoard();
+      }
+      engineShow(id);
+      if (id === "scr-setup") home();
+    };
+    document.body.classList.remove("auth-pending");
+    window.PTGRefreshProfile();
     fetchActive().then(paintActiveCard);
     // تازه‌سازی خودکار: وقتی مرحله زمان‌بندی‌شده باز شد، بدون رفرش دیده شود
     setInterval(() => {
@@ -660,34 +732,7 @@
     boot2();
   }
 
-  window.PTG_API = { ensurePlayer, beginRound, click, finish, leaderboard, ON };
-})();
-
-/* ============================================================
-   دکمهٔ «بازگشت به خانه» در جدول افتخار (نسخهٔ پوستری)
-   ============================================================ */
-(function () {
-  function addHomeBtn() {
-    const foot = document.querySelector("#scr-board .hdr .foot");
-    if (!foot || document.getElementById("btn-back-home")) return;
-    const b = document.createElement("button");
-    b.className = "btn small";
-    b.id = "btn-back-home";
-    b.textContent = "▸ خانه";
-    b.onclick = () => {
-      // صفحهٔ خانه همان «scr-setup» است (همان نمای پوستری)
-      const setup = document.getElementById("scr-setup");
-      const board = document.getElementById("scr-board");
-      const game = document.getElementById("scr-game");
-      [setup, board, game].forEach((s) => s && s.classList.remove("on"));
-      if (setup) setup.classList.add("on");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    };
-    foot.prepend(b);
-  }
-  if (document.readyState !== "loading") setTimeout(addHomeBtn, 400);
-  else document.addEventListener("DOMContentLoaded", () => setTimeout(addHomeBtn, 400));
-  window.addEventListener("load", () => setTimeout(addHomeBtn, 600));
+  window.PTG_API = { api, sectionPage, clearPlayer, ensurePlayer, beginRound, click, finish, leaderboard, ON };
 })();
 
 /* ============================================================
@@ -698,37 +743,8 @@
 
   const API = (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "";
   const ON = window.PTG_ON || {};
-  const S = window.S;
 
-  /* ---------- ۱) حذف پرسیدن نام بعد از بازی ---------- */
-  // در نسخهٔ آنلاین، «صفحهٔ ثبت نام» فقط برای ناشناس‌هاست؛ کاربر لاگین‌کرده اسمش را دارد.
-  const nativeAskName = (typeof window.askNameThen === "function") ? window.askNameThen : null;
-  if (nativeAskName) {
-    window.askNameThen = function (cb) {
-      const name = (ON.playerName || "").trim();
-      if (name) { cb(name); return; }          // حساب داریم → اسم نمی‌پرسیم
-      nativeAskName(cb);                        // ناشناس → همان فرم قبلی
-    };
-  }
-  // بعضی جاها تابع محلی صدا زده می‌شود (bind مستقیم) — دکمه‌ها را هم خنثی می‌کنیم
-  ["btn-next-vol", "btn-to-board", "btn-lose-next", "btn-lose-board"].forEach((id) => {
-    const b = document.getElementById(id);
-    if (!b) return;
-    b.addEventListener("click", (e) => {
-      // اگر overlay اسم باز شد و حساب داریم → ببندش و همون رفتار اصلی را ادامه بده
-      setTimeout(() => {
-        const ov = document.getElementById("ov-name");
-        if (ov && ov.classList.contains("on") && ON.playerName) {
-          const inp = document.getElementById("name-input");
-          if (inp) inp.value = ON.playerName;
-          const ok = document.getElementById("btn-name-ok");
-          if (ok) ok.click();
-        }
-      }, 30);
-    }, true);
-  });
-
-  /* ---------- ۲) دکمهٔ «پروفایل» در هدر ---------- */
+  /* ---------- دکمهٔ «پروفایل» در هدر ---------- */
   function me() { return { name: ON.playerName || "", username: ON.username || "", major: ON.major || "" }; }
 
   function renderAvatar(el, player) {
@@ -752,8 +768,7 @@
 
   async function fetchProfile() {
     try {
-      const res = await fetch(`${API}/api/profile?player_token=${encodeURIComponent(ON.playerToken)}`, { cache: "no-store" });
-      return await res.json();
+      return await window.PTG_API.api("/api/profile", null, "GET");
     } catch { return { ok: false }; }
   }
 
@@ -764,7 +779,7 @@
     if (player.ok) paintProfileButton(player);
   }
 
-  /* ---------- ۳) مودال پروفایل ---------- */
+  /* ---------- صفحهٔ پروفایل ---------- */
   const BADGE_ICONS = { gold: "🥇", silver: "🥈", bronze: "🥉" };
 
   function badgeOf(row) {
@@ -779,18 +794,8 @@
   }
 
   function shell(html) {
-    let el = document.getElementById("ov-profile");
-    if (el) el.remove();
-    el = document.createElement("div");
-    el.className = "overlay on";
-    el.id = "ov-profile";
-    el.style.zIndex = 210;
-    el.innerHTML = `<div class="sheet center pf-sheet" role="dialog" aria-label="پروفایل من">${html}</div>`;
-    document.body.appendChild(el);
-    el.addEventListener("click", (e) => { if (e.target === el) el.remove(); });
-    document.addEventListener("keydown", function esc2(e) {
-      if (e.key === "Escape") { el.remove(); document.removeEventListener("keydown", esc2); }
-    });
+    const el = window.PTG_API.sectionPage("پروفایل من", "ov-profile");
+    el.insertAdjacentHTML("beforeend", `<section class="member-card pf-sheet">${html}</section>`);
     return el;
   }
 
@@ -808,7 +813,7 @@
           <b id="pf-name">…</b>
           <span id="pf-un">…</span>
         </div>
-        <button class="btn ghost small pf-x" id="pf-close" aria-label="بستن پروفایل">✕</button>
+
       </div>
       <div class="pf-stats" id="pf-stats"></div>
       <details class="pf-edit" id="pf-edit">
@@ -848,10 +853,8 @@
       <div class="row" style="margin-top:12px"><button class="btn ghost" id="pf-logout">خروج از حساب</button></div>
     `);
 
-    el.querySelector("#pf-close").onclick = () => el.remove();
-
     el.querySelector("#pf-logout").onclick = () => {
-      ["player", "name", "sid", "un", "major"].forEach(k => sessionStorage.removeItem("ptg." + k));
+      window.PTG_API.clearPlayer();
       location.reload();
     };
     const d = await fetchProfile();
@@ -877,7 +880,7 @@
     // نشان‌ها: هر ۱۳ موضوع — آن‌هایی که بازی نکرده، قفل
     let MODE_NAMES = window.MODE_NAMES || {};
     try {
-      const t = await fetch(`${API}/api/topics`).then(r => r.json());
+      const t = await window.PTG_API.api("/api/topics", null, "GET");
       if (t && t.ok && t.topics) { MODE_NAMES = t.topics; window.MODE_NAMES = t.topics; }
     } catch { /* نام‌ها اختیاری‌اند */ }
     const badges = d.badges || {};
@@ -985,6 +988,5 @@
   window.PTGOpenProfile = openProfile;
 
   window.PTGRefreshProfile = refreshProfile;
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", refreshProfile);
-  else refreshProfile();
+
 })();

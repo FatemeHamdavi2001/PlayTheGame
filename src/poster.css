@@ -1063,9 +1063,6 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 #btn-play-now:enabled:hover {background: #ffdc62;}
 #btn-play-now:enabled:active {transform: translateY(4px); box-shadow: 0 1px #da8c04;}
 #btn-play-now:disabled {cursor: default; background: #e2d8fa; box-shadow: 0 5px #baabda;}
-#ov-login, #ov-profile {background: #230950a8 !important; backdrop-filter: blur(7px);}
-#ov-login .sheet, #ov-profile .sheet {position: relative; border-radius: 20px !important; clip-path: none !important; background: #291850 !important;}
-#cancel-login {position: absolute; top: 6px; left: 6px; background: transparent; color: white; border: 0; font-size: 26px; width: 44px; height: 44px; cursor: pointer; z-index: 1;}
 #ov-login .btn, #ov-profile .btn, #ov-login input, #ov-login select {clip-path: none !important; border-radius: 10px !important;}
 @media(max-width: 760px) {
   .lobby-main {width: min(100%, 470px); padding: 24px 16px 38px;}
@@ -1093,14 +1090,46 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
   .lobby-art {width: 145px;}
   .lobby-main {padding-block: 12px 24px;}
 }
-#ov-profile .pf-sheet {width: min(540px, 100%) !important; max-height: 90dvh;}
-#ov-profile .pf-av {border-radius: 50%; clip-path: none; background: #f2edff; color: #6326b7; box-shadow: none;}
-#ov-profile .pf-id {overflow-wrap: anywhere;}
-#ov-profile .pf-stat {border-radius: 12px; background: #ffffff0c;}
-#ov-profile .pf-edit {margin: 0; padding: 0;}
-#ov-profile .pf-edit summary {padding: 14px 4px; color: #fff; font-size: 16px;}
-#ov-profile .pf-edit input, #ov-profile .pf-edit select, #ov-profile .pf-edit textarea {font-size: 16px; border-radius: 8px;}
-#ov-login .login-brand {font: 28px Lilita, sans-serif; color: white;}
-#ov-login .btn:not(.ghost), #ov-profile button[type=submit] {background: #7841cf !important; border: 0 !important; box-shadow: 0 4px #462087 !important; text-shadow: none;}
-#ov-login button[type=submit] {background: #09825c !important; box-shadow: 0 4px #04533b !important;}
-#ov-login form label {color: white !important; font-size: 14px !important;}
+/* ورود مشترک و صفحات حساب و رتبه‌ها */
+.auth-pending .wrap, .auth-pending #ptg-galaxy, .lobby-main[hidden] {display:none !important}
+#ov-login {position:fixed; inset:0; z-index:200; overflow:auto; display:flex; padding:24px; background:#f7f6fb; color:#242038; --muted:#645b7e}
+.access-card {width:min(900px,100%); margin:auto; background:white; border-radius:24px; display:grid; grid-template-columns: 45% 55%; overflow:hidden; box-shadow:0 12px 38px #29145d17}
+.access-art {display:flex; flex-direction:column; justify-content:center; align-items:center; background:#5627ae; padding:28px 0}
+.access-art img {width:100%; height:auto; mask-image:radial-gradient(ellipse,black 58%,transparent 71%)}
+.login-brand {font:clamp(26px,3.3vw,42px) Lilita,sans-serif; transform:rotate(-4deg); color:white; text-shadow:0 4px #331475}
+.access-form {padding:clamp(18px,4vw,44px); align-self:center; min-width:0}
+#ov-login .access-form label, #ov-profile .pf-edit label {font:600 14px var(--f-body) !important; color:#493966 !important; margin:12px 0 4px !important}
+#ov-login .access-form :is(input,select), #ov-profile .pf-edit :is(input,select,textarea) {font:16px var(--f-body) !important; background:#faf9ff !important; border:1px solid #d4cce7 !important; border-radius:10px; color:#281942 !important; min-height:46px; box-shadow:none !important}
+#ov-login .access-form input::placeholder {color:#8e84a8 !important}
+#ov-login .access-form :is(input,select):focus, #ov-profile .pf-edit :is(input,select,textarea):focus {outline:2px solid #8455ca}
+#ov-login .btn, #ov-profile .btn {border:0 !important; color:white !important; box-shadow:none !important; background:#5627ae !important; min-height:46px; font:700 16px var(--f-body) !important; text-shadow:none !important}
+#ov-login .btn.ghost, #ov-profile .btn.ghost {color:#5627ae !important; background:#f0ebfc !important}
+#ov-login button[type=submit] {background:#ffcf37 !important; color:#32195e !important; box-shadow:0 4px #db970d !important}
+#ov-login #lg-err {color:#ab2048 !important}
+#scr-setup .lobby-brand {background:none; border:none; cursor:pointer; padding:0}
+.member-page {width:min(740px,100%); margin:0 auto; padding:32px 16px; color:#281d41; --muted:#695e80; --p-dim:#695e80; --p-cyan:#5525aa; --p-gold:#5426ab}
+.member-page header {display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px}
+#scr-setup .member-page h1 {color:#32175f; font:normal clamp(24px,4vw,36px) var(--f-title); margin:0; text-shadow:none; letter-spacing:0}
+#btn-back-home {background:#eae3fb; color:#5522aa; border:0; padding:9px 14px; font:700 14px var(--f-body); border-radius:12px; cursor:pointer; min-height:44px}
+.member-card {background:white; width:100% !important; padding:clamp(14px,3vw,28px); border-radius:20px; box-shadow:0 6px 20px #3110520c; max-height:none; overflow:visible}
+.rank-row {display:grid; grid-template-columns: 42px minmax(0,1fr) 15% 22%; text-align:center; align-items:center; padding:16px 0; border-bottom:1px solid #ece8f6; font-size:clamp(13px,2vw,16px)}
+.rank-row span:nth-child(2) {text-align:right; overflow-wrap:anywhere; padding-inline:6px}
+.rank-row span:last-child {color:#5925ae; font-weight:800}
+.rank-head {background:#f0ebfc; color:#5525aa; font-weight:bold; border-radius:12px}
+#ov-profile .pf-av {border-radius:50%; clip-path:none; background:#f2edff; color:#6326b7; box-shadow:none}
+#ov-profile .pf-id {overflow-wrap:anywhere}
+#ov-profile .pf-id b, #ov-profile .pf-edit summary, #ov-profile .pf-b-nm {color:#32175f}
+#ov-profile .pf-stat, #ov-profile .pf-badge, #ov-profile .pf-av-opt {border-radius:12px; background:#f5f1fe; border-color:#e7def9; clip-path:none; color:#411d80}
+#ov-profile .pf-av-opt.on {outline:2px solid #6538b9; box-shadow:none}
+#ov-profile .pf-stat span {font-size:13px}
+#ov-profile .pf-edit summary {padding:10px 4px; font-size:16px}
+#ov-profile .pf-edit {margin:6px 0; padding:0}
+@media(max-width:700px){
+  #ov-login {padding:12px !important}
+  .access-card {display:block; max-width:460px}
+  .access-art {padding:18px 0 0}
+  .access-art img {width:min(160px,22dvh)}
+  .access-form {padding:6px 20px 18px}
+  .access-card:has(#pane-signup[style*="display: grid"]) .access-art img {display:none}
+  .member-page {padding:22px 0}
+}

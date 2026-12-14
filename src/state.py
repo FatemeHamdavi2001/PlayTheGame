@@ -316,8 +316,29 @@ def add_score(**row) -> int:
     keys = ",".join(row.keys())
     qs = ",".join("?" for _ in row)
     with connect() as con:
+        claimed = con.execute(
+            "UPDATE rounds SET status='done', finished_at=? WHERE id=? AND status IN ('issued','playing')",
+            (int(time.time()), row["round_id"]),
+        )
+        if not claimed.rowcount:
+            return 0
         cur = con.execute(f"INSERT INTO scores ({keys}) VALUES ({qs})", tuple(row.values()))
         return int(cur.lastrowid)
+
+
+def stage_scores():
+    """Only the first recorded result per account for the current stage."""
+    cfg = get_active()
+    key = f"{int(cfg['stage'])}:{int(cfg['start_at'])}"
+    with connect() as con:
+        rows = con.execute("""
+            SELECT name, score, win, lines, time_left AS timeLeft
+            FROM scores WHERE id IN (
+                SELECT MIN(s.id) FROM scores s JOIN rounds r ON r.id=s.round_id
+                WHERE r.stage_key=? GROUP BY s.player_id
+            ) ORDER BY win DESC, score DESC, id LIMIT 20
+        """, (key,)).fetchall()
+    return [dict(r) for r in rows]
 
 
 def top_scores(limit: int = 20):

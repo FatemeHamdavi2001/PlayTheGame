@@ -48,18 +48,10 @@ function toast(msg, kind = '') {
 }
 
 /* ---------- ورود/خروج ---------- */
-function enter(token) {
-  TOKEN = token;
-  sessionStorage.setItem('ptg.admin', token);
-  $('#login').hidden = true;
-  $('#panel').hidden = false;
-  showTab('dash');
-}
 function logout() {
   TOKEN = '';
   sessionStorage.removeItem('ptg.admin');
-  $('#panel').hidden = true;
-  $('#login').hidden = false;
+  location.replace('/');
 }
 function showTab(tab) {
   $$('.tab').forEach((t) => t.classList.toggle('on', t.id === 'tab-' + tab));
@@ -287,22 +279,6 @@ async function changePw(e) {
    اتصال رویدادها
    ============================================================ */
 function bind() {
-  $('#login-form').onsubmit = async (e) => {
-    e.preventDefault();
-    const btn = e.target.querySelector('button[type=submit]');
-    btn.disabled = true; btn.textContent = '…';
-    try {
-      const d = await api('/api/admin/login', { password: $('#pw').value });
-      enter(d.token);
-    } catch (err) {
-      $('#login-err').textContent = err.message;
-    } finally { btn.disabled = false; btn.textContent = 'ورود'; }
-  };
-  $('#toggle-pw').onclick = () => {
-    const i = $('#pw');
-    i.type = i.type === 'password' ? 'text' : 'password';
-    $('#toggle-pw').textContent = i.type === 'password' ? '👁' : '🙈';
-  };
   $('#logout').onclick = logout;
   $$('.tabs button').forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
   $$('#sched-seg button').forEach((b) => {
@@ -355,8 +331,10 @@ function bind() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   bind();
-  if (TOKEN) {
-    const ok = await api('/api/admin/overview').then(() => true).catch(() => false);
-    if (ok) enter(TOKEN); else logout();
-  }
+  if (!TOKEN) return logout();
+  try {
+    OVERVIEW = await api('/api/admin/overview');
+    $('#panel').hidden = false;
+    showTab('stage');
+  } catch (err) { toast(err.message, 'err'); }
 });
