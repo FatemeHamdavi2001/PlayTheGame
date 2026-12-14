@@ -4047,38 +4047,6 @@ canvas#ptg-stars { position: fixed; inset: 0; z-index: -1; pointer-events: none;
    ✨ انیمیشن‌های نازِ نازی
    ============================================================ */
 
-/* ۱) کارت بازی امروز: هالهٔ نور چرخان */
-#today-card {
-  position: relative; overflow: hidden; isolation: isolate;
-  animation: riseIn .5s cubic-bezier(.2,.8,.2,1) both, breathe 5s ease-in-out infinite;
-}
-#today-card::before {
-  content: ""; position: absolute; inset: -60%; z-index: -1;
-  background: conic-gradient(from 0deg, transparent, rgba(48,240,255,.14), transparent 28%,
-                             rgba(255,61,127,.10), transparent 55%);
-  animation: spin 20s linear infinite;
-}
-@keyframes breathe {
-  0%,100% { box-shadow: 0 0 0 1px rgba(48,240,255,.3), 0 0 28px rgba(48,240,255,.14); }
-  50%     { box-shadow: 0 0 0 1px rgba(255,61,127,.35), 0 0 48px rgba(176,76,255,.30); }
-}
-
-/* ۲) دکمهٔ اصلی: پالس نور */
-#btn-play-now {
-  font-size: 1.06em; padding: .95em 2.2em;
-  background-image: linear-gradient(92deg, var(--neon-pink), var(--neon-violet) 45%, var(--neon-blue), var(--neon-pink)) !important;
-  background-size: 300% 100% !important;
-  background-repeat: no-repeat !important;
-  color: #fff !important;
-  animation: gradientSlide 6s linear infinite, pulseGlow 2.6s ease-in-out infinite;
-}
-@keyframes gradientSlide { to { background-position: 200% 0; } }
-@keyframes pulseGlow {
-  0%,100% { box-shadow: 0 0 18px rgba(255,61,127,.45); }
-  50%     { box-shadow: 0 0 42px rgba(176,76,255,.65), 0 0 70px rgba(48,240,255,.25); }
-}
-#btn-play-now:disabled { animation: none; opacity: .45; box-shadow: none; cursor: not-allowed; }
-
 /* ۳) خط‌های کد: ورود پله‌ای */
 .board .line, [class*="board"] button.line {
   animation: lineIn .32s cubic-bezier(.2,.8,.2,1) both;
@@ -4196,10 +4164,6 @@ body { overflow-x: hidden; }                     /* بدون سرریز افقی
   .card p, .pane p { font-size: .85em !important; line-height: 1.75 !important; }
   .chip, .badge { font-size: .72em !important; padding: .22em .6em !important; }
 
-  /* کارت بازی امروز */
-  #today-card { margin: 10px 0 !important; padding: 16px 14px !important; }
-  #act-stage { font-size: 1.35em !important; }
-  #btn-play-now { width: 100%; padding: .9em 1em; font-size: 1.02em; }
 
   /* فرم ورود/ثبت‌نام */
   .overlay .sheet {
@@ -4297,7 +4261,6 @@ body { overflow-x: hidden; }                     /* بدون سرریز افقی
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
   canvas#ptg-stars { display: none; }
-  #today-card::before { display: none; }
 }
 
 /* ---------- safe-area آیفون ---------- */
@@ -4406,7 +4369,7 @@ body {
 /* ---------- گوشهٔ بریده — پنل‌های پوستر ---------- */
 .ptg-cut,
 .card, .pane, .sheet, .overlay .sheet,
-#today-card, .stat, .graphstage, .codecard,
+.stat, .graphstage, .codecard,
 .pill, .gpill, .hud, .outstrip {
   border-radius: 0 !important;
   clip-path: polygon(
@@ -4579,7 +4542,7 @@ body {
   text-shadow: 0 0 12px rgba(255,61,138,.5);
 }
 /* دکمهٔ اصلی — سرخ/بنفش درخشان پوستر */
-#btn-play-now, .btn.primary {
+.btn.primary {
   background:
     linear-gradient(92deg, #ff2fa0 0%, #b63bff 42%, #2f7bff 100%) !important;
   background-size: 220% 100% !important;
@@ -4598,42 +4561,7 @@ body {
   0%,100% { box-shadow: 0 0 0 1px rgba(255,255,255,.18) inset, 0 0 26px rgba(255,47,160,.42), 0 0 52px rgba(47,123,255,.25); }
   50%     { box-shadow: 0 0 0 1px rgba(255,255,255,.25) inset, 0 0 44px rgba(255,47,160,.62), 0 0 88px rgba(34,211,255,.35); }
 }
-#btn-play-now:disabled { animation: none !important; filter: grayscale(.4); opacity: .5; }
 
-/* ============================================================
-   کارت «بازی امروز»
-   ============================================================ */
-#today-card {
-  position: relative; isolation: isolate;
-  color: var(--p-txt) !important;
-  display: block !important; visibility: visible !important; opacity: 1 !important;
-  background:
-    radial-gradient(ellipse 70% 120% at 50% 0%, rgba(47,123,255,.24), transparent 70%),
-    linear-gradient(180deg, rgba(8,24,62,.95), rgba(3,10,30,.97)) !important;
-  border: 1px solid rgba(34,211,255,.5) !important;
-  animation: pPulseCard 5.5s ease-in-out infinite !important;
-}
-#today-card::before {
-  content: ""; position: absolute; inset: -1px; z-index: -1;
-  background: conic-gradient(from 90deg at 50% 50%, transparent 0deg, rgba(34,211,255,.16) 40deg, transparent 90deg,
-                             rgba(255,53,200,.10) 180deg, transparent 240deg);
-  animation: spin 18s linear infinite;
-}
-@keyframes pPulseCard {
-  0%,100% { box-shadow: 0 0 0 1px rgba(34,211,255,.16) inset, 0 0 28px rgba(34,150,255,.18), 0 18px 44px -22px rgba(0,0,0,.9); }
-  50%     { box-shadow: 0 0 0 1px rgba(34,211,255,.3) inset, 0 0 46px rgba(34,150,255,.34), 0 18px 44px -22px rgba(0,0,0,.9); }
-}
-#today-card::after {
-  content: ">>>  LIVE  <<<";
-  position: absolute; top: 8px; right: 14px;
-  font-family: var(--f-code); font-size: 10px; letter-spacing: .3em;
-  color: rgba(255,53,200,.75);
-}
-#act-stage {
-  color: #fff !important;
-  text-shadow: 0 0 24px rgba(34,211,255,.65), 0 0 60px rgba(47,123,255,.5) !important;
-  letter-spacing: .02em;
-}
 
 /* ============================================================
    HUD بازی — نوار وضعیت پوستر
@@ -4793,169 +4721,12 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
   :root { --p-cut: 11px; }
   .card::after, .pane::after { font-size: 9px; letter-spacing: .1em; }
   .hdr { padding: 10px 10px !important; }
-  #today-card { --p-cut: 13px; }
   .btn { font-size: 1em !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
-  #today-card::before, #ptg-galaxy::after { display: none; }
+  #ptg-galaxy::after { display: none; }
 }
-
-/* ============================================================
-   بلوک‌های پوستر (صفحهٔ اول)
-   ============================================================ */
-.poster-hero {
-  text-align: center;
-  padding: clamp(6px, 2vw, 18px) 8px clamp(2px, 1vw, 10px);
-  position: relative;
-}
-.ph-tag {
-  font-family: var(--f-title);
-  font-size: clamp(.74rem, 1.5vw, .95rem);
-  color: var(--p-dim);
-  letter-spacing: .06em;
-  margin-bottom: 6px;
-}
-.ph-title {
-  margin: 0;
-  font-family: var(--f-display) !important;
-  font-weight: 900;
-  font-size: clamp(2.1rem, 6.4vw, 4.4rem);
-  line-height: .92;
-  letter-spacing: .015em;
-  text-transform: uppercase;
-  font-style: italic;
-  background: linear-gradient(180deg, #ffffff 0%, #f2f9ff 34%, #a9d6ff 66%, #3f8dff 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 3px 0 rgba(6,20,52,.95)) drop-shadow(0 0 30px rgba(47,123,255,.6));
-  transform: skewX(-6deg);
-}
-.ph-ribbon {
-  display: inline-block;
-  margin: 10px auto 6px;
-  padding: .34em 1.4em;
-  font-family: var(--f-title);
-  font-size: clamp(.8rem, 1.9vw, 1.05rem);
-  color: #fff;
-  background: linear-gradient(92deg, #ff2fa0, #b63bff 55%, #2f7bff);
-  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
-  box-shadow: 0 0 26px rgba(255,47,160,.45), 0 0 60px rgba(47,123,255,.3);
-  text-shadow: 0 1px 8px rgba(0,0,0,.4);
-}
-.ph-sub {
-  font-family: var(--f-title);
-  font-size: clamp(1.15rem, 3.4vw, 2.1rem);
-  color: #fff;
-  text-shadow: 0 0 20px rgba(34,211,255,.7), 0 0 56px rgba(47,123,255,.5);
-  margin-top: 2px;
-}
-
-/* ---------- ردیف تخصص‌ها ---------- */
-.poster-topics {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-  margin: 10px 0 12px;
-}
-.pt-item {
-  position: relative;
-  text-align: center;
-  padding: 12px 6px 10px;
-  background: linear-gradient(180deg, rgba(8,26,66,.9), rgba(3,11,32,.92));
-  border: 1px solid rgba(34,211,255,.4);
-  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px),
-                     calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
-  box-shadow: inset 0 0 22px rgba(34,211,255,.08), 0 0 18px rgba(20,90,220,.16);
-}
-.pt-ico {
-  display: grid; place-items: center;
-  width: 34px; height: 34px; margin: 0 auto 6px;
-  font-family: var(--f-code); font-size: .95rem; color: var(--p-cyan);
-  border: 1px solid rgba(34,211,255,.55);
-  clip-path: polygon(22% 0, 100% 0, 100% 78%, 78% 100%, 0 100%, 0 22%);
-  box-shadow: 0 0 16px rgba(34,211,255,.35), inset 0 0 14px rgba(34,211,255,.14);
-  text-shadow: 0 0 12px rgba(34,211,255,.8);
-}
-.pt-item b, .pt-item small { position: static !important; inset: auto !important; }
-.pt-item b { display: block; font-family: var(--f-title); font-size: clamp(.7rem, 1.5vw, .95rem); color: #fff;
-  line-height: 1.4; overflow-wrap: anywhere; max-width: 100%; }
-.pt-item small { display: block; font-size: clamp(.6rem, 1.2vw, .74rem); color: var(--p-dim); line-height: 1.4; overflow-wrap: anywhere; max-width: 100%; }
-
-/* ---------- نوار اطلاعات ---------- */
-.poster-band {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0 0 12px;
-}
-.pb-cell {
-  text-align: right; padding: 12px 14px;
-  background: linear-gradient(180deg, rgba(6,20,52,.92), rgba(3,10,30,.94));
-  border: 1px solid rgba(70,160,255,.32);
-  border-inline-start: 3px solid var(--p-cyan);
-  border-inline-end: 1px solid rgba(70,160,255,.32);
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
-}
-.pb-k, .pb-v, .pb-s { position: static !important; inset: auto !important; left: auto !important; right: auto !important; }
-.pb-k { font-size: .72rem; color: var(--p-cyan); letter-spacing: .04em; text-align: right; }
-.pb-v { font-family: var(--f-title); font-size: clamp(1rem, 2.2vw, 1.35rem); color: #fff; line-height: 1.4;
-  text-align: right; margin: 2px 0; }
-.pb-v b { color: var(--p-gold); text-shadow: 0 0 18px rgba(255,198,61,.55); }
-.pb-v a { color: var(--p-cyan); }
-.pb-s { font-size: .72rem; color: var(--p-dim2); margin-top: 2px; line-height: 1.6; text-align: right; }
-
-/* ---------- چهار قدم ---------- */
-.poster-steps {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 12px;
-}
-.ps-item {
-  position: relative;
-  display: flex !important; flex-direction: row !important; align-items: flex-start; gap: 10px; text-align: right;
-  padding: 13px 12px;
-  background: linear-gradient(180deg, rgba(8,26,66,.86), rgba(3,11,32,.9));
-  border: 1px solid rgba(70,160,255,.3);
-  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
-}
-.ps-n {
-  position: static; flex: 0 0 auto;
-  display: grid; place-items: center;
-  width: 26px; height: 26px;
-  font-family: var(--f-title); font-size: .9rem; color: #fff;
-  background: linear-gradient(135deg, #ff2fa0, #7b5bff);
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  box-shadow: 0 0 16px rgba(255,47,160,.5);
-}
-.ps-t { display: block; min-width: 0; flex: 1 1 auto; }
-.ps-item b, .ps-item small { position: static !important; inset: auto !important; }
-.ps-item b { display: block; font-family: var(--f-title); font-size: clamp(.82rem, 1.7vw, 1.02rem); color: #fff;
-  line-height: 1.45; overflow-wrap: normal; word-break: keep-all; white-space: normal; }
-.ps-item small { display: block; font-size: .72rem; color: var(--p-dim); line-height: 1.6; overflow-wrap: anywhere; }
-
-/* ---------- فوتر ---------- */
-.poster-foot {
-  display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-  margin-top: 16px; padding-top: 12px;
-  border-top: 1px solid rgba(70,160,255,.22);
-  font-size: .74rem; color: var(--p-dim2);
-}
-.poster-foot a { color: var(--p-cyan); }
-
-@media (max-width: 900px) {
-  .poster-topics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .poster-band { grid-template-columns: 1fr; }
-  .poster-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 560px) {
-  .poster-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .poster-steps { grid-template-columns: 1fr; }
-  .ps-item { padding: 12px 10px; }
-  .ps-n { width: 24px; height: 24px; font-size: .82rem; }
-  .poster-foot { flex-direction: column; align-items: center; text-align: center; }
-}
-
 
 /* ============================================================
    اصلاح‌های ریز — لایه‌بندی و خوانایی
@@ -4964,37 +4735,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 .outstrip { z-index: 1; }
 .flashbar { z-index: 1; }
 
-/* تیتر پوستر درست وسط */
-.poster-hero { display: flex; flex-direction: column; align-items: center; }
-.ph-title { display: block; text-align: center; }
-
-
-
-/* ردیف تخصص‌ها: ارتفاع یکسان و متن بدون هم‌پوشانی */
-.pt-item { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; }
-.pt-item b, .pt-item small { position: static; line-height: 1.5; }
-
-/* کارت بازی امروز: قاب نئون + درخشش */
-#today-card {
-  border: 1.5px solid rgba(34,211,255,.55) !important;
-  box-shadow:
-    0 0 0 1px rgba(34,211,255,.22) inset,
-    0 0 34px rgba(34,150,255,.30),
-    0 0 90px rgba(47,123,255,.18) !important;
-}
-#today-card #act-stage { font-size: clamp(1.3rem, 3.4vw, 2rem) !important; }
-#today-card .act-open-ok { color: #3ce8a0 !important; }
-
-/* ============================================================
-   صفحهٔ اول بلندتر از یک صفحه شد → داخل خودش اسکرول شود
-   ============================================================ */
-#scr-setup { overflow-y: auto; overflow-x: hidden; scrollbar-gutter: auto; }
-#scr-setup > * { flex: 0 0 auto; min-width: 0; max-width: 100%; }
-#scr-setup #today-card { flex: 0 0 auto !important; overflow: visible !important; }
-#scr-setup .poster-hero, #scr-setup .poster-topics,
-#scr-setup .poster-band, #scr-setup .poster-steps, #scr-setup .poster-foot { flex: 0 0 auto; }
-
-/* ============================================================
+/* ==============
    HUD: کاشی‌های یکدست پوستر (دسکتاپ و موبایل)
    ============================================================ */
 @media (min-width: 641px) {
@@ -5040,59 +4781,6 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
     white-space: normal !important; overflow-wrap: anywhere;
   }
 }
-
-/* میان‌برها و آواتار حساب، بالای خانه */
-#scr-setup .ptg-hdr-strip {
-  display: flex !important;
-  flex-flow: row nowrap;
-  align-items: center;
-  justify-content: space-between !important;
-  gap: 8px;
-  padding: 4px 2px 10px !important;
-  margin: 0 !important;
-  background: none !important;
-  border: 0 !important;
-  border-bottom: 1px solid #88baff38 !important;
-}
-#scr-setup .ptg-hdr-strip .foot {
-  flex: 0 1 auto;
-  margin: 0 !important;
-  margin-inline-start: auto !important;
-  gap: 6px !important;
-}
-#scr-setup .ptg-hdr-strip .btn {
-  min-height: 44px;
-  font-size: clamp(.8rem, 2vw, .9rem) !important;
-  border-radius: 14px !important;
-  clip-path: none !important;
-  background: #0c1b40d9 !important;
-}
-#btn-profile {
-  flex: none;
-  width: 46px;
-  height: 46px;
-  padding: 2px;
-  border: none;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #36edff, #927aff 55%, #ff52bb);
-  box-shadow: 0 0 14px #599cff40;
-  cursor: pointer;
-  transition: box-shadow .18s;
-}
-#btn-profile:hover { box-shadow: 0 0 18px #56cfff88; }
-#btn-profile:focus-visible { outline: 2px solid white; outline-offset: 2px; }
-.profile-avatar {
-  display: grid;
-  place-items: center;
-  width: 100%; height: 100%;
-  border-radius: inherit;
-  overflow: hidden;
-  background: linear-gradient(150deg, #364881, #101536);
-  color: white;
-  font: bold 1.2rem var(--f-body, sans-serif);
-}
-.profile-avatar img { width: 100%; height: 100%; object-fit: cover; min-width: 0; min-height: 0; }
-#today-card #btn-play-now { min-width: min(100%, 260px) !important; min-height: 52px; }
 
 /* ---------- جدول افتخار: ردیف اول طلایی ---------- */
 #board-table { border-collapse: separate !important; border-spacing: 0 6px !important; }
@@ -5574,87 +5262,6 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 @media (max-width: 480px) { .pf-badges { grid-template-columns: repeat(3, 1fr); } }
 
 
-/* ---------- پنل راهنمای سریع ---------- */
-.ptg-guide {
-  margin: 14px 0;
-  padding: 16px 18px;
-  background: linear-gradient(180deg, rgba(6,20,52,.9), rgba(3,10,30,.94));
-  border: 1px solid rgba(70,160,255,.3);
-  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
-}
-.pg-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-.pg-head b {
-  font-family: var(--f-title);
-  font-size: clamp(1rem, 2.2vw, 1.2rem);
-  color: #fff;
-}
-.pg-head span { font-size: .76rem; color: var(--p-dim); }
-.pg-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.pg-step {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 13px;
-  background: rgba(4,14,36,.72);
-  border: 1px solid rgba(70,160,255,.24);
-}
-.pg-n {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 26px; height: 26px;
-  font-family: var(--f-title);
-  font-size: .9rem;
-  color: #071a3d;
-  background: linear-gradient(135deg, #22d3ff, #4b8bff);
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-}
-.pg-step b {
-  display: block;
-  font-family: var(--f-title);
-  font-size: .95rem;
-  color: #fff;
-  line-height: 1.5;
-}
-.pg-step small {
-  display: block;
-  margin-top: 2px;
-  font-size: .74rem;
-  color: var(--p-dim);
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-}
-.pg-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(70,160,255,.18);
-}
-.pg-meta > * {
-  padding: .28em .7em;
-  font-size: .74rem;
-  color: var(--p-dim);
-  background: rgba(4,14,36,.8);
-  border: 1px solid rgba(70,160,255,.2);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.pg-meta a { color: var(--p-cyan); }
-
-@media (max-width: 720px) {
-  .pg-steps { grid-template-columns: 1fr; }
-  .ptg-guide { padding: 14px; }
-}
-
 /* ---------- فیلد دربارهٔ من در پروفایل ---------- */
 .pf-sheet textarea {
   width: 100%;
@@ -5673,6 +5280,93 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
   border-color: rgba(34,211,255,.7);
   box-shadow: 0 0 0 2px rgba(34,211,255,.15);
 }
+
+/* خانهٔ مسابقه */
+@font-face {font-family: Lilita; src: url('/fonts/LilitaOne.woff2') format('woff2'); font-display: swap;}
+.wrap:has(#scr-setup.on) {height: 100dvh; min-height: 0; padding: 0 !important; max-width: none;}
+#scr-setup.on {
+  animation: none !important; isolation: isolate; overflow: auto; gap: 0;
+  padding: max(16px, env(safe-area-inset-top)) clamp(14px, 3vw, 48px) 0;
+  font-family: var(--f-body); color: white;
+}
+.lobby-bg {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background: radial-gradient(ellipse at 48% 35%, #8442e7, transparent 66%), linear-gradient(145deg,#6025bd,#42108e);
+}
+.lobby-bg i {position: absolute; width: 38vmax; aspect-ratio: 1; background: #ffffff0c;}
+.lobby-bg i:nth-child(1) {left: -15vmax; top: -12vmax; transform: rotate(28deg); border-radius: 12%;}
+.lobby-bg i:nth-child(2) {right: -13vmax; top: -9vmax; border-radius: 50%; background: #320c7738;}
+.lobby-bg i:nth-child(3) {bottom: -12vmax; left: -8vmax; transform: rotate(18deg); clip-path: polygon(50% 0,100% 90%,0 90%); background: #27086436;}
+.lobby-bg i:nth-child(4) {right: -11vmax; bottom: -21vmax; border-radius: 10%; transform: rotate(40deg);}
+.lobby-nav {display: flex; align-items: center; justify-content: space-between; width: 100%;}
+.lobby-action {
+  display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px;
+  border-radius: 28px; padding: 6px 16px; background: #33106c66; border: 1px solid #ffffff40;
+  color: white; font: 700 15px var(--f-body); cursor: pointer;
+}
+.lobby-action:hover {background: #381077;}
+#btn-profile {padding-inline-start: 6px;}
+.profile-avatar {display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; background: #fff; color: #622bb3; font-weight: bold;}
+.profile-avatar img {width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover;}
+.lobby-action svg, .lobby-facts svg {width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;}
+#btn-board-top svg {color: #ffdb56;}
+.lobby-main {flex: none; max-width: none; width: 100%; margin: auto; text-align: center; padding: 24px 0 clamp(40px,10vh,110px);}
+.lobby-pad {display: block; width: clamp(130px, 20vh, 185px); margin: 0 auto; filter: drop-shadow(0 6px #35117766);}
+#scr-setup .lobby-title {
+  font: 400 clamp(32px, 10vw, 67px)/1.15 Lilita, sans-serif; color: white; letter-spacing: -.025em;
+  margin: 0 auto clamp(22px,4vh,36px); text-shadow: 0 .075em #381580; transform: rotate(-3deg);
+}
+.lobby-title span {color: #ffda40; font: inherit; text-shadow: inherit;}
+#today-card {
+  margin: auto; width: min(100%, 408px); padding: 26px 28px 30px; text-align: center;
+  background: white; color: #2b2044; border-radius: 23px;
+  box-shadow: 0 6px #ddd3f4, 0 20px 38px #2f066855;
+}
+.lobby-state {display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; font-weight: 700;}
+#act-stage {color: #6b36c9; text-align: right; overflow-wrap: anywhere;}
+#act-open {display: flex; align-items: center; gap: 7px; font-size: 14px; flex: none;}
+#act-open::before {content: ''; width: 9px; height: 9px; background: currentColor; border-radius: 50%;}
+#today-card #act-mode {font: 400 clamp(27px, 7.6vw, 36px)/1.4 var(--f-title); margin: 19px 0 9px; color: #28213e; letter-spacing: 0; overflow-wrap: anywhere;}
+.lobby-facts, .lobby-facts span {display: flex; align-items: center; justify-content: center; gap: 6px;}
+.lobby-facts {gap: 17px; flex-wrap: wrap; font-size: 14px; color: #615976;}
+.lobby-facts svg {color: #7951bf; width: 18px; height: 18px;}
+#act-countdown, #act-played {margin-top: 16px; font-weight: bold; color: #582aa1;}
+#btn-play-now {
+  display: flex; justify-content: center; align-items: center; gap: 12px; width: 100%; min-height: 56px;
+  margin-top: 26px; border: 0; border-radius: 13px; background: #09825c; box-shadow: 0 5px #04533b;
+  color: white; font: 400 24px var(--f-title); cursor: pointer;
+}
+#btn-play-now:enabled::before {content: ''; border-block: 9px solid transparent; border-left: 14px solid white;}
+#btn-play-now:enabled:hover {background: #087453;}
+#btn-play-now:enabled:active {transform: translateY(4px); box-shadow: 0 1px #04533b;}
+#btn-play-now:disabled {cursor: default; background: #615979; box-shadow: 0 5px #423654;}
+#ov-login, #ov-profile {background: #230950a8 !important; backdrop-filter: blur(7px);}
+#ov-login .sheet, #ov-profile .sheet {position: relative; border-radius: 20px !important; clip-path: none !important; background: #291850 !important;}
+#cancel-login {position: absolute; top: 6px; left: 6px; background: transparent; color: white; border: 0; font-size: 26px; width: 44px; height: 44px; cursor: pointer; z-index: 1;}
+#ov-login .btn, #ov-profile .btn, #ov-login input, #ov-login select {clip-path: none !important; border-radius: 10px !important;}
+@media(max-width: 480px) {
+  .lobby-action {font-size: 14px; padding: 5px 13px; gap: 7px;}
+  #today-card {padding: 20px 16px 24px;}
+  .lobby-facts {gap: 10px; font-size: 13px;}
+  .lobby-pad {width: 135px;}
+  #ov-login .sheet > div:first-of-type {padding: 0 22px;}
+}
+@media(max-height: 590px) {
+  .lobby-main {padding-block: 12px 26px;}
+  .lobby-pad {display: none;}
+  #scr-setup .lobby-title {font-size: 36px; margin-bottom: 15px;}
+}
+#ov-profile .pf-sheet {width: min(540px, 100%) !important; max-height: 90dvh;}
+#ov-profile .pf-av {border-radius: 50%; clip-path: none; background: #f2edff; color: #6326b7; box-shadow: none;}
+#ov-profile .pf-id {overflow-wrap: anywhere;}
+#ov-profile .pf-stat {border-radius: 12px; background: #ffffff0c;}
+#ov-profile .pf-edit {margin: 0; padding: 0;}
+#ov-profile .pf-edit summary {padding: 14px 4px; color: #fff; font-size: 16px;}
+#ov-profile .pf-edit input, #ov-profile .pf-edit select, #ov-profile .pf-edit textarea {font-size: 16px; border-radius: 8px;}
+#ov-login .login-brand {font: 28px Lilita, sans-serif; color: white;}
+#ov-login .btn:not(.ghost), #ov-profile button[type=submit] {background: #7841cf !important; border: 0 !important; box-shadow: 0 4px #462087 !important; text-shadow: none;}
+#ov-login button[type=submit] {background: #09825c !important; box-shadow: 0 4px #04533b !important;}
+#ov-login form label {color: white !important; font-size: 14px !important;}
 
 </style>
 <script>
@@ -5923,11 +5617,10 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
     el.style.backdropFilter = "blur(10px)";
     el.style.zIndex = 200;
     el.innerHTML = `
-      <div class="sheet center" style="max-width:560px;max-height:92vh;overflow:auto;background:linear-gradient(180deg,rgba(10,28,68,.98) 0%,rgba(4,12,34,.99) 100%);border:1px solid rgba(70,160,255,.4);box-shadow:0 40px 120px -20px #000,0 0 34px rgba(34,211,255,.18) inset,0 0 60px rgba(47,123,255,.18)">
+      <div class="sheet center" role="dialog" aria-label="ورود یا ثبت‌نام" style="max-width:560px;max-height:92vh;overflow:auto;background:linear-gradient(180deg,rgba(10,28,68,.98) 0%,rgba(4,12,34,.99) 100%);border:1px solid rgba(70,160,255,.4);box-shadow:0 40px 120px -20px #000,0 0 34px rgba(34,211,255,.18) inset,0 0 60px rgba(47,123,255,.18)">
+        <button type="button" id="cancel-login" aria-label="بستن">×</button>
         <div style="text-align:center;margin-bottom:4px">
-          <div style="font-family:var(--f-display,inherit);font-size:1.5em;letter-spacing:.08em;color:#fff;
-                      text-shadow:0 0 18px #b04cff,0 0 42px #6a2bff">PLAY THE GAME</div>
-          <div style="color:var(--muted);font-size:.9em;margin-top:2px">انجمن علمی علوم کامپیوتر · دانشگاه ملایر</div>
+          <div class="login-brand" dir="ltr">PLAY THE GAME!</div>
         </div>
         <div style="display:flex;gap:8px;margin:14px 0 6px">
           <button class="btn small" id="tab-login" style="flex:1">ورود</button>
@@ -5940,7 +5633,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
           <input id="in-user" autocomplete="username" placeholder="نام کاربری" style="${inputCss}" dir="ltr">
           <label style="${labelCss}">رمز عبور</label>
           <input id="in-pass" type="password" autocomplete="current-password" placeholder="••••••••" style="${inputCss}" dir="ltr">
-          <button class="btn" type="submit" style="width:100%;margin-top:14px">ورود و شروع</button>
+          <button class="btn" type="submit" style="width:100%;margin-top:14px">ورود</button>
         </form>
 
         <!-- ثبت‌نام -->
@@ -5962,12 +5655,12 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
             <div style="height:6px;border-radius:6px;background:rgba(34,211,255,.12);margin-top:6px;overflow:hidden">
               <div id="pw-bar" style="height:100%;width:0;background:linear-gradient(90deg,#ff3d7f,#b04cff,#30f0ff);transition:width .25s"></div>
             </div></div>
-          <button class="btn" type="submit" style="grid-column:1/-1;width:100%;margin-top:14px">ساخت حساب و شروع بازی</button>
+          <button class="btn" type="submit" style="grid-column:1/-1;width:100%;margin-top:14px">ساخت حساب</button>
         </form>
 
         <div id="lg-err" style="color:#ff7a9a;font-size:.85em;min-height:1.4em;margin-top:10px;text-align:center"></div>
         <p style="font-size:.75em;color:var(--muted);margin:2px 0 0;text-align:center;line-height:1.8">
-          بازی بدون حساب کاربری ممکن نیست — هر دور باید به نام صاحبش ثبت شود.
+          برای ثبت امتیاز به نام خودت وارد شو.
         </p>
       </div>`;
     document.body.appendChild(el);
@@ -6036,6 +5729,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
     return new Promise((resolve) => {
       const el = loginSheet();
       const done = (d) => { el.remove(); resolve(d); };
+      el.querySelector("#cancel-login").onclick = () => done(null);
       const fail = (e) => { fieldError(e.message || "ثبت نشد"); };
 
       el.querySelector("#pane-login").onsubmit = async (ev) => {
@@ -6047,8 +5741,9 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
         btn.disabled = true; btn.textContent = "…";
         try {
           const d = await api("/api/login", { username, password });
+          if (!el.isConnected) return;
           saveSession(d); done(d);
-        } catch (e) { btn.disabled = false; btn.textContent = "ورود و شروع"; fail(e); }
+        } catch (e) { btn.disabled = false; btn.textContent = "ورود"; fail(e); }
       };
 
       el.querySelector("#pane-signup").onsubmit = async (ev) => {
@@ -6060,8 +5755,9 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
         btn.disabled = true; btn.textContent = "در حال ساخت…";
         try {
           const res = await api("/api/register", d);
+          if (!el.isConnected) return;
           saveSession(res); done(res);
-        } catch (e) { btn.disabled = false; btn.textContent = "ساخت حساب و شروع بازی"; fail(e); }
+        } catch (e) { btn.disabled = false; btn.textContent = "ساخت حساب"; fail(e); }
       };
     });
   }
@@ -6193,7 +5889,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
   }
   window.PTGRefreshBoard = refreshBoard;
 
-  /* ---------------- صفحهٔ ورود = نخستین صفحه ---------------- */
+  /* ---------------- وضعیت مسابقه ---------------- */
   let _activeCache = null;
 
   async function fetchActive() {
@@ -6209,29 +5905,33 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 
   function paintActiveCard() {
     const a = _activeCache;
-    if (!a) return;
+    if (!a) {
+      document.getElementById("act-open").textContent = "ارتباط با سرور برقرار نشد";
+      return;
+    }
     const set = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.textContent = v; };
     set("act-stage", a.title || ("مرحلهٔ " + a.stage));
     set("act-mode", a.mode_name || "—");
     set("act-lang", ({ js: "JavaScript", py: "Python", cpp: "C++", java: "Java" })[a.lang] || a.lang || "—");
     set("act-level", ({ 1: "آسان", 2: "متوسط", 3: "سخت" })[a.level] || a.level || "—");
-    set("act-lines", a.lines || "—");
-    set("act-time", a.time != null ? a.time + " ثانیه" : "—");
+
+    set("act-time", a.time != null ? Number(a.time).toLocaleString("fa-IR") + " ثانیه" : "—");
 
     const btn = document.getElementById("btn-play-now");
     const openEl = document.getElementById("act-open");
     const cd = document.getElementById("act-countdown");
 
+    document.getElementById("act-played").hidden = true;
     if (a.state === "soon" && a.starts_in > 0) {
-      if (openEl) { openEl.textContent = "به‌زودی باز می‌شود"; openEl.style.color = "#30f0ff"; }
+      if (openEl) { openEl.textContent = "به‌زودی"; openEl.style.color = "#7841bc"; }
       if (btn) { btn.disabled = true; btn.textContent = "منتظر شروع باش ⏳"; }
       if (cd) { cd.hidden = false; startCountdown(cd, a.now + a.starts_in); }
     } else if (a.open) {
-      if (openEl) { openEl.textContent = "باز است ✓"; openEl.style.color = "#30f0ff"; }
-      if (btn) { btn.disabled = false; btn.textContent = "شروع بازی امروز"; }
+      if (openEl) { openEl.textContent = "فعال"; openEl.style.color = "#08785b"; }
+      if (btn) { btn.disabled = false; btn.textContent = "شروع مسابقه"; }
       if (cd) cd.hidden = true;
     } else {
-      if (openEl) { openEl.textContent = "بسته است ✗"; openEl.style.color = "#ff7a9a"; }
+      if (openEl) { openEl.textContent = "پایان یافته"; openEl.style.color = "#9c3650"; }
       if (btn) { btn.disabled = true; btn.textContent = "این مرحله بسته است"; }
       if (cd) cd.hidden = true;
     }
@@ -6248,13 +5948,14 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
       const chip = document.getElementById("act-played");
       if (d && d.ok && d.played) {
         if (btn) { btn.disabled = true; btn.textContent = "نتیجهٔ این مرحله ثبت شد ✓"; }
+        document.getElementById("act-open").textContent = "بازی شده";
         if (chip) {
           chip.hidden = false;
           chip.textContent = "امتیاز تو: " + d.score + (d.win ? " · برنده 🏆" : "");
         }
       } else if (d && d.ok && btn && _activeCache && _activeCache.open) {
         btn.disabled = false;
-        btn.textContent = "شروع بازی امروز";
+        btn.textContent = "شروع مسابقه";
         if (chip) chip.hidden = true;
       }
     } catch { /* آفلاین — کاری نکن */ }
@@ -6279,148 +5980,51 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
   }
   let _serverSkew = 0;
 
-  function buildTodayCard() {
+  function buildLobby() {
     const setup = document.getElementById("scr-setup");
     if (!setup || document.getElementById("today-card")) return;
-    const card = document.createElement("div");
-    card.id = "today-card";
-    card.className = "card";
-    card.style.cssText = "margin:14px 0;padding:18px;text-align:center";
-    card.innerHTML = `
-      <div style="font-size:.8em;color:var(--muted);letter-spacing:.14em">بازی امروز</div>
-      <div id="act-stage" style="font-family:var(--f-title);font-size:1.6em;margin:4px 0 10px">مرحلهٔ ۱</div>
-      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:.9em;color:var(--muted)">
-        <span>🎮 <b id="act-mode" style="color:#fff">—</b></span>
-        <span>💻 <b id="act-lang" style="color:#fff">—</b></span>
-        <span>📊 <b id="act-level" style="color:#fff">—</b></span>
-        <span>⏱ <b id="act-time" style="color:#fff">—</b></span>
-        <span id="act-open" style="color:#22d3ff">—</span>
-      </div>
-      <div id="act-countdown" hidden style="margin-top:10px;font-family:var(--f-code);font-size:1.05em;
-           color:#22d3ff;letter-spacing:.06em;direction:rtl"></div>
-      <div id="act-played" hidden style="margin-top:10px;padding:.4em 1em;
-           border:1px solid rgba(255,198,61,.5);background:rgba(255,198,61,.1);color:#ffd76a;
-           font-size:.9em"></div>
-      <p style="color:var(--muted);font-size:.85em;margin:10px 0 0">
-        همهٔ شرکت‌کننده‌ها همین بازی را با همین تنظیمات بازی می‌کنند — رقابت عادلانه.
-      </p>
-      <button class="btn" id="btn-play-now" style="margin-top:14px;min-width:240px">
-        شروع بازی امروز
-      </button>`;
-    const grid = setup.querySelector(".grid2") || setup;
-    grid.parentNode.insertBefore(card, grid);
-    document.getElementById("btn-play-now").onclick = () => startTodayRound();
-  }
-
-
-  /* ------------------------------------------------------------------
-     بلوک‌های پوستر: عنوان بزرگ، تخصص‌ها، زمان برگزاری، مزایا
-     ------------------------------------------------------------------ */
-  const TOPICS = [
-    { ico: "&lt;/&gt;", t1: "برنامه‌نویسی", t2: "و کدنویسی" },
-    { ico: "⌘",  t1: "الگوریتم‌ها", t2: "و ساختار داده" },
-    { ico: "8",  t1: "نظریهٔ گراف", t2: "و مسیریابی" },
-    { ico: "▤",  t1: "معماری کامپیوتر", t2: "و سیستم‌عامل" },
-    { ico: "∑",  t1: "ریاضیات گسسته", t2: "و منطق" },
-  ];
-
-  function buildPosterBlocks() {
-    const setup = document.getElementById("scr-setup");
-    if (!setup || document.getElementById("ptg-poster-hero")) return;
-    const hdr = setup.querySelector(".hdr");
-
-    /* ۱) تیتر پوستر — جایگزین لوگوی کوچک */
-    const hero = document.createElement("div");
-    hero.id = "ptg-poster-hero";
-    hero.className = "poster-hero";
-    hero.innerHTML = `
-      <div class="ph-tag">انجمن علمی علوم کامپیوتر · دانشگاه ملایر</div>
-      <h1 class="ph-title">PLAY<br>THE GAME</h1>
-      <div class="ph-ribbon">>>>&nbsp; بازی رو شروع کن، رقابت رو ببر! &nbsp;<<<</div>
-      <div class="ph-sub">چالش هفتگی علوم کامپیوتر</div>`;
-    // لوگوی قدیمی حذف، اما نوار دکمه‌ها (قوانین/جدول/تمام‌صفحه) با همان شناسه‌ها می‌ماند
-    if (hdr) {
-      const logo = hdr.querySelector(".logo");
-      if (logo) logo.style.display = "none";
-      hdr.classList.add("ptg-hdr-strip");
-
-    }
-    if (hdr) hdr.after(hero);
-    else setup.prepend(hero);
-
-    /* ۲) ردیف تخصص‌ها */
-    const topics = document.createElement("div");
-    topics.className = "poster-topics";
-    topics.innerHTML = TOPICS.map((x) => `
-      <div class="pt-item"><span class="pt-ico">${x.ico}</span>
-        <b>${x.t1}</b><small>${x.t2}</small></div>`).join("");
-
-
-    /* ۳) پنل راهنمای سریع — ساده و خوانا (بازطراحی) */
-    const guide = document.createElement("section");
-    guide.className = "ptg-guide";
-    guide.innerHTML = `
-      <div class="pg-head">
-        <b>چطور شرکت کنم؟</b>
-        <span>سه قدم تا اولین امتیاز</span>
-      </div>
-      <div class="pg-steps">
-        <div class="pg-step">
-          <span class="pg-n">۱</span>
-          <div><b>عضو کانال شو</b><small>تلگرام: @UMCS_SA</small></div>
+    const board = document.getElementById("btn-board-top");
+    board.className = "lobby-action";
+    board.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2v2q0 5 6 6m10-8h4v2q0 5-6 6m-4 2v5m-4 1h8"/></svg>جدول افتخار`;
+    const nav = document.createElement("nav");
+    nav.className = "lobby-nav";
+    nav.innerHTML = `<button id="btn-profile" class="lobby-action" type="button" aria-haspopup="dialog">
+      <span class="profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5"/><path d="M3.5 21a8.5 7.5 0 0 1 17 0"/></svg></span>پروفایل</button>`;
+    nav.append(board);
+    nav.querySelector("#btn-profile").onclick = () => window.PTGOpenProfile();
+    const main = document.createElement("main");
+    main.className = "lobby-main";
+    main.innerHTML = `
+      <svg class="lobby-pad" aria-hidden="true" viewBox="0 0 210 110">
+        <path fill="#ffdc49" d="M25 27L3 18l9 15-11 4 29 13-12-15zm160 31 23 6-10 7 11 12-26-9 10-6z"/>
+        <g transform="rotate(-10 105 55)">
+          <path fill="#fff" d="M67 17h76q19 0 25 22l10 36c5 21-16 32-30 18l-17-17H79L62 93C48 107 27 96 32 75l10-36q6-22 25-22"/>
+          <path stroke="#d8ceff" stroke-width="8" fill="none" stroke-linecap="round" d="M36 78q-1 23 19 14l20-19h60l20 19q20 9 19-14"/>
+          <path stroke="#422776" stroke-width="10" stroke-linecap="round" d="M55 48h26M68 35v26"/>
+          <circle fill="#f54471" cx="150" cy="45" r="8"/><circle fill="#1fbb93" cx="132" cy="55" r="8"/>
+          <rect x="95" y="35" width="20" height="6" rx="3" fill="#bcb0e5"/>
+        </g>
+      </svg>
+      <h1 dir="ltr" class="lobby-title">PLAY THE GAME<span>!</span></h1>
+      <section id="today-card" aria-labelledby="act-mode">
+        <div class="lobby-state"><span id="act-stage"></span><span id="act-open" role="status">در حال دریافت مرحله…</span></div>
+        <h2 id="act-mode"></h2>
+        <div class="lobby-facts">
+          <span><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="9"/><path d="M12 8v5l3 2M10 1h4"/></svg><b id="act-time"></b></span>
+          <span><svg viewBox="0 0 24 24"><path stroke-width="4" d="M5 19v-4m7 4V9m7 10V4"/></svg><b id="act-level"></b></span>
+          <span dir="ltr"><svg viewBox="0 0 24 24"><path d="M6 7l-5 5 5 5M18 7l5 5-5 5M14 4l-4 16"/></svg><b id="act-lang"></b></span>
         </div>
-        <div class="pg-step">
-          <span class="pg-n">۲</span>
-          <div><b>لینک را بگیر</b><small>هر سه‌شنبه، در کانال</small></div>
-        </div>
-        <div class="pg-step">
-          <span class="pg-n">۳</span>
-          <div><b>وارد شو و بازی کن</b><small>همین‌جا، با همین مرورگر</small></div>
-        </div>
-      </div>
-      <div class="pg-meta">
-        <span>⏱ هر سه‌شنبه</span>
-        <span>🏅 امتیاز و رتبه سمت سرور</span>
-        <span>🔒 هر مرحله یک‌بار</span>
-        <a href="https://t.me/UMCS_SA" target="_blank" rel="noopener">✈️ پشتیبانی: @UMCS_SA</a>
-      </div>`;
-    const todayCard = document.getElementById("today-card");
-    if (todayCard) todayCard.after(topics, guide);
-    else setup.append(topics, guide);
-
-    /* ۵) فوتر پوستر */
-    const foot = document.createElement("div");
-    foot.className = "poster-foot";
-    foot.innerHTML = `
-      <span class="pf-l">انجمن علمی علوم کامپیوتر · دانشگاه ملایر</span>
-      <span class="pf-r">PLAY THE GAME · <a href="https://t.me/UMCS_SA" target="_blank" rel="noopener">@UMCS_SA</a></span>`;
-    setup.appendChild(foot);
-  }
-
-  function hideFreeChoices() {
-    // انتخاب آزاد بازی/زبان/سطح حذف می‌شود — رقابت عادلانه
-    const setup = document.getElementById("scr-setup");
-    if (!setup) return;
-    ["#modes", "#lang-details", "#btn-help", "#scr-setup .grid2"].forEach((sel) => {
-      const el = setup.querySelector(sel);
-      if (el) el.style.display = "none";
-    });
-    const start = document.getElementById("btn-start");
-    if (start) start.style.display = "none";
-  }
-
-  function showLoginFirst() {
-    // اگر نشستی هست، مستقیم بازی؛ وگرنه فرم ورود روی صفحهٔ اول
-    if (ON.playerToken && ON.playerName) return;
-    show("scr-setup");
-    askLogin().then(async (d) => {
-      if (!d) return;
-      await fetchActive();
-      paintActiveCard();
-      // بعد از ورود، تنها کاری که می‌شود: زدن «شروع بازی امروز»
-      const btn = document.getElementById("btn-play-now");
-      if (btn) btn.onclick = () => startTodayRound();
-    });
+        <div id="act-countdown" hidden></div><div id="act-played" hidden></div>
+        <button id="btn-play-now" disabled>شروع مسابقه</button>
+      </section>`;
+    // Keep the engine's setup controls mounted, but out of the lobby.
+    for (const child of setup.children) child.style.display = "none";
+    const bg = document.createElement("div");
+    bg.className = "lobby-bg";
+    bg.setAttribute("aria-hidden", "true");
+    bg.innerHTML = "<i></i><i></i><i></i><i></i>";
+    setup.append(bg, nav, main);
+    main.querySelector("#btn-play-now").onclick = startTodayRound;
   }
 
   async function startTodayRound() {
@@ -6484,6 +6088,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
         S.running = false; S.paused = false;
         requestAnimationFrame(fitBoard);
       } catch (e) {
+        if (e?.message === "بدون حساب کاربری") return;
         if (e && e.data && e.data.already_played) {
           toast("این مرحله را قبلاً بازی کرده‌ای — نتیجه‌ات ثبت شده است", 3400);
           syncStageState();
@@ -6601,16 +6206,14 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
   function boot2() {
     animateScreens();
     guardStart(); guardBoard();
-    buildTodayCard();
-    buildPosterBlocks();
-    hideFreeChoices();
+    buildLobby();
     fetchActive().then(paintActiveCard);
     // تازه‌سازی خودکار: وقتی مرحله زمان‌بندی‌شده باز شد، بدون رفرش دیده شود
     setInterval(() => {
       if (document.hidden) return;
       fetchActive().then((a) => { if (a) paintActiveCard(); });
     }, 20000);
-    showLoginFirst();
+
   }
   if (!bindEngine()) {
     document.addEventListener("DOMContentLoaded", () => { bindEngine(); boot2(); });
@@ -6716,17 +6319,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
   }
 
   async function refreshProfile() {
-    const strip = document.querySelector(".ptg-hdr-strip");
-    if (!strip || !ON.playerToken) return;
-    if (!document.getElementById("btn-profile")) {
-      const btn = document.createElement("button");
-      btn.id = "btn-profile";
-      btn.type = "button";
-      btn.setAttribute("aria-haspopup", "dialog");
-      btn.innerHTML = '<span class="profile-avatar" aria-hidden="true"></span>';
-      btn.onclick = openProfile;
-      strip.prepend(btn);
-    }
+    if (!ON.playerToken) return;
     paintProfileButton(me());
     const player = await fetchProfile();
     if (player.ok) paintProfileButton(player);
@@ -6779,12 +6372,8 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
         <button class="btn ghost small pf-x" id="pf-close" aria-label="بستن پروفایل">✕</button>
       </div>
       <div class="pf-stats" id="pf-stats"></div>
-      <div class="pf-badges-wrap">
-        <div class="pf-h">🏅 نشان‌های من</div>
-        <div class="pf-badges" id="pf-badges"><span class="pf-muted">در حال بارگذاری…</span></div>
-      </div>
       <details class="pf-edit" id="pf-edit">
-        <summary>✎ ویرایش پروفایل</summary>
+        <summary>ویرایش پروفایل</summary>
         <form id="pf-form" style="display:grid;gap:8px;margin-top:10px">
           <div class="pf-2col">
             <label>نام<input id="pf-first"></label>
@@ -6805,7 +6394,11 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
         </form>
       </details>
       <details class="pf-edit">
-        <summary>🔒 تغییر رمز عبور</summary>
+        <summary>نشان‌های من</summary>
+        <div class="pf-badges" id="pf-badges"><span class="pf-muted">در حال بارگذاری…</span></div>
+      </details>
+      <details class="pf-edit">
+        <summary>تغییر رمز عبور</summary>
         <form id="pf-pw" style="display:grid;gap:8px;margin-top:10px">
           <label>رمز فعلی<input id="pf-cur" type="password" autocomplete="current-password" dir="ltr"></label>
           <label>رمز جدید<input id="pf-new" type="password" autocomplete="new-password" dir="ltr"></label>
@@ -6818,10 +6411,15 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 
     el.querySelector("#pf-close").onclick = () => el.remove();
 
+    el.querySelector("#pf-logout").onclick = () => {
+      ["player", "name", "sid", "un", "major"].forEach(k => sessionStorage.removeItem("ptg." + k));
+      location.reload();
+    };
     const d = await fetchProfile();
     if (!d || !d.ok) {
       el.querySelector("#pf-name").textContent = me().name || "—";
-      el.querySelector("#pf-badges").innerHTML = `<span class="pf-muted">پروفایل در دسترس نیست — اتصال سرور را بررسی کن.</span>`;
+      el.querySelector("#pf-stats").textContent = "پروفایل در دسترس نیست. اتصال را بررسی کن یا دوباره وارد شو.";
+      el.querySelectorAll(".pf-edit").forEach(section => section.hidden = true);
       return;
     }
 
@@ -6942,10 +6540,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
       } finally { btn.disabled = false; }
     };
 
-    el.querySelector("#pf-logout").onclick = () => {
-      ["player", "name", "sid", "un", "major"].forEach(k => sessionStorage.removeItem("ptg." + k));
-      location.reload();
-    };
+
   }
 
   window.PTGOpenProfile = openProfile;

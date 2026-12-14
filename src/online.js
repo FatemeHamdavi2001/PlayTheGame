@@ -63,11 +63,10 @@
     el.style.backdropFilter = "blur(10px)";
     el.style.zIndex = 200;
     el.innerHTML = `
-      <div class="sheet center" style="max-width:560px;max-height:92vh;overflow:auto;background:linear-gradient(180deg,rgba(10,28,68,.98) 0%,rgba(4,12,34,.99) 100%);border:1px solid rgba(70,160,255,.4);box-shadow:0 40px 120px -20px #000,0 0 34px rgba(34,211,255,.18) inset,0 0 60px rgba(47,123,255,.18)">
+      <div class="sheet center" role="dialog" aria-label="ورود یا ثبت‌نام" style="max-width:560px;max-height:92vh;overflow:auto;background:linear-gradient(180deg,rgba(10,28,68,.98) 0%,rgba(4,12,34,.99) 100%);border:1px solid rgba(70,160,255,.4);box-shadow:0 40px 120px -20px #000,0 0 34px rgba(34,211,255,.18) inset,0 0 60px rgba(47,123,255,.18)">
+        <button type="button" id="cancel-login" aria-label="بستن">×</button>
         <div style="text-align:center;margin-bottom:4px">
-          <div style="font-family:var(--f-display,inherit);font-size:1.5em;letter-spacing:.08em;color:#fff;
-                      text-shadow:0 0 18px #b04cff,0 0 42px #6a2bff">PLAY THE GAME</div>
-          <div style="color:var(--muted);font-size:.9em;margin-top:2px">انجمن علمی علوم کامپیوتر · دانشگاه ملایر</div>
+          <div class="login-brand" dir="ltr">PLAY THE GAME!</div>
         </div>
         <div style="display:flex;gap:8px;margin:14px 0 6px">
           <button class="btn small" id="tab-login" style="flex:1">ورود</button>
@@ -80,7 +79,7 @@
           <input id="in-user" autocomplete="username" placeholder="نام کاربری" style="${inputCss}" dir="ltr">
           <label style="${labelCss}">رمز عبور</label>
           <input id="in-pass" type="password" autocomplete="current-password" placeholder="••••••••" style="${inputCss}" dir="ltr">
-          <button class="btn" type="submit" style="width:100%;margin-top:14px">ورود و شروع</button>
+          <button class="btn" type="submit" style="width:100%;margin-top:14px">ورود</button>
         </form>
 
         <!-- ثبت‌نام -->
@@ -102,12 +101,12 @@
             <div style="height:6px;border-radius:6px;background:rgba(34,211,255,.12);margin-top:6px;overflow:hidden">
               <div id="pw-bar" style="height:100%;width:0;background:linear-gradient(90deg,#ff3d7f,#b04cff,#30f0ff);transition:width .25s"></div>
             </div></div>
-          <button class="btn" type="submit" style="grid-column:1/-1;width:100%;margin-top:14px">ساخت حساب و شروع بازی</button>
+          <button class="btn" type="submit" style="grid-column:1/-1;width:100%;margin-top:14px">ساخت حساب</button>
         </form>
 
         <div id="lg-err" style="color:#ff7a9a;font-size:.85em;min-height:1.4em;margin-top:10px;text-align:center"></div>
         <p style="font-size:.75em;color:var(--muted);margin:2px 0 0;text-align:center;line-height:1.8">
-          بازی بدون حساب کاربری ممکن نیست — هر دور باید به نام صاحبش ثبت شود.
+          برای ثبت امتیاز به نام خودت وارد شو.
         </p>
       </div>`;
     document.body.appendChild(el);
@@ -176,6 +175,7 @@
     return new Promise((resolve) => {
       const el = loginSheet();
       const done = (d) => { el.remove(); resolve(d); };
+      el.querySelector("#cancel-login").onclick = () => done(null);
       const fail = (e) => { fieldError(e.message || "ثبت نشد"); };
 
       el.querySelector("#pane-login").onsubmit = async (ev) => {
@@ -187,8 +187,9 @@
         btn.disabled = true; btn.textContent = "…";
         try {
           const d = await api("/api/login", { username, password });
+          if (!el.isConnected) return;
           saveSession(d); done(d);
-        } catch (e) { btn.disabled = false; btn.textContent = "ورود و شروع"; fail(e); }
+        } catch (e) { btn.disabled = false; btn.textContent = "ورود"; fail(e); }
       };
 
       el.querySelector("#pane-signup").onsubmit = async (ev) => {
@@ -200,8 +201,9 @@
         btn.disabled = true; btn.textContent = "در حال ساخت…";
         try {
           const res = await api("/api/register", d);
+          if (!el.isConnected) return;
           saveSession(res); done(res);
-        } catch (e) { btn.disabled = false; btn.textContent = "ساخت حساب و شروع بازی"; fail(e); }
+        } catch (e) { btn.disabled = false; btn.textContent = "ساخت حساب"; fail(e); }
       };
     });
   }
@@ -333,7 +335,7 @@
   }
   window.PTGRefreshBoard = refreshBoard;
 
-  /* ---------------- صفحهٔ ورود = نخستین صفحه ---------------- */
+  /* ---------------- وضعیت مسابقه ---------------- */
   let _activeCache = null;
 
   async function fetchActive() {
@@ -349,29 +351,33 @@
 
   function paintActiveCard() {
     const a = _activeCache;
-    if (!a) return;
+    if (!a) {
+      document.getElementById("act-open").textContent = "ارتباط با سرور برقرار نشد";
+      return;
+    }
     const set = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.textContent = v; };
     set("act-stage", a.title || ("مرحلهٔ " + a.stage));
     set("act-mode", a.mode_name || "—");
     set("act-lang", ({ js: "JavaScript", py: "Python", cpp: "C++", java: "Java" })[a.lang] || a.lang || "—");
     set("act-level", ({ 1: "آسان", 2: "متوسط", 3: "سخت" })[a.level] || a.level || "—");
-    set("act-lines", a.lines || "—");
-    set("act-time", a.time != null ? a.time + " ثانیه" : "—");
+
+    set("act-time", a.time != null ? Number(a.time).toLocaleString("fa-IR") + " ثانیه" : "—");
 
     const btn = document.getElementById("btn-play-now");
     const openEl = document.getElementById("act-open");
     const cd = document.getElementById("act-countdown");
 
+    document.getElementById("act-played").hidden = true;
     if (a.state === "soon" && a.starts_in > 0) {
-      if (openEl) { openEl.textContent = "به‌زودی باز می‌شود"; openEl.style.color = "#30f0ff"; }
+      if (openEl) { openEl.textContent = "به‌زودی"; openEl.style.color = "#7841bc"; }
       if (btn) { btn.disabled = true; btn.textContent = "منتظر شروع باش ⏳"; }
       if (cd) { cd.hidden = false; startCountdown(cd, a.now + a.starts_in); }
     } else if (a.open) {
-      if (openEl) { openEl.textContent = "باز است ✓"; openEl.style.color = "#30f0ff"; }
-      if (btn) { btn.disabled = false; btn.textContent = "شروع بازی امروز"; }
+      if (openEl) { openEl.textContent = "فعال"; openEl.style.color = "#08785b"; }
+      if (btn) { btn.disabled = false; btn.textContent = "شروع مسابقه"; }
       if (cd) cd.hidden = true;
     } else {
-      if (openEl) { openEl.textContent = "بسته است ✗"; openEl.style.color = "#ff7a9a"; }
+      if (openEl) { openEl.textContent = "پایان یافته"; openEl.style.color = "#9c3650"; }
       if (btn) { btn.disabled = true; btn.textContent = "این مرحله بسته است"; }
       if (cd) cd.hidden = true;
     }
@@ -388,13 +394,14 @@
       const chip = document.getElementById("act-played");
       if (d && d.ok && d.played) {
         if (btn) { btn.disabled = true; btn.textContent = "نتیجهٔ این مرحله ثبت شد ✓"; }
+        document.getElementById("act-open").textContent = "بازی شده";
         if (chip) {
           chip.hidden = false;
           chip.textContent = "امتیاز تو: " + d.score + (d.win ? " · برنده 🏆" : "");
         }
       } else if (d && d.ok && btn && _activeCache && _activeCache.open) {
         btn.disabled = false;
-        btn.textContent = "شروع بازی امروز";
+        btn.textContent = "شروع مسابقه";
         if (chip) chip.hidden = true;
       }
     } catch { /* آفلاین — کاری نکن */ }
@@ -419,148 +426,51 @@
   }
   let _serverSkew = 0;
 
-  function buildTodayCard() {
+  function buildLobby() {
     const setup = document.getElementById("scr-setup");
     if (!setup || document.getElementById("today-card")) return;
-    const card = document.createElement("div");
-    card.id = "today-card";
-    card.className = "card";
-    card.style.cssText = "margin:14px 0;padding:18px;text-align:center";
-    card.innerHTML = `
-      <div style="font-size:.8em;color:var(--muted);letter-spacing:.14em">بازی امروز</div>
-      <div id="act-stage" style="font-family:var(--f-title);font-size:1.6em;margin:4px 0 10px">مرحلهٔ ۱</div>
-      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:.9em;color:var(--muted)">
-        <span>🎮 <b id="act-mode" style="color:#fff">—</b></span>
-        <span>💻 <b id="act-lang" style="color:#fff">—</b></span>
-        <span>📊 <b id="act-level" style="color:#fff">—</b></span>
-        <span>⏱ <b id="act-time" style="color:#fff">—</b></span>
-        <span id="act-open" style="color:#22d3ff">—</span>
-      </div>
-      <div id="act-countdown" hidden style="margin-top:10px;font-family:var(--f-code);font-size:1.05em;
-           color:#22d3ff;letter-spacing:.06em;direction:rtl"></div>
-      <div id="act-played" hidden style="margin-top:10px;padding:.4em 1em;
-           border:1px solid rgba(255,198,61,.5);background:rgba(255,198,61,.1);color:#ffd76a;
-           font-size:.9em"></div>
-      <p style="color:var(--muted);font-size:.85em;margin:10px 0 0">
-        همهٔ شرکت‌کننده‌ها همین بازی را با همین تنظیمات بازی می‌کنند — رقابت عادلانه.
-      </p>
-      <button class="btn" id="btn-play-now" style="margin-top:14px;min-width:240px">
-        شروع بازی امروز
-      </button>`;
-    const grid = setup.querySelector(".grid2") || setup;
-    grid.parentNode.insertBefore(card, grid);
-    document.getElementById("btn-play-now").onclick = () => startTodayRound();
-  }
-
-
-  /* ------------------------------------------------------------------
-     بلوک‌های پوستر: عنوان بزرگ، تخصص‌ها، زمان برگزاری، مزایا
-     ------------------------------------------------------------------ */
-  const TOPICS = [
-    { ico: "&lt;/&gt;", t1: "برنامه‌نویسی", t2: "و کدنویسی" },
-    { ico: "⌘",  t1: "الگوریتم‌ها", t2: "و ساختار داده" },
-    { ico: "8",  t1: "نظریهٔ گراف", t2: "و مسیریابی" },
-    { ico: "▤",  t1: "معماری کامپیوتر", t2: "و سیستم‌عامل" },
-    { ico: "∑",  t1: "ریاضیات گسسته", t2: "و منطق" },
-  ];
-
-  function buildPosterBlocks() {
-    const setup = document.getElementById("scr-setup");
-    if (!setup || document.getElementById("ptg-poster-hero")) return;
-    const hdr = setup.querySelector(".hdr");
-
-    /* ۱) تیتر پوستر — جایگزین لوگوی کوچک */
-    const hero = document.createElement("div");
-    hero.id = "ptg-poster-hero";
-    hero.className = "poster-hero";
-    hero.innerHTML = `
-      <div class="ph-tag">انجمن علمی علوم کامپیوتر · دانشگاه ملایر</div>
-      <h1 class="ph-title">PLAY<br>THE GAME</h1>
-      <div class="ph-ribbon">>>>&nbsp; بازی رو شروع کن، رقابت رو ببر! &nbsp;<<<</div>
-      <div class="ph-sub">چالش هفتگی علوم کامپیوتر</div>`;
-    // لوگوی قدیمی حذف، اما نوار دکمه‌ها (قوانین/جدول/تمام‌صفحه) با همان شناسه‌ها می‌ماند
-    if (hdr) {
-      const logo = hdr.querySelector(".logo");
-      if (logo) logo.style.display = "none";
-      hdr.classList.add("ptg-hdr-strip");
-
-    }
-    if (hdr) hdr.after(hero);
-    else setup.prepend(hero);
-
-    /* ۲) ردیف تخصص‌ها */
-    const topics = document.createElement("div");
-    topics.className = "poster-topics";
-    topics.innerHTML = TOPICS.map((x) => `
-      <div class="pt-item"><span class="pt-ico">${x.ico}</span>
-        <b>${x.t1}</b><small>${x.t2}</small></div>`).join("");
-
-
-    /* ۳) پنل راهنمای سریع — ساده و خوانا (بازطراحی) */
-    const guide = document.createElement("section");
-    guide.className = "ptg-guide";
-    guide.innerHTML = `
-      <div class="pg-head">
-        <b>چطور شرکت کنم؟</b>
-        <span>سه قدم تا اولین امتیاز</span>
-      </div>
-      <div class="pg-steps">
-        <div class="pg-step">
-          <span class="pg-n">۱</span>
-          <div><b>عضو کانال شو</b><small>تلگرام: @UMCS_SA</small></div>
+    const board = document.getElementById("btn-board-top");
+    board.className = "lobby-action";
+    board.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2v2q0 5 6 6m10-8h4v2q0 5-6 6m-4 2v5m-4 1h8"/></svg>جدول افتخار`;
+    const nav = document.createElement("nav");
+    nav.className = "lobby-nav";
+    nav.innerHTML = `<button id="btn-profile" class="lobby-action" type="button" aria-haspopup="dialog">
+      <span class="profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5"/><path d="M3.5 21a8.5 7.5 0 0 1 17 0"/></svg></span>پروفایل</button>`;
+    nav.append(board);
+    nav.querySelector("#btn-profile").onclick = () => window.PTGOpenProfile();
+    const main = document.createElement("main");
+    main.className = "lobby-main";
+    main.innerHTML = `
+      <svg class="lobby-pad" aria-hidden="true" viewBox="0 0 210 110">
+        <path fill="#ffdc49" d="M25 27L3 18l9 15-11 4 29 13-12-15zm160 31 23 6-10 7 11 12-26-9 10-6z"/>
+        <g transform="rotate(-10 105 55)">
+          <path fill="#fff" d="M67 17h76q19 0 25 22l10 36c5 21-16 32-30 18l-17-17H79L62 93C48 107 27 96 32 75l10-36q6-22 25-22"/>
+          <path stroke="#d8ceff" stroke-width="8" fill="none" stroke-linecap="round" d="M36 78q-1 23 19 14l20-19h60l20 19q20 9 19-14"/>
+          <path stroke="#422776" stroke-width="10" stroke-linecap="round" d="M55 48h26M68 35v26"/>
+          <circle fill="#f54471" cx="150" cy="45" r="8"/><circle fill="#1fbb93" cx="132" cy="55" r="8"/>
+          <rect x="95" y="35" width="20" height="6" rx="3" fill="#bcb0e5"/>
+        </g>
+      </svg>
+      <h1 dir="ltr" class="lobby-title">PLAY THE GAME<span>!</span></h1>
+      <section id="today-card" aria-labelledby="act-mode">
+        <div class="lobby-state"><span id="act-stage"></span><span id="act-open" role="status">در حال دریافت مرحله…</span></div>
+        <h2 id="act-mode"></h2>
+        <div class="lobby-facts">
+          <span><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="9"/><path d="M12 8v5l3 2M10 1h4"/></svg><b id="act-time"></b></span>
+          <span><svg viewBox="0 0 24 24"><path stroke-width="4" d="M5 19v-4m7 4V9m7 10V4"/></svg><b id="act-level"></b></span>
+          <span dir="ltr"><svg viewBox="0 0 24 24"><path d="M6 7l-5 5 5 5M18 7l5 5-5 5M14 4l-4 16"/></svg><b id="act-lang"></b></span>
         </div>
-        <div class="pg-step">
-          <span class="pg-n">۲</span>
-          <div><b>لینک را بگیر</b><small>هر سه‌شنبه، در کانال</small></div>
-        </div>
-        <div class="pg-step">
-          <span class="pg-n">۳</span>
-          <div><b>وارد شو و بازی کن</b><small>همین‌جا، با همین مرورگر</small></div>
-        </div>
-      </div>
-      <div class="pg-meta">
-        <span>⏱ هر سه‌شنبه</span>
-        <span>🏅 امتیاز و رتبه سمت سرور</span>
-        <span>🔒 هر مرحله یک‌بار</span>
-        <a href="https://t.me/UMCS_SA" target="_blank" rel="noopener">✈️ پشتیبانی: @UMCS_SA</a>
-      </div>`;
-    const todayCard = document.getElementById("today-card");
-    if (todayCard) todayCard.after(topics, guide);
-    else setup.append(topics, guide);
-
-    /* ۵) فوتر پوستر */
-    const foot = document.createElement("div");
-    foot.className = "poster-foot";
-    foot.innerHTML = `
-      <span class="pf-l">انجمن علمی علوم کامپیوتر · دانشگاه ملایر</span>
-      <span class="pf-r">PLAY THE GAME · <a href="https://t.me/UMCS_SA" target="_blank" rel="noopener">@UMCS_SA</a></span>`;
-    setup.appendChild(foot);
-  }
-
-  function hideFreeChoices() {
-    // انتخاب آزاد بازی/زبان/سطح حذف می‌شود — رقابت عادلانه
-    const setup = document.getElementById("scr-setup");
-    if (!setup) return;
-    ["#modes", "#lang-details", "#btn-help", "#scr-setup .grid2"].forEach((sel) => {
-      const el = setup.querySelector(sel);
-      if (el) el.style.display = "none";
-    });
-    const start = document.getElementById("btn-start");
-    if (start) start.style.display = "none";
-  }
-
-  function showLoginFirst() {
-    // اگر نشستی هست، مستقیم بازی؛ وگرنه فرم ورود روی صفحهٔ اول
-    if (ON.playerToken && ON.playerName) return;
-    show("scr-setup");
-    askLogin().then(async (d) => {
-      if (!d) return;
-      await fetchActive();
-      paintActiveCard();
-      // بعد از ورود، تنها کاری که می‌شود: زدن «شروع بازی امروز»
-      const btn = document.getElementById("btn-play-now");
-      if (btn) btn.onclick = () => startTodayRound();
-    });
+        <div id="act-countdown" hidden></div><div id="act-played" hidden></div>
+        <button id="btn-play-now" disabled>شروع مسابقه</button>
+      </section>`;
+    // Keep the engine's setup controls mounted, but out of the lobby.
+    for (const child of setup.children) child.style.display = "none";
+    const bg = document.createElement("div");
+    bg.className = "lobby-bg";
+    bg.setAttribute("aria-hidden", "true");
+    bg.innerHTML = "<i></i><i></i><i></i><i></i>";
+    setup.append(bg, nav, main);
+    main.querySelector("#btn-play-now").onclick = startTodayRound;
   }
 
   async function startTodayRound() {
@@ -624,6 +534,7 @@
         S.running = false; S.paused = false;
         requestAnimationFrame(fitBoard);
       } catch (e) {
+        if (e?.message === "بدون حساب کاربری") return;
         if (e && e.data && e.data.already_played) {
           toast("این مرحله را قبلاً بازی کرده‌ای — نتیجه‌ات ثبت شده است", 3400);
           syncStageState();
@@ -741,16 +652,14 @@
   function boot2() {
     animateScreens();
     guardStart(); guardBoard();
-    buildTodayCard();
-    buildPosterBlocks();
-    hideFreeChoices();
+    buildLobby();
     fetchActive().then(paintActiveCard);
     // تازه‌سازی خودکار: وقتی مرحله زمان‌بندی‌شده باز شد، بدون رفرش دیده شود
     setInterval(() => {
       if (document.hidden) return;
       fetchActive().then((a) => { if (a) paintActiveCard(); });
     }, 20000);
-    showLoginFirst();
+
   }
   if (!bindEngine()) {
     document.addEventListener("DOMContentLoaded", () => { bindEngine(); boot2(); });
@@ -856,17 +765,7 @@
   }
 
   async function refreshProfile() {
-    const strip = document.querySelector(".ptg-hdr-strip");
-    if (!strip || !ON.playerToken) return;
-    if (!document.getElementById("btn-profile")) {
-      const btn = document.createElement("button");
-      btn.id = "btn-profile";
-      btn.type = "button";
-      btn.setAttribute("aria-haspopup", "dialog");
-      btn.innerHTML = '<span class="profile-avatar" aria-hidden="true"></span>';
-      btn.onclick = openProfile;
-      strip.prepend(btn);
-    }
+    if (!ON.playerToken) return;
     paintProfileButton(me());
     const player = await fetchProfile();
     if (player.ok) paintProfileButton(player);
@@ -919,12 +818,8 @@
         <button class="btn ghost small pf-x" id="pf-close" aria-label="بستن پروفایل">✕</button>
       </div>
       <div class="pf-stats" id="pf-stats"></div>
-      <div class="pf-badges-wrap">
-        <div class="pf-h">🏅 نشان‌های من</div>
-        <div class="pf-badges" id="pf-badges"><span class="pf-muted">در حال بارگذاری…</span></div>
-      </div>
       <details class="pf-edit" id="pf-edit">
-        <summary>✎ ویرایش پروفایل</summary>
+        <summary>ویرایش پروفایل</summary>
         <form id="pf-form" style="display:grid;gap:8px;margin-top:10px">
           <div class="pf-2col">
             <label>نام<input id="pf-first"></label>
@@ -945,7 +840,11 @@
         </form>
       </details>
       <details class="pf-edit">
-        <summary>🔒 تغییر رمز عبور</summary>
+        <summary>نشان‌های من</summary>
+        <div class="pf-badges" id="pf-badges"><span class="pf-muted">در حال بارگذاری…</span></div>
+      </details>
+      <details class="pf-edit">
+        <summary>تغییر رمز عبور</summary>
         <form id="pf-pw" style="display:grid;gap:8px;margin-top:10px">
           <label>رمز فعلی<input id="pf-cur" type="password" autocomplete="current-password" dir="ltr"></label>
           <label>رمز جدید<input id="pf-new" type="password" autocomplete="new-password" dir="ltr"></label>
@@ -958,10 +857,15 @@
 
     el.querySelector("#pf-close").onclick = () => el.remove();
 
+    el.querySelector("#pf-logout").onclick = () => {
+      ["player", "name", "sid", "un", "major"].forEach(k => sessionStorage.removeItem("ptg." + k));
+      location.reload();
+    };
     const d = await fetchProfile();
     if (!d || !d.ok) {
       el.querySelector("#pf-name").textContent = me().name || "—";
-      el.querySelector("#pf-badges").innerHTML = `<span class="pf-muted">پروفایل در دسترس نیست — اتصال سرور را بررسی کن.</span>`;
+      el.querySelector("#pf-stats").textContent = "پروفایل در دسترس نیست. اتصال را بررسی کن یا دوباره وارد شو.";
+      el.querySelectorAll(".pf-edit").forEach(section => section.hidden = true);
       return;
     }
 
@@ -1082,10 +986,7 @@
       } finally { btn.disabled = false; }
     };
 
-    el.querySelector("#pf-logout").onclick = () => {
-      ["player", "name", "sid", "un", "major"].forEach(k => sessionStorage.removeItem("ptg." + k));
-      location.reload();
-    };
+
   }
 
   window.PTGOpenProfile = openProfile;

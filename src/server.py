@@ -283,7 +283,7 @@ class H(BaseHTTPRequestHandler):
                     data = GAME_FILE.read_bytes()
                 except FileNotFoundError:
                     return self._fail("public/play-the-game.html ساخته نشده — npm run build", 503)
-                return self._send(200, data, "text/html; charset=utf-8", cacheable=True)
+                return self._send(200, data, "text/html; charset=utf-8")
             return self._fail("not found", 404)
         except Exception as e:
             _safe_print("[ptg] GET error:", e, flush=True)
