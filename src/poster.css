@@ -1194,11 +1194,13 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 #ov-login .access-form{position:relative;animation:accessFormIn .68s .08s cubic-bezier(.2,.8,.2,1) both}
 #ov-login .access-signature{display:grid;justify-items:center;gap:7px;margin:14px 0 0;text-align:center;color:#675780;font-size:.76rem;line-height:1.7}
 #ov-login .access-signature>span{font-weight:800;color:#4b287e}
-#ov-login .access-github-link{display:inline-flex;align-items:center;justify-self:center;gap:6px;padding:4px 10px;border:1px solid rgba(75,40,126,.16);border-radius:999px;background:rgba(75,40,126,.045);color:#54368a;font-size:.74rem;font-weight:750;line-height:1.4;text-decoration:none;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
-#ov-login .access-github-link svg{width:15px;height:15px;flex:none}
-#ov-login .access-github-link:hover{border-color:rgba(75,40,126,.35);background:rgba(75,40,126,.1);color:#35205e;transform:translateY(-1px)}
-#ov-login .access-github-link:focus-visible{outline:3px solid rgba(115,76,190,.35);outline-offset:3px}
 #ov-login .access-feedback-note{margin:6px 0 0;text-align:center;color:#857996;font-size:.67rem;line-height:1.7}
+#ov-login .access-credit{display:flex;align-items:center;justify-content:center;gap:5px;margin:2px 0 0;color:#988ea3;font-size:.62rem;line-height:1.5}
+#ov-login .access-credit-separator{opacity:.6}
+#ov-login .access-credit-link{display:inline-flex;align-items:center;gap:3px;padding:2px 3px;border-radius:3px;color:#746187;font-weight:650;text-decoration:none;transition:color .18s ease}
+#ov-login .access-credit-link svg{width:11px;height:11px;flex:none}
+#ov-login .access-credit-link:hover{color:#4b287e}
+#ov-login .access-credit-link:focus-visible{outline:2px solid rgba(115,76,190,.35);outline-offset:2px}
 .access-buddy{position:relative;width:54px;height:54px;margin:8px auto 0;animation:buddyBob 2.8s ease-in-out infinite}
 .buddy-antenna{position:absolute;top:0;left:50%;width:2px;height:12px;background:#8b6acb;transform:translateX(-50%)}
 .buddy-antenna::before{content:"";position:absolute;left:50%;top:-4px;width:8px;height:8px;border-radius:50%;background:#ffcf45;box-shadow:0 0 9px #ffcf45;transform:translateX(-50%);animation:antennaGlow 1.8s ease-in-out infinite}
