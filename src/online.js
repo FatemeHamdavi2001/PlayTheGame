@@ -143,9 +143,9 @@
         </form>
 
         <div id="lg-err" style="color:#ff7a9a;font-size:.85em;min-height:1.4em;margin-top:10px;text-align:center"></div>
-        <p style="font-size:.75em;color:var(--muted);margin:2px 0 0;text-align:center;line-height:1.8">
-          برگزارکننده: نام کاربری <b dir="ltr">admin</b> و رمز مدیریت.
-        </p>
+        <p class="access-signature"><span>انجمن علمی علوم کامپیوتر</span><span>طراحی با عشق <b aria-label="قلب">❤️</b> نازنین</span></p>
+        <p class="access-feedback-note">برای ارسال بازخورد، پس از ورود از دکمهٔ «بازخورد» استفاده کن.</p>
+        <div class="access-buddy" aria-hidden="true"><span class="buddy-antenna"></span><span class="buddy-head"><i></i><i></i><b>⌣</b></span><span class="buddy-cheek left"></span><span class="buddy-cheek right"></span></div>
         </div>
       </main>`;
     document.body.appendChild(el);
@@ -444,6 +444,74 @@
     });
   }
 
+  /* ---------------- فرم خصوصیِ بازخورد برای اعضای واردشده ---------------- */
+  function feedbackSheet() {
+    let el = document.getElementById("ov-feedback");
+    if (el) return el;
+    el = document.createElement("div");
+    el.id = "ov-feedback";
+    el.hidden = true;
+    el.innerHTML = `
+      <section class="feedback-sheet" role="dialog" aria-modal="true" aria-labelledby="feedback-title" tabindex="-1">
+        <header><div><span class="feedback-kicker">صدای تو مهم است</span><h2 id="feedback-title">بازخورد برای برگزارکننده</h2></div>
+          <button type="button" class="feedback-close" aria-label="بستن">×</button></header>
+        <p class="feedback-intro">ایده، انتقاد یا گزارش باگت را بنویس؛ پیام با نام حسابت به پنل مدیریت می‌رسد.</p>
+        <form id="feedback-form">
+          <label for="feedback-kind">موضوع پیام</label>
+          <select id="feedback-kind" required><option value="bug">گزارش باگ</option><option value="idea">پیشنهاد</option><option value="other">انتقاد یا پیام دیگر</option></select>
+          <label for="feedback-message">پیامت</label>
+          <textarea id="feedback-message" minlength="8" maxlength="2000" rows="5" required placeholder="چه چیزی را می‌توانیم بهتر کنیم؟"></textarea>
+          <div class="feedback-counter"><span id="feedback-count">۰ / ۲٬۰۰۰</span><span>حداقل ۸ نویسه</span></div>
+          <p id="feedback-status" class="feedback-status" role="status" aria-live="polite"></p>
+          <div class="feedback-actions"><button type="button" class="feedback-cancel">انصراف</button><button type="submit" class="feedback-submit">ارسال پیام</button></div>
+        </form>
+      </section>`;
+    document.body.appendChild(el);
+    const form = el.querySelector("#feedback-form");
+    const text = el.querySelector("#feedback-message");
+    const count = el.querySelector("#feedback-count");
+    const status = el.querySelector("#feedback-status");
+    const submit = el.querySelector(".feedback-submit");
+    let closeTimer = 0;
+    const close = () => { clearTimeout(closeTimer); el.hidden = true; };
+    el.querySelector(".feedback-close").onclick = close;
+    el.querySelector(".feedback-cancel").onclick = close;
+    el.addEventListener("click", (event) => { if (event.target === el) close(); });
+    el.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") { event.preventDefault(); close(); }
+    });
+    text.addEventListener("input", () => { count.textContent = `${text.value.length.toLocaleString("fa-IR")} / ۲٬۰۰۰`; });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!ON.playerToken) { status.textContent = "برای ارسال پیام دوباره وارد حسابت شو."; status.className = "feedback-status error"; return; }
+      submit.disabled = true;
+      status.textContent = "در حال ارسال…";
+      status.className = "feedback-status";
+      try {
+        const result = await api("/api/feedback", {
+          kind: el.querySelector("#feedback-kind").value,
+          message: text.value,
+        });
+        status.textContent = result.message || "پیامت با موفقیت ارسال شد. ممنون!";
+        status.className = "feedback-status success";
+        form.reset();
+        count.textContent = "۰ / ۲٬۰۰۰";
+        closeTimer = setTimeout(close, 1200);
+      } catch (error) {
+        status.textContent = error.message || "پیام ارسال نشد؛ دوباره تلاش کن.";
+        status.className = "feedback-status error";
+      } finally { submit.disabled = false; }
+    });
+    return el;
+  }
+
+  function openFeedback() {
+    if (!ON.playerToken) { toast("برای ارسال بازخورد ابتدا وارد حساب کاربری شو", 2600); return; }
+    const el = feedbackSheet();
+    el.hidden = false;
+    el.querySelector("#feedback-message").focus();
+  }
+
   /* ---------------- وضعیت مسابقه ---------------- */
   let _activeCache = null;
 
@@ -571,7 +639,9 @@
     const nav = document.createElement("nav");
     nav.className = "lobby-nav";
     nav.innerHTML = `<button id="btn-profile" class="lobby-action" type="button">
-      <span class="profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5"/><path d="M3.5 21a8.5 7.5 0 0 1 17 0"/></svg></span>پروفایل</button>`;
+      <span class="profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5"/><path d="M3.5 21a8.5 7.5 0 0 1 17 0"/></svg></span>پروفایل</button>
+      <button id="btn-feedback" class="lobby-action" type="button" title="ارسال انتقاد، پیشنهاد یا گزارش باگ">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg><span>بازخورد</span></button>`;
     board.onclick = refreshBoard;
     const brand = document.createElement("button");
     brand.onclick = home;
@@ -580,6 +650,7 @@
     brand.textContent = "PLAY THE GAME!";
     nav.append(brand, board);
     nav.querySelector("#btn-profile").onclick = () => window.PTGOpenProfile();
+    nav.querySelector("#btn-feedback").onclick = openFeedback;
     const main = document.createElement("main");
     main.className = "lobby-main";
     main.innerHTML = `
@@ -599,6 +670,12 @@
         <div id="act-countdown" hidden></div><div id="act-played" hidden></div>
         <button id="btn-play-now" disabled>شروع مسابقه</button>
         </div>
+      </section>
+      <section class="learning-preview" aria-labelledby="learning-title">
+        <div class="learning-icon" aria-hidden="true">📚</div>
+        <div class="learning-copy"><span class="learning-kicker">یادگیری در کنار رقابت</span><h2 id="learning-title">کارگاه یادگیری</h2>
+          <p>تمرین‌های کوتاه و تعاملی برای الگوریتم‌ها و علوم کامپیوتر؛ مسیر یادگیریت را به‌زودی همین‌جا شروع کن.</p></div>
+        <span class="learning-soon">به‌زودی</span>
       </section>`;
     // Keep the engine's setup controls mounted, but out of the lobby.
     for (const child of setup.children) child.style.display = "none";
@@ -1021,6 +1098,7 @@
       </details>
       <details class="pf-edit">
         <summary>نشان‌های من</summary>
+        <p class="pf-badge-help">رتبه‌های سرعت و دقت، در تمام سابقه و جداگانه برای هر بازی محاسبه می‌شوند. فقط بردهای ثبت‌شده و بدون پرچم در رقابت نشان‌ها هستند.</p>
         <div class="pf-badges" id="pf-badges"><span class="pf-muted">در حال بارگذاری…</span></div>
       </details>
       <details class="pf-edit">
@@ -1071,13 +1149,27 @@
       .map((mode) => [mode, badges[mode] || { plays: 0, wins: 0, best_score: 0 }])
       .sort((a, b) => (b[1].wins - a[1].wins) || (b[1].best_score - a[1].best_score));
     const box = el.querySelector("#pf-badges");
+    const medalNames = { 1: "طلایی", 2: "نقره‌ای", 3: "برنزی" };
+    const medalIcons = { 1: "🥇", 2: "🥈", 3: "🥉" };
+    const faNumber = (value) => Number(value || 0).toLocaleString("fa-IR");
     box.innerHTML = rows.map(([mode, row]) => {
       const bg = badgeOf(row);
       const nm = MODE_NAMES[mode] || mode;
+      const medals = [];
+      if (medalNames[row.speed_rank]) {
+        const seconds = Math.max(0, Number(row.fastest_ms || 0) / 1000).toLocaleString("fa-IR", { maximumFractionDigits: 1 });
+        medals.push(`<span class="pf-medal ${["", "gold", "silver", "bronze"][row.speed_rank]}" title="سریع‌ترین نتیجهٔ معتبر این بازی · رتبهٔ ${faNumber(row.speed_rank)}">${medalIcons[row.speed_rank]} سرعت ${medalNames[row.speed_rank]} · ${seconds} ث</span>`);
+      }
+      if (medalNames[row.precision_rank]) {
+        medals.push(`<span class="pf-medal precision ${["", "gold", "silver", "bronze"][row.precision_rank]}" title="کم‌اشتباه‌ترین بردهای این بازی · رتبهٔ ${faNumber(row.precision_rank)}">🎯 دقت ${medalNames[row.precision_rank]} · ${faNumber(row.fewest_mistakes)} خطا</span>`);
+      }
+      if (row.flawless) medals.push('<span class="pf-medal flawless" title="یک برد را بدون هیچ اشتباهی تمام کردی.">🧠 بی‌خطا</span>');
+      const detail = row.plays ? `${faNumber(row.best_score)} امتیاز برتر · ${faNumber(row.wins)} برد` : "هنوز بازی نکرده";
       return `<div class="pf-badge ${bg.key}${row.plays ? "" : " locked"}" title="${esc(bg.label)}">
         <span class="pf-b-ico">${row.plays ? bg.icon : "🔒"}</span>
         <span class="pf-b-nm">${esc(nm)}</span>
-        <span class="pf-b-sc">${row.plays ? row.best_score : "—"}</span>
+        <span class="pf-b-sc">${esc(detail)}</span>
+        ${medals.length ? `<span class="pf-medals">${medals.join("")}</span>` : ""}
       </div>`;
     }).join("");
 

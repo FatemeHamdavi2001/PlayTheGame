@@ -23,6 +23,8 @@ Node، نه CDN و نه اینترنت هنگام اجرا.
 - ثبت‌نام یک‌باره با مشخصات دانشجویی و ورود بعدی با نام کاربری و رمز عبور.
 - پنل کاربر: آواتار، آمار شخصی (تعداد بازی، برد، بهترین امتیاز و جایگاه)، نشان‌های
   هر موضوع، ویرایش اطلاعات و تغییر رمز عبور.
+- اعضای واردشده می‌توانند پیشنهاد یا گزارش باگ بفرستند؛ پیام‌ها در صندوق بازخورد پنل مدیریت
+  قابل دسته‌بندی، رسیدگی و حذف هستند.
 
 ### پنل برگزارکننده
 - ورود از همان صفحهٔ ورود سایت با نام کاربری `admin` و رمز فعلی مدیریت؛ پنل در همان صفحه باز می‌شود.
@@ -35,8 +37,9 @@ Node، نه CDN و نه اینترنت هنگام اجرا.
 - زمان‌بندی دستی یا خودکار با تاریخ و ساعت شروع؛ مدیریت بازیکنان، تنظیمات سایت، نتایج و خروجی CSV.
 
 ### تجربهٔ بازی
-- تایمر، شیلد برای بخشودن خطا و پاداش زمانی برای خط‌های درست.
-- جدول افتخار زنده، آمار مشارکت به تفکیک رشتهٔ تحصیلی و صفحهٔ پیروزی با کد نهایی.
+- تایمر، شیلد برای بخشودن خطا و پاداش زمانی برای خط‌های درست؛ گزینهٔ درست سبز و گزینهٔ نادرست قرمز می‌شود.
+- نشان‌های سرعت و دقت در پروفایل، در تمام سابقه و جداگانه برای هر بازی محاسبه می‌شوند؛ سه رکورد سریع‌تر و سه برد کم‌اشتباه‌تر می‌گیرند به‌ترتیب نشان‌های طلایی، نقره‌ای و برنزی؛ بردِ بدون خطا نشان «بی‌خطا» هم دارد.
+- جدول افتخار زنده، آمار مشارکت به تفکیک رشتهٔ تحصیلی و صفحهٔ پیروزی با کد نهایی؛ بخش یادگیری با برچسب «به‌زودی» آماده شده است.
 - طراحی واکنش‌گرا از موبایل تا دسکتاپ، فونت‌های محلی فارسی و کد، و احترام به
   `prefers-reduced-motion`.
 
@@ -127,6 +130,10 @@ restart/redeploy کنید؛ این مقدار در بوت بعدی جایگزی�
 python3 scripts/build.py
 ```
 
+تنظیمات محتوایی از پنل مدیریت ذخیره می‌شوند؛ به‌روزرسانی کد/ظاهر سایت نیاز به ساخت دوبارهٔ
+فایل خروجی و سپس restart/redeploy سرویس دارد. سایت به‌صورت ناامن از داخل پنل، خودش را از
+Git دریافت یا اجرا نمی‌کند.
+
 ---
 
 ## 🐳 استقرار
@@ -145,8 +152,11 @@ docker run -d -p 8000:8000 \
 - بررسی سلامت: `GET /healthz`
 - دادهٔ پایدار: یک دیسک یا والیوم به `/data` وصل کنید؛ همهٔ داده‌ها همان‌جا می‌مانند.
 
-ورک‌فلوی `.github/workflows/docker.yml` با هر push روی `main` ایمیج را می‌سازد و در
-GitHub Container Registry منتشر می‌کند.
+در پیکربندی فعلی، ورک‌فلوی `.github/workflows/docker.yml` با هر push روی `main` یا شاخهٔ
+`arena/d6aba160-play-the-game` ایمیج Docker را در GitHub Container Registry می‌سازد و منتشر
+می‌کند (`latest` برای `main` و `arena` برای این شاخه). این انتشار به‌تنهایی سرویس زنده را
+restart نمی‌کند؛ برای استقرار نسخهٔ جدید، در Altare گزینهٔ Deploy/auto-update را تنظیم کنید
+یا طبق راهنمای سرور ایمیج را دستی به‌روز کنید.
 
 ### روی سرور لینوکسی
 راهنمای گام‌به‌گام برای systemd، Nginx، HTTPS و بکاپ در فایل
@@ -186,6 +196,8 @@ the same site; the leaderboard ranks players by their combined stage score.
 - 13 independent challenge types across algorithms, data structures, formal languages,
   graphs and operating systems, offered in JavaScript, Python, C++ and Java at 3 levels.
 - Player accounts with profiles, badges per topic, editable details and password change.
+- Signed-in players can send bug reports, suggestions, or feedback to the organizer inbox.
+- Per-game, all-time speed and precision podiums (gold, silver, bronze), plus a no-mistakes badge.
 - Organizer panel inside the same site: select 1–13 games per stage, set shared rules,
   manage players and settings, and export results as CSV.
 - Each game result is saved immediately; players can stop after any game (or forfeit the

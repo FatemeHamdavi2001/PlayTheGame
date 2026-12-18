@@ -226,8 +226,9 @@ class QuizApiTest(unittest.TestCase):
         private = self.private_for(round_data["round_id"])["private"]
         response = correct_response("sort", private)
         with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
-            con.execute("UPDATE rounds SET seen_at=?, seconds=10, bonus=0, fixed=2 WHERE id=?",
-                        (int(time.time()) - 120, round_data["round_id"]))
+            forced_start = int(time.time()) - 120
+            con.execute("UPDATE rounds SET seen_at=?, seen_at_ms=?, seconds=10, bonus=0, fixed=2 WHERE id=?",
+                        (forced_start, forced_start * 1000, round_data["round_id"]))
         result = self.api("finish-round", {
             "round_token": round_data["round_token"], "response": response,
             "seconds_left": 999999, "duration_ms": 1,
@@ -261,6 +262,88 @@ class QuizApiTest(unittest.TestCase):
         self.assertFalse(self.api("site", method="GET")["registration_open"])
         account.update(username="signupclosed", student_id="40999998")
         self.api("register", account, status=403)
+
+    def test_feedback_requires_login_and_admin_can_manage_the_inbox(self):
+        message = {"kind": "idea", "message": "لطفاً راهنمای بازی‌ها را هم اضافه کنید.", "name": "نام جعلی"}
+        self.api("feedback", message, status=401)
+        self.api("feedback", {"kind": "unknown", "message": "این یک پیام آزمایشی است"}, self.player, 400)
+        self.api("feedback", {"kind": "bug", "message": "کوتاه"}, self.player, 400)
+        created = self.api("feedback", message, self.player)
+        self.assertTrue(created["ok"])
+        self.assertGreater(created["id"], 0)
+        self.api("admin/feedback", method="GET", status=403)
+
+        inbox = self.api("admin/feedback?status=new", token=self.admin, method="GET")
+        self.assertEqual((inbox["total"], len(inbox["rows"])), (1, 1))
+        row = inbox["rows"][0]
+        self.assertEqual((row["kind"], row["message"], row["status"]), ("idea", message["message"], "new"))
+        self.assertNotEqual(row["sender_name"], message["name"])
+        self.assertIsNotNone(row["player_id"])
+        self.assertEqual(self.api("admin/overview", token=self.admin, method="GET")["stats"]["new_feedback"], 1)
+
+        self.api("admin/feedback", {"feedback_id": created["id"], "action": "status", "status": "done"}, self.admin)
+        self.assertEqual(self.api("admin/feedback?status=new", token=self.admin, method="GET")["total"], 0)
+        self.assertEqual(self.api("admin/feedback?status=done", token=self.admin, method="GET")["rows"][0]["status"], "done")
+        self.api("admin/feedback", {"feedback_id": created["id"], "action": "delete"}, self.admin)
+        self.assertEqual(self.api("admin/feedback", token=self.admin, method="GET")["total"], 0)
+        self.api("admin/feedback", {"feedback_id": created["id"], "action": "status", "status": "new"}, self.admin, 404)
+
+        panel, _ = self.request("admin/panel", token=self.admin, method="GET")
+        self.assertIn("بازخوردها".encode(), panel)
+        self.assertIn(b'id="tab-feedback"', panel)
+
+    def test_all_time_speed_and_precision_medals_are_ranked_per_game(self):
+        now = int(time.time())
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            player_id = con.execute("SELECT id FROM players WHERE username='quizplayer'").fetchone()[0]
+            ids = {"current": player_id}
+            for name in ("badgefast", "badgequick", "badgeflagged"):
+                cursor = con.execute(
+                    "INSERT INTO players(name,username,recover_token,created_at) VALUES (?,?,?,?)",
+                    (name, name, secrets.token_urlsafe(18), now),
+                )
+                ids[name] = cursor.lastrowid
+
+            def add_result(owner, mode, duration_ms, mistakes, *, win=1, flagged=False):
+                round_cursor = con.execute(
+                    """INSERT INTO rounds(player_id,puzzle_key,puzzle_title,mode,lang,level,lines,issued_at,
+                                             finished_at,status,mistakes,game_data)
+                       VALUES (?,?,?,?,?,?,?, ?,?,'done',?,'{}')""",
+                    (ids[owner], "seed", "seed", mode, "js", 2, 1, now, now, mistakes),
+                )
+                round_id = round_cursor.lastrowid
+                score_cursor = con.execute(
+                    """INSERT INTO scores(player_id,name,mode,lang,level,lines,score,win,created_at,duration_ms,round_id)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                    (ids[owner], owner, mode, "js", 2, "1/1", 1000, win, now, duration_ms, round_id),
+                )
+                if flagged:
+                    con.execute(
+                        "INSERT INTO flags(round_id,player_id,reason,score_id,created_at) VALUES (?,?,?,?,?)",
+                        (round_id, ids[owner], "test flag", score_cursor.lastrowid, now),
+                    )
+
+            # A duplicate slower result must not earn the same player another podium place.
+            add_result("badgefast", "sort", 300, 1)
+            add_result("badgefast", "sort", 1200, 0)
+            add_result("badgequick", "sort", 500, 2)
+            add_result("current", "sort", 700, 0)
+            # This apparent fastest player is flagged and must not displace valid records.
+            add_result("badgeflagged", "sort", 5, 0, flagged=True)
+            # A loss is not eligible for the speed medal.
+            add_result("current", "sort", 1, 0, win=0)
+
+            add_result("badgequick", "predict", 400, 2)
+            add_result("current", "predict", 500, 1)
+            add_result("badgefast", "predict", 600, 0)
+
+        profile = self.api("profile", token=self.player, method="GET")
+        sort = profile["badges"]["sort"]
+        predict = profile["badges"]["predict"]
+        self.assertEqual((sort["speed_rank"], sort["precision_rank"], sort["fewest_mistakes"], sort["flawless"]),
+                         (3, 1, 0, True))
+        self.assertEqual((predict["speed_rank"], predict["precision_rank"], predict["fewest_mistakes"]),
+                         (2, 2, 1))
 
     def test_reset_clears_results_rounds_and_contest_progress(self):
         self.set_stage("predict", 90)

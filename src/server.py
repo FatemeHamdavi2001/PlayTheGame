@@ -93,6 +93,29 @@ def rate_ok(ip: str, actor: str = "") -> bool:
         return allowed
 
 
+_feedback_rate: dict[str, list[float]] = {}
+
+
+def feedback_rate_ok(ip: str, actor: str = "") -> bool:
+    """A secondary quota protects the signed-in feedback route without punishing shared-IP testers."""
+    now = time.time()
+    window = 600
+    keys = [("feedback-ip:" + (ip or "?"), 20 if actor else 8)]
+    if actor:
+        keys.append(("feedback-actor:" + actor, 4))
+    with _lock:
+        allowed = True
+        for key, cap in keys:
+            times = [stamp for stamp in _feedback_rate.get(key, []) if now - stamp < window]
+            _feedback_rate[key] = times
+            if len(times) >= cap:
+                allowed = False
+        if allowed:
+            for key, _ in keys:
+                _feedback_rate[key].append(now)
+        return allowed
+
+
 def _safe_print(*parts, **kw):
     """چاپ مقاوم — کنسول ویندوز با کدپیج قدیمی خطا می‌دهد ولی سرور نباید بمیرد."""
     text = " ".join(str(p) for p in parts)
@@ -281,6 +304,10 @@ class H(BaseHTTPRequestHandler):
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)
                 return admin_api.players_list(self, q)
+            if p == "/api/admin/feedback":
+                if not admin_ok(self.headers):
+                    return self._fail("دسترسی ادمین لازم است", 403)
+                return admin_api.feedback_list(self, q)
             if p == "/api/admin/results":
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)
@@ -339,6 +366,10 @@ class H(BaseHTTPRequestHandler):
             actor = f"{identity.get('kind')}:{identity.get('pid', '')}" if identity else ""
             if not rate_ok(self._ip(), actor):
                 return self._fail("درخواست زیاد است؛ کمی صبر کن", 429)
+            if p == "/api/feedback":
+                if not feedback_rate_ok(self._ip(), actor):
+                    return self._fail("برای جلوگیری از پیام‌های تکراری کمی بعد دوباره تلاش کن", 429)
+                return self.submit_feedback()
             if p == "/api/register":
                 return self.register()
             if p == "/api/login":
@@ -379,6 +410,10 @@ class H(BaseHTTPRequestHandler):
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)
                 return admin_api.player_action(self)
+            if p == "/api/admin/feedback":
+                if not admin_ok(self.headers):
+                    return self._fail("دسترسی ادمین لازم است", 403)
+                return admin_api.feedback_action(self)
             if p == "/api/admin/result":
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)
@@ -403,6 +438,32 @@ class H(BaseHTTPRequestHandler):
             return self._fail("internal error", 500)
 
     # ---------- handlers ----------
+    def submit_feedback(self):
+        player = self._player()
+        if not player:
+            return self._fail("برای ارسال بازخورد ابتدا وارد حساب کاربری شو", 401)
+        body = self._body()
+        raw_kind = body.get("kind")
+        raw_message = body.get("message")
+        if not isinstance(raw_kind, str) or not isinstance(raw_message, str):
+            return self._fail("نوع یا متن پیام نامعتبر است", 400)
+        kind = raw_kind.strip().lower()
+        if kind not in ("bug", "idea", "other"):
+            return self._fail("نوع پیام را از فهرست انتخاب کن", 400)
+        message = raw_message.replace("\r\n", "\n").replace("\r", "\n").strip()
+        message = "".join(ch for ch in message if ch in "\n\t" or ord(ch) >= 32)
+        if len(message) < 8:
+            return self._fail("لطفاً پیام را کمی کامل‌تر بنویس (حداقل ۸ نویسه)", 400)
+        if len(message) > 2000:
+            return self._fail("متن پیام حداکثر ۲۰۰۰ نویسه باشد", 400)
+
+        sender_name = clean_name(player.get("name"), 48)
+        feedback_id = state.add_feedback(
+            player_id=int(player["id"]), sender_name=sender_name, kind=kind, message=message,
+        )
+        state.audit("player", "feedback_submit", f"id={feedback_id}; kind={kind}; pid={player['id']}")
+        return self._json({"ok": True, "id": feedback_id, "message": "پیامت به پنل مدیریت فرستاده شد."})
+
     def register(self):
         """ثبت‌نام: نام، نام خانوادگی، نام کاربری، شماره دانشجویی، رشته، تلفن، رمز عبور."""
         if state.get_setting("registration_open") == "0":
@@ -786,8 +847,10 @@ class H(BaseHTTPRequestHandler):
         if not round_row.get("seen_at"):
             round_row = state.start_round(int(round_row["id"])) or round_row
         started_at = int(round_row.get("seen_at") or round_row["issued_at"])
+        started_at_ms = int(round_row.get("seen_at_ms") or started_at * 1000)
         now = int(time.time())
-        elapsed = max(0, now - started_at)
+        elapsed_ms = max(0, time.time_ns() // 1_000_000 - started_at_ms)
+        elapsed = elapsed_ms // 1000
         game_public, private = self._game_payload(round_row)
         forfeit = body.get("forfeit") is True or body.get("forfeit") == 1
         client_score = body.get("client_score")
@@ -804,7 +867,7 @@ class H(BaseHTTPRequestHandler):
             total = max(1, int(private.get("units") or round_row.get("lines") or 1))
             issued_bonus = max(0, int(round_row.get("bonus_awarded") or 0))
             duration = max(0, int(round_row.get("seconds") or 0)) + max(0, int(round_row.get("bonus") or 0)) * issued_bonus
-            timed_out = elapsed > duration + antifraud.MAX_DURATION_GRACE_S
+            timed_out = elapsed_ms > (duration + antifraud.MAX_DURATION_GRACE_S) * 1000
             response = body.get("response")
             # Compatibility for the previous multiple-choice payload shape.
             if not isinstance(response, dict):
@@ -834,7 +897,7 @@ class H(BaseHTTPRequestHandler):
             correct_order = json.loads(round_row.get("correct_order") or "[]")
             total = max(1, len(correct_order))
             duration = max(0, int(round_row.get("seconds") or 0)) + max(0, int(round_row.get("bonus") or 0)) * max(0, int(round_row.get("fixed") or 0))
-            timed_out = elapsed > duration + antifraud.MAX_DURATION_GRACE_S
+            timed_out = elapsed_ms > (duration + antifraud.MAX_DURATION_GRACE_S) * 1000
             if mode == "predict":
                 fixed = int(not forfeit and not timed_out and body.get("choice") == correct_order[0])
             elif forfeit or timed_out:
@@ -857,7 +920,7 @@ class H(BaseHTTPRequestHandler):
             stage=round_row["stage"], student_id=score_sid, major=score_major,
             mode=mode, lang=lang, level=level, lines=f"{fixed}/{total}",
             score=score, client_score=client_score, win=int(win), time_left=time_left,
-            duration_ms=elapsed * 1000, created_at=now, ip=self._ip(), round_id=int(round_row["id"]),
+            duration_ms=elapsed_ms, created_at=now, ip=self._ip(), round_id=int(round_row["id"]),
         )
         if not score_id:
             return self._fail("این نتیجه قبلاً ثبت شده است", 409)

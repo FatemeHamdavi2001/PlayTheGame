@@ -16,6 +16,7 @@ let TOKEN = sessionStorage.getItem('ptg.admin') || '';
 let OVERVIEW = null;
 let SCHED = 'manual';
 let PLAYER_PAGE = 1;
+let FEEDBACK_PAGE = 1;
 let RESULT_PAGE = 1;
 let RESULT_EDIT_ID = null;
 let GAME_ORDER = [];
@@ -66,6 +67,7 @@ function showTab(tab) {
   if (tab === 'dash') loadDash();
   if (tab === 'stage') loadStage();
   if (tab === 'players') loadPlayers();
+  if (tab === 'feedback') loadFeedback();
   if (tab === 'results') loadResults();
   if (tab === 'settings') loadSettings();
 }
@@ -102,7 +104,8 @@ async function loadDash() {
     <div class="stat"><b>${fmt(s.players)}</b><span>بازیکن ثبت‌نام‌شده</span></div>
     <div class="stat"><b>${fmt(s.attempts)}</b><span>شرکت در مسابقه</span></div>
     <div class="stat"><b>${fmt(s.flags)}</b><span>پرچم ضدتقلب</span></div>
-    <div class="stat"><b>${fmt((d.top || []).length)}</b><span>رکورد در جدول</span></div>`;
+    <div class="stat"><b>${fmt((d.top || []).length)}</b><span>رکورد در جدول</span></div>
+    <div class="stat"><b>${fmt(s.new_feedback)}</b><span>بازخورد جدید</span></div>`;
 
   const st = d.stage;
   const names = { open: 'باز', closed: 'بسته', soon: 'به‌زودی' };
@@ -286,6 +289,39 @@ async function loadPlayers() {
 }
 
 /* ============================================================
+   بازخوردهای کاربران
+   ============================================================ */
+async function loadFeedback() {
+  const params = new URLSearchParams({ page: String(FEEDBACK_PAGE), page_size: String(PAGE_SIZE) });
+  const status = $('#feedback-filter').value;
+  if (status) params.set('status', status);
+  const d = await api('/api/admin/feedback?' + params.toString()).catch((e) => { toast(e.message, 'err'); return null; });
+  if (!d) return;
+  const list = $('#feedback-list');
+  const pages = Math.max(1, Math.ceil((d.total || 0) / d.page_size));
+  if (FEEDBACK_PAGE > pages) { FEEDBACK_PAGE = pages; return loadFeedback(); }
+  $('#feedback-pageinfo').textContent = `صفحهٔ ${fmt(FEEDBACK_PAGE)} از ${fmt(pages)} · ${fmt(d.total)} پیام`;
+  $('#feedback-prev').disabled = FEEDBACK_PAGE <= 1;
+  $('#feedback-next').disabled = FEEDBACK_PAGE >= pages;
+  if (!d.rows.length) { list.innerHTML = '<p class="hint">هنوز پیامی ثبت نشده است.</p>'; return; }
+  const kinds = { bug: 'گزارش باگ', idea: 'پیشنهاد', other: 'پیام دیگر' };
+  const statuses = { new: 'جدید', read: 'خوانده‌شده', done: 'رسیدگی‌شده' };
+  list.innerHTML = d.rows.map((row) => {
+    const timestamp = new Date(Number(row.created_at) * 1000).toLocaleString('fa-IR', { dateStyle: 'short', timeStyle: 'short' });
+    const actions = row.status === 'new'
+      ? `<button class="btn ghost sm" data-feedback-action="status" data-feedback-status="read" data-feedback-id="${row.id}">خوانده شد</button><button class="btn primary sm" data-feedback-action="status" data-feedback-status="done" data-feedback-id="${row.id}">رسیدگی شد</button>`
+      : row.status === 'read'
+        ? `<button class="btn ghost sm" data-feedback-action="status" data-feedback-status="new" data-feedback-id="${row.id}">بازگشایی</button><button class="btn primary sm" data-feedback-action="status" data-feedback-status="done" data-feedback-id="${row.id}">رسیدگی شد</button>`
+        : `<button class="btn ghost sm" data-feedback-action="status" data-feedback-status="new" data-feedback-id="${row.id}">بازگشایی</button>`;
+    return `<article class="feedback-card ${esc(row.status)}">
+      <header><div class="feedback-meta"><span class="badge ${row.kind === 'bug' ? 'flag' : row.kind === 'idea' ? 'ok' : 'neutral'}">${esc(kinds[row.kind] || 'پیام')}</span><b>${esc(row.sender_name || 'ناشناس')}</b><time>${esc(timestamp)}</time></div><span class="badge neutral">${esc(statuses[row.status] || row.status)}</span></header>
+      <p class="feedback-message">${esc(row.message)}</p>
+      <footer>${actions}<button class="btn danger sm" data-feedback-action="delete" data-feedback-id="${row.id}">حذف</button></footer>
+    </article>`;
+  }).join('');
+}
+
+/* ============================================================
    نتایج
    ============================================================ */
 async function loadResults() {
@@ -423,9 +459,29 @@ function bind() {
   $('#pl-search').oninput = () => { clearTimeout(timer); PLAYER_PAGE = 1; timer = setTimeout(loadPlayers, 300); };
   $('#pl-prev').onclick = () => { if (PLAYER_PAGE > 1) { PLAYER_PAGE--; loadPlayers(); } };
   $('#pl-next').onclick = () => { PLAYER_PAGE++; loadPlayers(); };
+  $('#feedback-filter').onchange = () => { FEEDBACK_PAGE = 1; loadFeedback(); };
+  $('#feedback-prev').onclick = () => { if (FEEDBACK_PAGE > 1) { FEEDBACK_PAGE--; loadFeedback(); } };
+  $('#feedback-next').onclick = () => { FEEDBACK_PAGE++; loadFeedback(); };
   $('#res-prev').onclick = () => { if (RESULT_PAGE > 1) { RESULT_PAGE--; loadResults(); } };
   $('#res-next').onclick = () => { RESULT_PAGE++; loadResults(); };
   adminRoot().addEventListener('click', async (e) => {
+    const feedbackButton = e.target.closest('[data-feedback-action]');
+    if (feedbackButton) {
+      const feedbackId = Number(feedbackButton.dataset.feedbackId);
+      const action = feedbackButton.dataset.feedbackAction;
+      if (!Number.isInteger(feedbackId) || feedbackId < 1) return;
+      if (action === 'delete' && !confirm('این پیام بازخورد برای همیشه حذف شود؟')) return;
+      feedbackButton.disabled = true;
+      try {
+        await api('/api/admin/feedback', {
+          feedback_id: feedbackId, action,
+          ...(action === 'status' ? { status: feedbackButton.dataset.feedbackStatus } : {}),
+        });
+        toast(action === 'delete' ? 'پیام حذف شد' : 'وضعیت پیام به‌روز شد', 'ok');
+        await Promise.all([loadFeedback(), loadDash()]);
+      } catch (err) { feedbackButton.disabled = false; toast(err.message, 'err'); }
+      return;
+    }
     const resultButton = e.target.closest('[data-result-action]');
     if (resultButton) {
       const scoreId = Number(resultButton.dataset.resultId);

@@ -1141,3 +1141,111 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 #act-played{display:block;margin:12px 0 2px;padding:9px 12px;border-radius:12px;background:#f3effa;color:#4e3478;font-size:.82rem;font-weight:700;line-height:1.7}
 #btn-stop-contest-win,#btn-stop-contest-lose{white-space:normal;line-height:1.5}
 @media(max-width:520px){.lobby-games{gap:5px}.lobby-game-chip{font-size:.7rem;padding:3px 8px;min-height:28px}}
+
+/* Cheerful access screen, animated robot, and soft science-themed backdrop. */
+#ov-login{overflow-x:hidden;isolation:isolate;background:radial-gradient(ellipse at 14% 12%,#fff 0,transparent 38%),radial-gradient(ellipse at 88% 84%,#e8dcff 0,transparent 39%),linear-gradient(135deg,#f8f6ff,#f0edfb 52%,#f9f8ff)}
+#ov-login::before{content:"";position:fixed;z-index:0;inset:-24%;pointer-events:none;background:radial-gradient(ellipse at 22% 32%,rgba(255,199,93,.23),transparent 23%),radial-gradient(ellipse at 76% 28%,rgba(112,76,213,.17),transparent 26%),radial-gradient(ellipse at 65% 79%,rgba(87,187,220,.17),transparent 29%);filter:blur(18px);animation:accessAura 18s ease-in-out infinite alternate}
+#ov-login::after{content:"";position:fixed;z-index:0;inset:0;pointer-events:none;opacity:.45;background-image:radial-gradient(circle,#fff 0 1.4px,transparent 2px),radial-gradient(circle,rgba(100,67,165,.22) 0 1px,transparent 1.8px);background-size:73px 73px,109px 109px;background-position:5px 8px,42px 56px;animation:accessTwinkle 7s ease-in-out infinite alternate}
+#ov-login .access-card{position:relative;z-index:1;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.94);box-shadow:0 28px 80px rgba(61,35,116,.15),0 4px 18px rgba(61,35,116,.08);animation:accessCardIn .7s cubic-bezier(.2,.8,.2,1) both}
+#ov-login .access-art{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 45% 46%,#865fe0 0,#633bb7 43%,#48218d 100%)}
+#ov-login .access-art::before{content:"";position:absolute;z-index:0;width:72%;aspect-ratio:1;border:1px solid rgba(255,255,255,.22);border-radius:50%;box-shadow:0 0 0 18px rgba(255,255,255,.035),0 0 0 40px rgba(255,255,255,.025);animation:robotOrbit 22s linear infinite}
+#ov-login .access-art::after{content:"";position:absolute;z-index:0;inset:0;pointer-events:none;background:radial-gradient(circle at 18% 28%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 82% 20%,#ffdf81 0 2px,transparent 2.8px),radial-gradient(circle at 22% 76%,#b3f5ff 0 1.5px,transparent 2px),radial-gradient(circle at 82% 70%,#fff 0 1px,transparent 2px);animation:accessTwinkle 4.5s ease-in-out infinite alternate}
+#ov-login .access-art>*{position:relative;z-index:1}
+#ov-login .login-brand{animation:brandBob 3.8s ease-in-out infinite;text-shadow:0 4px #331475,0 0 24px rgba(255,255,255,.45)}
+#ov-login .access-art img{transform-origin:50% 57%;filter:drop-shadow(0 15px 16px rgba(29,12,68,.28));animation:robotFloat 4.2s ease-in-out infinite}
+#ov-login .access-form{position:relative;animation:accessFormIn .68s .08s cubic-bezier(.2,.8,.2,1) both}
+#ov-login .access-signature{display:grid;gap:4px;margin:14px 0 0;text-align:center;color:#675780;font-size:.76rem;line-height:1.7}
+#ov-login .access-signature span:first-child{font-weight:800;color:#4b287e}
+#ov-login .access-signature b{display:inline-block;color:#e44f84;font-size:1.05em;animation:heartBeat 1.7s ease-in-out infinite}
+#ov-login .access-feedback-note{margin:6px 0 0;text-align:center;color:#857996;font-size:.67rem;line-height:1.7}
+.access-buddy{position:relative;width:54px;height:54px;margin:8px auto 0;animation:buddyBob 2.8s ease-in-out infinite}
+.buddy-antenna{position:absolute;top:0;left:50%;width:2px;height:12px;background:#8b6acb;transform:translateX(-50%)}
+.buddy-antenna::before{content:"";position:absolute;left:50%;top:-4px;width:8px;height:8px;border-radius:50%;background:#ffcf45;box-shadow:0 0 9px #ffcf45;transform:translateX(-50%);animation:antennaGlow 1.8s ease-in-out infinite}
+.buddy-head{position:absolute;left:3px;right:3px;bottom:1px;height:39px;border:2px solid #8c6bc1;border-radius:17px 17px 15px 15px;background:linear-gradient(145deg,#fff,#e9e1fb);box-shadow:0 5px 0 #d5c7ed,0 9px 16px rgba(63,39,103,.12)}
+.buddy-head i{position:absolute;top:11px;width:5px;height:7px;border-radius:50%;background:#49316f;animation:buddyBlink 4.6s infinite}
+.buddy-head i:first-child{left:12px}.buddy-head i:nth-child(2){right:12px;animation-delay:.12s}
+.buddy-head b{position:absolute;left:50%;bottom:4px;color:#d45f92;font-size:14px;line-height:1;transform:translateX(-50%)}
+.buddy-cheek{position:absolute;top:31px;width:7px;height:4px;border-radius:50%;background:#ffadc8;opacity:.75}
+.buddy-cheek.left{left:8px}.buddy-cheek.right{right:8px}
+@keyframes accessAura{from{transform:translate3d(-1.5%,1%,0) scale(1)}to{transform:translate3d(2%,-2%,0) scale(1.08)}}
+@keyframes accessTwinkle{from{opacity:.25}to{opacity:.68}}
+@keyframes accessCardIn{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes accessFormIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@keyframes robotFloat{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-9px) rotate(1.1deg)}}
+@keyframes robotOrbit{to{transform:rotate(360deg)}}
+@keyframes brandBob{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(-2deg) translateY(-3px)}}
+@keyframes buddyBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
+@keyframes buddyBlink{0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.12)}}
+@keyframes antennaGlow{0%,100%{transform:translateX(-50%) scale(.85)}50%{transform:translateX(-50%) scale(1.2)}}
+@keyframes heartBeat{0%,100%{transform:scale(1)}12%{transform:scale(1.22)}24%{transform:scale(1)}}
+
+/* Member-only feedback dialog. */
+#ov-feedback{position:fixed;z-index:310;inset:0;display:grid;place-items:center;padding:18px;background:rgba(31,18,53,.46);backdrop-filter:blur(7px);animation:feedbackFade .18s ease both}
+#ov-feedback[hidden]{display:none!important}
+.feedback-sheet{width:min(560px,100%);max-height:min(90dvh,760px);overflow:auto;padding:clamp(18px,4vw,30px);border:1px solid #eee7fb;border-radius:24px;background:#fff;color:#34254c;box-shadow:0 28px 90px rgba(30,16,52,.27);animation:accessCardIn .32s cubic-bezier(.2,.8,.2,1) both}
+.feedback-sheet header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.feedback-kicker{font-size:.72rem;font-weight:800;color:#7552af}
+.feedback-sheet h2{margin:3px 0 0;color:#351c67;font-size:clamp(1.15rem,3vw,1.5rem)}
+.feedback-close{width:40px;height:40px;flex:none;border:0;border-radius:12px;background:#f3effa;color:#5a367f;font-size:26px;line-height:1;cursor:pointer}
+.feedback-intro{margin:12px 0 18px;color:#6f6383;line-height:1.8;font-size:.88rem}
+#feedback-form{display:grid;gap:8px}
+#feedback-form label{margin-top:5px;color:#4c3c67;font-size:.82rem;font-weight:800}
+#feedback-form select,#feedback-form textarea{width:100%;min-height:46px;padding:11px 13px;border:1px solid #ddd3ec;border-radius:12px;background:#fbfaff;color:#34254c;font:inherit;outline:none}
+#feedback-form textarea{min-height:130px;resize:vertical;line-height:1.8}
+#feedback-form :is(select,textarea):focus{border-color:#7954c1;box-shadow:0 0 0 3px #7954c122}
+.feedback-counter{display:flex;justify-content:space-between;gap:10px;color:#8a7c9c;font-size:.7rem}
+.feedback-status{min-height:1.35em;margin:2px 0;color:#6f6383;font-size:.8rem}
+.feedback-status.success{color:#187348}.feedback-status.error{color:#b32651}
+.feedback-actions{display:flex;gap:9px;justify-content:flex-start;margin-top:4px}
+.feedback-actions button{min-height:46px;padding:0 18px;border:0;border-radius:12px;font:700 14px var(--f-body);cursor:pointer}
+.feedback-cancel{background:#f1edf8;color:#604a80}.feedback-submit{background:#5627ae;color:#fff;box-shadow:0 4px #3f1b86}
+.feedback-submit:disabled{opacity:.55;cursor:wait}
+@keyframes feedbackFade{from{opacity:0}to{opacity:1}}
+
+/* Lobby: soft animated aurora behind the contest and learning panels. */
+#scr-setup.on{position:relative;background:radial-gradient(ellipse at 14% 18%,#fff 0,transparent 38%),radial-gradient(ellipse at 86% 78%,#ede6fb 0,transparent 36%),linear-gradient(145deg,#faf9ff,#f3effa 55%,#fff)}
+#scr-setup.on::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 22% 30%,rgba(255,205,93,.08),transparent 30%),radial-gradient(ellipse at 80% 22%,rgba(126,98,205,.09),transparent 32%);animation:accessAura 20s ease-in-out infinite alternate}
+#scr-setup.on>.lobby-nav,#scr-setup.on>.lobby-main,#scr-setup.on>.member-page{position:relative;z-index:1}
+.lobby-nav{grid-template-columns:auto minmax(100px,1fr) auto auto;gap:8px}
+#btn-profile{grid-column:1;justify-self:start}
+#scr-setup .lobby-brand{grid-column:2;justify-self:center}
+#btn-board-top{grid-column:3;justify-self:end}
+#btn-feedback{grid-column:4;justify-self:end;background:#f0ebfc}
+#btn-feedback:hover{background:#e7dcff}
+#btn-feedback svg{color:#754da9}
+#today-card{animation:accessCardIn .65s cubic-bezier(.2,.8,.2,1) both}
+.learning-preview{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;width:min(900px,100%);margin:18px auto 0;padding:18px 22px;border:1px solid #e7def5;border-radius:20px;background:rgba(255,255,255,.86);box-shadow:0 10px 28px rgba(54,31,97,.07);animation:accessCardIn .72s .1s cubic-bezier(.2,.8,.2,1) both}
+.learning-icon{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:linear-gradient(145deg,#f3eaff,#fff4ce);font-size:27px}
+.learning-kicker{color:#8567ad;font-size:.7rem;font-weight:800}
+.learning-copy h2{margin:2px 0;color:#37205f;font:700 1.08rem var(--f-body)}
+.learning-copy p{margin:0;color:#716582;font-size:.8rem;line-height:1.8}
+.learning-soon{align-self:start;padding:7px 12px;border:1px solid #f4dfa3;border-radius:999px;background:#fff5d7;color:#805d10;font-size:.78rem;font-weight:900;white-space:nowrap}
+
+/* Per-game all-time speed and accuracy awards. */
+.pf-badge{overflow:hidden}
+.pf-b-sc{font-family:var(--f-body);font-size:.62rem;color:#756584;line-height:1.5}
+.pf-badge-help{margin:8px 0 12px;color:#786d88;font-size:.76rem;line-height:1.8}
+.pf-medals{display:grid;gap:4px;width:100%;margin-top:4px}
+.pf-medal{display:block;padding:4px 5px;border:1px solid #ddd6e8;border-radius:8px;background:#f7f5fb;color:#574965;font-size:.59rem;font-weight:800;line-height:1.5;overflow-wrap:anywhere}
+.pf-medal.gold{border-color:#e9c45a;background:#fff8df;color:#785600}
+.pf-medal.silver{border-color:#c7cbd7;background:#f5f7fc;color:#4e5870}
+.pf-medal.bronze{border-color:#e1b190;background:#fff3e9;color:#8b4c23}
+.pf-medal.precision{border-style:dashed}
+.pf-medal.flawless{border-color:#98d4b2;background:#ecfbf2;color:#176b42}
+@media(max-width:700px){#ov-login .access-form{padding:12px 20px 16px}.access-buddy{width:48px;height:48px}.buddy-head{height:35px}}
+@media(max-width:520px){
+  .lobby-nav{grid-template-columns:auto minmax(65px,1fr) auto auto;gap:2px;padding-inline:7px}
+  .lobby-action{min-height:42px;font-size:11px;padding:3px 5px;gap:4px}
+  .lobby-brand{font-size:clamp(13px,4vw,20px)!important}
+  .lobby-action svg{width:18px;height:18px}
+  .learning-preview{grid-template-columns:auto 1fr;gap:10px;padding:13px;border-radius:16px}
+  .learning-icon{width:44px;height:44px;font-size:22px}
+  .learning-soon{grid-column:2;justify-self:start;align-self:auto;padding:4px 10px}
+  .feedback-actions button{flex:1;padding:0 10px}
+}
+@media(prefers-reduced-motion:reduce){
+  #ov-login::before,#ov-login::after,#ov-login .access-art::before,#ov-login .access-art::after,
+  #ov-login .login-brand,#ov-login .access-art img,.access-buddy,.buddy-antenna::before,
+  .buddy-head i,#ov-login .access-signature b,#scr-setup.on::before,#today-card,.learning-preview,
+  #ov-feedback,.feedback-sheet{animation:none!important;transition:none!important}
+}

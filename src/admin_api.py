@@ -8,6 +8,7 @@ API و صفحهٔ پنل ادمین — همهٔ مدیریت سایت از ای
   • باز/بسته‌کردن دستی + شمارش معکوس واقعی روی صفحهٔ اول
   • مدیریت بازیکن‌ها: مسدود/آزاد، آزادکردن شمارهٔ دانشجویی، بازنشانی رمز، حذف
   • کنترل رتبه: اصلاح امتیاز/برد، حذف نتیجهٔ تکی، پاک‌کردن همهٔ نتایج، CSV و بکاپ
+  • دریافت و رسیدگی به پیشنهادها و گزارش باگ‌ها در پنل مدیریت
   • تنظیمات : عنوان سایت، باز/بستهٔ ثبت‌نام، رشته‌های تحصیلی، رمز ادمین
   • گزارش عملیات (audit)
 """
@@ -43,6 +44,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <button data-tab="dash" class="on">داشبورد</button>
       <button data-tab="stage">مدیریت بازی‌ها</button>
       <button data-tab="players">بازیکن‌ها</button>
+      <button data-tab="feedback">بازخوردها</button>
       <button data-tab="results">نتایج</button>
       <button data-tab="settings">تنظیمات</button>
     </nav>
@@ -126,6 +128,21 @@ ADMIN_HTML = r'''<!DOCTYPE html>
           </table>
         </div>
         <div class="pager" id="players-pager"><button type="button" id="pl-prev" class="btn ghost sm">قبلی</button><span id="pl-pageinfo"></span><button type="button" id="pl-next" class="btn ghost sm">بعدی</button></div>
+      </div>
+    </div>
+
+    <!-- بازخوردها -->
+    <div class="tab" id="tab-feedback">
+      <div class="card">
+        <div class="card-head">
+          <div><h2>انتقادها و پیشنهادها</h2><p class="hint">پیام‌های کاربران اینجا مستقیم به برگزارکننده می‌رسند.</p></div>
+          <select id="feedback-filter" aria-label="فیلتر وضعیت پیام‌ها">
+            <option value="">همهٔ پیام‌ها</option><option value="new">جدید</option>
+            <option value="read">خوانده‌شده</option><option value="done">رسیدگی‌شده</option>
+          </select>
+        </div>
+        <div id="feedback-list" class="feedback-list"><p class="hint">در حال دریافت پیام‌ها…</p></div>
+        <div class="pager" id="feedback-pager"><button type="button" id="feedback-prev" class="btn ghost sm">قبلی</button><span id="feedback-pageinfo"></span><button type="button" id="feedback-next" class="btn ghost sm">بعدی</button></div>
       </div>
     </div>
 
@@ -328,6 +345,7 @@ def overview(h) -> None:
         "contests": contests,
         "attempts": state.count_scores(),
         "flags": state.flag_count(),
+        "new_feedback": state.count_feedback("new"),
     }
     top = state.top_scores(10)
     return h._json({
@@ -456,6 +474,44 @@ def player_action(h) -> None:
         return h._fail("عملیات نامعتبر", 400)
     state.audit("admin", f"player_{action}", f"pid={pid}")
     return h._json({"ok": True})
+
+
+def feedback_list(h, qs: dict) -> None:
+    try:
+        page = max(1, int((qs.get("page") or ["1"])[0]))
+        page_size = max(1, min(100, int((qs.get("page_size") or ["50"])[0])))
+    except (TypeError, ValueError):
+        return h._fail("پارامتر صفحه‌بندی نامعتبر است", 400)
+    status = (qs.get("status") or [""])[0].strip()
+    if status not in ("", "new", "read", "done"):
+        return h._fail("فیلتر وضعیت نامعتبر است", 400)
+    filtered = status or None
+    total = state.count_feedback(filtered)
+    rows = state.list_feedback(page_size, (page - 1) * page_size, filtered)
+    return h._json({"ok": True, "rows": rows, "total": total,
+                    "page": page, "page_size": page_size})
+
+
+def feedback_action(h) -> None:
+    body = _json_body(h)
+    feedback_id = _strict_int(body.get("feedback_id"))
+    if feedback_id is None or not 1 <= feedback_id <= 9_223_372_036_854_775_807:
+        return h._fail("شناسهٔ پیام نامعتبر است", 400)
+    action = str(body.get("action") or "")
+    if action == "delete":
+        if not state.delete_feedback(feedback_id):
+            return h._fail("پیام پیدا نشد", 404)
+        state.audit("admin", "feedback_delete", f"feedback_id={feedback_id}")
+        return h._json({"ok": True, "deleted": feedback_id})
+    if action == "status":
+        status = str(body.get("status") or "")
+        if status not in ("new", "read", "done"):
+            return h._fail("وضعیت پیام نامعتبر است", 400)
+        if not state.set_feedback_status(feedback_id, status):
+            return h._fail("پیام پیدا نشد", 404)
+        state.audit("admin", "feedback_status", f"feedback_id={feedback_id}; status={status}")
+        return h._json({"ok": True, "status": status})
+    return h._fail("عملیات نامعتبر است", 400)
 
 
 def results(h, qs: dict) -> None:

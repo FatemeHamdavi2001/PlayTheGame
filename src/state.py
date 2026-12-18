@@ -5,7 +5,8 @@
   players    شرکت‌کننده‌ها (نام + توکن بازیابی)
   rounds     هر نشستِ بازی که سرور صادر کرده (پازل قفل‌شده در آن)
   scores     نتایج نهایی — امتیاز همیشه سمت سرور حساب می‌شود
-  flags      فлаг‌های ضدتقلب (نشست‌های مشکوک)
+  feedback   پیشنهادها و گزارش‌های باگ ارسال‌شده از حساب‌های کاربری
+  flags      پرچم‌های ضدتقلب (نشست‌های مشکوک)
 """
 from __future__ import annotations
 
@@ -49,6 +50,7 @@ CREATE TABLE IF NOT EXISTS rounds (
     lines INTEGER NOT NULL,
     issued_at INTEGER NOT NULL,
     seen_at INTEGER,                 -- وقتی داوطلب «شروع» را زد
+    seen_at_ms INTEGER,              -- زمان دقیق شروع، برای سنجش سرعت تا میلی‌ثانیه
     finished_at INTEGER,
     status TEXT NOT NULL DEFAULT 'issued', -- issued | playing | done
     correct_order TEXT NOT NULL DEFAULT '', -- ترتیب درست نسخه‌های قدیمی (JSON), فقط سمت سرور
@@ -77,12 +79,24 @@ CREATE TABLE IF NOT EXISTS scores (
     round_id INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_scores_rank ON scores(win DESC, score DESC, created_at ASC);
+CREATE INDEX IF NOT EXISTS idx_scores_badge_rank ON scores(mode, win, player_id, duration_ms);
 
 CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL,
     updated_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS feedback (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    player_id INTEGER,
+    sender_name TEXT NOT NULL DEFAULT 'ناشناس',
+    kind TEXT NOT NULL CHECK(kind IN ('bug','idea','other')),
+    message TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','read','done')),
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_feedback_status_created ON feedback(status, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS flags (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -196,9 +210,12 @@ def init() -> None:
             ("mistakes", "INTEGER NOT NULL DEFAULT 0"),
             ("game_data", "TEXT NOT NULL DEFAULT '{}'"),
             ("bonus_awarded", "INTEGER NOT NULL DEFAULT 0"),
+            ("seen_at_ms", "INTEGER"),
         ]:
             if add[0] not in cols:
                 con.execute(f"ALTER TABLE rounds ADD COLUMN {add[0]} {add[1]}")
+        if "seen_at_ms" not in cols:
+            con.execute("UPDATE rounds SET seen_at_ms=seen_at*1000 WHERE seen_at IS NOT NULL")
 
 
 # ---------------- players ----------------
@@ -294,12 +311,13 @@ def get_round(round_id: int):
 def start_round(round_id: int) -> dict | None:
     """Start the server clock once, when the player confirms the ready screen."""
     now = int(time.time())
+    now_ms = time.time_ns() // 1_000_000
     with connect() as con:
         con.execute("BEGIN IMMEDIATE")
         con.execute(
-            "UPDATE rounds SET status='playing', seen_at=COALESCE(seen_at, ?) "
-            "WHERE id=? AND status IN ('issued','playing')",
-            (now, round_id),
+            "UPDATE rounds SET status='playing', seen_at=COALESCE(seen_at, ?), "
+            "seen_at_ms=COALESCE(seen_at_ms, ?) WHERE id=? AND status IN ('issued','playing')",
+            (now, now_ms, round_id),
         )
         row = con.execute("SELECT * FROM rounds WHERE id=?", (round_id,)).fetchone()
     return dict(row) if row else None
@@ -309,15 +327,17 @@ def record_round_progress(round_id: int, correct_units: int, *, add_mistake: int
                           grace_seconds: int = 3) -> dict | None:
     """Persist server-verified progress and award at most one time bonus per advance."""
     now = int(time.time())
+    now_ms = time.time_ns() // 1_000_000
     with connect() as con:
         con.execute("BEGIN IMMEDIATE")
         row = con.execute(
-            "SELECT fixed, mistakes, status, seen_at, lines, seconds, bonus, bonus_awarded "
+            "SELECT fixed, mistakes, status, seen_at, seen_at_ms, lines, seconds, bonus, bonus_awarded "
             "FROM rounds WHERE id=?", (round_id,),
         ).fetchone()
         if not row or row["status"] not in ("issued", "playing"):
             return None
         started = int(row["seen_at"] or now)
+        started_ms = int(row["seen_at_ms"] or (started * 1000 if row["seen_at"] else now_ms))
         previous = max(0, int(row["fixed"] or 0))
         best = max(previous, max(0, min(int(row["lines"] or 0), int(correct_units))))
         bonus_count = int(row["bonus_awarded"] or 0)
@@ -333,8 +353,8 @@ def record_round_progress(round_id: int, correct_units: int, *, add_mistake: int
         mistakes = int(row["mistakes"] or 0) + max(0, int(add_mistake))
         con.execute(
             "UPDATE rounds SET fixed=?, mistakes=?, bonus_awarded=?, status='playing', "
-            "seen_at=COALESCE(seen_at, ?) WHERE id=?",
-            (best, mistakes, bonus_count, started, round_id),
+            "seen_at=COALESCE(seen_at, ?), seen_at_ms=COALESCE(seen_at_ms, ?) WHERE id=?",
+            (best, mistakes, bonus_count, started, started_ms, round_id),
         )
         return {"expired": False, "fixed": best, "mistakes": mistakes,
                 "bonus_awarded": bonus_count, "bonus_added": bonus_added,
@@ -512,6 +532,49 @@ def recent_audit(limit: int = 50) -> list[dict]:
             detail TEXT NOT NULL DEFAULT '')""")
         rows = con.execute("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
     return [dict(r) for r in rows]
+
+
+def add_feedback(*, player_id: int | None, sender_name: str, kind: str, message: str) -> int:
+    with connect() as con:
+        cur = con.execute(
+            "INSERT INTO feedback(player_id,sender_name,kind,message,created_at) VALUES (?,?,?,?,?)",
+            (player_id, sender_name, kind, message, int(time.time())),
+        )
+        return int(cur.lastrowid)
+
+
+def count_feedback(status: str | None = None) -> int:
+    with connect() as con:
+        if status:
+            row = con.execute("SELECT COUNT(*) FROM feedback WHERE status=?", (status,)).fetchone()
+        else:
+            row = con.execute("SELECT COUNT(*) FROM feedback").fetchone()
+        return int(row[0])
+
+
+def list_feedback(limit: int = 50, offset: int = 0, status: str | None = None) -> list[dict]:
+    query = "SELECT id, player_id, sender_name, kind, message, status, created_at FROM feedback"
+    args: tuple = ()
+    if status:
+        query += " WHERE status=?"
+        args = (status,)
+    query += " ORDER BY CASE status WHEN 'new' THEN 0 WHEN 'read' THEN 1 ELSE 2 END, created_at DESC LIMIT ? OFFSET ?"
+    args += (max(1, min(100, int(limit))), max(0, int(offset)))
+    with connect() as con:
+        rows = con.execute(query, args).fetchall()
+    return [dict(row) for row in rows]
+
+
+def set_feedback_status(feedback_id: int, status: str) -> bool:
+    with connect() as con:
+        cur = con.execute("UPDATE feedback SET status=? WHERE id=?", (status, feedback_id))
+        return bool(cur.rowcount)
+
+
+def delete_feedback(feedback_id: int) -> bool:
+    with connect() as con:
+        cur = con.execute("DELETE FROM feedback WHERE id=?", (feedback_id,))
+        return bool(cur.rowcount)
 
 
 def get_settings() -> dict:
@@ -798,8 +861,7 @@ def stage_progress(pid: int, stage_key: str, games: list[str]) -> list[dict]:
 
 
 def player_badges(pid: int) -> dict:
-    """افتخارات یک بازیکن به تفکیک موضوع بازی.
-    برای هر بازی (mode): بهترین امتیاز، تعداد برد، تعداد بازی — و نشان به‌دست‌آمده."""
+    """Profile stats plus all-time speed and precision podiums, ranked per game."""
     with connect() as con:
         rows = con.execute(
             """SELECT mode,
@@ -810,6 +872,60 @@ def player_badges(pid: int) -> dict:
                FROM scores WHERE player_id=? GROUP BY mode""",
             (pid,),
         ).fetchall()
+        precision_rows = con.execute(
+            """SELECT s.mode, MIN(COALESCE(r.mistakes,0)) AS fewest_mistakes
+               FROM scores s LEFT JOIN rounds r ON r.id=s.round_id
+               WHERE s.player_id=? AND s.win=1 AND s.duration_ms IS NOT NULL AND s.duration_ms>=0
+                 AND NOT EXISTS (SELECT 1 FROM flags f
+                                 WHERE f.score_id=s.id OR (s.round_id IS NOT NULL AND f.round_id=s.round_id))
+               GROUP BY s.mode""",
+            (pid,),
+        ).fetchall()
+        podium_rows = con.execute(
+            """WITH eligible AS (
+                   SELECT s.id, s.player_id, s.mode, s.duration_ms,
+                          COALESCE(r.mistakes,0) AS mistakes, s.score, s.created_at
+                   FROM scores s LEFT JOIN rounds r ON r.id=s.round_id
+                   WHERE s.player_id IS NOT NULL AND s.win=1
+                     AND s.duration_ms IS NOT NULL AND s.duration_ms>=0
+                     AND NOT EXISTS (SELECT 1 FROM flags f
+                                     WHERE f.score_id=s.id OR (s.round_id IS NOT NULL AND f.round_id=s.round_id))
+               ), speed_candidates AS (
+                   SELECT *, ROW_NUMBER() OVER (
+                       PARTITION BY mode, player_id
+                       ORDER BY duration_ms ASC, mistakes ASC, score DESC, created_at ASC, id ASC
+                   ) AS attempt_rank FROM eligible
+               ), speed_best AS (
+                   SELECT * FROM speed_candidates WHERE attempt_rank=1
+               ), speed_ranked AS (
+                   SELECT *, ROW_NUMBER() OVER (
+                       PARTITION BY mode
+                       ORDER BY duration_ms ASC, mistakes ASC, score DESC, created_at ASC, player_id ASC
+                   ) AS place FROM speed_best
+               ), accuracy_candidates AS (
+                   SELECT *, ROW_NUMBER() OVER (
+                       PARTITION BY mode, player_id
+                       ORDER BY mistakes ASC, duration_ms ASC, score DESC, created_at ASC, id ASC
+                   ) AS attempt_rank FROM eligible
+               ), accuracy_best AS (
+                   SELECT * FROM accuracy_candidates WHERE attempt_rank=1
+               ), accuracy_ranked AS (
+                   SELECT *, ROW_NUMBER() OVER (
+                       PARTITION BY mode
+                       ORDER BY mistakes ASC, duration_ms ASC, score DESC, created_at ASC, player_id ASC
+                   ) AS place FROM accuracy_best
+               ), awards AS (
+                   SELECT mode, player_id, 'speed' AS kind, place, duration_ms AS metric
+                   FROM speed_ranked WHERE place<=3
+                   UNION ALL
+                   SELECT mode, player_id, 'precision' AS kind, place, mistakes AS metric
+                   FROM accuracy_ranked WHERE place<=3
+               )
+               SELECT mode, kind, place, metric FROM awards
+               WHERE player_id=? ORDER BY mode, kind, place""",
+            (pid,),
+        ).fetchall()
+
     out = {}
     for r in rows:
         out[r["mode"]] = {
@@ -817,7 +933,33 @@ def player_badges(pid: int) -> dict:
             "wins": int(r["wins"] or 0),
             "best_win": int(r["best_win"] or 0),
             "best_score": int(r["best_score"] or 0),
+            "speed_rank": None,
+            "fastest_ms": None,
+            "precision_rank": None,
+            "fewest_mistakes": None,
+            "flawless": False,
         }
+    for r in precision_rows:
+        data = out.setdefault(r["mode"], {
+            "plays": 0, "wins": 0, "best_win": 0, "best_score": 0,
+            "speed_rank": None, "fastest_ms": None, "precision_rank": None,
+            "fewest_mistakes": None, "flawless": False,
+        })
+        data["fewest_mistakes"] = int(r["fewest_mistakes"] or 0)
+        data["flawless"] = data["fewest_mistakes"] == 0
+    for r in podium_rows:
+        data = out.setdefault(r["mode"], {
+            "plays": 0, "wins": 0, "best_win": 0, "best_score": 0,
+            "speed_rank": None, "fastest_ms": None, "precision_rank": None,
+            "fewest_mistakes": None, "flawless": False,
+        })
+        if r["kind"] == "speed":
+            data["speed_rank"] = int(r["place"])
+            data["fastest_ms"] = int(r["metric"])
+        else:
+            data["precision_rank"] = int(r["place"])
+            data["fewest_mistakes"] = int(r["metric"])
+            data["flawless"] = int(r["metric"]) == 0
     return out
 
 

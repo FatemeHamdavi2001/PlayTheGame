@@ -78,7 +78,7 @@ main{padding:22px clamp(12px,3vw,32px) 60px;max-width:1200px;margin-inline:auto}
 .tab{display:none;animation:fade .3s ease both}
 .tab.on{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .stat{background:linear-gradient(160deg,var(--surface2),var(--surface));border:1px solid var(--line);
   border-radius:14px;padding:14px 16px}
 .stat b{display:block;font-family:var(--f-body);font-variant-numeric:tabular-nums;font-size:1.7rem;font-weight:800;color:var(--cyan);line-height:1.3}
@@ -286,4 +286,13 @@ td.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .pager{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;color:var(--muted);font-size:.82rem;flex-wrap:wrap}
 .pager button{min-width:78px}
 .pager button:disabled{opacity:.45;cursor:not-allowed}
-@media(max-width:520px){.pager{justify-content:space-between}.pager span{flex:1;text-align:center}.pager button{min-width:68px}}
+.feedback-list{display:grid;gap:12px}
+.feedback-card{padding:14px 16px;border:1px solid var(--line);border-inline-start:4px solid #a790c8;border-radius:14px;background:#fff}
+.feedback-card.new{border-inline-start-color:#e4a500}
+.feedback-card.done{opacity:.82}
+.feedback-card header,.feedback-meta,.feedback-card footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.feedback-card header{justify-content:space-between}
+.feedback-meta time{color:var(--muted2);font-size:.72rem}
+.feedback-card p.feedback-message{margin:12px 0;color:var(--txt);line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
+.feedback-card footer{justify-content:flex-start;margin-top:10px}
+@media(max-width:520px){.pager{justify-content:space-between}.pager span{flex:1;text-align:center}.pager button{min-width:68px}.feedback-card{padding:12px}.feedback-card footer .btn{flex:1}}

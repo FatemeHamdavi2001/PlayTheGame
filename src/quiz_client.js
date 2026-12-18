@@ -10,7 +10,7 @@
     running: false, busy: false, finishing: false, timeoutPending: false,
     remaining: 0, lastTick: 0, timer: 0, previewTimer: 0,
     serverFixed: 0, responseUnits: 0, mistakes: 0, shields: 0,
-    eliminated: new Set(), answerText: "", currentResponse: null,
+    eliminated: new Set(), choiceFeedback: null, answerText: "", currentResponse: null,
   };
 
   function make(tag, cls = "", text = undefined) {
@@ -152,7 +152,7 @@
       Q.remaining = Number(Q.payload.seconds || 30);
       Q.serverFixed = 0; Q.responseUnits = 0; Q.mistakes = 0;
       Q.shields = Number(Q.payload.shields || 0);
-      Q.eliminated = new Set(); Q.answerText = ""; Q.currentResponse = null;
+      Q.eliminated = new Set(); Q.choiceFeedback = null; Q.answerText = ""; Q.currentResponse = null;
       if (window.S) { window.S.mode = "ptg-online"; window.S.running = false; }
       prepareShell();
       updateTitle(); updateHud();
@@ -267,21 +267,35 @@
   }
 
   async function submitChoice(id) {
-    if (!Q.running || Q.busy || Q.eliminated.has(id)) return;
+    if (!Q.running || Q.busy || Q.eliminated.has(id) || Q.choiceFeedback?.hold) return;
     const response = { choice: id };
     const result = await report(response, false);
     if (!result || !Q.running) return;
-    if (result.full) return finishRound(response, false, "win");
-    const counted = await report(response, true);
-    if (!counted || Q.timeoutPending) return;
-    if (Q.shields > 0) {
-      Q.shields--;
-      Q.eliminated.add(id);
-      status("گزینه نادرست بود؛ یک شیلد مصرف شد و این گزینه حذف شد.");
+    if (result.full) {
+      Q.choiceFeedback = { id, correct: true, hold: true };
+      Q.running = false; clearInterval(Q.timer);
+      status("درست است! پاسخ با رنگ سبز مشخص شد.");
       renderMode(); updateHud();
-    } else {
-      await finishRound(response, true, "mistake");
+      await new Promise((resolve) => setTimeout(resolve, 420));
+      return finishRound(response, false, "win");
     }
+    const counted = await report(response, true);
+    if (!counted) return;
+    const timedOut = Q.timeoutPending;
+    const hasShield = Q.shields > 0;
+    Q.choiceFeedback = { id, correct: false, hold: timedOut || !hasShield };
+    Q.eliminated.add(id);
+    if (hasShield && !timedOut) {
+      Q.shields--;
+      status("این گزینه نادرست بود و قرمز شد؛ یک شیلد کم شد. گزینهٔ دیگری را امتحان کن.");
+      renderMode(); updateHud();
+      return;
+    }
+    Q.running = false; clearInterval(Q.timer);
+    status(timedOut ? "زمان این دور تمام شد؛ گزینهٔ نادرست با رنگ قرمز مشخص شد." : "گزینهٔ نادرست با رنگ قرمز مشخص شد.");
+    renderMode(); updateHud();
+    await new Promise((resolve) => setTimeout(resolve, 420));
+    await finishRound(response, true, timedOut ? "time" : "mistake");
   }
 
   async function finishRound(response = null, forfeit = false, reason = "") {
@@ -427,10 +441,12 @@
     const choices = make("div", "q-grid");
     (data.choices || []).forEach((choice, index) => {
       const b = button("", "q-choice", () => submitChoice(choice.id));
-      b.setAttribute("aria-label", `گزینهٔ ${index + 1}`);
+      const feedback = Q.choiceFeedback?.id === choice.id ? Q.choiceFeedback : null;
+      b.setAttribute("aria-label", `گزینهٔ ${index + 1}${feedback ? (feedback.correct ? "، پاسخ درست" : "، پاسخ نادرست") : ""}`);
       add(b, make("span", "q-key", String.fromCharCode(65 + index)));
       add(b, make("code", "q-choice-text", choice.text));
-      b.disabled = Q.busy || Q.eliminated.has(choice.id);
+      b.disabled = Q.busy || !!Q.choiceFeedback?.hold || Q.eliminated.has(choice.id);
+      if (feedback) b.classList.add(feedback.correct ? "correct" : "wrong");
       if (Q.eliminated.has(choice.id)) b.classList.add("wrong");
       add(choices, b);
     });

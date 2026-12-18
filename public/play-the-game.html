@@ -5420,6 +5420,114 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 #btn-stop-contest-win,#btn-stop-contest-lose{white-space:normal;line-height:1.5}
 @media(max-width:520px){.lobby-games{gap:5px}.lobby-game-chip{font-size:.7rem;padding:3px 8px;min-height:28px}}
 
+/* Cheerful access screen, animated robot, and soft science-themed backdrop. */
+#ov-login{overflow-x:hidden;isolation:isolate;background:radial-gradient(ellipse at 14% 12%,#fff 0,transparent 38%),radial-gradient(ellipse at 88% 84%,#e8dcff 0,transparent 39%),linear-gradient(135deg,#f8f6ff,#f0edfb 52%,#f9f8ff)}
+#ov-login::before{content:"";position:fixed;z-index:0;inset:-24%;pointer-events:none;background:radial-gradient(ellipse at 22% 32%,rgba(255,199,93,.23),transparent 23%),radial-gradient(ellipse at 76% 28%,rgba(112,76,213,.17),transparent 26%),radial-gradient(ellipse at 65% 79%,rgba(87,187,220,.17),transparent 29%);filter:blur(18px);animation:accessAura 18s ease-in-out infinite alternate}
+#ov-login::after{content:"";position:fixed;z-index:0;inset:0;pointer-events:none;opacity:.45;background-image:radial-gradient(circle,#fff 0 1.4px,transparent 2px),radial-gradient(circle,rgba(100,67,165,.22) 0 1px,transparent 1.8px);background-size:73px 73px,109px 109px;background-position:5px 8px,42px 56px;animation:accessTwinkle 7s ease-in-out infinite alternate}
+#ov-login .access-card{position:relative;z-index:1;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.94);box-shadow:0 28px 80px rgba(61,35,116,.15),0 4px 18px rgba(61,35,116,.08);animation:accessCardIn .7s cubic-bezier(.2,.8,.2,1) both}
+#ov-login .access-art{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 45% 46%,#865fe0 0,#633bb7 43%,#48218d 100%)}
+#ov-login .access-art::before{content:"";position:absolute;z-index:0;width:72%;aspect-ratio:1;border:1px solid rgba(255,255,255,.22);border-radius:50%;box-shadow:0 0 0 18px rgba(255,255,255,.035),0 0 0 40px rgba(255,255,255,.025);animation:robotOrbit 22s linear infinite}
+#ov-login .access-art::after{content:"";position:absolute;z-index:0;inset:0;pointer-events:none;background:radial-gradient(circle at 18% 28%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 82% 20%,#ffdf81 0 2px,transparent 2.8px),radial-gradient(circle at 22% 76%,#b3f5ff 0 1.5px,transparent 2px),radial-gradient(circle at 82% 70%,#fff 0 1px,transparent 2px);animation:accessTwinkle 4.5s ease-in-out infinite alternate}
+#ov-login .access-art>*{position:relative;z-index:1}
+#ov-login .login-brand{animation:brandBob 3.8s ease-in-out infinite;text-shadow:0 4px #331475,0 0 24px rgba(255,255,255,.45)}
+#ov-login .access-art img{transform-origin:50% 57%;filter:drop-shadow(0 15px 16px rgba(29,12,68,.28));animation:robotFloat 4.2s ease-in-out infinite}
+#ov-login .access-form{position:relative;animation:accessFormIn .68s .08s cubic-bezier(.2,.8,.2,1) both}
+#ov-login .access-signature{display:grid;gap:4px;margin:14px 0 0;text-align:center;color:#675780;font-size:.76rem;line-height:1.7}
+#ov-login .access-signature span:first-child{font-weight:800;color:#4b287e}
+#ov-login .access-signature b{display:inline-block;color:#e44f84;font-size:1.05em;animation:heartBeat 1.7s ease-in-out infinite}
+#ov-login .access-feedback-note{margin:6px 0 0;text-align:center;color:#857996;font-size:.67rem;line-height:1.7}
+.access-buddy{position:relative;width:54px;height:54px;margin:8px auto 0;animation:buddyBob 2.8s ease-in-out infinite}
+.buddy-antenna{position:absolute;top:0;left:50%;width:2px;height:12px;background:#8b6acb;transform:translateX(-50%)}
+.buddy-antenna::before{content:"";position:absolute;left:50%;top:-4px;width:8px;height:8px;border-radius:50%;background:#ffcf45;box-shadow:0 0 9px #ffcf45;transform:translateX(-50%);animation:antennaGlow 1.8s ease-in-out infinite}
+.buddy-head{position:absolute;left:3px;right:3px;bottom:1px;height:39px;border:2px solid #8c6bc1;border-radius:17px 17px 15px 15px;background:linear-gradient(145deg,#fff,#e9e1fb);box-shadow:0 5px 0 #d5c7ed,0 9px 16px rgba(63,39,103,.12)}
+.buddy-head i{position:absolute;top:11px;width:5px;height:7px;border-radius:50%;background:#49316f;animation:buddyBlink 4.6s infinite}
+.buddy-head i:first-child{left:12px}.buddy-head i:nth-child(2){right:12px;animation-delay:.12s}
+.buddy-head b{position:absolute;left:50%;bottom:4px;color:#d45f92;font-size:14px;line-height:1;transform:translateX(-50%)}
+.buddy-cheek{position:absolute;top:31px;width:7px;height:4px;border-radius:50%;background:#ffadc8;opacity:.75}
+.buddy-cheek.left{left:8px}.buddy-cheek.right{right:8px}
+@keyframes accessAura{from{transform:translate3d(-1.5%,1%,0) scale(1)}to{transform:translate3d(2%,-2%,0) scale(1.08)}}
+@keyframes accessTwinkle{from{opacity:.25}to{opacity:.68}}
+@keyframes accessCardIn{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes accessFormIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@keyframes robotFloat{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-9px) rotate(1.1deg)}}
+@keyframes robotOrbit{to{transform:rotate(360deg)}}
+@keyframes brandBob{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(-2deg) translateY(-3px)}}
+@keyframes buddyBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
+@keyframes buddyBlink{0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.12)}}
+@keyframes antennaGlow{0%,100%{transform:translateX(-50%) scale(.85)}50%{transform:translateX(-50%) scale(1.2)}}
+@keyframes heartBeat{0%,100%{transform:scale(1)}12%{transform:scale(1.22)}24%{transform:scale(1)}}
+
+/* Member-only feedback dialog. */
+#ov-feedback{position:fixed;z-index:310;inset:0;display:grid;place-items:center;padding:18px;background:rgba(31,18,53,.46);backdrop-filter:blur(7px);animation:feedbackFade .18s ease both}
+#ov-feedback[hidden]{display:none!important}
+.feedback-sheet{width:min(560px,100%);max-height:min(90dvh,760px);overflow:auto;padding:clamp(18px,4vw,30px);border:1px solid #eee7fb;border-radius:24px;background:#fff;color:#34254c;box-shadow:0 28px 90px rgba(30,16,52,.27);animation:accessCardIn .32s cubic-bezier(.2,.8,.2,1) both}
+.feedback-sheet header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.feedback-kicker{font-size:.72rem;font-weight:800;color:#7552af}
+.feedback-sheet h2{margin:3px 0 0;color:#351c67;font-size:clamp(1.15rem,3vw,1.5rem)}
+.feedback-close{width:40px;height:40px;flex:none;border:0;border-radius:12px;background:#f3effa;color:#5a367f;font-size:26px;line-height:1;cursor:pointer}
+.feedback-intro{margin:12px 0 18px;color:#6f6383;line-height:1.8;font-size:.88rem}
+#feedback-form{display:grid;gap:8px}
+#feedback-form label{margin-top:5px;color:#4c3c67;font-size:.82rem;font-weight:800}
+#feedback-form select,#feedback-form textarea{width:100%;min-height:46px;padding:11px 13px;border:1px solid #ddd3ec;border-radius:12px;background:#fbfaff;color:#34254c;font:inherit;outline:none}
+#feedback-form textarea{min-height:130px;resize:vertical;line-height:1.8}
+#feedback-form :is(select,textarea):focus{border-color:#7954c1;box-shadow:0 0 0 3px #7954c122}
+.feedback-counter{display:flex;justify-content:space-between;gap:10px;color:#8a7c9c;font-size:.7rem}
+.feedback-status{min-height:1.35em;margin:2px 0;color:#6f6383;font-size:.8rem}
+.feedback-status.success{color:#187348}.feedback-status.error{color:#b32651}
+.feedback-actions{display:flex;gap:9px;justify-content:flex-start;margin-top:4px}
+.feedback-actions button{min-height:46px;padding:0 18px;border:0;border-radius:12px;font:700 14px var(--f-body);cursor:pointer}
+.feedback-cancel{background:#f1edf8;color:#604a80}.feedback-submit{background:#5627ae;color:#fff;box-shadow:0 4px #3f1b86}
+.feedback-submit:disabled{opacity:.55;cursor:wait}
+@keyframes feedbackFade{from{opacity:0}to{opacity:1}}
+
+/* Lobby: soft animated aurora behind the contest and learning panels. */
+#scr-setup.on{position:relative;background:radial-gradient(ellipse at 14% 18%,#fff 0,transparent 38%),radial-gradient(ellipse at 86% 78%,#ede6fb 0,transparent 36%),linear-gradient(145deg,#faf9ff,#f3effa 55%,#fff)}
+#scr-setup.on::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 22% 30%,rgba(255,205,93,.08),transparent 30%),radial-gradient(ellipse at 80% 22%,rgba(126,98,205,.09),transparent 32%);animation:accessAura 20s ease-in-out infinite alternate}
+#scr-setup.on>.lobby-nav,#scr-setup.on>.lobby-main,#scr-setup.on>.member-page{position:relative;z-index:1}
+.lobby-nav{grid-template-columns:auto minmax(100px,1fr) auto auto;gap:8px}
+#btn-profile{grid-column:1;justify-self:start}
+#scr-setup .lobby-brand{grid-column:2;justify-self:center}
+#btn-board-top{grid-column:3;justify-self:end}
+#btn-feedback{grid-column:4;justify-self:end;background:#f0ebfc}
+#btn-feedback:hover{background:#e7dcff}
+#btn-feedback svg{color:#754da9}
+#today-card{animation:accessCardIn .65s cubic-bezier(.2,.8,.2,1) both}
+.learning-preview{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;width:min(900px,100%);margin:18px auto 0;padding:18px 22px;border:1px solid #e7def5;border-radius:20px;background:rgba(255,255,255,.86);box-shadow:0 10px 28px rgba(54,31,97,.07);animation:accessCardIn .72s .1s cubic-bezier(.2,.8,.2,1) both}
+.learning-icon{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:linear-gradient(145deg,#f3eaff,#fff4ce);font-size:27px}
+.learning-kicker{color:#8567ad;font-size:.7rem;font-weight:800}
+.learning-copy h2{margin:2px 0;color:#37205f;font:700 1.08rem var(--f-body)}
+.learning-copy p{margin:0;color:#716582;font-size:.8rem;line-height:1.8}
+.learning-soon{align-self:start;padding:7px 12px;border:1px solid #f4dfa3;border-radius:999px;background:#fff5d7;color:#805d10;font-size:.78rem;font-weight:900;white-space:nowrap}
+
+/* Per-game all-time speed and accuracy awards. */
+.pf-badge{overflow:hidden}
+.pf-b-sc{font-family:var(--f-body);font-size:.62rem;color:#756584;line-height:1.5}
+.pf-badge-help{margin:8px 0 12px;color:#786d88;font-size:.76rem;line-height:1.8}
+.pf-medals{display:grid;gap:4px;width:100%;margin-top:4px}
+.pf-medal{display:block;padding:4px 5px;border:1px solid #ddd6e8;border-radius:8px;background:#f7f5fb;color:#574965;font-size:.59rem;font-weight:800;line-height:1.5;overflow-wrap:anywhere}
+.pf-medal.gold{border-color:#e9c45a;background:#fff8df;color:#785600}
+.pf-medal.silver{border-color:#c7cbd7;background:#f5f7fc;color:#4e5870}
+.pf-medal.bronze{border-color:#e1b190;background:#fff3e9;color:#8b4c23}
+.pf-medal.precision{border-style:dashed}
+.pf-medal.flawless{border-color:#98d4b2;background:#ecfbf2;color:#176b42}
+@media(max-width:700px){#ov-login .access-form{padding:12px 20px 16px}.access-buddy{width:48px;height:48px}.buddy-head{height:35px}}
+@media(max-width:520px){
+  .lobby-nav{grid-template-columns:auto minmax(65px,1fr) auto auto;gap:2px;padding-inline:7px}
+  .lobby-action{min-height:42px;font-size:11px;padding:3px 5px;gap:4px}
+  .lobby-brand{font-size:clamp(13px,4vw,20px)!important}
+  .lobby-action svg{width:18px;height:18px}
+  .learning-preview{grid-template-columns:auto 1fr;gap:10px;padding:13px;border-radius:16px}
+  .learning-icon{width:44px;height:44px;font-size:22px}
+  .learning-soon{grid-column:2;justify-self:start;align-self:auto;padding:4px 10px}
+  .feedback-actions button{flex:1;padding:0 10px}
+}
+@media(prefers-reduced-motion:reduce){
+  #ov-login::before,#ov-login::after,#ov-login .access-art::before,#ov-login .access-art::after,
+  #ov-login .login-brand,#ov-login .access-art img,.access-buddy,.buddy-antenna::before,
+  .buddy-head i,#ov-login .access-signature b,#scr-setup.on::before,#today-card,.learning-preview,
+  #ov-feedback,.feedback-sheet{animation:none!important;transition:none!important}
+}
+
 </style>
 <style id="ptg-quiz-style">
 /* ================= PTG QUIZ ENGINE ================= */
@@ -5438,8 +5546,14 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 #ptg-quiz .q-list{display:grid;gap:9px;align-content:start}
 #ptg-quiz .q-item{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:9px 12px;border:1px solid #59377b;border-radius:14px;background:#ffffff0a;color:#fff;text-align:right;touch-action:manipulation}
 #ptg-quiz .q-item.selected{border-color:#ff63c8;background:#f12a9a24;box-shadow:0 0 0 2px #ff63c833 inset}
-#ptg-quiz .q-item.correct{border-color:#40e0b2;background:#1db68e22}
-#ptg-quiz .q-item.wrong{opacity:.45;text-decoration:line-through}
+#ptg-quiz .q-item.correct,#ptg-quiz .q-choice.correct{border-color:#40e0b2;background:#1db68e38;color:#effff9;box-shadow:0 0 0 2px #3bdc9e33 inset,0 5px 18px #11a77922}
+#ptg-quiz .q-choice.correct .q-key{background:#35c994;color:#073c2a}
+#ptg-quiz .q-item.wrong,#ptg-quiz .q-choice.wrong{border-color:#ff6077;background:#d9294b36;color:#fff1f3;opacity:1;text-decoration:line-through;box-shadow:0 0 0 2px #ff596d22 inset}
+#ptg-quiz .q-choice.wrong .q-key{background:#ff6379;color:#480a17}
+#ptg-quiz .q-choice.correct{animation:answerRight .32s ease both}
+#ptg-quiz .q-choice.wrong{animation:answerWrong .28s ease both}
+@keyframes answerRight{from{transform:scale(.98)}to{transform:scale(1)}}
+@keyframes answerWrong{0%,100%{transform:translateX(0)}30%{transform:translateX(-4px)}70%{transform:translateX(4px)}}
 #ptg-quiz .q-line{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;flex:1;font-family:"Vazir Code","VC Local",ui-monospace,monospace;font-size:clamp(12px,1vw,15px)}
 #ptg-quiz .q-tools{display:flex;gap:6px;flex:none}
 #ptg-quiz .q-tool{min-width:42px;min-height:42px;border:1px solid #654286;border-radius:11px;background:#ffffff0b;color:#fff;font-size:18px;touch-action:manipulation}
@@ -5452,7 +5566,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 #ptg-quiz .q-choice{display:flex;align-items:flex-start;gap:10px;text-align:right;min-height:78px;padding:12px;border:1px solid #654286;border-radius:16px;background:#ffffff0a;color:#fff;touch-action:manipulation}
 #ptg-quiz .q-choice .q-key{width:30px;height:30px;flex:none;border-radius:10px;display:grid;place-items:center;background:#a75aff;color:#180623;font-weight:900}
 #ptg-quiz .q-choice .q-choice-text{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;flex:1;font-family:"Vazir Code","VC Local",ui-monospace,monospace;font-size:clamp(12px,1vw,15px)}
-#ptg-quiz .q-choice:hover,#ptg-quiz .q-item:hover{border-color:#f45bbb;background:#ffffff12}
+#ptg-quiz .q-choice:not(.correct):not(.wrong):hover,#ptg-quiz .q-item:not(.correct):not(.wrong):hover{border-color:#f45bbb;background:#ffffff12}
 #ptg-quiz .q-row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;justify-content:center}
 #ptg-quiz .q-pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:7px 12px;background:#ffffff0d;border:1px solid #563675;color:#f5e8ff;font-weight:800}
 #ptg-quiz .q-node-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:9px}
@@ -5696,7 +5810,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
     running: false, busy: false, finishing: false, timeoutPending: false,
     remaining: 0, lastTick: 0, timer: 0, previewTimer: 0,
     serverFixed: 0, responseUnits: 0, mistakes: 0, shields: 0,
-    eliminated: new Set(), answerText: "", currentResponse: null,
+    eliminated: new Set(), choiceFeedback: null, answerText: "", currentResponse: null,
   };
 
   function make(tag, cls = "", text = undefined) {
@@ -5838,7 +5952,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
       Q.remaining = Number(Q.payload.seconds || 30);
       Q.serverFixed = 0; Q.responseUnits = 0; Q.mistakes = 0;
       Q.shields = Number(Q.payload.shields || 0);
-      Q.eliminated = new Set(); Q.answerText = ""; Q.currentResponse = null;
+      Q.eliminated = new Set(); Q.choiceFeedback = null; Q.answerText = ""; Q.currentResponse = null;
       if (window.S) { window.S.mode = "ptg-online"; window.S.running = false; }
       prepareShell();
       updateTitle(); updateHud();
@@ -5953,21 +6067,35 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
   }
 
   async function submitChoice(id) {
-    if (!Q.running || Q.busy || Q.eliminated.has(id)) return;
+    if (!Q.running || Q.busy || Q.eliminated.has(id) || Q.choiceFeedback?.hold) return;
     const response = { choice: id };
     const result = await report(response, false);
     if (!result || !Q.running) return;
-    if (result.full) return finishRound(response, false, "win");
-    const counted = await report(response, true);
-    if (!counted || Q.timeoutPending) return;
-    if (Q.shields > 0) {
-      Q.shields--;
-      Q.eliminated.add(id);
-      status("گزینه نادرست بود؛ یک شیلد مصرف شد و این گزینه حذف شد.");
+    if (result.full) {
+      Q.choiceFeedback = { id, correct: true, hold: true };
+      Q.running = false; clearInterval(Q.timer);
+      status("درست است! پاسخ با رنگ سبز مشخص شد.");
       renderMode(); updateHud();
-    } else {
-      await finishRound(response, true, "mistake");
+      await new Promise((resolve) => setTimeout(resolve, 420));
+      return finishRound(response, false, "win");
     }
+    const counted = await report(response, true);
+    if (!counted) return;
+    const timedOut = Q.timeoutPending;
+    const hasShield = Q.shields > 0;
+    Q.choiceFeedback = { id, correct: false, hold: timedOut || !hasShield };
+    Q.eliminated.add(id);
+    if (hasShield && !timedOut) {
+      Q.shields--;
+      status("این گزینه نادرست بود و قرمز شد؛ یک شیلد کم شد. گزینهٔ دیگری را امتحان کن.");
+      renderMode(); updateHud();
+      return;
+    }
+    Q.running = false; clearInterval(Q.timer);
+    status(timedOut ? "زمان این دور تمام شد؛ گزینهٔ نادرست با رنگ قرمز مشخص شد." : "گزینهٔ نادرست با رنگ قرمز مشخص شد.");
+    renderMode(); updateHud();
+    await new Promise((resolve) => setTimeout(resolve, 420));
+    await finishRound(response, true, timedOut ? "time" : "mistake");
   }
 
   async function finishRound(response = null, forfeit = false, reason = "") {
@@ -6113,10 +6241,12 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
     const choices = make("div", "q-grid");
     (data.choices || []).forEach((choice, index) => {
       const b = button("", "q-choice", () => submitChoice(choice.id));
-      b.setAttribute("aria-label", `گزینهٔ ${index + 1}`);
+      const feedback = Q.choiceFeedback?.id === choice.id ? Q.choiceFeedback : null;
+      b.setAttribute("aria-label", `گزینهٔ ${index + 1}${feedback ? (feedback.correct ? "، پاسخ درست" : "، پاسخ نادرست") : ""}`);
       add(b, make("span", "q-key", String.fromCharCode(65 + index)));
       add(b, make("code", "q-choice-text", choice.text));
-      b.disabled = Q.busy || Q.eliminated.has(choice.id);
+      b.disabled = Q.busy || !!Q.choiceFeedback?.hold || Q.eliminated.has(choice.id);
+      if (feedback) b.classList.add(feedback.correct ? "correct" : "wrong");
       if (Q.eliminated.has(choice.id)) b.classList.add("wrong");
       add(choices, b);
     });
@@ -6835,9 +6965,9 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
         </form>
 
         <div id="lg-err" style="color:#ff7a9a;font-size:.85em;min-height:1.4em;margin-top:10px;text-align:center"></div>
-        <p style="font-size:.75em;color:var(--muted);margin:2px 0 0;text-align:center;line-height:1.8">
-          برگزارکننده: نام کاربری <b dir="ltr">admin</b> و رمز مدیریت.
-        </p>
+        <p class="access-signature"><span>انجمن علمی علوم کامپیوتر</span><span>طراحی با عشق <b aria-label="قلب">❤️</b> نازنین</span></p>
+        <p class="access-feedback-note">برای ارسال بازخورد، پس از ورود از دکمهٔ «بازخورد» استفاده کن.</p>
+        <div class="access-buddy" aria-hidden="true"><span class="buddy-antenna"></span><span class="buddy-head"><i></i><i></i><b>⌣</b></span><span class="buddy-cheek left"></span><span class="buddy-cheek right"></span></div>
         </div>
       </main>`;
     document.body.appendChild(el);
@@ -7136,6 +7266,74 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
     });
   }
 
+  /* ---------------- فرم خصوصیِ بازخورد برای اعضای واردشده ---------------- */
+  function feedbackSheet() {
+    let el = document.getElementById("ov-feedback");
+    if (el) return el;
+    el = document.createElement("div");
+    el.id = "ov-feedback";
+    el.hidden = true;
+    el.innerHTML = `
+      <section class="feedback-sheet" role="dialog" aria-modal="true" aria-labelledby="feedback-title" tabindex="-1">
+        <header><div><span class="feedback-kicker">صدای تو مهم است</span><h2 id="feedback-title">بازخورد برای برگزارکننده</h2></div>
+          <button type="button" class="feedback-close" aria-label="بستن">×</button></header>
+        <p class="feedback-intro">ایده، انتقاد یا گزارش باگت را بنویس؛ پیام با نام حسابت به پنل مدیریت می‌رسد.</p>
+        <form id="feedback-form">
+          <label for="feedback-kind">موضوع پیام</label>
+          <select id="feedback-kind" required><option value="bug">گزارش باگ</option><option value="idea">پیشنهاد</option><option value="other">انتقاد یا پیام دیگر</option></select>
+          <label for="feedback-message">پیامت</label>
+          <textarea id="feedback-message" minlength="8" maxlength="2000" rows="5" required placeholder="چه چیزی را می‌توانیم بهتر کنیم؟"></textarea>
+          <div class="feedback-counter"><span id="feedback-count">۰ / ۲٬۰۰۰</span><span>حداقل ۸ نویسه</span></div>
+          <p id="feedback-status" class="feedback-status" role="status" aria-live="polite"></p>
+          <div class="feedback-actions"><button type="button" class="feedback-cancel">انصراف</button><button type="submit" class="feedback-submit">ارسال پیام</button></div>
+        </form>
+      </section>`;
+    document.body.appendChild(el);
+    const form = el.querySelector("#feedback-form");
+    const text = el.querySelector("#feedback-message");
+    const count = el.querySelector("#feedback-count");
+    const status = el.querySelector("#feedback-status");
+    const submit = el.querySelector(".feedback-submit");
+    let closeTimer = 0;
+    const close = () => { clearTimeout(closeTimer); el.hidden = true; };
+    el.querySelector(".feedback-close").onclick = close;
+    el.querySelector(".feedback-cancel").onclick = close;
+    el.addEventListener("click", (event) => { if (event.target === el) close(); });
+    el.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") { event.preventDefault(); close(); }
+    });
+    text.addEventListener("input", () => { count.textContent = `${text.value.length.toLocaleString("fa-IR")} / ۲٬۰۰۰`; });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!ON.playerToken) { status.textContent = "برای ارسال پیام دوباره وارد حسابت شو."; status.className = "feedback-status error"; return; }
+      submit.disabled = true;
+      status.textContent = "در حال ارسال…";
+      status.className = "feedback-status";
+      try {
+        const result = await api("/api/feedback", {
+          kind: el.querySelector("#feedback-kind").value,
+          message: text.value,
+        });
+        status.textContent = result.message || "پیامت با موفقیت ارسال شد. ممنون!";
+        status.className = "feedback-status success";
+        form.reset();
+        count.textContent = "۰ / ۲٬۰۰۰";
+        closeTimer = setTimeout(close, 1200);
+      } catch (error) {
+        status.textContent = error.message || "پیام ارسال نشد؛ دوباره تلاش کن.";
+        status.className = "feedback-status error";
+      } finally { submit.disabled = false; }
+    });
+    return el;
+  }
+
+  function openFeedback() {
+    if (!ON.playerToken) { toast("برای ارسال بازخورد ابتدا وارد حساب کاربری شو", 2600); return; }
+    const el = feedbackSheet();
+    el.hidden = false;
+    el.querySelector("#feedback-message").focus();
+  }
+
   /* ---------------- وضعیت مسابقه ---------------- */
   let _activeCache = null;
 
@@ -7263,7 +7461,9 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
     const nav = document.createElement("nav");
     nav.className = "lobby-nav";
     nav.innerHTML = `<button id="btn-profile" class="lobby-action" type="button">
-      <span class="profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5"/><path d="M3.5 21a8.5 7.5 0 0 1 17 0"/></svg></span>پروفایل</button>`;
+      <span class="profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5"/><path d="M3.5 21a8.5 7.5 0 0 1 17 0"/></svg></span>پروفایل</button>
+      <button id="btn-feedback" class="lobby-action" type="button" title="ارسال انتقاد، پیشنهاد یا گزارش باگ">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg><span>بازخورد</span></button>`;
     board.onclick = refreshBoard;
     const brand = document.createElement("button");
     brand.onclick = home;
@@ -7272,6 +7472,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
     brand.textContent = "PLAY THE GAME!";
     nav.append(brand, board);
     nav.querySelector("#btn-profile").onclick = () => window.PTGOpenProfile();
+    nav.querySelector("#btn-feedback").onclick = openFeedback;
     const main = document.createElement("main");
     main.className = "lobby-main";
     main.innerHTML = `
@@ -7291,6 +7492,12 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
         <div id="act-countdown" hidden></div><div id="act-played" hidden></div>
         <button id="btn-play-now" disabled>شروع مسابقه</button>
         </div>
+      </section>
+      <section class="learning-preview" aria-labelledby="learning-title">
+        <div class="learning-icon" aria-hidden="true">📚</div>
+        <div class="learning-copy"><span class="learning-kicker">یادگیری در کنار رقابت</span><h2 id="learning-title">کارگاه یادگیری</h2>
+          <p>تمرین‌های کوتاه و تعاملی برای الگوریتم‌ها و علوم کامپیوتر؛ مسیر یادگیریت را به‌زودی همین‌جا شروع کن.</p></div>
+        <span class="learning-soon">به‌زودی</span>
       </section>`;
     // Keep the engine's setup controls mounted, but out of the lobby.
     for (const child of setup.children) child.style.display = "none";
@@ -7713,6 +7920,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
       </details>
       <details class="pf-edit">
         <summary>نشان‌های من</summary>
+        <p class="pf-badge-help">رتبه‌های سرعت و دقت، در تمام سابقه و جداگانه برای هر بازی محاسبه می‌شوند. فقط بردهای ثبت‌شده و بدون پرچم در رقابت نشان‌ها هستند.</p>
         <div class="pf-badges" id="pf-badges"><span class="pf-muted">در حال بارگذاری…</span></div>
       </details>
       <details class="pf-edit">
@@ -7763,13 +7971,27 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
       .map((mode) => [mode, badges[mode] || { plays: 0, wins: 0, best_score: 0 }])
       .sort((a, b) => (b[1].wins - a[1].wins) || (b[1].best_score - a[1].best_score));
     const box = el.querySelector("#pf-badges");
+    const medalNames = { 1: "طلایی", 2: "نقره‌ای", 3: "برنزی" };
+    const medalIcons = { 1: "🥇", 2: "🥈", 3: "🥉" };
+    const faNumber = (value) => Number(value || 0).toLocaleString("fa-IR");
     box.innerHTML = rows.map(([mode, row]) => {
       const bg = badgeOf(row);
       const nm = MODE_NAMES[mode] || mode;
+      const medals = [];
+      if (medalNames[row.speed_rank]) {
+        const seconds = Math.max(0, Number(row.fastest_ms || 0) / 1000).toLocaleString("fa-IR", { maximumFractionDigits: 1 });
+        medals.push(`<span class="pf-medal ${["", "gold", "silver", "bronze"][row.speed_rank]}" title="سریع‌ترین نتیجهٔ معتبر این بازی · رتبهٔ ${faNumber(row.speed_rank)}">${medalIcons[row.speed_rank]} سرعت ${medalNames[row.speed_rank]} · ${seconds} ث</span>`);
+      }
+      if (medalNames[row.precision_rank]) {
+        medals.push(`<span class="pf-medal precision ${["", "gold", "silver", "bronze"][row.precision_rank]}" title="کم‌اشتباه‌ترین بردهای این بازی · رتبهٔ ${faNumber(row.precision_rank)}">🎯 دقت ${medalNames[row.precision_rank]} · ${faNumber(row.fewest_mistakes)} خطا</span>`);
+      }
+      if (row.flawless) medals.push('<span class="pf-medal flawless" title="یک برد را بدون هیچ اشتباهی تمام کردی.">🧠 بی‌خطا</span>');
+      const detail = row.plays ? `${faNumber(row.best_score)} امتیاز برتر · ${faNumber(row.wins)} برد` : "هنوز بازی نکرده";
       return `<div class="pf-badge ${bg.key}${row.plays ? "" : " locked"}" title="${esc(bg.label)}">
         <span class="pf-b-ico">${row.plays ? bg.icon : "🔒"}</span>
         <span class="pf-b-nm">${esc(nm)}</span>
-        <span class="pf-b-sc">${row.plays ? row.best_score : "—"}</span>
+        <span class="pf-b-sc">${esc(detail)}</span>
+        ${medals.length ? `<span class="pf-medals">${medals.join("")}</span>` : ""}
       </div>`;
     }).join("");
 
