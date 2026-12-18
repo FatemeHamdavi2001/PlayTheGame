@@ -15,6 +15,9 @@ const pad = (n) => String(n).padStart(2, '0');
 let TOKEN = sessionStorage.getItem('ptg.admin') || '';
 let OVERVIEW = null;
 let SCHED = 'manual';
+let PLAYER_PAGE = 1;
+let RESULT_PAGE = 1;
+const PAGE_SIZE = 50;
 
 /* ---------- API ---------- */
 async function api(path, body, method) {
@@ -202,14 +205,21 @@ async function stageAction(act) {
    ============================================================ */
 async function loadPlayers() {
   const q = $('#pl-search').value.trim();
-  const d = await api('/api/admin/players' + (q ? '?search=' + encodeURIComponent(q) : ''))
+  const params = new URLSearchParams({ page: String(PLAYER_PAGE), page_size: String(PAGE_SIZE) });
+  if (q) params.set('search', q);
+  const d = await api('/api/admin/players?' + params.toString())
     .catch((e) => { toast(e.message, 'err'); return null; });
   if (!d) return;
   const tb = $('#pl-table tbody');
+  const pages = Math.max(1, Math.ceil((d.total || 0) / d.page_size));
+  if (PLAYER_PAGE > pages) { PLAYER_PAGE = pages; return loadPlayers(); }
+  $('#pl-pageinfo').textContent = `صفحهٔ ${fmt(PLAYER_PAGE)} از ${fmt(pages)} · ${fmt(d.total)} بازیکن`;
+  $('#pl-prev').disabled = PLAYER_PAGE <= 1;
+  $('#pl-next').disabled = PLAYER_PAGE >= pages;
   if (!d.players.length) { tb.innerHTML = `<tr><td colspan="8" class="hint" style="text-align:center;padding:20px">—</td></tr>`; return; }
   tb.innerHTML = d.players.map((p, i) => `
     <tr>
-      <td class="num" data-label="#">${fmt(i + 1)}</td>
+      <td class="num" data-label="#">${fmt((PLAYER_PAGE - 1) * PAGE_SIZE + i + 1)}</td>
       <td data-label="نام"><b>${esc(p.name)}</b>${p.blocked ? ' <span class="badge flag">مسدود</span>' : ''}</td>
       <td data-label="کاربری" style="direction:ltr;text-align:right;font-family:var(--f-code);font-size:.8rem">${esc(p.username) || '—'}</td>
       <td class="num" data-label="شماره دانشجویی">${esc(p.student_id) || '—'}</td>
@@ -230,13 +240,18 @@ async function loadPlayers() {
    نتایج
    ============================================================ */
 async function loadResults() {
-  const d = await api('/api/admin/results').catch((e) => { toast(e.message, 'err'); return null; });
+  const d = await api(`/api/admin/results?page=${RESULT_PAGE}&page_size=${PAGE_SIZE}`).catch((e) => { toast(e.message, 'err'); return null; });
   if (!d) return;
   const tb = $('#res-table tbody');
+  const pages = Math.max(1, Math.ceil((d.total || 0) / d.page_size));
+  if (RESULT_PAGE > pages) { RESULT_PAGE = pages; return loadResults(); }
+  $('#res-pageinfo').textContent = `صفحهٔ ${fmt(RESULT_PAGE)} از ${fmt(pages)} · ${fmt(d.total)} نتیجه`;
+  $('#res-prev').disabled = RESULT_PAGE <= 1;
+  $('#res-next').disabled = RESULT_PAGE >= pages;
   if (!d.rows.length) { tb.innerHTML = `<tr><td colspan="8" class="hint" style="text-align:center;padding:20px">هنوز نتیجه‌ای ثبت نشده</td></tr>`; return; }
-  tb.innerHTML = d.rows.slice(0, 200).map((r, i) => `
+  tb.innerHTML = d.rows.map((r, i) => `
     <tr>
-      <td class="num" data-label="#">${fmt(i + 1)}</td>
+      <td class="num" data-label="#">${fmt((RESULT_PAGE - 1) * PAGE_SIZE + i + 1)}</td>
       <td data-label="نام"><b>${esc(r.name)}</b></td>
       <td data-label="کاربری" style="direction:ltr;text-align:right;font-family:var(--f-code);font-size:.8rem">${esc(r.username) || '—'}</td>
       <td data-label="رشته">${esc(r.major) || '—'}</td>
@@ -326,7 +341,11 @@ function bind() {
     } catch (e) { toast(e.message, 'err'); }
   };
   let timer = 0;
-  $('#pl-search').oninput = () => { clearTimeout(timer); timer = setTimeout(loadPlayers, 300); };
+  $('#pl-search').oninput = () => { clearTimeout(timer); PLAYER_PAGE = 1; timer = setTimeout(loadPlayers, 300); };
+  $('#pl-prev').onclick = () => { if (PLAYER_PAGE > 1) { PLAYER_PAGE--; loadPlayers(); } };
+  $('#pl-next').onclick = () => { PLAYER_PAGE++; loadPlayers(); };
+  $('#res-prev').onclick = () => { if (RESULT_PAGE > 1) { RESULT_PAGE--; loadResults(); } };
+  $('#res-next').onclick = () => { RESULT_PAGE++; loadResults(); };
   adminRoot().addEventListener('click', async (e) => {
     const b = e.target.closest('[data-pact]');
     if (!b) return;

@@ -51,7 +51,9 @@ CREATE TABLE IF NOT EXISTS rounds (
     seen_at INTEGER,                 -- وقتی داوطلب «شروع» را زد
     finished_at INTEGER,
     status TEXT NOT NULL DEFAULT 'issued', -- issued | playing | done
-    correct_order TEXT NOT NULL DEFAULT '' -- ترتیب درست، فقط سمت سرور (JSON)
+    correct_order TEXT NOT NULL DEFAULT '', -- ترتیب درست نسخه‌های قدیمی (JSON), فقط سمت سرور
+    game_data TEXT NOT NULL DEFAULT '{}', -- دادهٔ خصوصی/پاسخ دورهای نسخهٔ جدید، فقط سمت سرور
+    bonus_awarded INTEGER NOT NULL DEFAULT 0 -- زمان اضافهٔ تأییدشدهٔ سرور
 );
 CREATE INDEX IF NOT EXISTS idx_rounds_player ON rounds(player_id);
 
@@ -192,6 +194,8 @@ def init() -> None:
             ("fixed", "INTEGER NOT NULL DEFAULT 0"),
             ("clicks", "TEXT NOT NULL DEFAULT '[]'"),
             ("mistakes", "INTEGER NOT NULL DEFAULT 0"),
+            ("game_data", "TEXT NOT NULL DEFAULT '{}'"),
+            ("bonus_awarded", "INTEGER NOT NULL DEFAULT 0"),
         ]:
             if add[0] not in cols:
                 con.execute(f"ALTER TABLE rounds ADD COLUMN {add[0]} {add[1]}")
@@ -269,12 +273,14 @@ def get_player(player_id: int):
 
 # ---------------- rounds ----------------
 def create_round(player_id: int, puzzle_key: str, puzzle_title: str, mode: str, lang: str,
-                 level: int, lines: int, correct_order: str, seconds: int = 30, bonus: int = 2) -> int:
+                 level: int, lines: int, correct_order: str, seconds: int = 30, bonus: int = 2,
+                 game_data: str = "{}") -> int:
     with connect() as con:
         cur = con.execute(
-            "INSERT INTO rounds (player_id, puzzle_key, puzzle_title, mode, lang, level, lines, correct_order, seconds, bonus, issued_at) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-            (player_id, puzzle_key, puzzle_title, mode, lang, level, lines, correct_order, seconds, bonus, int(time.time())),
+            "INSERT INTO rounds (player_id, puzzle_key, puzzle_title, mode, lang, level, lines, correct_order, game_data, seconds, bonus, issued_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (player_id, puzzle_key, puzzle_title, mode, lang, level, lines, correct_order, game_data,
+             seconds, bonus, int(time.time())),
         )
         return int(cur.lastrowid)
 
@@ -283,6 +289,61 @@ def get_round(round_id: int):
     with connect() as con:
         row = con.execute("SELECT * FROM rounds WHERE id=?", (round_id,)).fetchone()
     return dict(row) if row else None
+
+
+def start_round(round_id: int) -> dict | None:
+    """Start the server clock once, when the player confirms the ready screen."""
+    now = int(time.time())
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        con.execute(
+            "UPDATE rounds SET status='playing', seen_at=COALESCE(seen_at, ?) "
+            "WHERE id=? AND status IN ('issued','playing')",
+            (now, round_id),
+        )
+        row = con.execute("SELECT * FROM rounds WHERE id=?", (round_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def record_round_progress(round_id: int, correct_units: int, *, add_mistake: int = 0,
+                          grace_seconds: int = 3) -> dict | None:
+    """Persist server-verified progress and award at most one time bonus per advance."""
+    now = int(time.time())
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        row = con.execute(
+            "SELECT fixed, mistakes, status, seen_at, lines, seconds, bonus, bonus_awarded "
+            "FROM rounds WHERE id=?", (round_id,),
+        ).fetchone()
+        if not row or row["status"] not in ("issued", "playing"):
+            return None
+        started = int(row["seen_at"] or now)
+        previous = max(0, int(row["fixed"] or 0))
+        best = max(previous, max(0, min(int(row["lines"] or 0), int(correct_units))))
+        bonus_count = int(row["bonus_awarded"] or 0)
+        bonus_added = 1 if best > previous and bonus_count < max(1, int(row["lines"] or 1)) else 0
+        bonus_count += bonus_added
+        seconds = max(0, int(row["seconds"] or 0))
+        bonus = max(0, int(row["bonus"] or 0))
+        elapsed = max(0, now - started)
+        deadline = seconds + bonus * bonus_count
+        if elapsed > deadline + max(0, int(grace_seconds)):
+            return {"expired": True, "fixed": previous, "mistakes": int(row["mistakes"] or 0),
+                    "bonus_awarded": int(row["bonus_awarded"] or 0), "remaining": 0}
+        mistakes = int(row["mistakes"] or 0) + max(0, int(add_mistake))
+        con.execute(
+            "UPDATE rounds SET fixed=?, mistakes=?, bonus_awarded=?, status='playing', "
+            "seen_at=COALESCE(seen_at, ?) WHERE id=?",
+            (best, mistakes, bonus_count, started, round_id),
+        )
+        return {"expired": False, "fixed": best, "mistakes": mistakes,
+                "bonus_awarded": bonus_count, "bonus_added": bonus_added,
+                "remaining": max(0, deadline - elapsed)}
+
+
+def update_round_progress(round_id: int, correct_units: int, add_mistake: int = 0) -> dict | None:
+    """Compatibility wrapper for callers that do not need deadline metadata."""
+    return record_round_progress(round_id, correct_units, add_mistake=add_mistake)
 
 
 def bump_round_state(round_id: int, add_fixed: int = 0, add_mistake: int = 0, click=None, status=None) -> dict:
@@ -390,7 +451,7 @@ def top_scores(limit: int = 20):
 # ---------------- settings (مسابقهٔ فعال) ----------------
 ACTIVE_DEFAULT = {
     "mode": "sort", "lang": "js", "level": 2,
-    "time": 30, "shields": 1, "bonus": 2, "stage": 1, "open": 1,
+    "time": 30, "shields": 1, "bonus": 2, "stage": 1, "open": 0,
     "title": "مرحلهٔ ۱",
     "auto": 0, "start_at": 0, "end_at": 0,
 }
@@ -494,10 +555,9 @@ def delete_player(pid: int) -> None:
         con.execute("DELETE FROM players WHERE id=?", (pid,))
 
 
-def all_scores(limit: int = 200) -> list[dict]:
-    with connect() as con:
-        rows = con.execute("""
-            SELECT s.id, s.name, COALESCE(p.username,'') AS username,
+def all_scores(limit: int | None = 200, offset: int = 0) -> list[dict]:
+    """نتایج ادمین؛ limit=None برای خروجی کامل CSV."""
+    query = """SELECT s.id, s.name, COALESCE(p.username,'') AS username,
                    COALESCE(p.student_id,'') AS student_id, COALESCE(p.major,'') AS major,
                    COALESCE(s.stage,0) AS stage, s.mode, s.lang, s.level, s.lines,
                    s.score, s.win, s.time_left, COALESCE(fl.flag,'') AS flag, s.created_at
@@ -505,14 +565,23 @@ def all_scores(limit: int = 200) -> list[dict]:
             LEFT JOIN players p ON p.id = s.player_id
             LEFT JOIN (SELECT score_id, GROUP_CONCAT(reason) AS flag FROM flags GROUP BY score_id) fl
                    ON fl.score_id = s.id
-            ORDER BY s.score DESC, s.time_left DESC, s.created_at ASC
-            LIMIT ?
-        """, (limit,)).fetchall()
+            ORDER BY s.score DESC, s.time_left DESC, s.created_at ASC"""
+    args: tuple = ()
+    if limit is not None:
+        query += " LIMIT ? OFFSET ?"
+        args = (max(1, min(500, int(limit))), max(0, int(offset)))
+    with connect() as con:
+        rows = con.execute(query, args).fetchall()
     return [dict(r) for r in rows]
 
 
-def list_players(search: str = ""):
-    """برای ادمین: هر شرکت‌کننده + بهترین امتیازش."""
+def count_scores() -> int:
+    with connect() as con:
+        return int(con.execute("SELECT COUNT(*) FROM scores").fetchone()[0])
+
+
+def list_players(search: str = "", limit: int = 50, offset: int = 0):
+    """برای ادمین: یک صفحه از شرکت‌کننده‌ها + بهترین امتیازشان."""
     q = """SELECT p.id, p.name, p.username, p.student_id, p.major, p.phone, p.created_at,
                   COALESCE(p.blocked,0) AS blocked,
                   COALESCE(MAX(s.score), 0) AS best,
@@ -522,10 +591,21 @@ def list_players(search: str = ""):
     if search:
         q += " WHERE p.name LIKE ? OR p.username LIKE ? OR p.student_id LIKE ? OR p.major LIKE ?"
         args = (f"%{search}%",) * 4
-    q += " GROUP BY p.id ORDER BY p.id DESC LIMIT 500"
+    q += " GROUP BY p.id ORDER BY p.id DESC LIMIT ? OFFSET ?"
+    args += (max(1, min(200, int(limit))), max(0, int(offset)))
     with connect() as con:
         rows = con.execute(q, args).fetchall()
     return [dict(r) for r in rows]
+
+
+def count_players(search: str = "") -> int:
+    q = "SELECT COUNT(*) FROM players p"
+    args: tuple = ()
+    if search:
+        q += " WHERE p.name LIKE ? OR p.username LIKE ? OR p.student_id LIKE ? OR p.major LIKE ?"
+        args = (f"%{search}%",) * 4
+    with connect() as con:
+        return int(con.execute(q, args).fetchone()[0])
 
 
 def list_players_all():
@@ -559,10 +639,14 @@ def export_csv() -> str:
 
 
 def delete_all_scores() -> int:
+    """Reset results and their round/progress state together; preserve accounts/settings."""
     with connect() as con:
-        n = con.execute("SELECT COUNT(*) FROM scores").fetchone()[0]
+        con.execute("BEGIN IMMEDIATE")
+        n = int(con.execute("SELECT COUNT(*) FROM scores").fetchone()[0])
+        con.execute("DELETE FROM flags")
+        con.execute("DELETE FROM rounds")
         con.execute("DELETE FROM scores")
-    return int(n)
+    return n
 
 
 # ---------------- flags ----------------
@@ -718,11 +802,23 @@ def player_profile(pid: int) -> dict | None:
             "FROM scores WHERE player_id=?",
             (pid,),
         ).fetchone()
-        rank = con.execute(
-            "SELECT COUNT(DISTINCT player_id) AS better FROM scores "
-            "WHERE score > (SELECT COALESCE(MAX(score),0) FROM scores WHERE player_id=?)",
-            (pid,),
-        ).fetchone()
+        mine = con.execute("SELECT MAX(score) AS best FROM scores WHERE player_id=?", (pid,)).fetchone()
+        my_best = mine["best"]
+        rank = con.execute("""
+            SELECT COUNT(*) AS better FROM (
+              SELECT player_id, MAX(score) AS best
+              FROM scores WHERE player_id IS NOT NULL GROUP BY player_id
+            ) WHERE best > ?
+        """, (my_best if my_best is not None else 0,)).fetchone()
+        below = con.execute("""
+            SELECT COUNT(*) AS lower FROM (
+              SELECT player_id, MAX(score) AS best
+              FROM scores WHERE player_id IS NOT NULL GROUP BY player_id
+            ) WHERE best < ?
+        """, (my_best if my_best is not None else -1,)).fetchone()
+        ranked = con.execute("SELECT COUNT(DISTINCT player_id) AS total FROM scores WHERE player_id IS NOT NULL").fetchone()
+    has_scores = int(agg["plays"] or 0) > 0
+    rank_value = int(rank["better"] or 0) + 1 if has_scores else None
     return {
         "id": row["id"],
         "name": row.get("name", ""),
@@ -738,6 +834,8 @@ def player_profile(pid: int) -> dict | None:
         "plays": int(agg["plays"] or 0),
         "wins": int(agg["wins"] or 0),
         "best": int(agg["best"] or 0),
-        "better_than": int(rank["better"] or 0),
+        "rank": rank_value,
+        "ranked_players": int(ranked["total"] or 0),
+        "better_than": int(below["lower"] or 0) if has_scores else 0,
         "badges": badges,
     }

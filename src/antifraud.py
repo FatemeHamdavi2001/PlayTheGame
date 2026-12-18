@@ -90,9 +90,9 @@ BANK = {
 
 # سطح → تنظیمات مجاز (کلاینت نمی‌تواند بیشتر از این‌ها ببرد)
 LEVEL_RULES = {
-    1: {"max_level": 3, "max_shields": 3, "max_time": 60, "base_seconds": 40},
-    2: {"max_level": 3, "max_shields": 1, "max_time": 60, "base_seconds": 30},
-    3: {"max_level": 3, "max_shields": 0, "max_time": 45, "base_seconds": 22},
+    1: {"max_level": 3, "max_shields": 3, "max_time": 120, "base_seconds": 40},
+    2: {"max_level": 3, "max_shields": 3, "max_time": 120, "base_seconds": 30},
+    3: {"max_level": 3, "max_shields": 3, "max_time": 120, "base_seconds": 22},
 }
 BONUS_PER_LINE = 2          # طبق نسخه‌ی فعلی بازی
 SCORE_PER_LINE = 100

@@ -1,0 +1,553 @@
+"""Server-owned content and grading for the 13 distinct competition games.
+
+The browser receives only a sanitized ``game`` description. Answers and scoring
+metadata remain in the server-side rounds table and are evaluated here.
+"""
+from __future__ import annotations
+
+import itertools
+import random
+import re
+from typing import Any
+
+from src import puzzles
+
+MODE_NAMES = puzzles.MODE_NAMES
+MODE_KINDS = {
+    "sort": "reorder",
+    "predict": "choice",
+    "flash": "memory",
+    "graph": "path",
+    "tree": "traversal",
+    "stack": "stack",
+    "paging": "paging",
+    "huffman": "decode",
+    "dfa": "automaton",
+    "sortlive": "sort-live",
+    "knapsack": "knapsack",
+    "konigsberg": "euler",
+    "schedule": "schedule",
+}
+
+LEVEL_NAMES = {1: "آسان", 2: "متوسط", 3: "سخت"}
+LANG_NAMES = {"js": "JavaScript", "py": "Python", "cpp": "C++", "java": "Java"}
+
+
+def _rng(rng=None):
+    return rng or random.SystemRandom()
+
+
+def _lines(code: str) -> list[str]:
+    return [line.rstrip() for line in str(code).splitlines() if line.strip()]
+
+
+def _choice_payload(options: list[str], answer: str, rng) -> tuple[list[dict], str]:
+    """Create shuffled public choices whose ids do not encode the answer."""
+    values = list(dict.fromkeys(str(x) for x in options))
+    if str(answer) not in values:
+        values.insert(0, str(answer))
+    rng.shuffle(values)
+    ids = [f"o{rng.randrange(10**9):09d}" for _ in values]
+    choices = [{"id": ids[i], "text": value} for i, value in enumerate(values)]
+    correct_id = ids[values.index(str(answer))]
+    return choices, correct_id
+
+
+def _code_distractors(output: str) -> list[str]:
+    """Small, readable distractors for the memory round."""
+    text = str(output)
+    variants = []
+    # Change the first integer without changing the line layout.
+    match = re.search(r"-?\d+", text)
+    if match:
+        number = int(match.group(0))
+        for delta in (-1, 1):
+            variants.append(text[:match.start()] + str(number + delta) + text[match.end():])
+    variants.extend([text + "\nخطای یک واحدی", "خروجی خالی"])
+    out = []
+    for candidate in variants:
+        if candidate != text and candidate not in out:
+            out.append(candidate)
+        if len(out) == 3:
+            break
+    while len(out) < 3:
+        out.append(f"خروجی متفاوت {len(out) + 1}")
+    return out
+
+
+def _graph_spec(level: int) -> dict:
+    specs = {
+        1: {
+            "nodes": ["A", "B", "C", "D"],
+            "edges": [["A", "B", 1], ["B", "D", 2], ["A", "C", 2],
+                      ["C", "D", 6], ["B", "C", 5], ["A", "D", 7]],
+            "start": "A", "goal": "D",
+        },
+        2: {
+            "nodes": ["A", "B", "C", "D", "E", "F"],
+            "edges": [["A", "B", 1], ["A", "C", 4], ["B", "C", 2],
+                      ["B", "D", 5], ["C", "D", 2], ["C", "E", 6],
+                      ["D", "E", 1], ["D", "F", 7], ["E", "F", 2]],
+            "start": "A", "goal": "F",
+        },
+        3: {
+            "nodes": ["A", "B", "C", "D", "E", "F"],
+            "edges": [["A", "B", 2], ["A", "C", 5], ["B", "C", 1],
+                      ["B", "D", 4], ["C", "D", 2], ["C", "E", 6],
+                      ["D", "E", 1], ["D", "F", 5], ["E", "F", 2],
+                      ["B", "E", 7]],
+            "start": "A", "goal": "F",
+        },
+    }
+    return specs[level]
+
+
+def _shortest_paths(nodes: list[str], edges: list[list[Any]], start: str, goal: str):
+    graph = {n: [] for n in nodes}
+    for a, b, weight in edges:
+        graph[a].append((b, int(weight)))
+        graph[b].append((a, int(weight)))
+    best = [10**9]
+    paths: list[list[str]] = []
+
+    def walk(node: str, seen: set[str], path: list[str], cost: int):
+        if cost > best[0]:
+            return
+        if node == goal:
+            if cost < best[0]:
+                best[0] = cost
+                paths.clear()
+            if cost == best[0]:
+                paths.append(path[:])
+            return
+        for neighbor, weight in graph[node]:
+            if neighbor not in seen:
+                walk(neighbor, seen | {neighbor}, path + [neighbor], cost + weight)
+
+    walk(start, {start}, [start], 0)
+    return best[0], paths, graph
+
+
+def _tree(level: int, rng) -> tuple[list[dict], str, list[str]]:
+    size = {1: 7, 2: 9, 3: 11}[level]
+    values = sorted(rng.sample(range(10, 99), size))
+    nodes: list[dict] = []
+
+    internal = []
+
+    def build(lo: int, hi: int, parent=None, depth=0):
+        if lo >= hi:
+            return None
+        mid = (lo + hi) // 2
+        node = {"id": f"n{values[mid]}", "value": values[mid], "left": None, "right": None,
+                "parent": parent, "depth": depth}
+        internal.append(node)
+        node["left"] = build(lo, mid, node["id"], depth + 1)
+        node["right"] = build(mid + 1, hi, node["id"], depth + 1)
+        return node
+
+    root = build(0, len(values))
+    orders: dict[str, list[str]] = {"inorder": [], "preorder": [], "postorder": []}
+
+    def walk(node):
+        if not node:
+            return
+        orders["preorder"].append(node["id"])
+        walk(node["left"])
+        orders["inorder"].append(node["id"])
+        walk(node["right"])
+        orders["postorder"].append(node["id"])
+
+    walk(root)
+    traversal = {1: "inorder", 2: "preorder", 3: "postorder"}[level]
+    public_nodes = [{"id": node["id"], "value": node["value"],
+                     "left": node["left"]["id"] if node["left"] else None,
+                     "right": node["right"]["id"] if node["right"] else None,
+                     "parent": node["parent"], "depth": node["depth"]}
+                    for node in internal]
+    return public_nodes, traversal, orders[traversal]
+
+
+def _stack_game(level: int, rng) -> tuple[list[dict], list[int]]:
+    sizes = {1: 5, 2: 8, 3: 11}[level]
+    ops, stack, output = [], [], []
+    next_value = 0
+    for i in range(sizes):
+        # Keep every round solvable and produce at least three visible outputs.
+        can_pop = bool(stack)
+        should_pop = can_pop and (i % 3 == 2 or i == sizes - 1)
+        if should_pop:
+            value = stack.pop()
+            ops.append({"op": "pop", "label": "POP · برداشتن از بالای پشته"})
+            output.append(value)
+        else:
+            next_value += rng.randint(2, 9)
+            stack.append(next_value)
+            ops.append({"op": "push", "value": next_value, "label": f"PUSH · {next_value} را وارد پشته کن"})
+    while stack:
+        value = stack.pop()
+        ops.append({"op": "pop", "label": "POP · برداشتن از بالای پشته"})
+        output.append(value)
+    return ops, output
+
+
+def _paging_answer(refs: list[int], capacity: int, policy: str) -> list[int]:
+    frames: list[int] = []  # LRU order: least recently used first
+    fifo: list[int] = []
+    victims: list[int] = []
+    for index, page in enumerate(refs):
+        if page in frames:
+            if policy == "LRU":
+                frames.remove(page)
+                frames.append(page)
+            continue
+        if len(frames) < capacity:
+            frames.append(page)
+            fifo.append(page)
+            continue
+        if policy == "FIFO":
+            victim = fifo.pop(0)
+            frames.remove(victim)
+        elif policy == "LRU":
+            victim = frames.pop(0)
+        else:  # OPT
+            def next_use(candidate):
+                try:
+                    return refs.index(candidate, index + 1)
+                except ValueError:
+                    return 10**6
+            victim = max(frames, key=next_use)
+            frames.remove(victim)
+            if victim in fifo:
+                fifo.remove(victim)
+        victims.append(victim)
+        frames.append(page)
+        fifo.append(page)
+    return victims
+
+
+def _knapsack_items(level: int) -> tuple[list[dict], int]:
+    data = {
+        1: (6, [("a", "چراغ", 2, 6), ("b", "نقشه", 3, 8), ("c", "آب", 1, 3), ("d", "ابزار", 4, 9)]),
+        2: (9, [("a", "چراغ", 3, 8), ("b", "نقشه", 4, 10), ("c", "آب", 2, 5),
+                ("d", "غذا", 5, 12), ("e", "ابزار", 6, 14)]),
+        3: (12, [("a", "چراغ", 4, 10), ("b", "نقشه", 3, 8), ("c", "آب", 5, 12),
+                 ("d", "غذا", 6, 15), ("e", "ابزار", 7, 17), ("f", "طناب", 2, 5)]),
+    }
+    capacity, raw = data[level]
+    items = [{"id": i, "name": name, "weight": w, "value": v} for i, name, w, v in raw]
+    optimum = 0
+    for mask in range(1 << len(items)):
+        weight = value = 0
+        for i, item in enumerate(items):
+            if mask & (1 << i):
+                weight += item["weight"]
+                value += item["value"]
+        if weight <= capacity:
+            optimum = max(optimum, value)
+    return items, optimum
+
+
+def _euler_graph(level: int) -> dict:
+    # Each graph is connected; levels 2 and 3 intentionally have four odd vertices.
+    specs = {
+        1: (["A", "B", "C", "D"], [["A", "B"], ["B", "C"], ["C", "D"]]),
+        2: (["A", "B", "C", "D"], [["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"], ["A", "C"], ["B", "D"]]),
+        3: (["A", "B", "C", "D", "E"], [["A", "B"], ["A", "C"], ["A", "D"], ["B", "C"], ["B", "E"], ["C", "D"], ["D", "E"]]),
+    }
+    nodes, edges = specs[level]
+    degrees = {node: 0 for node in nodes}
+    for a, b in edges:
+        degrees[a] += 1
+        degrees[b] += 1
+    odd = sorted(node for node, degree in degrees.items() if degree % 2)
+    possible = len(odd) in (0, 2)
+    return {"nodes": nodes, "edges": edges, "degrees": degrees, "odd": odd, "possible": possible}
+
+
+def _schedule_jobs(level: int) -> tuple[list[dict], int]:
+    jobs = {
+        1: [("a", "A", 1, 3, 4), ("b", "B", 2, 5, 8), ("c", "C", 4, 6, 5), ("d", "D", 6, 8, 6)],
+        2: [("a", "A", 1, 4, 7), ("b", "B", 3, 5, 5), ("c", "C", 0, 6, 9),
+            ("d", "D", 5, 7, 6), ("e", "E", 8, 10, 8), ("f", "F", 7, 9, 4)],
+        3: [("a", "A", 1, 4, 8), ("b", "B", 3, 5, 6), ("c", "C", 0, 6, 11),
+            ("d", "D", 5, 7, 7), ("e", "E", 6, 9, 9), ("f", "F", 8, 10, 7),
+            ("g", "G", 10, 12, 8)],
+    }[level]
+    items = [{"id": ident, "name": name, "start": start, "end": end, "value": value}
+             for ident, name, start, end, value in jobs]
+    best = 0
+    for mask in range(1 << len(items)):
+        selected = [items[i] for i in range(len(items)) if mask & (1 << i)]
+        ordered = sorted(selected, key=lambda x: (x["start"], x["end"]))
+        if all(a["end"] <= b["start"] for a, b in zip(ordered, ordered[1:])):
+            best = max(best, sum(x["value"] for x in selected))
+    return items, best
+
+
+def build(mode: str, lang: str, level: int, rng=None) -> tuple[dict, dict]:
+    """Return (public_game, private_answer)."""
+    rng = _rng(rng)
+    if mode not in MODE_KINDS:
+        raise ValueError("بازی نامعتبر است")
+    if lang not in LANG_NAMES:
+        raise ValueError("زبان نامعتبر است")
+    if level not in (1, 2, 3):
+        raise ValueError("سطح نامعتبر است")
+
+    base = {
+        "mode": mode, "name": MODE_NAMES[mode], "kind": MODE_KINDS[mode],
+        "level": level, "level_name": LEVEL_NAMES[level], "language": lang,
+        "language_name": LANG_NAMES[lang],
+    }
+
+    if mode == "sort":
+        item = puzzles.get("sort", lang, level, rng)
+        lines = _lines(item["code"])
+        if len(lines) < 2:
+            raise ValueError("پازل مرتب‌سازی باید دست‌کم دو خط داشته باشد")
+        original = list(range(len(lines)))
+        rng.shuffle(original)
+        ids_by_line = {i: f"i{rng.randrange(10**9):09d}" for i in range(len(lines))}
+        items = [{"id": ids_by_line[i], "text": lines[i]} for i in original]
+        answer_order = [ids_by_line[i] for i in range(len(lines))]
+        base.update(prompt="خط‌های برنامه را به ترتیب درست بچین.", title=item["title"],
+                    data={"items": items, "language": lang})
+        return base, {"order": answer_order, "units": len(answer_order), "explanation": item["code"]}
+
+    if mode in ("predict", "flash"):
+        item = puzzles.get("predict" if mode == "predict" else "sort", lang, level, rng)
+        code = _lines(item["code"])
+        output = item["output"]
+        if mode == "predict":
+            pred = puzzles.get("predict", lang, level, rng)
+            code, output = _lines(pred["code"]), pred["output"]
+            options = list(pred.get("choices") or [])
+        else:
+            options = [output, *_code_distractors(output)]
+        options = list(dict.fromkeys(str(x) for x in options))
+        if output not in options:
+            options.insert(0, output)
+        while len(options) < 4:
+            options.append(f"خروجی جایگزین {len(options)}")
+        options = options[:4]
+        choices, correct_id = _choice_payload(options, output, rng)
+        if mode == "predict":
+            base.update(prompt="این کد چه خروجی‌ای می‌دهد؟", title="حدس خروجی",
+                        data={"code": "\n".join(code), "choices": choices, "language": lang})
+            return base, {"choice": correct_id, "units": 1, "explanation": output}
+        base.update(prompt="کد را چند ثانیه ببین؛ بعد از حافظه خروجی‌اش را انتخاب کن.", title="فینال حافظه‌ای",
+                    data={"preview": "\n".join(code), "preview_seconds": {1: 6, 2: 5, 3: 4}[level],
+                          "choices": choices, "language": lang})
+        return base, {"choice": correct_id, "units": 1, "explanation": output}
+
+    if mode == "graph":
+        spec = _graph_spec(level)
+        optimum, paths, _ = _shortest_paths(spec["nodes"], spec["edges"], spec["start"], spec["goal"])
+        base.update(prompt="کوتاه‌ترین مسیر از شروع تا مقصد را انتخاب کن.", title="مسیر گمشده",
+                    data={"nodes": spec["nodes"], "edges": spec["edges"], "start": spec["start"], "goal": spec["goal"]})
+        return base, {"paths": paths, "optimal_cost": optimum, "units": max(1, len(paths[0]) - 1),
+                      "explanation": f"کم‌هزینه‌ترین مسیر: {' → '.join(paths[0])} (هزینهٔ {optimum})"}
+
+    if mode == "tree":
+        nodes, traversal, order = _tree(level, rng)
+        names = {"inorder": "میان‌ترتیب (چپ، ریشه، راست)",
+                 "preorder": "پیش‌ترتیب (ریشه، چپ، راست)",
+                 "postorder": "پس‌ترتیب (چپ، راست، ریشه)"}
+        base.update(prompt=f"گره‌ها را به ترتیب پیمایش {names[traversal]} انتخاب کن.",
+                    title="پیمایش درخت جست‌وجوی دودویی", data={"nodes": nodes, "root": nodes[0]["id"], "traversal": traversal})
+        return base, {"order": order, "units": len(order), "explanation": " → ".join(order)}
+
+    if mode == "stack":
+        ops, output = _stack_game(level, rng)
+        base.update(prompt="با اجرای عمل‌های پشته، خروجی‌های POP را به‌ترتیب انتخاب کن.",
+                    title="پشتهٔ LIFO", data={"operations": ops, "values": sorted(set(output + [max(output or [0]) + 2, 99]))})
+        return base, {"sequence": output, "units": len(output), "explanation": "خروجی POP: " + "، ".join(map(str, output))}
+
+    if mode == "paging":
+        refs = {
+            1: [1, 2, 3, 1, 4, 2, 5],
+            2: [1, 2, 3, 2, 4, 1, 5, 2, 1],
+            3: [1, 2, 3, 4, 2, 1, 5, 2, 4, 3, 1],
+        }[level]
+        capacity = {1: 3, 2: 3, 3: 4}[level]
+        policy = {1: "FIFO", 2: "LRU", 3: "OPT"}[level]
+        victims = _paging_answer(refs, capacity, policy)
+        base.update(prompt="شبیه‌سازی کن؛ هرجا قاب‌ها پر شدند، صفحهٔ قربانی را انتخاب کن.",
+                    title="جایگزینی صفحه", data={"references": refs, "capacity": capacity, "policy": policy})
+        return base, {"victims": victims, "units": max(1, len(victims)),
+                      "explanation": f"صفحه‌های جایگزین‌شده با {policy}: " + "، ".join(map(str, victims))}
+
+    if mode == "huffman":
+        variants = {
+            1: ({"A": "0", "B": "10", "C": "11"}, "CABBA"),
+            2: ({"A": "0", "B": "10", "C": "110", "D": "111"}, "DABCD"),
+            3: ({"A": "0", "B": "10", "C": "110", "D": "1110", "E": "1111"}, "DECADE"),
+        }
+        codes, message = variants[level]
+        bits = "".join(codes[ch] for ch in message)
+        base.update(prompt="رشتهٔ بیتی را با جدول کد هافمن به متن تبدیل کن.", title="رمزگشایی هافمن",
+                    data={"codes": codes, "bits": bits})
+        return base, {"text": message, "units": len(message), "explanation": message}
+
+    if mode == "dfa":
+        text = {1: "101", 2: "11010", 3: "1011010011"}[level]
+        transitions = {"q0": {"0": "q0", "1": "q1"}, "q1": {"0": "q1", "1": "q0"}}
+        state = "q0"
+        path = []
+        for char in text:
+            state = transitions[state][char]
+            path.append(state)
+        base.update(prompt="رشته را در DFA دنبال کن و حالت مقصد هر گام را انتخاب کن.",
+                    title="ماشین حالت — زوج بودن تعداد ۱ها",
+                    data={"states": ["q0", "q1"], "alphabet": ["0", "1"], "input": text,
+                          "start": "q0", "accepting": ["q0"], "transitions": transitions})
+        return base, {"states": path, "units": len(path) + 1, "accepted": state == "q0",
+                      "explanation": f"مسیر حالت‌ها: q0 → {' → '.join(path)}؛ رشته {'پذیرفته می‌شود' if state == 'q0' else 'رد می‌شود'}"}
+
+    if mode == "sortlive":
+        values = {1: [5, 2, 4, 1], 2: [8, 3, 6, 2, 7], 3: [9, 4, 7, 1, 6, 3]}[level]
+        base.update(prompt="با جابه‌جایی همسایه‌ها، آرایه را صعودی مرتب کن.", title="مرتب‌سازی زنده — Bubble sort",
+                    data={"values": values, "algorithm": "جابه‌جایی خانه‌های کنار هم"})
+        return base, {"sorted": sorted(values), "units": len(values) - 1,
+                      "explanation": "ترتیب نهایی: " + "، ".join(map(str, sorted(values)))}
+
+    if mode == "knapsack":
+        items, optimum = _knapsack_items(level)
+        base.update(prompt="آیتم‌ها را انتخاب کن؛ ارزش را بیشینه کن و از ظرفیت نگذَر.",
+                    title="کوله‌پشتی ۰/۱", data={"items": items, "capacity": {1: 6, 2: 9, 3: 12}[level]})
+        return base, {"optimal_value": optimum, "items": items, "capacity": {1: 6, 2: 9, 3: 12}[level],
+                      "units": max(1, optimum), "explanation": f"بهترین ارزش ممکن: {optimum}"}
+
+    if mode == "konigsberg":
+        spec = _euler_graph(level)
+        base.update(prompt="گره‌های با درجهٔ فرد را مشخص کن و بگو آیا مسیر اویلری ممکن است؟",
+                    title="پل‌های کونیگزبرگ", data={"nodes": spec["nodes"], "edges": spec["edges"]})
+        return base, {"odd": spec["odd"], "possible": spec["possible"], "units": len(spec["nodes"]) + 1,
+                      "explanation": f"گره‌های فرد: {', '.join(spec['odd']) or 'هیچ‌کدام'}؛ {'مسیر ممکن است' if spec['possible'] else 'مسیر اویلری ممکن نیست'}"}
+
+    if mode == "schedule":
+        jobs, optimum = _schedule_jobs(level)
+        base.update(prompt="پردازش‌های سازگار را انتخاب کن تا مجموع ارزش بیشینه شود.",
+                    title="زمان‌بندی پردازش‌ها", data={"jobs": jobs})
+        return base, {"optimal_value": optimum, "jobs": jobs, "units": max(1, optimum),
+                      "explanation": f"بیشترین ارزش زمان‌بندی: {optimum}"}
+
+    raise ValueError("بازی تعریف نشده است")
+
+
+def grade(mode: str, private: dict, response: Any) -> dict:
+    """Grade a public response against server-only answer data.
+
+    Returns progress units and a safe explanation. Invalid/malformed responses
+    always receive zero progress; the caller still controls retries and timing.
+    """
+    if not isinstance(response, dict):
+        response = {}
+    total = max(1, int(private.get("units") or 1))
+    correct = 0
+    full = False
+
+    def seq(value, key):
+        got = value.get(key, [])
+        return [str(x) for x in got] if isinstance(got, list) else []
+
+    if mode == "sort":
+        expected = [str(x) for x in private.get("order", [])]
+        got = seq(response, "order")
+        correct = _prefix(got, expected)
+        full = len(got) == len(expected) and got == expected
+    elif mode in ("predict", "flash"):
+        full = str(response.get("choice", "")) == str(private.get("choice", ""))
+        correct = total if full else 0
+    elif mode == "graph":
+        got = seq(response, "path")
+        paths = private.get("paths", [])
+        best_prefix = max((_prefix(got, [str(x) for x in p]) for p in paths), default=0)
+        correct = min(total, best_prefix - 1) if best_prefix else 0
+        full = any(got == p for p in paths)
+    elif mode == "tree":
+        expected = [str(x) for x in private.get("order", [])]
+        got = seq(response, "order")
+        correct = _prefix(got, expected)
+        full = len(got) == len(expected) and got == expected
+    elif mode == "stack":
+        expected = [str(x) for x in private.get("sequence", [])]
+        got = [str(x) for x in response.get("sequence", [])] if isinstance(response.get("sequence"), list) else []
+        correct = _prefix(got, expected)
+        full = len(got) == len(expected) and got == expected
+    elif mode == "paging":
+        expected = [str(x) for x in private.get("victims", [])]
+        got = [str(x) for x in response.get("victims", [])] if isinstance(response.get("victims"), list) else []
+        correct = _prefix(got, expected)
+        full = len(got) == len(expected) and got == expected
+    elif mode == "huffman":
+        expected = str(private.get("text", ""))
+        got = str(response.get("text", ""))[:200]
+        correct = _prefix(list(got), list(expected))
+        full = got == expected
+    elif mode == "dfa":
+        expected = [str(x) for x in private.get("states", [])]
+        got = seq(response, "states")
+        path_score = _prefix(got, expected)
+        path_complete = len(got) == len(expected) and got == expected
+        accepted = response.get("accepted")
+        accept_matches = isinstance(accepted, bool) and accepted == bool(private.get("accepted"))
+        # The final accept/reject decision is a unit only after the full input
+        # has been traversed; an intermediate state must not earn it early.
+        correct = min(total, path_score + (1 if path_complete and accept_matches else 0))
+        full = path_complete and accept_matches
+    elif mode == "sortlive":
+        expected = [int(x) for x in private.get("sorted", [])]
+        raw = response.get("values")
+        got = raw if isinstance(raw, list) and all(type(x) is int for x in raw) else []
+        if len(got) == len(expected) and sorted(got) == sorted(expected):
+            correct = sum(1 for a, b in zip(got, got[1:]) if a <= b)
+            full = got == expected
+    elif mode == "knapsack":
+        items = {str(x["id"]): x for x in private.get("items", [])}
+        chosen = seq(response, "selected")
+        if len(set(chosen)) == len(chosen) and all(x in items for x in chosen):
+            weight = sum(int(items[x]["weight"]) for x in chosen)
+            value = sum(int(items[x]["value"]) for x in chosen)
+            if weight <= int(private.get("capacity", 0)):
+                correct = min(total, value)
+                full = value == int(private.get("optimal_value", 0))
+    elif mode == "konigsberg":
+        expected = set(str(x) for x in private.get("odd", []))
+        got = set(seq(response, "odd"))
+        node_count = max(0, total - 1)
+        correct = max(0, node_count - len(expected.symmetric_difference(got)))
+        possible = response.get("possible")
+        possible_matches = isinstance(possible, bool) and possible == bool(private.get("possible"))
+        if possible_matches:
+            correct += 1
+        full = got == expected and possible_matches
+    elif mode == "schedule":
+        jobs = {str(x["id"]): x for x in private.get("jobs", [])}
+        chosen = seq(response, "selected")
+        if len(set(chosen)) == len(chosen) and all(x in jobs for x in chosen):
+            selected = sorted((jobs[x] for x in chosen), key=lambda x: (x["start"], x["end"]))
+            valid = all(int(a["end"]) <= int(b["start"]) for a, b in zip(selected, selected[1:]))
+            value = sum(int(x["value"]) for x in selected)
+            if valid:
+                correct = min(total, value)
+                full = value == int(private.get("optimal_value", 0))
+
+    correct = max(0, min(total, int(correct)))
+    return {
+        "correct_units": correct,
+        "total_units": total,
+        "ratio": correct / total,
+        "full": bool(full and correct >= total),
+        "explanation": str(private.get("explanation", ""))[:500],
+    }
+
+
+def _prefix(got, expected) -> int:
+    count = 0
+    for a, b in zip(got, expected):
+        if a != b:
+            break
+        count += 1
+    return count

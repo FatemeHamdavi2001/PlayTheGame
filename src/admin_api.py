@@ -124,6 +124,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
             <tbody></tbody>
           </table>
         </div>
+        <div class="pager" id="players-pager"><button type="button" id="pl-prev" class="btn ghost sm">قبلی</button><span id="pl-pageinfo"></span><button type="button" id="pl-next" class="btn ghost sm">بعدی</button></div>
       </div>
     </div>
 
@@ -141,6 +142,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
             <tbody></tbody>
           </table>
         </div>
+        <div class="pager" id="results-pager"><button type="button" id="res-prev" class="btn ghost sm">قبلی</button><span id="res-pageinfo"></span><button type="button" id="res-next" class="btn ghost sm">بعدی</button></div>
       </div>
     </div>
 
@@ -221,8 +223,10 @@ def stage_view() -> dict:
     games = configured_games(cfg)
     return {
         "mode": games[0], "games": games, "lang": cfg.get("lang", "js"),
-        "level": int(cfg.get("level") or 2), "time": int(cfg.get("time") or 30),
-        "shields": int(cfg.get("shields") or 1), "bonus": int(cfg.get("bonus") or 2),
+        "level": max(1, min(3, int(cfg.get("level") or 2))),
+        "time": max(10, min(120, int(cfg.get("time") or 30))),
+        "shields": max(0, min(3, int(cfg.get("shields", 1)))),
+        "bonus": max(0, min(6, int(cfg.get("bonus", 2)))),
         "stage": int(cfg.get("stage") or 1), "title": cfg.get("title", ""),
         "open": int(cfg.get("open") or 0),
         "start_at": int(cfg.get("start_at") or 0),
@@ -293,11 +297,12 @@ def panel(h) -> None:
 
 def overview(h) -> None:
     v = stage_effective()
-    players = state.list_players()
+    with state.connect() as con:
+        contests = int(con.execute("SELECT COUNT(DISTINCT stage_key) FROM rounds WHERE stage_key <> ''").fetchone()[0])
     stats = {
-        "players": len(players),
-        "contests": len({p.get("stage") for p in players if p.get("stage")}),
-        "attempts": sum(int(p.get("plays") or 0) for p in players),
+        "players": state.count_players(),
+        "contests": contests,
+        "attempts": state.count_scores(),
         "flags": state.flag_count(),
     }
     top = state.top_scores(10)
@@ -357,7 +362,10 @@ def stage_save(h) -> None:
     if auto:
         if not start_at:
             return h._fail("برای زمان‌بندی خودکار، تاریخ و ساعت شروع را بده", 400)
-        window = int(b.get("window_min") or 60)
+        try:
+            window = int(b.get("window_min") or 60)
+        except (TypeError, ValueError):
+            return h._fail("مدت باز بودن نامعتبر است", 400)
         end_at = start_at + max(1, min(600, window)) * 60
 
     cfg = state.set_active({
@@ -384,9 +392,16 @@ def stage_action(h, action: str) -> None:
 
 
 def players_list(h, qs: dict) -> None:
-    search = (qs.get("search") or [""])[0].strip()
-    rows = state.list_players(search)
-    return h._json({"ok": True, "players": rows})
+    search = (qs.get("search") or [""])[0].strip()[:100]
+    try:
+        page = max(1, int((qs.get("page") or ["1"])[0]))
+        page_size = max(1, min(100, int((qs.get("page_size") or ["50"])[0])))
+    except (TypeError, ValueError):
+        return h._fail("پارامتر صفحه‌بندی نامعتبر است", 400)
+    total = state.count_players(search)
+    rows = state.list_players(search, page_size, (page - 1) * page_size)
+    return h._json({"ok": True, "players": rows, "total": total,
+                    "page": page, "page_size": page_size})
 
 
 def player_action(h) -> None:
@@ -420,12 +435,19 @@ def player_action(h) -> None:
 
 
 def results(h, qs: dict) -> None:
-    limit = 200
-    return h._json({"ok": True, "rows": state.all_scores(limit)})
+    try:
+        page = max(1, int((qs.get("page") or ["1"])[0]))
+        page_size = max(1, min(100, int((qs.get("page_size") or ["50"])[0])))
+    except (TypeError, ValueError):
+        return h._fail("پارامتر صفحه‌بندی نامعتبر است", 400)
+    total = state.count_scores()
+    rows = state.all_scores(page_size, (page - 1) * page_size)
+    return h._json({"ok": True, "rows": rows, "total": total,
+                    "page": page, "page_size": page_size})
 
 
 def results_csv(h) -> None:
-    rows = state.all_scores(5000)
+    rows = state.all_scores(limit=None)
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["rank", "name", "username", "student_id", "major",
@@ -446,18 +468,31 @@ def settings_get(h) -> None:
 
 def settings_save(h) -> None:
     b = _json_body(h)
-    allowed = {"site_title", "site_subtitle", "registration_open"}
-    for k in allowed:
-        if k in b:
-            v = b[k]
-            if k == "registration_open":
-                state.set_setting(k, "1" if str(v) in ("1", "true", "on", "True") else "0")
-            else:
-                state.set_setting(k, _safe_str(v, 120))
+    updates: dict[str, str] = {}
+    if "site_title" in b:
+        title = _safe_str(b.get("site_title"), 80)
+        if not title:
+            return h._fail("عنوان سایت نمی‌تواند خالی باشد", 400)
+        updates["site_title"] = title
+    if "site_subtitle" in b:
+        updates["site_subtitle"] = _safe_str(b.get("site_subtitle"), 160)
+    if "registration_open" in b:
+        value = b["registration_open"]
+        updates["registration_open"] = "1" if str(value) in ("1", "true", "on", "True") else "0"
     if "majors" in b:
-        vals = [str(x).strip() for x in (b["majors"] or []) if str(x).strip()]
-        state.set_setting("majors", json.dumps(vals[:20], ensure_ascii=False))
-    state.audit("admin", "settings_save", json.dumps(list(b.keys())))
+        if not isinstance(b["majors"], list):
+            return h._fail("فهرست رشته‌ها باید آرایه باشد", 400)
+        vals = []
+        for raw in b["majors"]:
+            value = _safe_str(raw, 40)
+            if value and value not in vals:
+                vals.append(value)
+        if not vals:
+            return h._fail("دست‌کم یک رشته برای ثبت‌نام لازم است", 400)
+        updates["majors"] = json.dumps(vals[:20], ensure_ascii=False)
+    for key, value in updates.items():
+        state.set_setting(key, value)
+    state.audit("admin", "settings_save", json.dumps(list(updates.keys())))
     return h._json({"ok": True, "settings": state.get_settings()})
 
 

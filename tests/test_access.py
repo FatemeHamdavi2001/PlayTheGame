@@ -62,7 +62,7 @@ srv.serve_forever()
             self.assertEqual(page.status, 200)
             self.assertIn(b'id="scr-setup"', page.read())
         account = dict(username='Admin', first_name='سارا', last_name='آزمایشی',
-                       student_id='40111111', phone='09120000000', major='ریاضی',
+                       student_id='40111111', phone='09120000000', major='علوم کامپیوتر',
                        password=secrets.token_hex(12) + 'aA1')
         self.api('register', account, status=409)
         self.api('login', account, status=401)

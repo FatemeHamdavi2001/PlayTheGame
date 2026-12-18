@@ -262,3 +262,7 @@ td.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 #ptg-admin-root #panel th{background:#f7f4fc!important;color:#4f2e84!important}
 #ptg-admin-root #panel td{border-color:#eee9f5!important}
 #ptg-admin-root #panel .audit-item{background:#f7f6fb!important;border-color:#e5e0ef!important}
+.pager{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;color:var(--muted);font-size:.82rem;flex-wrap:wrap}
+.pager button{min-width:78px}
+.pager button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:520px){.pager{justify-content:space-between}.pager span{flex:1;text-align:center}.pager button{min-width:68px}}

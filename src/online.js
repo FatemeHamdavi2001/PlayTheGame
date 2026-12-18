@@ -50,11 +50,47 @@
   }
 
   /* ---------------- فرم ورود / ثبت‌نام (دو تب) ---------------- */
-  const MAJORS = [
+  let MAJORS = [
     "مهندسی کامپیوتر", "مهندسی نرم‌افزار", "مهندسی فناوری اطلاعات (IT)",
     "علوم کامپیوتر", "مهندسی برق", "مهندسی پزشکی", "ریاضیات و کاربردها",
     "آمار", "مهندسی مکانیک", "مهندسی عمران", "سایر رشته‌ها",
   ];
+  let SITE_INFO = null;
+  const htmlEscape = (value) => String(value ?? "").replace(/[&<>\"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function setOptions(select, values, selected = "") {
+    if (!select) return;
+    select.replaceChildren(new Option("— انتخاب —", ""));
+    values.forEach((value) => {
+      const option = new Option(value, value);
+      select.add(option);
+    });
+    select.value = selected;
+  }
+  window.PTGSetMajorOptions = setOptions;
+  function applySiteSettings(site) {
+    if (!site || typeof site !== "object") return;
+    SITE_INFO = site;
+    if (Array.isArray(site.majors) && site.majors.length) {
+      MAJORS = site.majors.map((value) => String(value)).slice(0, 20);
+      window.PTG_MAJORS = MAJORS.slice();
+      const signupMajor = document.getElementById("su-major");
+      const profileMajor = document.getElementById("pf-major");
+      if (signupMajor) setOptions(signupMajor, MAJORS, signupMajor.value);
+      if (profileMajor) setOptions(profileMajor, MAJORS, profileMajor.value);
+    }
+    const title = String(site.site_title || "PLAY THE GAME").trim();
+    const subtitle = String(site.site_subtitle || "").trim();
+    document.title = title + " — مسابقهٔ برنامه‌نویسی";
+    document.querySelectorAll(".login-brand,.lobby-brand").forEach((el) => { el.textContent = title; });
+    const authSubtitle = document.getElementById("site-auth-subtitle");
+    if (authSubtitle) authSubtitle.textContent = subtitle;
+    const lobbySubtitle = document.getElementById("site-subtitle");
+    if (lobbySubtitle) lobbySubtitle.textContent = subtitle;
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.content = subtitle || title;
+    const signupTab = document.getElementById("tab-signup");
+    if (signupTab) signupTab.hidden = site.registration_open === false;
+  }
 
   const inputCss = "width:100%;padding:.72em .9em;border-radius:0;border:1px solid rgba(70,160,255,.34);background:rgba(2,9,26,.92);color:var(--txt);font-family:var(--f-body,inherit);font-size:15px;text-align:center;outline:none;transition:border-color .2s, box-shadow .2s;box-shadow:inset 0 0 0 1px rgba(34,211,255,.06)";
   const labelCss = "font-size:.8em;color:var(--muted);text-align:right;display:block;margin-top:8px";
@@ -69,6 +105,7 @@
         <div class="access-art"><div class="login-brand" dir="ltr">PLAY THE GAME!</div>
           <img src="/assets/lobby.webp" alt="" width="900" height="900"></div>
         <div class="access-form">
+        <p id="site-auth-subtitle" style="color:var(--muted);font-size:.82em;text-align:center;margin:.2em 0 .7em"></p>
         <div style="display:flex;gap:8px;margin:14px 0 6px">
           <button class="btn small" id="tab-login" style="flex:1">ورود</button>
           <button class="btn small ghost" id="tab-signup" style="flex:1">ثبت‌نام</button>
@@ -95,7 +132,7 @@
           <div style="grid-column:1/-1"><label style="${labelCss}">رشتهٔ تحصیلی</label>
             <select id="su-major" style="${inputCss};appearance:none;text-align-last:center">
               <option value="">— انتخاب رشته —</option>
-              ${MAJORS.map(m => `<option value="${m}">${m}</option>`).join("")}
+              ${MAJORS.map(m => `<option value="${htmlEscape(m)}">${htmlEscape(m)}</option>`).join("")}
             </select></div>
           <div style="grid-column:1/-1"><label style="${labelCss}">رمز عبور</label>
             <input id="su-pass" type="password" autocomplete="new-password" placeholder="حداقل ۸ کاراکتر" dir="ltr" style="${inputCss}">
@@ -112,6 +149,7 @@
         </div>
       </main>`;
     document.body.appendChild(el);
+    if (SITE_INFO) applySiteSettings(SITE_INFO);
 
     // Escape فرم را نمی‌بندد
     el.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); } }, true);
@@ -123,7 +161,7 @@
     const errBox = el.querySelector("#lg-err");
 
     const showTab = (which) => {
-      const isLogin = which === "login";
+      const isLogin = which === "login" || (SITE_INFO && SITE_INFO.registration_open === false);
       paneLogin.style.display = isLogin ? "grid" : "none";
       paneSignup.style.display = isLogin ? "none" : "grid";
       tabLogin.classList.toggle("ghost", !isLogin);
@@ -284,23 +322,41 @@
   /* ---------------- شروع دور ---------------- */
   async function beginRound() {
     if (!API) throw new Error("بازی فقط روی سرور در دسترس است");
-    await ensurePlayer();          // تا ورود/ثبت‌نام کامل نشود، دوری شروع نمی‌شود
-    // ⛔ هیچ تنظیمی از کلاینت نمی‌رود؛ سرور تصمیم می‌گیرد کدام بازی/زبان/سطح
+    await ensurePlayer();
     const d = await api("/api/begin-round", { player_token: ON.playerToken });
     ON.roundToken = d.round_token;
     ON.roundId = d.round_id;
     ON.roundMode = d.mode;
     ON.roundGameIndex = d.game_index || 1;
     ON.roundGamesTotal = d.games_total || 1;
-    ON.total = d.line_count;
+    ON.game = d.game || null;
+    ON.total = d.line_count || 0;
     ON.fixed = 0;
     ON.mistakes = 0;
     ON.seq = [];
-    ON.startedAt = Date.now();
-    return d;   // { lines (shuffled), output, seconds, shields, line_count, ... }
+    ON.startedAt = 0;
+    return d;
   }
 
-  /* ---------------- هر کلیک ---------------- */
+  async function startRound() {
+    if (!API || !ON.roundToken) throw new Error("دور فعالی وجود ندارد");
+    const d = await api("/api/round-start", { round_token: ON.roundToken });
+    ON.startedAt = Date.now();
+    ON.serverStart = d.started_at;
+    return d;
+  }
+
+  async function progress(response, mistake = false) {
+    if (!API || !ON.roundToken) throw new Error("دور فعالی وجود ندارد");
+    const d = await api("/api/round-progress", {
+      round_token: ON.roundToken, response, mistake,
+    });
+    ON.fixed = Number(d.correct_units || 0);
+    ON.mistakes = Number(d.mistakes || 0);
+    return d;
+  }
+
+  /* ---------------- هر کلیک legacy ---------------- */
   async function click(index) {
     if (!API || !ON.roundToken) return null;
     try {
@@ -321,21 +377,18 @@
   }
 
   /* ---------------- پایان دور ---------------- */
-  async function finish({ secondsLeft, clientScore, choice, forfeit }) {
+  async function finish({ response, secondsLeft, clientScore, choice, forfeit } = {}) {
     if (!API || !ON.roundToken) return null;
     try {
       const d = await api("/api/finish-round", {
-        round_token: ON.roundToken,
-        choice, forfeit,
-        seq: ON.seq.length === ON.total ? ON.seq : [],   // فقط اگر کامل بود
-        seconds_left: Math.max(0, Math.round(secondsLeft)),
+        round_token: ON.roundToken, response, choice, forfeit: !!forfeit,
         client_score: clientScore,
-        duration_ms: Date.now() - ON.startedAt,
+        seconds_left: Math.max(0, Math.round(Number(secondsLeft) || 0)),
       });
-      return d;   // { ok, win, score, correct_lines, total_lines }
+      return d;
     } catch (e) {
       ON.lastError = String(e.message || e);
-      return { ok: false, error: ON.lastError };
+      return { ok: false, error: ON.lastError, status: e.status };
     }
   }
 
@@ -531,6 +584,7 @@
     main.className = "lobby-main";
     main.innerHTML = `
       <h1 class="lobby-title">آمادهٔ <span>رقابتی؟</span></h1>
+      <p id="site-subtitle" class="lobby-subtitle"></p>
       <section id="today-card" aria-labelledby="act-mode">
         <img class="lobby-art" src="/assets/lobby.webp" alt="" width="900" height="900">
         <div class="lobby-details">
@@ -549,6 +603,7 @@
     // Keep the engine's setup controls mounted, but out of the lobby.
     for (const child of setup.children) child.style.display = "none";
     setup.append(nav, main);
+    applySiteSettings(SITE_INFO);
     main.querySelector("#btn-play-now").onclick = startTodayRound;
   }
 
@@ -567,6 +622,7 @@
   /* ---------------- اتصال به موتور بازی (بدون دست‌زدن به منطق UI) ---------------- */
   /* بازی پایه توابع را با نام سراسری می‌شناسد: newRound / pick / win / endRound */
   function bindEngine() {
+    if (window.PTG_QUIZ_V2) return true;
     if (typeof window.newRound !== "function") return false;
     const engineEnd = window.endRound;
     // Local hints assume a different line ordering than the server.
@@ -805,6 +861,8 @@
   }
 
   async function boot2() {
+    const site = await api("/api/site", null, "GET").catch(() => null);
+    applySiteSettings(site);
     if (sessionStorage.getItem("ptg.admin") && await openAdminPanel()) return;
     if (ON.playerToken) {
       try {
@@ -847,6 +905,7 @@
       if (document.hidden) return;
       fetchActive().then((a) => { if (a) paintActiveCard(); });
     }, 20000);
+    if (window.PTG_QUIZ_V2) window.PTGQuizClient?.attach();
 
   }
   if (!bindEngine()) {
@@ -855,7 +914,7 @@
     boot2();
   }
 
-  window.PTG_API = { api, sectionPage, clearPlayer, ensurePlayer, beginRound, click, finish, leaderboard, ON };
+  window.PTG_API = { api, sectionPage, clearPlayer, ensurePlayer, beginRound, startRound, progress, click, finish, leaderboard, ON };
 })();
 
 /* ============================================================
@@ -998,7 +1057,7 @@
       <div class="pf-stat"><b>${d.plays}</b><span>بازی</span></div>
       <div class="pf-stat"><b>${d.wins}</b><span>برد</span></div>
       <div class="pf-stat"><b>${d.best}</b><span>بهترین امتیاز</span></div>
-      <div class="pf-stat"><b>${d.better_than}</b><span>نفر پایین‌تر از تو</span></div>`;
+      <div class="pf-stat"><b>${d.rank == null ? "—" : `${d.rank}/${d.ranked_players}`}</b><span>رتبهٔ کلی</span></div>`;
 
     // نشان‌ها: هر ۱۳ موضوع — آن‌هایی که بازی نکرده، قفل
     let MODE_NAMES = window.MODE_NAMES || {};
@@ -1029,13 +1088,9 @@
     const bioEl = el.querySelector("#pf-bio");
     if (bioEl) bioEl.value = d.bio || "";
     const sel = el.querySelector("#pf-major");
-    const majors = window.PTG_MAJORS || [
-      "مهندسی کامپیوتر", "مهندسی نرم‌افزار", "مهندسی فناوری اطلاعات (IT)",
-      "علوم کامپیوتر", "مهندسی برق", "مهندسی پزشکی", "ریاضیات و کاربردها",
-      "آمار", "مهندسی مکانیک", "مهندسی عمران", "سایر رشته‌ها",
-    ];
-    sel.innerHTML = `<option value="">— انتخاب —</option>` + majors.map(m => `<option value="${m}">${m}</option>`).join("");
-    sel.value = d.major || "";
+    const majors = Array.isArray(window.PTG_MAJORS) && window.PTG_MAJORS.length
+      ? window.PTG_MAJORS : [d.major].filter(Boolean);
+    window.PTGSetMajorOptions?.(sel, majors, d.major || "");
 
     // آواتار: چند ایموجی + حروف اول
     const AVS = ["👨‍💻", "👩‍💻", "🧑‍💻", "🦉", "🐺", "🚀", "⚡", "🏆"];
