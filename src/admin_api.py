@@ -3,7 +3,7 @@
 API و صفحهٔ پنل ادمین — همهٔ مدیریت سایت از اینجا.
 
 قابلیت‌ها:
-  • انتخاب بازی/زبان/سطح/زمان/شیلد/جایزه/مرحله (همان چیزهایی که نسخهٔ ۵ داشت)
+  • انتخاب یک یا چند بازی به ترتیب، همراه زبان/سطح/زمان/شیلد/جایزه/مرحله
   • زمان‌بندی خودکار مرحله (روز و ساعت شروع + مدت باز بودن)
   • باز/بسته‌کردن دستی + شمارش معکوس واقعی روی صفحهٔ اول
   • مدیریت بازیکن‌ها: مسدود/آزاد، آزادکردن شمارهٔ دانشجویی، بازنشانی رمز، حذف
@@ -47,7 +47,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <button data-tab="settings">تنظیمات</button>
     </nav>
     <div class="acts">
-      <button id="logout" class="btn danger sm">خروج</button>
+      <button id="logout" class="btn danger sm" title="بازگشت به صفحهٔ ورود">خروج از مدیریت</button>
     </div>
   </header>
 
@@ -74,7 +74,10 @@ ADMIN_HTML = r'''<!DOCTYPE html>
         <div class="form-cols">
           <div class="field"><label>عنوان مرحله</label><input id="f-title" placeholder="مرحلهٔ ۱ — مرتب‌سازی"></div>
           <div class="field"><label>شمارهٔ مرحله</label><input id="f-stage" type="number" min="1" value="1"></div>
-          <div class="field"><label for="f-mode">نوع مسابقه</label><select id="f-mode"></select></div>
+          <fieldset class="field game-picker">
+            <legend>بازی‌های مسابقه <span class="hint">(می‌توانی چند بازی انتخاب کنی؛ ترتیب گزینه‌ها، ترتیب بازی است)</span></legend>
+            <div id="f-games" class="game-checks" aria-label="انتخاب بازی‌های مسابقه"></div>
+          </fieldset>
           <div class="field"><label>زبان کد</label><select id="f-lang">
             <option value="js">JavaScript</option><option value="py">Python</option>
             <option value="cpp">C++</option><option value="java">Java</option>
@@ -172,6 +175,14 @@ ADMIN_HTML = r'''<!DOCTYPE html>
 </html>'''
 
 
+def panel_fragment() -> str:
+    """HTML پنل برای قراردادن در همان صفحهٔ سایت، نه یک سایت جداگانه."""
+    start = ADMIN_HTML.index('<section id="panel"')
+    marker = '\n</section>\n\n<script src="/admin.js"></script>'
+    end = ADMIN_HTML.index(marker, start) + len('\n</section>')
+    return ADMIN_HTML[start:end]
+
+
 # ---------------------------------------------------------------- API
 def _ip(h) -> str:
     fwd = h.headers.get("X-Forwarded-For", "")
@@ -195,10 +206,21 @@ def _safe_str(v, n=120) -> str:
 
 
 # ---------------- وضعیت مرحله ----------------
+def configured_games(cfg: dict | None = None) -> list[str]:
+    cfg = cfg or state.get_active()
+    known = _mode_list()
+    raw = cfg.get("games")
+    if not isinstance(raw, list) or not raw:
+        raw = [cfg.get("mode") or "sort"]
+    games = list(dict.fromkeys(str(mode) for mode in raw if str(mode) in known))
+    return games or ["sort"]
+
+
 def stage_view() -> dict:
     cfg = state.get_active()
+    games = configured_games(cfg)
     return {
-        "mode": cfg.get("mode", "sort"), "lang": cfg.get("lang", "js"),
+        "mode": games[0], "games": games, "lang": cfg.get("lang", "js"),
         "level": int(cfg.get("level") or 2), "time": int(cfg.get("time") or 30),
         "shields": int(cfg.get("shields") or 1), "bonus": int(cfg.get("bonus") or 2),
         "stage": int(cfg.get("stage") or 1), "title": cfg.get("title", ""),
@@ -239,10 +261,11 @@ def stage_public() -> dict:
     """نسخهٔ عمومی (بدون هیچ داده‌ای که بتواند تقلب را آسان کند)."""
     v = stage_effective()
     from src.puzzles import MODE_NAMES
+    names = [MODE_NAMES.get(mode, mode) for mode in v["games"]]
     return {
         "stage": v["stage"], "title": v["title"] or f"مرحلهٔ {v['stage']}",
-        "mode": v["mode"], "mode_name": MODE_NAMES.get(v["mode"], v["mode"]),
-        "lang": v["lang"], "level": v["level"], "time": v["time"],
+        "mode": v["mode"], "games": v["games"], "games_names": names,
+        "mode_name": names[0], "lang": v["lang"], "level": v["level"], "time": v["time"],
         "shields": v["shields"], "bonus": v["bonus"],
         "open": 1 if v["state"] == "open" else 0,
         "state": v["state"], "starts_in": v["starts_in"],
@@ -262,6 +285,10 @@ def admin_login(h, ok_valid, body=None) -> None:
     token = auth.sign({"kind": "admin"}, 8 * 3600)
     state.audit("admin", "login", _ip(h))
     return h._json({"ok": True, "role": "admin", "token": token, "ttl": 8 * 3600})
+
+
+def panel(h) -> None:
+    return h._send(200, panel_fragment().encode("utf-8"), "text/html; charset=utf-8")
 
 
 def overview(h) -> None:
@@ -292,10 +319,19 @@ def _mode_list() -> dict:
 
 def stage_save(h) -> None:
     b = _json_body(h)
-    if "mode" in b:
-        from src.antifraud import MODES
-        if b["mode"] not in MODES:
-            return h._fail("بازی نامعتبر", 400)
+    from src.antifraud import MODES
+    requested = b.get("games")
+    if requested is None:
+        requested = [b.get("mode") or state.get_active().get("mode") or "sort"]
+    if not isinstance(requested, list):
+        return h._fail("فهرست بازی‌ها نامعتبر است", 400)
+    if any(not isinstance(mode, str) or mode not in MODES for mode in requested):
+        return h._fail("یکی از بازی‌های انتخاب‌شده نامعتبر است", 400)
+    games = list(dict.fromkeys(requested))
+    if len(games) != len(requested):
+        return h._fail("هر بازی را فقط یک‌بار انتخاب کن", 400)
+    if not games:
+        return h._fail("حداقل یک بازی برای مسابقه انتخاب کن", 400)
     if "lang" in b and b["lang"] not in ("js", "py", "cpp", "java"):
         return h._fail("زبان نامعتبر", 400)
     try:
@@ -325,10 +361,10 @@ def stage_save(h) -> None:
         end_at = start_at + max(1, min(600, window)) * 60
 
     cfg = state.set_active({
-        "mode": b.get("mode"), "lang": b.get("lang"), "level": level,
+        "mode": games[0], "games": games, "lang": b.get("lang"), "level": level,
         "time": t, "shields": sh, "bonus": bn, "stage": st,
         "title": _safe_str(b.get("title"), 60) or f"مرحلهٔ {st}",
-        "open": 1 if str(b.get("open") or "0") in ("1", "true") else 0,
+        "open": 1 if str(b.get("open", state.get_active().get("open", 0)) or "0") in ("1", "true") else 0,
         "auto": auto, "start_at": start_at, "end_at": end_at,
     })
     state.audit("admin", "stage_save", json.dumps(cfg, ensure_ascii=False))

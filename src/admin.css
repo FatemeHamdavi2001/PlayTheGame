@@ -203,3 +203,62 @@ td.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .card-head { display: flex !important; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .card-head .pill { margin: 0 !important; flex: none; }
 .card-head h2, .card-head h3 { margin: 0 !important; }
+
+/* پنل درون‌صفحه‌ای و انتخاب چند بازی */
+#ptg-admin-root{position:fixed;inset:0;z-index:9990;overflow:auto;background:#f7f6fb}
+#ptg-admin-root #panel{min-height:100dvh}
+.game-picker{grid-column:1/-1;border:0;padding:0;margin:4px 0 18px}
+.game-picker legend{font-size:.9rem;font-weight:800;color:var(--txt);margin-bottom:9px}
+.game-picker legend .hint{font-weight:400;margin-inline-start:6px}
+.game-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px}
+.game-option{display:flex!important;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;min-height:48px;color:var(--txt)!important}
+.game-option:has(input:checked){border-color:var(--violet);background:#f4efff;box-shadow:0 0 0 2px rgba(86,39,174,.08)}
+.game-option input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--violet)}
+@media(max-width:520px){.game-checks{grid-template-columns:1fr 1fr;gap:6px}.game-option{font-size:.82rem;padding:9px;min-height:46px}}
+
+/* Keep the embedded organizer panel legible above the competition's neon theme. */
+#ptg-admin-root{
+  --surface:#fff;--surface2:#fff;--line:#ded7ec;--line2:#e5e0ef;
+  --txt:#271c42;--muted:#55466e;--muted2:#665b7d;
+  --violet:#5725af;--cyan:#5425a9;--green:#077052;--ember:#5627ae;
+  --f-title:'Lalezar','Vazirmatn',sans-serif;--f-body:'Vazirmatn',Tahoma,sans-serif;
+  color:#271c42!important;background:#f7f6fb!important;font-family:var(--f-body)!important;
+}
+#ptg-admin-root #panel .card,#ptg-admin-root #panel .stat{
+  color:#271c42!important;background:#fff!important;border:1px solid #ded7ec!important;
+  border-radius:16px!important;clip-path:none!important;box-shadow:0 4px 20px rgba(37,20,75,.06)!important
+}
+#ptg-admin-root #panel .card::before,#ptg-admin-root #panel .card::after,
+#ptg-admin-root #panel .stat::before,#ptg-admin-root #panel .stat::after{display:none!important}
+#ptg-admin-root #panel .topbar{color:#271c42!important;background:rgba(255,255,255,.97)!important;border-color:#e5e0ef!important}
+#ptg-admin-root #panel .tabs button{
+  color:#55466e!important;background:transparent!important;border:0!important;
+  box-shadow:none!important;text-shadow:none!important;clip-path:none!important;font-family:var(--f-body)!important
+}
+#ptg-admin-root #panel .tabs button.on{color:#fff!important;background:#5627ae!important;box-shadow:0 6px 18px -8px rgba(86,39,174,.8)!important}
+#ptg-admin-root #panel .btn{
+  color:#fff!important;background:#5627ae!important;border:1px solid #5627ae!important;
+  box-shadow:none!important;text-shadow:none!important;clip-path:none!important;
+  border-radius:10px!important;font-family:var(--f-body)!important
+}
+#ptg-admin-root #panel .btn.ghost{color:#5627ae!important;background:#f0ebfc!important;border-color:#ded7ec!important}
+#ptg-admin-root #panel .btn.danger{color:#a91b50!important;background:#fff2f5!important;border-color:#f1bfd0!important}
+#ptg-admin-root #panel input:not([type=checkbox]),#ptg-admin-root #panel select,#ptg-admin-root #panel textarea{
+  color:#281942!important;background:#faf9ff!important;border:1px solid #d4cce7!important;
+  border-radius:10px!important;box-shadow:none!important;clip-path:none!important;font:16px var(--f-body)!important
+}
+#ptg-admin-root #panel input::placeholder,#ptg-admin-root #panel textarea::placeholder{color:#8e84a8!important}
+#ptg-admin-root #panel .field label,#ptg-admin-root #panel .game-picker legend,
+#ptg-admin-root #panel .game-option{color:#493966!important}
+#ptg-admin-root #panel .game-option{
+  background:#fff!important;border:1px solid #ded7ec!important;border-radius:12px!important;
+  clip-path:none!important;text-shadow:none!important;box-shadow:none!important
+}
+#ptg-admin-root #panel .game-option:has(input:checked){background:#f4efff!important;border-color:#5725af!important}
+#ptg-admin-root #panel .game-option input[type=checkbox]{accent-color:#5725af!important;min-height:0!important;box-shadow:none!important}
+#ptg-admin-root #panel .muted,#ptg-admin-root #panel .hint,#ptg-admin-root #panel td,
+#ptg-admin-root #panel th,#ptg-admin-root #panel .audit-item{color:#55466e!important}
+#ptg-admin-root #panel table{border-color:#e5e0ef!important}
+#ptg-admin-root #panel th{background:#f7f4fc!important;color:#4f2e84!important}
+#ptg-admin-root #panel td{border-color:#eee9f5!important}
+#ptg-admin-root #panel .audit-item{background:#f7f6fb!important;border-color:#e5e0ef!important}

@@ -20,6 +20,7 @@
     playerId: null,
     roundToken: "",
     roundId: null,
+    progress: null,
     fixed: 0,
     total: 0,
     mistakes: 0,
@@ -106,7 +107,7 @@
 
         <div id="lg-err" style="color:#ff7a9a;font-size:.85em;min-height:1.4em;margin-top:10px;text-align:center"></div>
         <p style="font-size:.75em;color:var(--muted);margin:2px 0 0;text-align:center;line-height:1.8">
-          بازیکن و برگزارکننده از همین‌جا وارد می‌شوند.
+          برگزارکننده: نام کاربری <b dir="ltr">admin</b> و رمز مدیریت.
         </p>
         </div>
       </main>`;
@@ -192,9 +193,10 @@
           if (d.role === "admin") {
             clearPlayer();
             sessionStorage.setItem("ptg.admin", d.token);
-            location.replace("/admin");
+            done(d);
             return;
           }
+          sessionStorage.removeItem("ptg.admin");
           saveSession(d); done(d);
         } catch (e) { btn.disabled = false; btn.textContent = "ورود"; fail(e); }
       };
@@ -213,6 +215,41 @@
         } catch (e) { btn.disabled = false; btn.textContent = "ساخت حساب"; fail(e); }
       };
     });
+  }
+
+  async function openAdminPanel() {
+    const token = sessionStorage.getItem("ptg.admin");
+    if (!token) return false;
+    let response;
+    try {
+      response = await fetch("/api/admin/panel", {
+        headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
+      });
+    } catch { toast("پنل مدیریت بارگذاری نشد؛ اتصال را بررسی کن", 3000); return false; }
+    if (!response.ok) {
+      sessionStorage.removeItem("ptg.admin");
+      return false;
+    }
+    const html = await response.text();
+    let root = document.getElementById("ptg-admin-root");
+    if (!root) {
+      root = document.createElement("div");
+      root.id = "ptg-admin-root";
+      root.innerHTML = html;
+      document.body.appendChild(root);
+      const css = document.createElement("link");
+      css.rel = "stylesheet"; css.href = "/admin.css"; css.id = "ptg-admin-css";
+      document.head.appendChild(css);
+      const script = document.createElement("script");
+      script.src = "/admin.js"; script.id = "ptg-admin-js";
+      script.onload = () => window.PTGAdminMount?.();
+      script.onerror = () => toast("فایل پنل مدیریت بارگذاری نشد", 3000);
+      document.body.appendChild(script);
+    } else {
+      window.PTGAdminMount?.();
+    }
+    document.body.classList.remove("auth-pending");
+    return true;
   }
 
   function clearPlayer() {
@@ -252,6 +289,9 @@
     const d = await api("/api/begin-round", { player_token: ON.playerToken });
     ON.roundToken = d.round_token;
     ON.roundId = d.round_id;
+    ON.roundMode = d.mode;
+    ON.roundGameIndex = d.game_index || 1;
+    ON.roundGamesTotal = d.games_total || 1;
     ON.total = d.line_count;
     ON.fixed = 0;
     ON.mistakes = 0;
@@ -270,7 +310,8 @@
         ON.seq.push(index);
       } else {
         ON.mistakes = d.mistakes || ON.mistakes + 1;
-        ON.fixed = 0;                       // خطا = از نو (طبق قواعد بازی)
+        ON.fixed = 0;
+        ON.seq = [];                        // خطا ترتیب تأییدشده را از نو آغاز می‌کند
       }
       return d;                             // { correct, fixed, total, done, mistakes }
     } catch (e) {
@@ -336,12 +377,12 @@
       card.textContent = rows ? "هنوز نتیجه‌ای برای این مرحله ثبت نشده است." : "دریافت نتایج ممکن نشد.";
       return;
     }
-    card.innerHTML = `<div class="rank-row rank-head"><span>رتبه</span><span>بازیکن</span><span>خط‌ها</span><span>امتیاز</span></div>`;
+    card.innerHTML = `<div class="rank-row rank-head"><span>رتبه</span><span>بازیکن</span><span>بازی‌ها</span><span>امتیاز</span></div>`;
     rows.forEach((row, i) => {
       const line = document.createElement("div");
       line.className = "rank-row";
       const rank = ["🥇", "🥈", "🥉"][i] || (i + 1).toLocaleString("fa-IR");
-      for (const value of [rank, row.name, row.lines, row.score.toLocaleString("fa-IR")]) {
+      for (const value of [rank, row.name, row.lines, Number(row.score || 0).toLocaleString("fa-IR")]) {
         const cell = document.createElement("span");
         cell.textContent = value;
         line.append(cell);
@@ -371,7 +412,17 @@
     }
     const set = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.textContent = v; };
     set("act-stage", a.title || ("مرحلهٔ " + a.stage));
-    set("act-mode", a.mode_name || "—");
+    const gameNames = Array.isArray(a.games_names) && a.games_names.length
+      ? a.games_names : [a.mode_name || "—"];
+    set("act-mode", gameNames.length > 1 ? `${gameNames.length} بازی در این مسابقه` : gameNames[0]);
+    const gameList = document.getElementById("act-games");
+    if (gameList) {
+      gameList.replaceChildren(...gameNames.map((name, i) => {
+        const chip = document.createElement("span");
+        chip.className = "lobby-game-chip"; chip.textContent = `${i + 1}. ${name}`;
+        return chip;
+      }));
+    }
     set("act-lang", ({ js: "JavaScript", py: "Python", cpp: "C++", java: "Java" })[a.lang] || a.lang || "—");
     set("act-level", ({ 1: "آسان", 2: "متوسط", 3: "سخت" })[a.level] || a.level || "—");
 
@@ -400,24 +451,43 @@
 
   /* آیا این بازیکن مرحلهٔ فعلی را بازی کرده؟ (هر مرحله یک‌بار) */
   async function syncStageState() {
-    if (!ON.playerToken) return;
+    if (!ON.playerToken) return null;
     try {
       const d = await api("/api/my-stage", null, "GET");
+      if (!d?.ok) return null;
+      ON.progress = d;
       const btn = document.getElementById("btn-play-now");
       const chip = document.getElementById("act-played");
-      if (d && d.ok && d.played) {
-        if (btn) { btn.disabled = true; btn.textContent = "نتیجهٔ این مرحله ثبت شد ✓"; }
-        document.getElementById("act-open").textContent = "بازی شده";
-        if (chip) {
-          chip.hidden = false;
-          chip.textContent = "امتیاز تو: " + d.score + (d.win ? " · برنده 🏆" : "");
-        }
-      } else if (d && d.ok && btn && _activeCache && _activeCache.open) {
-        btn.disabled = false;
-        btn.textContent = "شروع مسابقه";
-        if (chip) chip.hidden = true;
+      const open = !!_activeCache?.open;
+      const progress = d.progress || [];
+      if (chip) {
+        chip.hidden = !d.games_played;
+        chip.textContent = d.games_total > 1
+          ? `پیشرفت مسابقه: ${d.games_played} از ${d.games_total} بازی · امتیاز ثبت‌شده: ${Number(d.score || 0).toLocaleString("fa-IR")}`
+          : (d.games_played ? `امتیاز ثبت‌شده: ${Number(d.score || 0).toLocaleString("fa-IR")}${d.win ? " · برنده 🏆" : ""}` : "");
       }
-    } catch { /* آفلاین — کاری نکن */ }
+      if (d.played) {
+        if (btn) { btn.disabled = true; btn.textContent = "همهٔ بازی‌ها ثبت شد ✓"; }
+        const state = document.getElementById("act-open");
+        if (state) state.textContent = "مسابقه تکمیل شد";
+      } else if (btn && open) {
+        btn.disabled = false;
+        btn.textContent = d.games_played
+          ? `ادامهٔ مسابقه · بازی ${d.next_index} از ${d.games_total}`
+          : (d.games_total > 1 ? `شروع مسابقه · ${d.games_total} بازی` : "شروع مسابقه");
+      } else if (btn && !open) {
+        btn.disabled = true;
+      }
+      // نشانه‌گذاری بازی‌های تکمیل‌شده در فهرست خود مسابقه
+      const gameList = document.getElementById("act-games");
+      if (gameList) [...gameList.children].forEach((el, i) => {
+        const item = progress[i];
+        const name = (_activeCache?.games_names || [])[i] || "";
+        el.classList.toggle("done", !!item?.played);
+        el.textContent = `${i + 1}. ${name}${item?.played ? " ✓" : ""}`;
+      });
+      return d;
+    } catch { return null; }
   }
   window.PTGSyncStageState = syncStageState;
 
@@ -466,6 +536,7 @@
         <div class="lobby-details">
         <div class="lobby-state"><span id="act-stage"></span><span id="act-open" role="status">در حال دریافت مرحله…</span></div>
         <h2 id="act-mode"></h2>
+        <div id="act-games" class="lobby-games" aria-label="بازی‌های مسابقه"></div>
         <div class="lobby-facts">
           <span><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="9"/><path d="M12 8v5l3 2M10 1h4"/></svg><b id="act-time"></b></span>
           <span><svg viewBox="0 0 24 24"><path stroke-width="4" d="M5 19v-4m7 4V9m7 10V4"/></svg><b id="act-level"></b></span>
@@ -532,7 +603,8 @@
         $("ready-lang").textContent = LANGS[S.lang].name;
         $("ready-level").textContent = LEVELS[S.level].name;
         $("ready-count").textContent = round.line_count;
-        $("ready-mode").textContent = _activeCache.mode_name;
+        $("ready-mode").textContent = (round.games_total > 1 ? `${round.game_index} از ${round.games_total} · ` : "")
+          + (round.mode_name || _activeCache.mode_name);
         const outBlock = $("ready-output-block");
         outBlock.style.display = (S.mode === "predict" || S.mode === "graph") ? "none" : "";
         $("ready-output").textContent = round.output || "(بدون خروجی)";
@@ -599,9 +671,55 @@
       S.predictLocked = true;
       await window.win(choice);
     };
+    const showSavedResultActions = (progress) => {
+      const hasNext = !!progress?.next_mode && !!_activeCache?.open;
+      const nextName = (_activeCache?.games_names || [])[progress?.next_index - 1] || progress?.next_mode;
+      const nextLabel = hasNext ? `ادامه: ${nextName} (${progress.next_index}/${progress.games_total})` : "بازگشت به مسابقه";
+      const winNext = document.getElementById("btn-next-vol");
+      const loseNext = document.getElementById("btn-lose-next");
+      if (winNext) winNext.textContent = nextLabel;
+      if (loseNext) loseNext.textContent = nextLabel;
+      const note = progress
+        ? `نتیجهٔ این بازی ذخیره شد · ${progress.games_played} از ${progress.games_total} بازی تکمیل شده · مجموع امتیاز: ${Number(progress.score || 0).toLocaleString("fa-IR")}`
+        : "نتیجهٔ این بازی روی سرور ذخیره شد.";
+      const winSub = document.getElementById("win-sub");
+      const loseSub = document.getElementById("lose-sub");
+      if (winSub) winSub.textContent = note;
+      if (loseSub) loseSub.textContent = note;
+    };
+    const stopAfterSavedGame = (result) => {
+      ov(`ov-${result}`, false);
+      show("scr-setup");
+      toast("نتیجهٔ بازی‌های انجام‌شده محفوظ است؛ هر وقت خواستی می‌توانی ادامه بدهی.", 3200);
+    };
+    for (const result of ["win", "lose"]) {
+      document.getElementById(`btn-stop-contest-${result}`)?.addEventListener("click", () => stopAfterSavedGame(result));
+    }
+    const continueOrReturn = async (result) => {
+      ov(`ov-${result}`, false);
+      const progress = ON.progress || await syncStageState();
+      if (progress?.next_mode && _activeCache?.open) return window.newRound(false);
+      show("scr-setup");
+    };
+    window.PTGContinueGame = continueOrReturn;
+    document.getElementById("btn-quit").onclick = async () => {
+      if (!ON.roundToken) { show("scr-setup"); return; }
+      if (!confirm("از بازی فعلی خارج می‌شوی؟ امتیاز فعلی همین بازی و نتیجهٔ بازی‌های قبلی ذخیره می‌شود.")) return;
+      stopTimers(); stopFlash(); ov("ov-ready", false);
+      const saved = await PTG_API.finish({ secondsLeft: S.timeLeft, clientScore: S.score, forfeit: true });
+      ON.roundToken = "";
+      const progress = saved?.ok ? await syncStageState() : null;
+      show("scr-setup");
+      toast(saved?.ok ? `امتیاز این بازی ثبت شد؛ مجموع امتیاز ${Number(progress?.score || saved.score).toLocaleString("fa-IR")} است.` : (saved?.error || "ثبت امتیاز انجام نشد"), 3600);
+    };
+    document.getElementById("btn-next-vol").onclick = () => continueOrReturn("win");
+    document.getElementById("btn-lose-next").onclick = () => continueOrReturn("lose");
     window.endRound = function (reason) {
       engineEnd(reason);
-      finish({ secondsLeft: 0, clientScore: S.score, forfeit: true }).then(syncStageState);
+      finish({ secondsLeft: 0, clientScore: S.score, forfeit: true }).then(async (saved) => {
+        ON.roundToken = "";
+        if (saved?.ok) showSavedResultActions(await syncStageState());
+      });
     };
     window.win = async function (choice) {
       stopTimers();
@@ -611,12 +729,14 @@
         show("scr-setup");
         return;
       }
-      syncStageState();
+      ON.roundToken = "";
+      const progress = await syncStageState();
+      showSavedResultActions(progress);
       if (S.mode === "predict") {
         if (!res.win) {
-          engineEnd("mistake");
+          stopTimers(); stopFlash();
           $("lose-title").textContent = "پاسخ نادرست";
-          $("lose-sub").textContent = "نتیجهٔ این مرحله ثبت شد.";
+          ov("ov-lose", true);
           return;
         }
         S.item.output = S.options[choice];
@@ -628,7 +748,7 @@
       if (res.win && window.PTGCelebrate) window.PTGCelebrate();
       if (title) title.textContent = res.win ? "🎉 مرتب شد!" : "پایان دور";
       if (sub) sub.textContent =
-        `${ON.playerName}${ON.studentId ? " · " + ON.studentId : ""} — امتیاز سرور: ${res.score} · خط‌های درست: ${res.correct_lines}/${res.total_lines}`;
+        `${ON.playerName}${ON.studentId ? " · " + ON.studentId : ""} — امتیاز سرور: ${res.score} · خط‌های درست: ${res.correct_lines}/${res.total_lines} · ${progress ? `${progress.games_played} از ${progress.games_total} بازی ثبت شد؛ مجموع ${Number(progress.score || 0).toLocaleString("fa-IR")}` : "نتیجه ذخیره شد"}`;
       // کدِ کامل + خروجی — همان چیزی که سالن انتظار داشت
       const wrap = document.getElementById("win-code-wrap");
       const pre = document.getElementById("win-code");
@@ -685,7 +805,7 @@
   }
 
   async function boot2() {
-    if (sessionStorage.getItem("ptg.admin")) return location.replace("/admin");
+    if (sessionStorage.getItem("ptg.admin") && await openAdminPanel()) return;
     if (ON.playerToken) {
       try {
         const me = await api("/api/me", null, "GET");
@@ -693,15 +813,18 @@
       } catch { clearPlayer(); }
     }
     if (!ON.playerToken) await askLogin();
+    if (sessionStorage.getItem("ptg.admin")) {
+      if (await openAdminPanel()) return;
+    }
     animateScreens();
     guardStart();
     buildLobby();
     for (const result of ["win", "lose"]) {
       const back = document.getElementById(result === "win" ? "btn-next-vol" : "btn-lose-next");
-      back.textContent = "بازگشت به مسابقه";
-      back.onclick = () => { ov("ov-" + result, false); show("scr-setup"); };
+      back.textContent = "ادامهٔ مسابقه";
+      back.onclick = () => window.PTGContinueGame?.(result);
       const rankings = document.getElementById(result === "win" ? "btn-to-board" : "btn-lose-board");
-      rankings.textContent = "جدول افتخار";
+      rankings.textContent = "جدول امتیاز مسابقه";
       rankings.onclick = () => {
         ov("ov-" + result, false); show("scr-board");
       };

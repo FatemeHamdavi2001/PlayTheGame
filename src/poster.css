@@ -1133,3 +1133,11 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
   .access-card:has(#pane-signup[style*="display: grid"]) .access-art img {display:none}
   .member-page {padding:22px 0}
 }
+
+/* نمای مسابقهٔ چندبازی */
+.lobby-games{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 4px}
+.lobby-game-chip{display:inline-flex;align-items:center;min-height:30px;padding:4px 10px;border:1px solid #e3d9f3;border-radius:999px;background:#fff;color:#55466e;font-size:.78rem;font-weight:700}
+.lobby-game-chip.done{background:#e9f7ef;border-color:#9ed8b9;color:#176943}
+#act-played{display:block;margin:12px 0 2px;padding:9px 12px;border-radius:12px;background:#f3effa;color:#4e3478;font-size:.82rem;font-weight:700;line-height:1.7}
+#btn-stop-contest-win,#btn-stop-contest-lose{white-space:normal;line-height:1.5}
+@media(max-width:520px){.lobby-games{gap:5px}.lobby-game-chip{font-size:.7rem;padding:3px 8px;min-height:28px}}

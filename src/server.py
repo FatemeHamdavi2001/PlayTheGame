@@ -208,12 +208,20 @@ class H(BaseHTTPRequestHandler):
             if p == "/api/my-stage":
                 cfg = state.get_active()
                 key = f"{int(cfg.get('stage') or 0)}:{int(cfg.get('start_at') or 0)}"
-                res = state.stage_result(row["id"], key)
-                if not res:
-                    return self._json({"ok": True, "played": False})
-                return self._json({"ok": True, "played": True,
-                                   "score": int(res.get("score") or 0),
-                                   "win": bool(res.get("win"))})
+                games = admin_api.configured_games(cfg)
+                progress = state.stage_progress(row["id"], key, games)
+                done = [item for item in progress if item["played"]]
+                next_index = next((i for i, item in enumerate(progress) if not item["played"]), None)
+                complete = next_index is None
+                return self._json({
+                    "ok": True, "played": complete, "partial": bool(done) and not complete,
+                    "score": sum(item["score"] for item in done),
+                    "win": complete and all(item["win"] for item in progress),
+                    "games_total": len(progress), "games_played": len(done),
+                    "next_mode": games[next_index] if next_index is not None else None,
+                    "next_index": next_index + 1 if next_index is not None else None,
+                    "progress": progress,
+                })
             if p == "/api/topics":
                 from src import puzzles as _pz
                 return self._json({"ok": True, "topics": _pz.MODE_NAMES})
@@ -223,6 +231,10 @@ class H(BaseHTTPRequestHandler):
                 return self._json({"ok": True, **st, "now": int(time.time())})
             if p == "/api/majors":
                 return self._json(state.major_stats())
+            if p == "/api/admin/panel":
+                if not admin_ok(self.headers):
+                    return self._fail("دسترسی ادمین لازم است", 403)
+                return admin_api.panel(self)
             if p == "/api/admin/overview":
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)
@@ -268,13 +280,11 @@ class H(BaseHTTPRequestHandler):
                 if not f.exists():
                     return self._fail("font not found", 404)
                 return self._send(200, f.read_bytes(), "font/woff2", cacheable=True)
-            if p in ("/admin", "/admin/", "/admin.html"):
-                return self._send(200, admin_api.ADMIN_HTML.encode("utf-8"), "text/html; charset=utf-8")
             if p == "/admin.css":
                 return self._send(200, _asset("admin.css", ADMIN_CSS), "text/css; charset=utf-8")
             if p == "/admin.js":
                 return self._send(200, _asset("admin.js", ADMIN_JS), "application/javascript; charset=utf-8")
-            if p in ("/", "/index.html", "/play-the-game.html"):
+            if p in ("/", "/index.html", "/play-the-game.html", "/admin", "/admin/", "/admin.html"):
                 try:
                     data = GAME_FILE.read_bytes()
                 except FileNotFoundError:
@@ -530,21 +540,20 @@ class H(BaseHTTPRequestHandler):
         cfg = state.get_active()
         stage = int(cfg.get("stage") or 0)
         stage_key = f"{stage}:{int(cfg.get('start_at') or 0)}"
-
-        # ⛔ هر شرکت‌کننده در هر مرحله فقط یک‌بار بازی می‌کند؛ نتیجهٔ اول ثبت و قفل می‌شود
-        done = state.stage_result(pid, stage_key)
-        if done:
+        games = admin_api.configured_games(cfg)
+        progress = state.stage_progress(pid, stage_key, games)
+        game_index = next((i for i, item in enumerate(progress) if not item["played"]), None)
+        if game_index is None:
             return self._json({
-                "ok": False,
-                "already_played": True,
-                "score": int(done.get("score") or 0),
-                "win": bool(done.get("win")),
-                "error": "شما این مرحله را قبلاً بازی کرده‌اید — نتیجه‌تان ثبت شده است",
+                "ok": False, "already_played": True,
+                "score": sum(item["score"] for item in progress),
+                "games_total": len(games), "games_played": len(progress),
+                "progress": progress,
+                "error": "همهٔ بازی‌های این مسابقه انجام شده‌اند و نتیجه‌ها ثبت شده‌اند",
             }, 403)
-        # دور نیمه‌کاره (رفرش/قطع اتصال) امتیاز ندارد و جای دور تازه را باز می‌کند
-        state.release_open_rounds(pid, stage_key)
-
-        mode = str(cfg.get("mode") or "sort")
+        # اگر بازی فعلی نیمه‌کاره مانده، فقط همان بازی جایگزین می‌شود.
+        mode = games[game_index]
+        state.release_open_rounds(pid, stage_key, mode)
         lang = str(cfg.get("lang") or "js")
         level = int(cfg.get("level") or 2)
         time_req = int(cfg.get("time") or 30)
@@ -569,7 +578,8 @@ class H(BaseHTTPRequestHandler):
             "kind": "round",
             "rid": round_id, "pid": pid,
             "pk": puzzle_key[:16],
-            "mode": mode, "lang": lang, "level": level,
+            "mode": mode, "game_index": game_index + 1, "games_total": len(games),
+            "lang": lang, "level": level,
             "n": len(rd.lines), "sec": rd.seconds, "bon": rd.bonus,
             "iat": int(rd.started_at),
         }, ttl_seconds=ROUND_TOKEN_TTL)
@@ -579,7 +589,9 @@ class H(BaseHTTPRequestHandler):
             "ok": True,
             "round_id": round_id,
             "round_token": token,
-            "mode": mode, "lang": lang, "level": level,
+            "mode": mode, "mode_name": MODE_NAMES.get(mode, mode),
+            "game_index": game_index + 1, "games_total": len(games),
+            "lang": lang, "level": level,
             "lines": antifraud.shuffled_codes(rd),
             "line_count": len(rd.lines),
             "output": rd.puzzle.get("output", ""),

@@ -36,7 +36,7 @@ srv.serve_forever()
         else:
             self.fail('server failed to start')
 
-    def api(self, path, body=None, token=None, status=200):
+    def request(self, path, body=None, token=None, status=200):
         headers = {'Content-Type': 'application/json'}
         if token:
             headers['Authorization'] = 'Bearer ' + token
@@ -47,12 +47,20 @@ srv.serve_forever()
             response = err
         with response:
             self.assertEqual(response.status, status, path)
-            return json.load(response)
+            return response.read(), response.headers.get('Content-Type', '')
+
+    def api(self, path, body=None, token=None, status=200):
+        raw, _ = self.request(path, body, token, status)
+        return json.loads(raw)
 
     def test_shared_login_and_stage(self):
         for route in ('active', 'scores', 'profile', 'my-stage', 'topics', 'me'):
             self.api(route, status=401)
         self.api('begin-round', {}, status=401)
+        app_url = self.base.rsplit('api/', 1)[0]
+        with urlopen(app_url + 'admin', timeout=5) as page:
+            self.assertEqual(page.status, 200)
+            self.assertIn(b'id="scr-setup"', page.read())
         account = dict(username='Admin', first_name='سارا', last_name='آزمایشی',
                        student_id='40111111', phone='09120000000', major='ریاضی',
                        password=secrets.token_hex(12) + 'aA1')
@@ -60,18 +68,44 @@ srv.serve_forever()
         self.api('login', account, status=401)
         admin = self.api('login', dict(username='admin', password=self.password))
         self.assertEqual(admin['role'], 'admin')
+        panel, panel_type = self.request('admin/panel', token=admin['token'])
+        self.assertIn('text/html', panel_type)
+        self.assertIn(b'id="panel"', panel)
+        self.assertNotIn(b'<!DOCTYPE HTML>', panel.upper())
+        self.request('admin/panel', status=403)
         account['username'] = 'student'
         player = self.api('register', account)['player_token']
         self.api('admin/active', {}, player, 403)
-        self.api('admin/active', dict(mode='predict', stage=3, lang='py', open=1), admin['token'])
-        self.assertEqual(self.api('active', token=player)['mode'], 'predict')
+        self.api('admin/active', dict(games=['predict', 'unknown'], stage=3), admin['token'], 400)
+        self.api('admin/active', dict(games=['predict', 'sort'], stage=3, lang='py', open=1), admin['token'])
+        active = self.api('active', token=player)
+        self.assertEqual(active['games'], ['predict', 'sort'])
         game = self.api('begin-round', {}, player)
+        self.assertEqual((game['mode'], game['game_index'], game['games_total']), ('predict', 1, 2))
         answer = dict(round_token=game['round_token'], choice=game['choices'].index('[2, 4, 6]'))
         self.api('finish-round', answer, status=401)
         self.assertTrue(self.api('finish-round', answer, player)['win'])
         self.api('finish-round', answer, player, 409)
+        progress = self.api('my-stage', token=player)
+        self.assertFalse(progress['played'])
+        self.assertEqual((progress['games_played'], progress['next_mode']), (1, 'sort'))
+        board = self.api('scores', token=player)
+        self.assertEqual((board[0]['games_played'], board[0]['games_total']), (1, 2))
+
+        # Quitting the second game records its partial score but preserves game one.
+        second = self.api('begin-round', {}, player)
+        self.assertEqual((second['mode'], second['game_index']), ('sort', 2))
+        partial = self.api('finish-round', dict(round_token=second['round_token'], forfeit=True), player)
+        self.assertTrue(partial['ok'])
+        progress = self.api('my-stage', token=player)
+        self.assertTrue(progress['played'])
+        self.assertEqual((progress['games_played'], progress['games_total']), (2, 2))
         self.api('begin-round', {}, player, 403)
-        self.assertEqual(len(self.api('scores', token=player)), 1)
+        board = self.api('scores', token=player)
+        self.assertEqual((len(board), board[0]['games_played'], board[0]['games_total']), (1, 2, 2))
+        results = self.api('admin/results', token=admin['token'])
+        self.assertEqual(len(results['rows']), 2)
+
         self.api('admin/active', dict(mode='sort', stage=4, open=1), admin['token'])
         self.assertEqual(self.api('scores', token=player), [])
         self.assertEqual(self.api('begin-round', {}, player)['mode'], 'sort')

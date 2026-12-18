@@ -3,9 +3,9 @@
 > بازی رقابتی و آموزشی برنامه‌نویسی — ساختهٔ **انجمن علمی علوم کامپیوتر، دانشگاه ملایر**
 
 **PLAY THE GAME** یک وب‌اپلیکیشن آمادهٔ برگزاری مسابقه است: هر شرکت‌کننده ثبت‌نام می‌کند،
-در هر مرحله یک چالش کد می‌گیرد، خط‌های به‌هم‌ریخته را به ترتیب درست می‌چیند و در جدول
-افتخار با بقیه رقابت می‌کند. برگزارکننده از یک پنل اختصاصی، بازی هر مرحله را تعیین
-می‌کند تا همه دقیقاً یک چالش یکسان و شرایط یکسان داشته باشند.
+در هر مرحله یک یا چند بازی کد را به‌ترتیب انجام می‌دهد و نتیجهٔ هر بازی جداگانه روی سرور
+ثبت می‌شود. برگزارکننده از پنل مدیریت داخل همان سایت، بازی‌ها و شرایط مرحله را تعیین
+می‌کند؛ امتیاز بازی‌های تکمیل‌شده در جدول مجموعی مسابقه حساب می‌شود.
 
 بدون وابستگی بیرونی اجرا می‌شود: فقط **پایتون** و کتابخانهٔ استاندارد آن. نه `pip`، نه
 Node، نه CDN و نه اینترنت هنگام اجرا.
@@ -25,10 +25,12 @@ Node، نه CDN و نه اینترنت هنگام اجرا.
   هر موضوع، ویرایش اطلاعات و تغییر رمز عبور.
 
 ### پنل برگزارکننده
-- انتخاب بازی، زبان، سطح، مدت زمان، تعداد شیلد و پاداش زمانی برای هر مرحله.
-- زمان‌بندی دستی یا خودکار با تاریخ و ساعت شروع؛ شمارش معکوس برای شرکت‌کنندگان.
-- مدیریت بازیکنان (مسدودسازی، آزادسازی شمارهٔ دانشجویی، حذف) و تنظیمات سایت.
-- مشاهدهٔ نتایج، خروجی CSV برای داوری و تغییر رمز ادمین.
+- ورود از همان صفحهٔ ورود سایت با نام کاربری `admin` و رمز فعلی مدیریت؛ پنل در همان صفحه باز می‌شود.
+- انتخاب یک تا ۱۳ بازی برای هر مرحله، همراه زبان، سطح، مدت زمان، شیلد و پاداش زمانی.
+- بازی‌ها به‌ترتیب فهرست انتخاب‌شده اجرا می‌شوند و نتیجهٔ هر بازی بلافاصله جداگانه ذخیره می‌شود.
+- امکان خروج از بازی: امتیاز جزئی بازی فعلی و نتیجهٔ بازی‌های قبلی ثبت می‌شود؛ ادامه‌دادن اجباری نیست.
+- رتبه‌بندی مرحله بر اساس مجموع امتیاز بازی‌های انجام‌شده؛ وضعیت و پیشرفت هر بازیکن نمایش داده می‌شود.
+- زمان‌بندی دستی یا خودکار با تاریخ و ساعت شروع؛ مدیریت بازیکنان، تنظیمات سایت، نتایج و خروجی CSV.
 
 ### تجربهٔ بازی
 - تایمر، شیلد برای بخشودن خطا و پاداش زمانی برای خط‌های درست.
@@ -70,8 +72,8 @@ bash run.sh
 اسکریپت، خروجی بازی را در صورت نیاز می‌سازد، سرور را روی پورت `8000` بالا می‌آورد و
 مرورگر را باز می‌کند:
 
-- بازی: <http://localhost:8000>
-- پنل برگزارکننده: <http://localhost:8000/admin>
+- سایت (بازیکن و برگزارکننده): <http://localhost:8000>
+- برای مدیریت، در همین صفحه با نام کاربری `admin` و رمز مدیریت وارد شوید.
 
 آدرس شبکهٔ محلی هم در ترمینال چاپ می‌شود؛ با همان آدرس می‌توانید از گوشی‌های متصل به
 همان وای‌فای بازی کنید.
@@ -88,7 +90,8 @@ python3 -m src.server
 ```
 
 > ⚠️ اگر `ADMIN_PASSWORD` را تعیین نکنید، سرور یک رمز تصادفی می‌سازد و **یک‌بار** در
-> لاگ چاپ می‌کند؛ همان را برای ورود به `/admin` بردارید و از پنل عوضش کنید.
+> لاگ چاپ می‌کند؛ آن را برای ورود با نام کاربری `admin` در صفحهٔ اصلی نگه دارید. رمز را
+> می‌توانید بعداً از تب «تنظیمات» در پنل داخل سایت تغییر دهید.
 
 اگر رمز پنل را فراموش کردید، سرور را ببندید و `reset-admin-password.py` (یا
 `reset-admin-password.bat` در ویندوز) را اجرا کنید.
@@ -165,25 +168,27 @@ GitHub Container Registry منتشر می‌کند.
 
 ## English
 
-**PLAY THE GAME** is a self-hosted, competitive coding-puzzle game built for university
-computer-science events. Players register, receive one challenge per stage, reorder
-scrambled code lines and compete on a live leaderboard, while organizers configure each
-stage from a dedicated admin panel.
+**PLAY THE GAME** is a self-hosted coding-puzzle competition for university events.
+Players complete one or more selected games per stage, and every completed or forfeited
+game is saved separately. Organizers configure the series in an admin panel embedded in
+the same site; the leaderboard ranks players by their combined stage score.
 
 **Highlights**
 - 13 independent challenge types across algorithms, data structures, formal languages,
   graphs and operating systems, offered in JavaScript, Python, C++ and Java at 3 levels.
 - Player accounts with profiles, badges per topic, editable details and password change.
-- Organizer panel: stage settings, manual or scheduled start, player management,
-  results with CSV export and site configuration.
+- Organizer panel inside the same site: select 1–13 games per stage, set shared rules,
+  manage players and settings, and export results as CSV.
+- Each game result is saved immediately; players can stop after any game (or forfeit the
+  current one) without losing their earlier results. Stage rankings use the combined score.
 - Server-side scoring and answer validation; PBKDF2-hashed passwords; signed sessions.
 - Zero runtime dependencies beyond Python 3.10+ and the standard library, with SQLite storage.
 
 **Quick start**
 ```bash
 bash run.sh                   # or double-click run.bat on Windows
-# game:  http://localhost:8000
-# admin: http://localhost:8000/admin
+# site (players and organizers): http://localhost:8000
+# organizer: sign in on that same page as username `admin` with the admin password
 ```
 
 **Manual run**

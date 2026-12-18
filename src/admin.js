@@ -1,10 +1,12 @@
+(() => {
 /* ============================================================
    پنل مدیریت PLAY THE GAME — منطق کامل
    ============================================================ */
 'use strict';
 
-const $ = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const adminRoot = () => document.getElementById('ptg-admin-root') || document;
+const $ = (s, r) => (r || adminRoot()).querySelector(s);
+const $$ = (s, r) => [...(r || adminRoot()).querySelectorAll(s)];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString('fa-IR');
 const num = (n, suffix = '') => `<span style="font-family:var(--f-body);font-variant-numeric:tabular-nums">${fmt(n)}${suffix}</span>`;
@@ -39,7 +41,7 @@ async function api(path, body, method) {
 /* ---------- توست ---------- */
 function toast(msg, kind = '') {
   let box = $('#toasts');
-  if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
+  if (!box) { box = document.createElement('div'); box.id = 'toasts'; adminRoot().appendChild(box); }
   const el = document.createElement('div');
   el.className = 'toast ' + kind;
   el.textContent = msg;
@@ -85,7 +87,7 @@ async function loadDash() {
   $('#current-info').innerHTML = `
     <div style="font-family:var(--f-title);font-size:1.3rem;color:var(--txt);margin-bottom:8px">${esc(st.title || 'مرحلهٔ ' + st.stage)}</div>
     <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:.82rem">
-      <span>بازی: <b style="color:var(--txt)">${esc((OVERVIEW.modes || {})[st.mode] || st.mode)}</b></span>
+      <span>بازی‌ها: <b style="color:var(--txt)">${esc((st.games || [st.mode]).map((m) => (OVERVIEW.modes || {})[m] || m).join('، '))}</b></span>
       <span>سطح: <b style="color:var(--txt)">${esc(levelName)}</b></span>
       <span>زمان: <b style="color:var(--txt)">${num(st.time, ' ثانیه')}</b></span>
       <span>شیلد: <b style="color:var(--txt)">${num(st.shields)}</b></span>
@@ -121,13 +123,17 @@ async function loadStage() {
   const d = await api('/api/admin/active').catch((e) => { toast(e.message, 'err'); return null; });
   if (!d) return;
   const s = d.stage;
-  if (!$('#f-mode').options.length) {
-    const modes = OVERVIEW?.modes || (await api('/api/admin/overview')).modes || {};
-    $('#f-mode').innerHTML = Object.entries(modes).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+  const modes = OVERVIEW?.modes || (await api('/api/admin/overview')).modes || {};
+  const picker = $('#f-games');
+  if (!picker.dataset.ready) {
+    picker.innerHTML = Object.entries(modes).map(([k, v]) => `
+      <label class="game-option"><input type="checkbox" value="${esc(k)}"><span>${esc(v)}</span></label>`).join('');
+    picker.dataset.ready = '1';
   }
+  const selectedGames = Array.isArray(s.games) && s.games.length ? s.games : [s.mode];
+  $$('input[type="checkbox"]', picker).forEach((input) => { input.checked = selectedGames.includes(input.value); });
   $('#f-title').value = s.title || '';
   $('#f-stage').value = s.stage;
-  $('#f-mode').value = s.mode;
   $('#f-lang').value = s.lang;
   $('#f-level').value = s.level;
   $('#f-time').value = s.time;
@@ -154,10 +160,13 @@ async function loadStage() {
 }
 
 async function saveStage() {
+  const games = $$('input[type="checkbox"]:checked', $('#f-games')).map((input) => input.value);
+  if (!games.length) return toast('حداقل یک بازی برای مسابقه انتخاب کن', 'err');
   const body = {
     title: $('#f-title').value.trim(),
     stage: +$('#f-stage').value || 1,
-    mode: $('#f-mode').value,
+    games,
+    mode: games[0],
     lang: $('#f-lang').value,
     level: +$('#f-level').value,
     time: +$('#f-time').value,
@@ -318,7 +327,7 @@ function bind() {
   };
   let timer = 0;
   $('#pl-search').oninput = () => { clearTimeout(timer); timer = setTimeout(loadPlayers, 300); };
-  document.addEventListener('click', async (e) => {
+  adminRoot().addEventListener('click', async (e) => {
     const b = e.target.closest('[data-pact]');
     if (!b) return;
     const pid = +b.dataset.pid, act = b.dataset.pact;
@@ -329,12 +338,16 @@ function bind() {
   });
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
-  bind();
+window.PTGAdminMount = async function () {
   if (!TOKEN) return logout();
+  if (adminRoot().dataset.mounted === '1') return;
+  adminRoot().dataset.mounted = '1';
+  bind();
   try {
     OVERVIEW = await api('/api/admin/overview');
     $('#panel').hidden = false;
     showTab('stage');
   } catch (err) { toast(err.message, 'err'); }
-});
+};
+
+})();

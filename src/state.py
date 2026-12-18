@@ -313,9 +313,26 @@ def mark_round(round_id: int, **fields) -> None:
 
 # ---------------- scores ----------------
 def add_score(**row) -> int:
+    """ثبت نتیجه یک‌باره و اتمیک؛ برای هر بازیکن/مسابقه/بازی فقط یک رکورد."""
     keys = ",".join(row.keys())
     qs = ",".join("?" for _ in row)
     with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        round_row = con.execute(
+            "SELECT player_id, stage_key, mode, status FROM rounds WHERE id=?",
+            (row["round_id"],),
+        ).fetchone()
+        if not round_row or round_row["status"] not in ("issued", "playing"):
+            return 0
+        if round_row["stage_key"]:
+            duplicate = con.execute("""
+                SELECT 1 FROM scores s JOIN rounds r ON r.id=s.round_id
+                WHERE r.player_id=? AND r.stage_key=? AND r.mode=? LIMIT 1
+            """, (round_row["player_id"], round_row["stage_key"], round_row["mode"])).fetchone()
+            if duplicate:
+                con.execute("UPDATE rounds SET status='expired', finished_at=? WHERE id=?",
+                            (int(time.time()), row["round_id"]))
+                return 0
         claimed = con.execute(
             "UPDATE rounds SET status='done', finished_at=? WHERE id=? AND status IN ('issued','playing')",
             (int(time.time()), row["round_id"]),
@@ -327,18 +344,37 @@ def add_score(**row) -> int:
 
 
 def stage_scores():
-    """Only the first recorded result per account for the current stage."""
+    """جدول مجموعی مسابقه؛ امتیاز هر بازی تمام‌شده در مجموع حساب می‌شود."""
     cfg = get_active()
-    key = f"{int(cfg['stage'])}:{int(cfg['start_at'])}"
+    key = f"{int(cfg.get('stage') or 1)}:{int(cfg.get('start_at') or 0)}"
+    games = cfg.get("games")
+    if not isinstance(games, list) or not games:
+        games = [cfg.get("mode") or "sort"]
+    games = list(dict.fromkeys(str(mode) for mode in games if mode))
+    if not games:
+        games = [cfg.get("mode") or "sort"]
+    marks = ",".join("?" for _ in games)
     with connect() as con:
-        rows = con.execute("""
-            SELECT name, score, win, lines, time_left AS timeLeft
-            FROM scores WHERE id IN (
-                SELECT MIN(s.id) FROM scores s JOIN rounds r ON r.id=s.round_id
-                WHERE r.stage_key=? GROUP BY s.player_id
-            ) ORDER BY win DESC, score DESC, id LIMIT 20
-        """, (key,)).fetchall()
-    return [dict(r) for r in rows]
+        rows = con.execute(f"""
+            SELECT s.player_id, MAX(s.name) AS name, SUM(s.score) AS score,
+                   SUM(s.win) AS wins, COUNT(*) AS games_played,
+                   MIN(s.id) AS first_id
+            FROM scores s JOIN rounds r ON r.id=s.round_id
+            WHERE r.stage_key=? AND r.mode IN ({marks})
+              AND s.id=(
+                SELECT MIN(s2.id) FROM scores s2 JOIN rounds r2 ON r2.id=s2.round_id
+                WHERE r2.stage_key=? AND r2.player_id=s.player_id AND r2.mode=r.mode
+              )
+            GROUP BY s.player_id
+            ORDER BY score DESC, games_played DESC, first_id ASC LIMIT 20
+        """, (key, *games, key)).fetchall()
+    return [{
+        "name": r["name"], "score": int(r["score"] or 0),
+        "win": int(r["wins"] or 0) == len(games),
+        "lines": f"{int(r['games_played'])}/{len(games)} بازی",
+        "games_played": int(r["games_played"]), "games_total": len(games),
+        "timeLeft": 0,
+    } for r in rows]
 
 
 def top_scores(limit: int = 20):
@@ -565,46 +601,84 @@ def update_profile(pid: int, *, first_name=None, last_name=None, phone=None,
         con.execute(f"UPDATE players SET {', '.join(fields)} WHERE id=?", tuple(vals))
 
 
-def stage_attempt_done(pid: int, stage_key: str) -> bool:
-    """آیا این بازیکن دورِ تمام‌شده‌ای در همین مرحله دارد؟ (هر مرحله یک‌بار)"""
+def stage_attempt_done(pid: int, stage_key: str, mode: str | None = None) -> bool:
+    """آیا بازیکن بازی مشخصی را در این مسابقه تمام کرده است؟"""
     if not stage_key:
         return False
     with connect() as con:
-        row = con.execute(
-            "SELECT 1 FROM rounds WHERE player_id=? AND stage_key=? AND status='done' LIMIT 1",
-            (pid, stage_key),
-        ).fetchone()
+        if mode is None:
+            row = con.execute(
+                "SELECT 1 FROM rounds WHERE player_id=? AND stage_key=? AND status='done' LIMIT 1",
+                (pid, stage_key),
+            ).fetchone()
+        else:
+            row = con.execute(
+                "SELECT 1 FROM rounds WHERE player_id=? AND stage_key=? AND mode=? AND status='done' LIMIT 1",
+                (pid, stage_key, mode),
+            ).fetchone()
     return bool(row)
 
 
-def release_open_rounds(pid: int, stage_key: str) -> None:
-    """دورهای نیمه‌کارهٔ همین مرحله را «منقضی» کن تا دور تازه جایگزین شود.
-
-    فقط دورهای تمام‌شده باعث قفل‌شدن مرحله می‌شوند؛ دور نیمه‌کاره امتیازی ندارد.
-    """
+def release_open_rounds(pid: int, stage_key: str, mode: str | None = None) -> None:
+    """دور نیمه‌کارهٔ همان بازی را با شروع دوباره منقضی می‌کند."""
     if not stage_key:
         return
     with connect() as con:
-        con.execute(
-            "UPDATE rounds SET status='expired', finished_at=? "
-            "WHERE player_id=? AND stage_key=? AND status IN ('issued','playing')",
-            (int(time.time()), pid, stage_key),
-        )
+        if mode is None:
+            con.execute(
+                "UPDATE rounds SET status='expired', finished_at=? "
+                "WHERE player_id=? AND stage_key=? AND status IN ('issued','playing')",
+                (int(time.time()), pid, stage_key),
+            )
+        else:
+            con.execute(
+                "UPDATE rounds SET status='expired', finished_at=? "
+                "WHERE player_id=? AND stage_key=? AND mode=? AND status IN ('issued','playing')",
+                (int(time.time()), pid, stage_key, mode),
+            )
 
 
-def stage_result(pid: int, stage_key: str) -> dict | None:
-    """بهترین نتیجهٔ این بازیکن در همین مرحله (برای نمایش «قبلاً بازی کردی»)."""
+def stage_result(pid: int, stage_key: str, mode: str | None = None) -> dict | None:
+    """نتیجهٔ بازی تمام‌شده در مسابقه؛ با mode می‌توان یک بازی را بررسی کرد."""
     if not stage_key:
         return None
     with connect() as con:
-        row = con.execute(
-            "SELECT r.id, s.score, s.win FROM rounds r "
-            "LEFT JOIN scores s ON s.round_id = r.id "
-            "WHERE r.player_id=? AND r.stage_key=? AND r.status='done' "
-            "ORDER BY COALESCE(s.score,0) DESC LIMIT 1",
-            (pid, stage_key),
-        ).fetchone()
+        if mode is None:
+            row = con.execute(
+                "SELECT r.id, r.mode, s.score, s.win FROM rounds r "
+                "LEFT JOIN scores s ON s.round_id=r.id "
+                "WHERE r.player_id=? AND r.stage_key=? AND r.status='done' "
+                "ORDER BY COALESCE(s.score,0) DESC LIMIT 1", (pid, stage_key),
+            ).fetchone()
+        else:
+            row = con.execute(
+                "SELECT r.id, r.mode, s.score, s.win FROM rounds r "
+                "LEFT JOIN scores s ON s.round_id=r.id "
+                "WHERE r.player_id=? AND r.stage_key=? AND r.mode=? AND r.status='done' "
+                "ORDER BY COALESCE(s.score,0) DESC LIMIT 1", (pid, stage_key, mode),
+            ).fetchone()
     return dict(row) if row else None
+
+
+def stage_progress(pid: int, stage_key: str, games: list[str]) -> list[dict]:
+    """وضعیت قطعی هر بازی؛ نتیجه‌ها مستقل ذخیره شده و با بستن صفحه پاک نمی‌شوند."""
+    out = []
+    with connect() as con:
+        for mode in games:
+            row = con.execute("""
+                SELECT r.id, s.score, s.win, s.lines, s.created_at
+                FROM rounds r LEFT JOIN scores s ON s.round_id=r.id
+                WHERE r.player_id=? AND r.stage_key=? AND r.mode=? AND r.status='done'
+                ORDER BY r.id LIMIT 1
+            """, (pid, stage_key, mode)).fetchone()
+            out.append({
+                "mode": mode, "played": bool(row),
+                "score": int(row["score"] or 0) if row else 0,
+                "win": bool(row["win"]) if row else False,
+                "lines": row["lines"] if row else "",
+                "saved": bool(row and row["score"] is not None),
+            })
+    return out
 
 
 def player_badges(pid: int) -> dict:
