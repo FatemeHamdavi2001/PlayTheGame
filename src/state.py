@@ -549,10 +549,42 @@ def release_student_id(pid: int) -> None:
 
 
 def delete_player(pid: int) -> None:
+    """Remove an account and all associated results, rounds, and moderation flags."""
     with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        con.execute("""DELETE FROM flags WHERE player_id=?
+                        OR round_id IN (SELECT id FROM rounds WHERE player_id=?)
+                        OR score_id IN (SELECT id FROM scores WHERE player_id=?)""", (pid, pid, pid))
         con.execute("DELETE FROM scores WHERE player_id=?", (pid,))
         con.execute("DELETE FROM rounds WHERE player_id=?", (pid,))
         con.execute("DELETE FROM players WHERE id=?", (pid,))
+
+
+def delete_score(score_id: int) -> dict | None:
+    """Remove one leaderboard result and its round so that the player may retry."""
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        row = con.execute("SELECT id, player_id, round_id FROM scores WHERE id=?", (score_id,)).fetchone()
+        if not row:
+            return None
+        round_id = row["round_id"]
+        con.execute("DELETE FROM flags WHERE score_id=? OR (? IS NOT NULL AND round_id=?)",
+                    (score_id, round_id, round_id))
+        con.execute("DELETE FROM scores WHERE id=?", (score_id,))
+        if round_id is not None:
+            con.execute("DELETE FROM rounds WHERE id=?", (round_id,))
+        return dict(row)
+
+
+def update_score(score_id: int, score: int, win: int) -> dict | None:
+    """Admin correction of public ranking inputs; preserve the server's original client score."""
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        row = con.execute("SELECT id, player_id, score, win FROM scores WHERE id=?", (score_id,)).fetchone()
+        if not row:
+            return None
+        con.execute("UPDATE scores SET score=?, win=? WHERE id=?", (score, win, score_id))
+        return {**dict(row), "new_score": score, "new_win": win}
 
 
 def all_scores(limit: int | None = 200, offset: int = 0) -> list[dict]:
@@ -565,7 +597,7 @@ def all_scores(limit: int | None = 200, offset: int = 0) -> list[dict]:
             LEFT JOIN players p ON p.id = s.player_id
             LEFT JOIN (SELECT score_id, GROUP_CONCAT(reason) AS flag FROM flags GROUP BY score_id) fl
                    ON fl.score_id = s.id
-            ORDER BY s.score DESC, s.time_left DESC, s.created_at ASC"""
+            ORDER BY s.win DESC, s.score DESC, s.created_at ASC"""
     args: tuple = ()
     if limit is not None:
         query += " LIMIT ? OFFSET ?"

@@ -174,7 +174,6 @@ def run_real():
 
     env = dict(os.environ)
     env.setdefault("SECRET_KEY", "local-dev-secret-change-me")
-    env.setdefault("ADMIN_TOKEN", "admin")
     env["PORT"] = str(PORT)
 
     try:

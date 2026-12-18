@@ -17,6 +17,8 @@ let OVERVIEW = null;
 let SCHED = 'manual';
 let PLAYER_PAGE = 1;
 let RESULT_PAGE = 1;
+let RESULT_EDIT_ID = null;
+let GAME_ORDER = [];
 const PAGE_SIZE = 50;
 
 /* ---------- API ---------- */
@@ -66,6 +68,26 @@ function showTab(tab) {
   if (tab === 'players') loadPlayers();
   if (tab === 'results') loadResults();
   if (tab === 'settings') loadSettings();
+}
+
+function paintGameOrder() {
+  const picker = $('#f-games');
+  if (!picker) return;
+  const inputs = $$('input[type="checkbox"]', picker);
+  const selected = new Set(inputs.filter((input) => input.checked).map((input) => input.value));
+  GAME_ORDER = GAME_ORDER.filter((mode) => selected.has(mode));
+  inputs.forEach((input) => { if (input.checked && !GAME_ORDER.includes(input.value)) GAME_ORDER.push(input.value); });
+  $$('.game-option', picker).forEach((row) => {
+    const mode = row.dataset.mode;
+    const index = GAME_ORDER.indexOf(mode);
+    const rank = $('.game-order-number', row);
+    const up = $('[data-game-move="up"]', row);
+    const down = $('[data-game-move="down"]', row);
+    if (rank) rank.textContent = index < 0 ? '—' : `#${fmt(index + 1)}`;
+    if (up) up.disabled = index <= 0;
+    if (down) down.disabled = index < 0 || index >= GAME_ORDER.length - 1;
+    row.classList.toggle('not-selected', index < 0);
+  });
 }
 
 /* ============================================================
@@ -130,11 +152,37 @@ async function loadStage() {
   const picker = $('#f-games');
   if (!picker.dataset.ready) {
     picker.innerHTML = Object.entries(modes).map(([k, v]) => `
-      <label class="game-option"><input type="checkbox" value="${esc(k)}"><span>${esc(v)}</span></label>`).join('');
+      <div class="game-option" data-mode="${esc(k)}">
+        <label class="game-choice"><input type="checkbox" value="${esc(k)}"><span>${esc(v)}</span></label>
+        <div class="game-order-controls"><span class="game-order-number">—</span>
+          <button type="button" class="game-move" data-game-move="up" aria-label="بالا بردن بازی" title="بالاتر">↑</button>
+          <button type="button" class="game-move" data-game-move="down" aria-label="پایین بردن بازی" title="پایین‌تر">↓</button>
+        </div>
+      </div>`).join('');
+    picker.addEventListener('change', (event) => {
+      const input = event.target.closest('input[type="checkbox"]');
+      if (!input) return;
+      if (input.checked && !GAME_ORDER.includes(input.value)) GAME_ORDER.push(input.value);
+      if (!input.checked) GAME_ORDER = GAME_ORDER.filter((mode) => mode !== input.value);
+      paintGameOrder();
+    });
+    picker.addEventListener('click', (event) => {
+      const move = event.target.closest('[data-game-move]');
+      if (!move) return;
+      event.preventDefault(); event.stopPropagation();
+      const mode = move.closest('.game-option')?.dataset.mode;
+      const index = GAME_ORDER.indexOf(mode);
+      const next = index + (move.dataset.gameMove === 'up' ? -1 : 1);
+      if (index < 0 || next < 0 || next >= GAME_ORDER.length) return;
+      [GAME_ORDER[index], GAME_ORDER[next]] = [GAME_ORDER[next], GAME_ORDER[index]];
+      paintGameOrder();
+    });
     picker.dataset.ready = '1';
   }
   const selectedGames = Array.isArray(s.games) && s.games.length ? s.games : [s.mode];
   $$('input[type="checkbox"]', picker).forEach((input) => { input.checked = selectedGames.includes(input.value); });
+  GAME_ORDER = selectedGames.filter((mode) => $$('input[type="checkbox"]', picker).some((input) => input.value === mode));
+  paintGameOrder();
   $('#f-title').value = s.title || '';
   $('#f-stage').value = s.stage;
   $('#f-lang').value = s.lang;
@@ -163,7 +211,8 @@ async function loadStage() {
 }
 
 async function saveStage() {
-  const games = $$('input[type="checkbox"]:checked', $('#f-games')).map((input) => input.value);
+  const checkedGames = new Set($$('input[type="checkbox"]:checked', $('#f-games')).map((input) => input.value));
+  const games = GAME_ORDER.filter((mode) => checkedGames.has(mode));
   if (!games.length) return toast('حداقل یک بازی برای مسابقه انتخاب کن', 'err');
   const body = {
     title: $('#f-title').value.trim(),
@@ -248,17 +297,20 @@ async function loadResults() {
   $('#res-pageinfo').textContent = `صفحهٔ ${fmt(RESULT_PAGE)} از ${fmt(pages)} · ${fmt(d.total)} نتیجه`;
   $('#res-prev').disabled = RESULT_PAGE <= 1;
   $('#res-next').disabled = RESULT_PAGE >= pages;
-  if (!d.rows.length) { tb.innerHTML = `<tr><td colspan="8" class="hint" style="text-align:center;padding:20px">هنوز نتیجه‌ای ثبت نشده</td></tr>`; return; }
+  if (!d.rows.length) { tb.innerHTML = `<tr><td colspan="11" class="hint" style="text-align:center;padding:20px">هنوز نتیجه‌ای ثبت نشده</td></tr>`; return; }
   tb.innerHTML = d.rows.map((r, i) => `
     <tr>
       <td class="num" data-label="#">${fmt((RESULT_PAGE - 1) * PAGE_SIZE + i + 1)}</td>
       <td data-label="نام"><b>${esc(r.name)}</b></td>
       <td data-label="کاربری" style="direction:ltr;text-align:right;font-family:var(--f-code);font-size:.8rem">${esc(r.username) || '—'}</td>
       <td data-label="رشته">${esc(r.major) || '—'}</td>
+      <td data-label="مرحله / بازی">مرحلهٔ ${fmt(r.stage)} · ${esc((OVERVIEW?.modes || {})[r.mode] || r.mode)}</td>
       <td class="num" data-label="خطوط">${esc(r.lines)}</td>
-      <td class="num" style="color:var(--cyan)">${fmt(r.score)}</td>
+      <td class="num" data-label="امتیاز" style="color:var(--cyan)">${fmt(r.score)}</td>
+      <td data-label="وضعیت">${Number(r.win) ? '<span class="badge ok">برد</span>' : '<span class="badge neutral">بدون برد</span>'}</td>
       <td class="num" data-label="زمان باقی‌مانده">${num(r.time_left, ' ثانیه')}</td>
-      <td data-label="برچسب">${r.flag ? `<span class="badge flag" title="${esc(r.flag)}">⚠ تقلب</span>` : '<span class="badge ok">سالم</span>'}</td>
+      <td data-label="پرچم">${r.flag ? `<span class="badge flag" title="${esc(r.flag)}">⚠ تقلب</span>` : '<span class="badge ok">سالم</span>'}</td>
+      <td class="ops"><button class="btn ghost sm" data-result-action="edit" data-result-id="${r.id}" data-result-score="${r.score}" data-result-win="${Number(r.win) ? 1 : 0}" data-result-name="${esc(r.name)}">ویرایش رتبه</button><button class="btn danger sm" data-result-action="delete" data-result-id="${r.id}">حذف</button></td>
     </tr>`).join('');
 }
 
@@ -317,6 +369,33 @@ function bind() {
   $('#btn-close').onclick = () => { if (confirm('مرحله بسته شود؟')) stageAction('close'); };
   $('#btn-save-settings').onclick = saveSettings;
   $('#pw-form').onsubmit = changePw;
+  $('#result-edit-cancel').onclick = () => $('#result-editor').close();
+  $('#result-edit-form').onsubmit = async (event) => {
+    event.preventDefault();
+    const score = Number($('#result-edit-score').value);
+    const win = Number($('#result-edit-win').value);
+    if (!Number.isInteger(score) || score < 0 || score > 1_000_000 || ![0, 1].includes(win)) {
+      return toast('امتیاز یا وضعیت نتیجه نامعتبر است', 'err');
+    }
+    const submit = $('button[type="submit"]', $('#result-edit-form'));
+    submit.disabled = true;
+    try {
+      await api('/api/admin/result', { action: 'update', score_id: RESULT_EDIT_ID, score, win });
+      $('#result-editor').close();
+      toast('رتبه اصلاح شد', 'ok');
+      await Promise.all([loadResults(), loadPlayers(), loadDash()]);
+    } catch (err) { toast(err.message, 'err'); }
+    finally { submit.disabled = false; }
+  };
+  $('#btn-clear-results').onclick = async () => {
+    if (!confirm('همهٔ نتایج، رتبه‌ها و دورهای مرتبط پاک شوند؟ حساب‌های بازیکنان و تنظیمات سایت باقی می‌مانند.')) return;
+    try {
+      const result = await api('/api/admin/results/reset', {});
+      RESULT_PAGE = 1;
+      await Promise.all([loadResults(), loadPlayers(), loadDash()]);
+      toast(`${fmt(result.deleted)} نتیجه پاک شد؛ حساب‌ها باقی ماندند.`, 'ok');
+    } catch (e) { toast(e.message, 'err'); }
+  };
   $('#btn-csv').onclick = async () => {
     try {
       const blob = await api('/api/admin/export.csv');
@@ -347,6 +426,28 @@ function bind() {
   $('#res-prev').onclick = () => { if (RESULT_PAGE > 1) { RESULT_PAGE--; loadResults(); } };
   $('#res-next').onclick = () => { RESULT_PAGE++; loadResults(); };
   adminRoot().addEventListener('click', async (e) => {
+    const resultButton = e.target.closest('[data-result-action]');
+    if (resultButton) {
+      const scoreId = Number(resultButton.dataset.resultId);
+      if (!Number.isInteger(scoreId)) return;
+      if (resultButton.dataset.resultAction === 'edit') {
+        RESULT_EDIT_ID = scoreId;
+        $('#result-edit-player').textContent = `بازیکن: ${resultButton.dataset.resultName || '—'} · نتیجه #${fmt(scoreId)}`;
+        $('#result-edit-score').value = resultButton.dataset.resultScore || '0';
+        $('#result-edit-win').value = resultButton.dataset.resultWin === '1' ? '1' : '0';
+        $('#result-editor').showModal();
+        $('#result-edit-score').focus();
+        return;
+      }
+      if (resultButton.dataset.resultAction !== 'delete' || !confirm('این نتیجه از رتبه‌بندی حذف شود؟ حساب بازیکن باقی می‌ماند و می‌تواند دوباره بازی کند.')) return;
+      resultButton.disabled = true;
+      try {
+        await api('/api/admin/result', { action: 'delete', score_id: scoreId });
+        toast('نتیجه حذف شد', 'ok');
+        await Promise.all([loadResults(), loadPlayers(), loadDash()]);
+      } catch (err) { resultButton.disabled = false; toast(err.message, 'err'); }
+      return;
+    }
     const b = e.target.closest('[data-pact]');
     if (!b) return;
     const pid = +b.dataset.pid, act = b.dataset.pact;

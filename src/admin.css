@@ -211,10 +211,17 @@ td.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .game-picker legend{font-size:.9rem;font-weight:800;color:var(--txt);margin-bottom:9px}
 .game-picker legend .hint{font-weight:400;margin-inline-start:6px}
 .game-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px}
-.game-option{display:flex!important;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;min-height:48px;color:var(--txt)!important}
+.game-option{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;min-height:48px;color:var(--txt)!important}
 .game-option:has(input:checked){border-color:var(--violet);background:#f4efff;box-shadow:0 0 0 2px rgba(86,39,174,.08)}
-.game-option input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--violet)}
-@media(max-width:520px){.game-checks{grid-template-columns:1fr 1fr;gap:6px}.game-option{font-size:.82rem;padding:9px;min-height:46px}}
+.game-choice{display:flex;align-items:center;gap:9px;flex:1;min-width:0;cursor:pointer;padding:4px 2px}
+.game-choice span{overflow-wrap:anywhere}
+.game-choice input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--violet)}
+.game-order-controls{display:flex;align-items:center;gap:4px;flex:none}
+.game-order-number{min-width:27px;text-align:center;font-size:.72rem;font-weight:800;color:var(--muted)}
+.game-move{width:32px;height:32px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--txt);font-weight:900;touch-action:manipulation}
+.game-move:disabled{opacity:.35;cursor:not-allowed}
+.game-option.not-selected .game-order-number{opacity:.55}
+@media(max-width:520px){.game-checks{grid-template-columns:1fr 1fr;gap:6px}.game-option{font-size:.82rem;padding:7px;min-height:46px}.game-move{width:30px;height:30px}}
 
 /* Keep the embedded organizer panel legible above the competition's neon theme. */
 #ptg-admin-root{
@@ -256,6 +263,20 @@ td.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 }
 #ptg-admin-root #panel .game-option:has(input:checked){background:#f4efff!important;border-color:#5725af!important}
 #ptg-admin-root #panel .game-option input[type=checkbox]{accent-color:#5725af!important;min-height:0!important;box-shadow:none!important}
+#ptg-admin-root #panel .game-choice{color:#493966!important}
+#ptg-admin-root #panel .game-move{color:#493966!important;background:#fff!important;border-color:#d4cce7!important}
+#ptg-admin-root #panel .game-move:disabled{opacity:.35!important}
+#ptg-admin-root #panel .badge.neutral{background:#eeeaf5!important;color:#55466e!important}
+#ptg-admin-root #panel .result-editor{
+  width:min(440px,calc(100vw - 28px));max-width:none;max-height:calc(100dvh - 32px);margin:auto;
+  padding:0;border:1px solid #d4cce7;border-radius:18px;background:#fff;color:#271c42;
+  box-shadow:0 24px 70px rgba(34,20,57,.25)
+}
+#ptg-admin-root #panel .result-editor::backdrop{background:rgba(25,15,42,.55);backdrop-filter:blur(2px)}
+#ptg-admin-root #panel .result-editor form{padding:22px}
+#ptg-admin-root #panel .result-editor h2{margin:0 0 6px;font-size:1.1rem}
+#ptg-admin-root #panel .result-editor .row{justify-content:flex-start;margin-top:18px}
+#ptg-admin-root #panel .result-editor .row .btn{flex:1}
 #ptg-admin-root #panel .muted,#ptg-admin-root #panel .hint,#ptg-admin-root #panel td,
 #ptg-admin-root #panel th,#ptg-admin-root #panel .audit-item{color:#55466e!important}
 #ptg-admin-root #panel table{border-color:#e5e0ef!important}

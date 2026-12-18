@@ -7,7 +7,7 @@ API و صفحهٔ پنل ادمین — همهٔ مدیریت سایت از ای
   • زمان‌بندی خودکار مرحله (روز و ساعت شروع + مدت باز بودن)
   • باز/بسته‌کردن دستی + شمارش معکوس واقعی روی صفحهٔ اول
   • مدیریت بازیکن‌ها: مسدود/آزاد، آزادکردن شمارهٔ دانشجویی، بازنشانی رمز، حذف
-  • نتایج و خروجی CSV + پرچم‌های ضدتقلب
+  • کنترل رتبه: اصلاح امتیاز/برد، حذف نتیجهٔ تکی، پاک‌کردن همهٔ نتایج، CSV و بکاپ
   • تنظیمات : عنوان سایت، باز/بستهٔ ثبت‌نام، رشته‌های تحصیلی، رمز ادمین
   • گزارش عملیات (audit)
 """
@@ -41,7 +41,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
     </div>
     <nav class="tabs">
       <button data-tab="dash" class="on">داشبورد</button>
-      <button data-tab="stage">مدیریت مسابقه</button>
+      <button data-tab="stage">مدیریت بازی‌ها</button>
       <button data-tab="players">بازیکن‌ها</button>
       <button data-tab="results">نتایج</button>
       <button data-tab="settings">تنظیمات</button>
@@ -70,12 +70,13 @@ ADMIN_HTML = r'''<!DOCTYPE html>
     <!-- مرحله -->
     <div class="tab" id="tab-stage">
       <div class="card">
-        <div class="card-head"><h2>تنظیم مسابقه</h2><span id="save-msg" class="muted"></span></div>
+        <div class="card-head"><h2>مدیریت بازی‌ها و مسابقه</h2><span id="save-msg" class="muted"></span></div>
+        <p class="hint">بازی‌های فعال و ترتیب اجرای آن‌ها را انتخاب کن. زبان، سطح، زمان، شیلد و جایزهٔ این مسابقه هم از همین‌جا تنظیم می‌شوند.</p>
         <div class="form-cols">
           <div class="field"><label>عنوان مرحله</label><input id="f-title" placeholder="مرحلهٔ ۱ — مرتب‌سازی"></div>
           <div class="field"><label>شمارهٔ مرحله</label><input id="f-stage" type="number" min="1" value="1"></div>
           <fieldset class="field game-picker">
-            <legend>بازی‌های مسابقه <span class="hint">(می‌توانی چند بازی انتخاب کنی؛ ترتیب گزینه‌ها، ترتیب بازی است)</span></legend>
+            <legend>بازی‌های مسابقه <span class="hint">(بازی‌ها را فعال کن و ترتیبشان را با دکمه‌های ↑ و ↓ تنظیم کن)</span></legend>
             <div id="f-games" class="game-checks" aria-label="انتخاب بازی‌های مسابقه"></div>
           </fieldset>
           <div class="field"><label>زبان کد</label><select id="f-lang">
@@ -133,16 +134,26 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <div class="card">
         <div class="card-head">
           <h2>نتایج</h2>
+          <button class="btn danger sm" id="btn-clear-results">پاک‌کردن همهٔ نتایج</button>
           <button class="btn ghost sm" id="btn-csv">⬇ CSV</button>
           <button class="btn ghost sm" id="btn-backup" title="دانلود کل دیتابیس — برای پشتیبان‌گیری">💾 بکاپ</button>
         </div>
         <div class="table-wrap">
           <table id="res-table">
-            <thead><tr><th>#</th><th>نام</th><th>کاربری</th><th>رشته</th><th>خط‌ها</th><th>امتیاز</th><th>زمان</th><th>پرچم</th></tr></thead>
+            <thead><tr><th>#</th><th>نام</th><th>کاربری</th><th>رشته</th><th>مرحله / بازی</th><th>خط‌ها</th><th>امتیاز</th><th>وضعیت</th><th>زمان</th><th>پرچم</th><th>عملیات</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
         <div class="pager" id="results-pager"><button type="button" id="res-prev" class="btn ghost sm">قبلی</button><span id="res-pageinfo"></span><button type="button" id="res-next" class="btn ghost sm">بعدی</button></div>
+        <dialog id="result-editor" class="result-editor" aria-labelledby="result-edit-title">
+          <form id="result-edit-form">
+            <h2 id="result-edit-title">اصلاح نتیجه و رتبه</h2>
+            <p id="result-edit-player" class="hint"></p>
+            <div class="field"><label for="result-edit-score">امتیاز (۰ تا ۱٬۰۰۰٬۰۰۰)</label><input id="result-edit-score" type="number" min="0" max="1000000" step="1" inputmode="numeric" dir="ltr" required></div>
+            <div class="field"><label for="result-edit-win">وضعیت نتیجه</label><select id="result-edit-win"><option value="1">برد</option><option value="0">بدون برد</option></select></div>
+            <div class="row"><button type="button" id="result-edit-cancel" class="btn ghost">انصراف</button><button type="submit" class="btn primary">ذخیرهٔ رتبه</button></div>
+          </form>
+        </dialog>
       </div>
     </div>
 
@@ -165,7 +176,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
             <div class="field"><label>تکرار رمز جدید</label><input id="pw-new2" type="password" dir="ltr"></div>
             <button class="btn primary" type="submit">تغییر رمز</button>
           </form>
-          <p class="hint">اگر دسترسی به رمز فعلی نداری، از <b>reset-admin-password.bat</b> استفاده کن.</p>
+          <p class="hint">اگر رمز فعلی را نداری، `ADMIN_PASSWORD` را در تنظیمات استقرار عوض کن و سرویس را راه‌اندازی مجدد کن؛ یا اسکریپت بازیابی را روی همان سرور اجرا کن. دیتابیس پایدار را حذف نکن.</p>
         </div>
       </div>
     </div>
@@ -205,6 +216,19 @@ def _json_body(h) -> dict:
 def _safe_str(v, n=120) -> str:
     s = str(v or "").replace("<", "").replace(">", "").strip()
     return s[:n]
+
+
+def _strict_int(value) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        digits = text[1:] if text[:1] in ("+", "-") else text
+        if 0 < len(text) <= 20 and digits.isdecimal():
+            return int(text)
+    return None
 
 
 # ---------------- وضعیت مرحله ----------------
@@ -444,6 +468,42 @@ def results(h, qs: dict) -> None:
     rows = state.all_scores(page_size, (page - 1) * page_size)
     return h._json({"ok": True, "rows": rows, "total": total,
                     "page": page, "page_size": page_size})
+
+
+def result_action(h) -> None:
+    body = _json_body(h)
+    score_id = _strict_int(body.get("score_id"))
+    if score_id is None or not 1 <= score_id <= 9_223_372_036_854_775_807:
+        return h._fail("شناسهٔ نتیجه نامعتبر است", 400)
+    action = str(body.get("action") or "delete")
+    if action == "delete":
+        deleted = state.delete_score(score_id)
+        if not deleted:
+            return h._fail("نتیجه پیدا نشد", 404)
+        state.audit("admin", "result_delete", f"score_id={score_id}; player_id={deleted['player_id']}")
+        return h._json({"ok": True, "deleted": score_id})
+    if action == "update":
+        score = _strict_int(body.get("score"))
+        win = _strict_int(body.get("win"))
+        if score is None or win is None:
+            return h._fail("امتیاز یا وضعیت برد نامعتبر است", 400)
+        if not 0 <= score <= 1_000_000:
+            return h._fail("امتیاز باید بین ۰ تا ۱٬۰۰۰٬۰۰۰ باشد", 400)
+        if win not in (0, 1):
+            return h._fail("وضعیت برد باید برد یا بدون برد باشد", 400)
+        updated = state.update_score(score_id, score, win)
+        if not updated:
+            return h._fail("نتیجه پیدا نشد", 404)
+        state.audit("admin", "result_update",
+                    f"score_id={score_id}; score={updated['score']}→{score}; win={updated['win']}→{win}")
+        return h._json({"ok": True, "updated": score_id, "score": score, "win": win})
+    return h._fail("عملیات نامعتبر", 400)
+
+
+def results_reset(h) -> None:
+    deleted = state.delete_all_scores()
+    state.audit("admin", "results_reset", f"scores={deleted}")
+    return h._json({"ok": True, "deleted": deleted})
 
 
 def results_csv(h) -> None:
