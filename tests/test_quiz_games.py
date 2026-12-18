@@ -263,6 +263,17 @@ class QuizApiTest(unittest.TestCase):
         account.update(username="signupclosed", student_id="40999998")
         self.api("register", account, status=403)
 
+    def test_admin_password_change_removes_the_temporary_plaintext_file(self):
+        password_file = Path(self.data.name) / "admin-password.txt"
+        password_file.write_text("temporary-password", encoding="utf-8")
+        new_password = secrets.token_urlsafe(14) + "A1"
+        result = self.api("admin/password", {
+            "old_password": self.admin_password, "new_password": new_password,
+        }, self.admin)
+        self.assertTrue(result["ok"])
+        self.assertFalse(password_file.exists())
+        self.api("login", {"username": "admin", "password": new_password})
+
     def test_feedback_requires_login_and_admin_can_manage_the_inbox(self):
         message = {"kind": "idea", "message": "لطفاً راهنمای بازی‌ها را هم اضافه کنید.", "name": "نام جعلی"}
         self.api("feedback", message, status=401)

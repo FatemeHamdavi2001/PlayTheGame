@@ -4,8 +4,9 @@
 
 روش استفاده:
   ۱) این اسکریپت را روی همان سروری اجرا کن که دیتابیس پایدار سایت روی آن است.
-  ۲) بدون پارامتر، یک رمز تصادفی امن می‌سازد، هش را در دیتابیس می‌نویسد و رمز را یک‌بار چاپ می‌کند.
-  ۳) یا یک رمز دلخواه (حداقل ۸ نویسه و نه فقط عدد) به‌عنوان آرگومان بده.
+  ۲) بدون پارامتر، یک رمز تصادفی امن می‌سازد، هش را در دیتابیس می‌نویسد و رمز را در
+     فایل admin-password.txt کنار دیتابیس ذخیره می‌کند (فقط برای صاحب فایل قابل خواندن).
+  ۳) یا یک رمز دلخواه (حداقل ۸ نویسه و نه فقط عدد) به‌عنوان آرگومان بده؛ آن هم در فایل ذخیره می‌شود.
 
 نمونه:
   python reset-admin-password.py
@@ -17,7 +18,6 @@
 """
 from __future__ import annotations
 
-import getpass
 import os
 import sqlite3
 import sys
@@ -71,6 +71,7 @@ def main() -> None:
     print(f"📂 دیتابیس: {db}\n")
 
     from src.passwords import hash_password, password_problem
+    from src.admin_password import save_password_file
 
     # ۱) آرگومان خط فرمان  ۲) وگرنه رمز تصادفی تازه (بدون رمز ثابت در کد)
     pw = (sys.argv[1] if len(sys.argv) > 1 else "").strip()
@@ -106,7 +107,13 @@ def main() -> None:
     print("\n✅ رمز ادمین عوض شد.")
     if generated:
         print(f"   رمز تازه: {pw}")
-    print("   حالا سرور را اجرا کن و با همین رمز وارد /admin شو.")
+    try:
+        password_file = save_password_file(db.parent, pw)
+        print(f"   فایل موقت رمز: {password_file}")
+        print("   پس از تغییر رمز در پنل، فایل موقت به‌طور خودکار حذف می‌شود.")
+    except OSError as exc:
+        print(f"⚠️ فایل رمز ساخته نشد ({exc}); رمز بالا را همین حالا یادداشت کن.")
+    print("   حالا با نام کاربری admin وارد شو و رمز را از پنل تغییر بده.")
     _pause()
 
 

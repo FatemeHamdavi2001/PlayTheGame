@@ -193,7 +193,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
             <div class="field"><label>تکرار رمز جدید</label><input id="pw-new2" type="password" dir="ltr"></div>
             <button class="btn primary" type="submit">تغییر رمز</button>
           </form>
-          <p class="hint">اگر رمز فعلی را نداری، `ADMIN_PASSWORD` را در تنظیمات استقرار عوض کن و سرویس را راه‌اندازی مجدد کن؛ یا اسکریپت بازیابی را روی همان سرور اجرا کن. دیتابیس پایدار را حذف نکن.</p>
+          <p class="hint">اگر رمز فعلی را نداری، `ADMIN_PASSWORD` را در تنظیمات استقرار عوض کن و سرویس را راه‌اندازی مجدد کن؛ یا اسکریپت بازیابی را روی همان سرور اجرا کن. رمز تازه در فایل خصوصی `admin-password.txt` کنار دیتابیس ذخیره می‌شود؛ پس از تغییر موفق رمز، فایل خودکار حذف می‌شود. دیتابیس پایدار را حذف نکن.</p>
         </div>
       </div>
     </div>
@@ -628,6 +628,10 @@ def password_change(h) -> None:
             "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
             (hash_password(new),),
         )
+    try:
+        (state.DATA_DIR / "admin-password.txt").unlink(missing_ok=True)
+    except OSError:
+        pass
     state.audit("admin", "password_change", _ip(h))
     return h._json({"ok": True})
 

@@ -9,6 +9,7 @@ __pycache__/
 .github/
 *.zip
 *.log
+admin-password.txt
 .DS_Store
 راهنمای-*.md
 شروع-از-اینجا.txt

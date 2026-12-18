@@ -944,7 +944,7 @@ class H(BaseHTTPRequestHandler):
 
 state.init()
 with state.connect() as _con:
-    _source, _warn = bootstrap_admin_password(_con, passwords.hash_password)
+    _source, _warn = bootstrap_admin_password(_con, passwords.hash_password, state.DATA_DIR)
     _con.commit()
     if _warn:
         _safe_print("[ptg] " + _warn)

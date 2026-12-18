@@ -9,13 +9,15 @@
 راه‌حل:
   ۱) رمز ادمین فقط در دیتابیس ذخیره می‌شود (هش PBKDF2)
   ۲) اگر هیچ رمزی در دیتابیس نبود، خودکار با ADMIN_PASSWORD ساخته می‌شود
-  ۳) اگر هیچ رمزی نبود → یک رمز تصادفی ساخته می‌شود و فقط یک‌بار در لاگ چاپ می‌شود
+  ۳) اگر هیچ رمزی نبود → یک رمز تصادفی ساخته می‌شود، یک‌بار در لاگ چاپ و در
+     DATA_DIR/admin-password.txt با دسترسی محدود ذخیره می‌شود.
   ۴) اگر رمز را فراموش کردی: python reset-admin-password.py یا ADMIN_PASSWORD را در محیط استقرار تنظیم کن
 """
 from __future__ import annotations
 
 import os
 import secrets
+from pathlib import Path
 
 
 # نسخهٔ طرح رمز ادمین. اگر دیتابیسی از نسخهٔ قدیمی (v6) باقی مانده باشد،
@@ -31,21 +33,47 @@ def generated_password(length: int = 14) -> str:
     return "".join(secrets.choice(_ALPHABET) for _ in range(length))
 
 
-def _generated_warn(password: str) -> str:
+def save_password_file(directory: str | Path, password: str) -> Path:
+    """Save a one-time credential beside the persistent database, readable only by its owner."""
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / "admin-password.txt"
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        if hasattr(os, "fchmod"):
+            os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+            fd = -1
+            handle.write(password + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+    finally:
+        if fd >= 0:
+            os.close(fd)
+    return path
+
+
+def _generated_warn(password: str, password_file: Path | None) -> str:
+    if password_file:
+        file_note = f"   رمز موقت به‌صورت خصوصی در فایل {password_file} هم ذخیره شد.\n"
+        cleanup_note = "   پس از تغییر رمز در پنل، فایل موقت به‌طور خودکار حذف می‌شود."
+    else:
+        file_note = "   ذخیرهٔ فایل رمز ناموفق بود؛ رمز را از همین لاگ یادداشت کن.\n"
+        cleanup_note = "   همین حالا بعد از ورود، رمز را از پنل تغییر بده."
     return (
         f"🔐 رمز ادمین ساخته شد: {password}\n"
-        "   همین حالا از پنل ادمین → تنظیمات عوضش کن،"
-        " یا ADMIN_PASSWORD را در متغیرهای محیطی بگذار."
+        + file_note
+        + cleanup_note
     )
 
 
-def bootstrap_admin_password(con, hash_password) -> tuple[str, str]:
+def bootstrap_admin_password(con, hash_password, password_directory: str | Path | None = None) -> tuple[str, str]:
     """رمز ادمین را تضمین می‌کند. برمی‌گرداند (منبع، هشدار).
 
     منبع: "env" | "db" | "generated"
       • ADMIN_PASSWORD ست شده باشد → همان در هر بوت اعمال می‌شود (منبع حقیقت).
       • وگرنه اگر رمزی در دیتابیس باشد → دست نمی‌خورد.
-      • وگرنه یک رمز تصادفی ساخته و یک‌بار در لاگ چاپ می‌شود.
+      • وگرنه یک رمز تصادفی ساخته، در لاگ چاپ و به‌صورت خصوصی در فایل admin-password.txt ذخیره می‌شود.
     """
     env_pw = (os.environ.get("ADMIN_PASSWORD") or "").strip()
     row = con.execute("SELECT value FROM settings WHERE key='admin_password_hash'").fetchone()
@@ -70,7 +98,12 @@ def bootstrap_admin_password(con, hash_password) -> tuple[str, str]:
         "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
         (PW_SCHEMA_KEY, PW_SCHEMA_VERSION),
     )
-    return "generated", _generated_warn(pw)
+    directory = password_directory or os.environ.get("DATA_DIR") or (Path(__file__).resolve().parent.parent / "data")
+    try:
+        password_file = save_password_file(directory, pw)
+    except OSError:
+        password_file = None
+    return "generated", _generated_warn(pw, password_file)
 
 
 def set_admin_password(con, hash_password, password: str) -> None:

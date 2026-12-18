@@ -94,19 +94,22 @@ PORT=8000 \
 python3 -m src.server
 ```
 
-> ⚠️ اگر `ADMIN_PASSWORD` را تعیین نکنید، سرور یک رمز تصادفی می‌سازد و **یک‌بار** در
-> لاگ چاپ می‌کند؛ آن را برای ورود با نام کاربری `admin` در صفحهٔ اصلی نگه دارید. رمز را
-> می‌توانید بعداً از تب «تنظیمات» در پنل داخل سایت تغییر دهید.
+> اگر `ADMIN_PASSWORD` را تعیین نکنید، سرور یک رمز تصادفی می‌سازد، یک‌بار در لاگ چاپ می‌کند
+> و در فایل خصوصی `DATA_DIR/admin-password.txt` هم نگه می‌دارد (`data/admin-password.txt`
+> به‌صورت محلی یا `/data/admin-password.txt` در Docker). با نام کاربری `admin` وارد شوید و
+> بعد از تغییر رمز در پنل، فایل موقت را حذف کنید.
 
 اگر رمز فعلی را فراموش کرده‌اید، هش آن قابل بازیابی نیست؛ رمز را باید بازنشانی کنید.
 روی سرویس ابری، متغیر محرمانهٔ `ADMIN_PASSWORD` را در تنظیمات همان سرویس تنظیم و برنامه را
 restart/redeploy کنید؛ این مقدار در بوت بعدی جایگزین رمز دیتابیس می‌شود. اگر این متغیر را
 برای همیشه نگه دارید، هر بوت دوباره همان رمز را اعمال می‌کند.
 
-در اجرای محلی، سرور را ببندید و `python3 reset-admin-password.py` را اجرا کنید؛ در ویندوز
-`reset-admin-password.bat` را دابل‌کلیک کنید. اسکریپت یک رمز تصادفی می‌سازد و فقط همان بار
-نمایش می‌دهد. در Docker، اسکریپت در `/app/reset-admin-password.py` داخل ایمیج قرار دارد.
-در هر روش، دیتابیس/volume پایدار (`/data` در Docker) را حذف نکنید.
+برای ریست، `python3 reset-admin-password.py` را روی همان میزبانی که دیتابیس فعال است اجرا کنید؛
+در ویندوز `reset-admin-password.bat` را بزنید. اسکریپت رمز تازه را در فایل
+`DATA_DIR/admin-password.txt` کنار دیتابیس ذخیره می‌کند (محلی: `data/admin-password.txt`؛
+Docker: `/data/admin-password.txt`) و این فایل به Git یا ایمیج Docker نمی‌رود. پس از ورود و
+تغییر رمز از پنل، فایل موقت خودکار حذف می‌شود. در Docker اسکریپت در `/app/reset-admin-password.py`
+قرار دارد؛ مسیر دیتابیس/volume پایدار را حذف نکنید.
 
 ---
 
@@ -115,7 +118,7 @@ restart/redeploy کنید؛ این مقدار در بوت بعدی جایگزی�
 | متغیر محیطی | پیش‌فرض | توضیح |
 |---|---|---|
 | `SECRET_KEY` | خودکار در `DATA_DIR` | کلید امضای نشست‌ها. اگر ست نشود، یک‌بار ساخته و در `DATA_DIR/.session_key` نگه داشته می‌شود تا نشست‌ها با ری‌استارت باطل نشوند. |
-| `ADMIN_PASSWORD` | رمز تصادفی | اگر ست شود، در هر بوت روی پنل اعمال می‌شود. اگر نباشد، یک رمز تصادفی ساخته و یک‌بار در لاگ چاپ می‌شود. |
+| `ADMIN_PASSWORD` | رمز تصادفی | اگر ست شود، در هر بوت روی پنل اعمال می‌شود. اگر نباشد، رمز تصادفی یک‌بار در لاگ چاپ و در `DATA_DIR/admin-password.txt` ذخیره می‌شود. |
 | `DATA_DIR` | `./data` | محل نگه‌داری دیتابیس. در داکر روی `/data` تنظیم شده است. |
 | `PORT` | `8000` | پورت شنود سرور. |
 
@@ -223,7 +226,7 @@ SECRET_KEY=change-me ADMIN_PASSWORD=choose-a-strong-one PORT=8000 python3 -m src
 | Variable | Default | Purpose |
 |---|---|---|
 | `SECRET_KEY` | auto in `DATA_DIR` | Session signing key; generated once and stored if unset |
-| `ADMIN_PASSWORD` | random, logged once | Applied on every boot when set; otherwise a random password is generated and printed once |
+| `ADMIN_PASSWORD` | random, one-time file | Applied on every boot when set; otherwise a random password is printed once and saved privately as `DATA_DIR/admin-password.txt` |
 | `DATA_DIR` | `./data` | SQLite data directory (mounted at `/data` in Docker) |
 | `PORT` | `8000` | Listening port |
 
