@@ -143,7 +143,13 @@
         </form>
 
         <div id="lg-err" style="color:#ff7a9a;font-size:.85em;min-height:1.4em;margin-top:10px;text-align:center"></div>
-        <p class="access-signature"><span>انجمن علمی علوم کامپیوتر</span><span>طراحی با عشق <b aria-label="قلب">❤️</b> نازنین</span></p>
+        <p class="access-signature">
+          <span>انجمن علمی علوم کامپیوتر</span>
+          <a class="access-github-link" href="https://github.com/FatemeHamdavi2001" target="_blank" rel="noopener noreferrer" dir="ltr" aria-label="پروفایل GitHub">
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38l-.01-1.49c-2.23.48-2.7-.95-2.7-.95-.36-.92-.89-1.16-.89-1.16-.73-.5.06-.49.06-.49.8.06 1.22.82 1.22.82.71 1.21 1.87.86 2.33.66.07-.52.28-.86.51-1.06-1.78-.2-3.64-.89-3.64-3.96 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.08-1.87 3.76-3.65 3.96.29.25.54.73.54 1.48l-.01 2.19c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+            <span>GitHub</span>
+          </a>
+        </p>
         <p class="access-feedback-note">برای ارسال بازخورد، پس از ورود از دکمهٔ «بازخورد» استفاده کن.</p>
         <div class="access-buddy" aria-hidden="true"><span class="buddy-antenna"></span><span class="buddy-head"><i></i><i></i><b>⌣</b></span><span class="buddy-cheek left"></span><span class="buddy-cheek right"></span></div>
         </div>

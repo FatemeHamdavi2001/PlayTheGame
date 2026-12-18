@@ -1192,9 +1192,12 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 #ov-login .login-brand{animation:brandBob 3.8s ease-in-out infinite;text-shadow:0 4px #331475,0 0 24px rgba(255,255,255,.45)}
 #ov-login .access-art img{transform-origin:50% 57%;filter:drop-shadow(0 15px 16px rgba(29,12,68,.28));animation:robotFloat 4.2s ease-in-out infinite}
 #ov-login .access-form{position:relative;animation:accessFormIn .68s .08s cubic-bezier(.2,.8,.2,1) both}
-#ov-login .access-signature{display:grid;gap:4px;margin:14px 0 0;text-align:center;color:#675780;font-size:.76rem;line-height:1.7}
-#ov-login .access-signature span:first-child{font-weight:800;color:#4b287e}
-#ov-login .access-signature b{display:inline-block;color:#e44f84;font-size:1.05em;animation:heartBeat 1.7s ease-in-out infinite}
+#ov-login .access-signature{display:grid;justify-items:center;gap:7px;margin:14px 0 0;text-align:center;color:#675780;font-size:.76rem;line-height:1.7}
+#ov-login .access-signature>span{font-weight:800;color:#4b287e}
+#ov-login .access-github-link{display:inline-flex;align-items:center;justify-self:center;gap:6px;padding:4px 10px;border:1px solid rgba(75,40,126,.16);border-radius:999px;background:rgba(75,40,126,.045);color:#54368a;font-size:.74rem;font-weight:750;line-height:1.4;text-decoration:none;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+#ov-login .access-github-link svg{width:15px;height:15px;flex:none}
+#ov-login .access-github-link:hover{border-color:rgba(75,40,126,.35);background:rgba(75,40,126,.1);color:#35205e;transform:translateY(-1px)}
+#ov-login .access-github-link:focus-visible{outline:3px solid rgba(115,76,190,.35);outline-offset:3px}
 #ov-login .access-feedback-note{margin:6px 0 0;text-align:center;color:#857996;font-size:.67rem;line-height:1.7}
 .access-buddy{position:relative;width:54px;height:54px;margin:8px auto 0;animation:buddyBob 2.8s ease-in-out infinite}
 .buddy-antenna{position:absolute;top:0;left:50%;width:2px;height:12px;background:#8b6acb;transform:translateX(-50%)}
@@ -1284,7 +1287,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 @media(prefers-reduced-motion:reduce){
   #ov-login::before,#ov-login::after,#ov-login .access-art::before,#ov-login .access-art::after,
   #ov-login .login-brand,#ov-login .access-art img,.access-buddy,.buddy-antenna::before,
-  .buddy-head i,#ov-login .access-signature b,#scr-setup.on::before,#today-card,.learning-preview,
+  .buddy-head i,#scr-setup.on::before,#today-card,.learning-preview,
   #ov-feedback,.feedback-sheet{animation:none!important;transition:none!important}
 }
 
