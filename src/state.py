@@ -6,6 +6,7 @@
   rounds     هر نشستِ بازی که سرور صادر کرده (پازل قفل‌شده در آن)
   scores     نتایج نهایی — امتیاز همیشه سمت سرور حساب می‌شود
   feedback   پیشنهادها و گزارش‌های باگ ارسال‌شده از حساب‌های کاربری
+  player_rewards هدایا و جایزه‌های ثبت‌شده توسط ادمین
   flags      پرچم‌های ضدتقلب (نشست‌های مشکوک)
 """
 from __future__ import annotations
@@ -32,6 +33,7 @@ CREATE TABLE IF NOT EXISTS players (
     student_id TEXT NOT NULL DEFAULT '',
     major TEXT NOT NULL DEFAULT '',        -- رشتهٔ تحصیلی
     bio TEXT NOT NULL DEFAULT '',          -- دربارهٔ من (پروفایل)
+    theme TEXT NOT NULL DEFAULT 'brand',   -- تم انتخابی بازی
     phone TEXT NOT NULL DEFAULT '',
     recover_token TEXT NOT NULL,
     created_at INTEGER NOT NULL,
@@ -72,6 +74,7 @@ CREATE TABLE IF NOT EXISTS scores (
     score INTEGER NOT NULL,
     client_score INTEGER,
     win INTEGER NOT NULL,
+    outcome TEXT NOT NULL DEFAULT 'partial',
     time_left INTEGER,
     duration_ms INTEGER,
     created_at INTEGER NOT NULL,
@@ -97,6 +100,18 @@ CREATE TABLE IF NOT EXISTS feedback (
     created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_feedback_status_created ON feedback(status, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS player_rewards (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    player_id INTEGER NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'gift' CHECK(kind IN ('win','occasion','gift','other')),
+    title TEXT NOT NULL,
+    message TEXT NOT NULL DEFAULT '',
+    emoji TEXT NOT NULL DEFAULT '🎁',
+    created_at INTEGER NOT NULL,
+    created_by TEXT NOT NULL DEFAULT 'admin'
+);
+CREATE INDEX IF NOT EXISTS idx_player_rewards_created ON player_rewards(player_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS flags (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -182,6 +197,8 @@ def init() -> None:
             con.execute("ALTER TABLE players ADD COLUMN avatar TEXT NOT NULL DEFAULT ''")
         if "bio" not in pcols:
             con.execute("ALTER TABLE players ADD COLUMN bio TEXT NOT NULL DEFAULT ''")
+        if "theme" not in pcols:
+            con.execute("ALTER TABLE players ADD COLUMN theme TEXT NOT NULL DEFAULT 'brand'")
         scols = {r["name"] for r in con.execute("PRAGMA table_info(scores)")}
         if "student_id" not in scols:
             con.execute("ALTER TABLE scores ADD COLUMN student_id TEXT NOT NULL DEFAULT ''")
@@ -200,6 +217,9 @@ def init() -> None:
         scols2 = {r["name"] for r in con.execute("PRAGMA table_info(scores)")}
         if "stage" not in scols2:
             con.execute("ALTER TABLE scores ADD COLUMN stage INTEGER NOT NULL DEFAULT 0")
+        if "outcome" not in scols2:
+            con.execute("ALTER TABLE scores ADD COLUMN outcome TEXT NOT NULL DEFAULT 'partial'")
+            con.execute("UPDATE scores SET outcome=CASE WHEN win=1 THEN 'win' ELSE 'partial' END")
         for add in [
             ("puzzle_title", "TEXT NOT NULL DEFAULT ''"),
             ("correct_order", "TEXT NOT NULL DEFAULT ''"),
@@ -395,6 +415,7 @@ def mark_round(round_id: int, **fields) -> None:
 # ---------------- scores ----------------
 def add_score(**row) -> int:
     """ثبت نتیجه یک‌باره و اتمیک؛ برای هر بازیکن/مسابقه/بازی فقط یک رکورد."""
+    row.setdefault("outcome", "win" if int(row.get("win") or 0) else "partial")
     keys = ",".join(row.keys())
     qs = ",".join("?" for _ in row)
     with connect() as con:
@@ -585,7 +606,16 @@ def get_settings() -> dict:
     s = {r["key"]: r["value"] for r in rows}
     s.pop("admin_password_hash", None)
     s.setdefault("site_title", "PLAY THE GAME")
-    s.setdefault("site_subtitle", "انجمن علمی علوم کامپیوتر — دانشگاه ملایر")
+    old_subtitle = "انجمن علمی علوم کامپیوتر — دانشگاه ملایر"
+    default_subtitle = "انجمن علمی علوم کامپیوتر دانشگاه ملایر"
+    if s.get("site_subtitle") == old_subtitle:
+        with connect() as con:
+            con.execute(
+                "UPDATE settings SET value=?, updated_at=? WHERE key='site_subtitle' AND value=?",
+                (default_subtitle, int(time.time()), old_subtitle),
+            )
+        s["site_subtitle"] = default_subtitle
+    s.setdefault("site_subtitle", default_subtitle)
     s.setdefault("registration_open", "1")
     s.setdefault("majors", json.dumps(MAJORS_DEFAULT, ensure_ascii=False))
     return s
@@ -620,6 +650,7 @@ def delete_player(pid: int) -> None:
                         OR score_id IN (SELECT id FROM scores WHERE player_id=?)""", (pid, pid, pid))
         con.execute("DELETE FROM scores WHERE player_id=?", (pid,))
         con.execute("DELETE FROM rounds WHERE player_id=?", (pid,))
+        con.execute("DELETE FROM player_rewards WHERE player_id=?", (pid,))
         con.execute("DELETE FROM players WHERE id=?", (pid,))
 
 
@@ -639,15 +670,55 @@ def delete_score(score_id: int) -> dict | None:
         return dict(row)
 
 
-def update_score(score_id: int, score: int, win: int) -> dict | None:
-    """Admin correction of public ranking inputs; preserve the server's original client score."""
+def update_score(score_id: int, score: int, win: int, outcome: str | None = None) -> dict | None:
+    """Admin correction of ranking inputs; preserve the server's original client score."""
+    outcome = outcome or ("win" if win else "partial")
     with connect() as con:
         con.execute("BEGIN IMMEDIATE")
-        row = con.execute("SELECT id, player_id, score, win FROM scores WHERE id=?", (score_id,)).fetchone()
+        row = con.execute("SELECT id, player_id, score, win, outcome FROM scores WHERE id=?", (score_id,)).fetchone()
         if not row:
             return None
-        con.execute("UPDATE scores SET score=?, win=? WHERE id=?", (score, win, score_id))
-        return {**dict(row), "new_score": score, "new_win": win}
+        con.execute("UPDATE scores SET score=?, win=?, outcome=? WHERE id=?", (score, win, outcome, score_id))
+        return {**dict(row), "new_score": score, "new_win": win, "new_outcome": outcome}
+
+
+def add_player_reward(player_id: int, kind: str, title: str, message: str = "",
+                      emoji: str = "🎁", created_by: str = "admin") -> int | None:
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        if not con.execute("SELECT 1 FROM players WHERE id=?", (player_id,)).fetchone():
+            return None
+        cur = con.execute(
+            "INSERT INTO player_rewards(player_id,kind,title,message,emoji,created_at,created_by) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (player_id, kind, title, message, emoji, int(time.time()), created_by),
+        )
+        return int(cur.lastrowid)
+
+
+def list_player_rewards(player_id: int, limit: int = 100) -> list[dict]:
+    with connect() as con:
+        rows = con.execute(
+            "SELECT id, player_id, kind, title, message, emoji, created_at "
+            "FROM player_rewards WHERE player_id=? ORDER BY created_at DESC, id DESC LIMIT ?",
+            (player_id, max(1, min(200, int(limit)))),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def delete_player_reward(reward_id: int, player_id: int | None = None) -> dict | None:
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        query = "SELECT id, player_id, title FROM player_rewards WHERE id=?"
+        args: tuple = (reward_id,)
+        if player_id is not None:
+            query += " AND player_id=?"
+            args += (player_id,)
+        row = con.execute(query, args).fetchone()
+        if not row:
+            return None
+        con.execute("DELETE FROM player_rewards WHERE id=?", (reward_id,))
+        return dict(row)
 
 
 def all_scores(limit: int | None = 200, offset: int = 0) -> list[dict]:
@@ -655,7 +726,7 @@ def all_scores(limit: int | None = 200, offset: int = 0) -> list[dict]:
     query = """SELECT s.id, s.name, COALESCE(p.username,'') AS username,
                    COALESCE(p.student_id,'') AS student_id, COALESCE(p.major,'') AS major,
                    COALESCE(s.stage,0) AS stage, s.mode, s.lang, s.level, s.lines,
-                   s.score, s.win, s.time_left, COALESCE(fl.flag,'') AS flag, s.created_at
+                   s.score, s.win, s.outcome, s.time_left, COALESCE(fl.flag,'') AS flag, s.created_at
             FROM scores s
             LEFT JOIN players p ON p.id = s.player_id
             LEFT JOIN (SELECT score_id, GROUP_CONCAT(reason) AS flag FROM flags GROUP BY score_id) fl
@@ -680,7 +751,8 @@ def list_players(search: str = "", limit: int = 50, offset: int = 0):
     q = """SELECT p.id, p.name, p.username, p.student_id, p.major, p.phone, p.created_at,
                   COALESCE(p.blocked,0) AS blocked,
                   COALESCE(MAX(s.score), 0) AS best,
-                  COUNT(s.id) AS plays
+                  COUNT(s.id) AS plays,
+                  (SELECT COUNT(*) FROM player_rewards pr WHERE pr.player_id=p.id) AS rewards
            FROM players p LEFT JOIN scores s ON s.player_id = p.id"""
     args: tuple = ()
     if search:
@@ -720,16 +792,16 @@ def export_csv() -> str:
     import csv, io
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["name", "username", "student_id", "major", "phone", "mode", "lang", "level", "lines", "score", "win", "created_at"])
+    w.writerow(["name", "username", "student_id", "major", "phone", "mode", "lang", "level", "lines", "score", "win", "outcome", "created_at"])
     with connect() as con:
         rows = con.execute("""
-            SELECT p.name, p.username, p.student_id, p.major, p.phone, s.mode, s.lang, s.level, s.lines, s.score, s.win, s.created_at
+            SELECT p.name, p.username, p.student_id, p.major, p.phone, s.mode, s.lang, s.level, s.lines, s.score, s.win, s.outcome, s.created_at
             FROM scores s LEFT JOIN players p ON p.id = s.player_id
             ORDER BY s.win DESC, s.score DESC
         """).fetchall()
     for r in rows:
         w.writerow([r["name"], r["username"], r["student_id"], r["major"], r["phone"], r["mode"], r["lang"], r["level"],
-                    r["lines"], r["score"], r["win"], time.strftime("%Y-%m-%d %H:%M", time.localtime(r["created_at"] or 0))])
+                    r["lines"], r["score"], r["win"], r["outcome"], time.strftime("%Y-%m-%d %H:%M", time.localtime(r["created_at"] or 0))])
     return buf.getvalue()
 
 
@@ -760,7 +832,7 @@ def flag_count() -> int:
 
 # ---------------- پروفایل و افتخارات ----------------
 def update_profile(pid: int, *, first_name=None, last_name=None, phone=None,
-                   major=None, avatar=None, bio=None) -> None:
+                   major=None, avatar=None, bio=None, theme=None) -> None:
     """تکمیل/ویرایش پروفایل. فقط فیلدهای داده‌شده تغییر می‌کنند."""
     fields, vals = [], []
     if first_name is not None or last_name is not None:
@@ -769,7 +841,7 @@ def update_profile(pid: int, *, first_name=None, last_name=None, phone=None,
         ln = last_name if last_name is not None else row.get("last_name", "")
         fields += ["first_name=?", "last_name=?", "name=?"]
         vals += [fn, ln, (f"{fn} {ln}".strip() or row.get("name", ""))]
-    for col, val in (("phone", phone), ("major", major), ("avatar", avatar), ("bio", bio)):
+    for col, val in (("phone", phone), ("major", major), ("avatar", avatar), ("bio", bio), ("theme", theme)):
         if val is not None:
             fields.append(f"{col}=?")
             vals.append(val)
@@ -869,7 +941,10 @@ def player_badges(pid: int) -> dict:
                       SUM(CASE WHEN win=1 THEN 1 ELSE 0 END)     AS wins,
                       MAX(CASE WHEN win=1 THEN score END)        AS best_win,
                       MAX(score)                                 AS best_score
-               FROM scores WHERE player_id=? GROUP BY mode""",
+               FROM scores s WHERE player_id=? AND NOT EXISTS (
+                   SELECT 1 FROM flags f WHERE f.score_id=s.id
+                     OR (s.round_id IS NOT NULL AND f.round_id=s.round_id)
+               ) GROUP BY mode""",
             (pid,),
         ).fetchall()
         precision_rows = con.execute(
@@ -968,7 +1043,12 @@ def player_profile(pid: int) -> dict | None:
     row = get_player(pid)
     if not row:
         return None
-    badges = player_badges(pid)
+    # Only victories earn per-game profile badges. Losses and unplayed modes stay hidden.
+    badges = {
+        mode: data for mode, data in player_badges(pid).items()
+        if int(data.get("wins") or 0) > 0
+    }
+    rewards = list_player_rewards(pid)
     with connect() as con:
         agg = con.execute(
             "SELECT COUNT(*) AS plays, COALESCE(MAX(score),0) AS best, "
@@ -1004,6 +1084,7 @@ def player_profile(pid: int) -> dict | None:
         "phone": row.get("phone", ""),
         "avatar": row.get("avatar", ""),
         "bio": row.get("bio", ""),
+        "theme": row.get("theme", "brand"),
         "created_at": row.get("created_at", 0),
         "plays": int(agg["plays"] or 0),
         "wins": int(agg["wins"] or 0),
@@ -1012,4 +1093,5 @@ def player_profile(pid: int) -> dict | None:
         "ranked_players": int(ranked["total"] or 0),
         "better_than": int(below["lower"] or 0) if has_scores else 0,
         "badges": badges,
+        "rewards": rewards,
     }

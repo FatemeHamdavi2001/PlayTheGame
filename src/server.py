@@ -69,6 +69,7 @@ if not GAME_FILE.exists():
 PLAYER_TOKEN_TTL = 12 * 3600      # اعتبار توکن شرکت‌کننده
 ROUND_TOKEN_TTL = 15 * 60         # اعتبار توکن دور
 RATE = {"per_min": 600, "per_player_min": 240}  # چندین بازیکن می‌توانند هم‌زمان پشت یک IP باشند
+PROFILE_THEMES = frozenset({"brand", "violet", "ocean", "mint", "sunset"})
 
 _lock = threading.Lock()
 _rate: dict[str, list[float]] = {}
@@ -210,7 +211,8 @@ class H(BaseHTTPRequestHandler):
 
     def _body(self):
         n = int(self.headers.get("Content-Length") or 0)
-        if n <= 0 or n > 32_000:
+        # Profile pictures are resized in the browser before base64 encoding.
+        if n <= 0 or n > 256_000:
             return {}
         try:
             v = json.loads(self.rfile.read(n).decode("utf-8"))
@@ -247,6 +249,8 @@ class H(BaseHTTPRequestHandler):
                 prof = state.player_profile(row["id"])
                 if not prof:
                     return self._json({"ok": False, "error": "حساب پیدا نشد"}, 404)
+                from src.puzzles import MODE_NAMES as _mode_names
+                prof["badge_names"] = {mode: _mode_names[mode] for mode in prof["badges"] if mode in _mode_names}
                 return self._json({"ok": True, **prof})
             if p == "/api/active":
                 return self._json({"ok": True, **admin_api.stage_public()})
@@ -268,8 +272,12 @@ class H(BaseHTTPRequestHandler):
                     "progress": progress,
                 })
             if p == "/api/topics":
-                from src import puzzles as _pz
-                return self._json({"ok": True, "topics": _pz.MODE_NAMES})
+                # Never disclose the full catalogue of locked/future games to players.
+                prof = state.player_profile(row["id"])
+                from src.puzzles import MODE_NAMES as _mode_names
+                earned = prof["badges"] if prof else {}
+                topics = {mode: _mode_names[mode] for mode in earned if mode in _mode_names}
+                return self._json({"ok": True, "topics": topics})
             if p == "/api/site":
                 settings = state.get_settings()
                 try:
@@ -304,6 +312,10 @@ class H(BaseHTTPRequestHandler):
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)
                 return admin_api.players_list(self, q)
+            if p == "/api/admin/player-rewards":
+                if not admin_ok(self.headers):
+                    return self._fail("دسترسی ادمین لازم است", 403)
+                return admin_api.player_rewards(self, q)
             if p == "/api/admin/feedback":
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)
@@ -410,6 +422,10 @@ class H(BaseHTTPRequestHandler):
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)
                 return admin_api.player_action(self)
+            if p == "/api/admin/player-reward":
+                if not admin_ok(self.headers):
+                    return self._fail("دسترسی ادمین لازم است", 403)
+                return admin_api.player_reward_action(self)
             if p == "/api/admin/feedback":
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)
@@ -609,8 +625,14 @@ class H(BaseHTTPRequestHandler):
             if any(c in bio for c in "<>"):
                 return self._fail("متن دربارهٔ من نامعتبر است", 400)
 
+        theme = None
+        if "theme" in body:
+            theme = str(body.get("theme") or "").strip()
+            if theme not in PROFILE_THEMES:
+                return self._fail("تم انتخاب‌شده معتبر نیست", 400)
+
         state.update_profile(pid, first_name=first, last_name=last,
-                             phone=phone, major=major, avatar=avatar, bio=bio)
+                             phone=phone, major=major, avatar=avatar, bio=bio, theme=theme)
         prof = state.player_profile(pid)
         return self._json({"ok": True, **prof})
 
@@ -853,6 +875,8 @@ class H(BaseHTTPRequestHandler):
         elapsed = elapsed_ms // 1000
         game_public, private = self._game_payload(round_row)
         forfeit = body.get("forfeit") is True or body.get("forfeit") == 1
+        requested_reason = body.get("reason")
+        finish_reason = requested_reason if requested_reason in ("time", "mistake", "quit", "finish") else ""
         client_score = body.get("client_score")
 
         player = state.get_player(int(token["pid"]))
@@ -914,18 +938,29 @@ class H(BaseHTTPRequestHandler):
             time_left = max(0, duration - elapsed)
             explanation = ""
 
+        if win:
+            outcome = "win"
+        elif timed_out or finish_reason == "time":
+            outcome = "timeout"
+        elif finish_reason == "mistake":
+            outcome = "loss"
+        elif finish_reason == "quit" or forfeit:
+            outcome = "quit"
+        else:
+            outcome = "partial"
+
         score = antifraud.final_score(fixed, win, time_left, total)
         score_id = state.add_score(
             player_id=int(token["pid"]), name=score_name,
             stage=round_row["stage"], student_id=score_sid, major=score_major,
             mode=mode, lang=lang, level=level, lines=f"{fixed}/{total}",
-            score=score, client_score=client_score, win=int(win), time_left=time_left,
+            score=score, client_score=client_score, win=int(win), outcome=outcome, time_left=time_left,
             duration_ms=elapsed_ms, created_at=now, ip=self._ip(), round_id=int(round_row["id"]),
         )
         if not score_id:
             return self._fail("این نتیجه قبلاً ثبت شده است", 409)
         return self._json({
-            "ok": True, "win": bool(win), "score": score,
+            "ok": True, "win": bool(win), "outcome": outcome, "score": score,
             "correct_lines": fixed, "total_lines": total,
             "mistakes": int(round_row.get("mistakes") or 0),
             "time_left": time_left, "timed_out": bool(timed_out),

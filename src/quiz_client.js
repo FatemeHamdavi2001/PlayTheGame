@@ -13,6 +13,24 @@
     eliminated: new Set(), choiceFeedback: null, answerText: "", currentResponse: null,
   };
 
+  const ROUND_TASKS = {
+    sort: { task: "مرتب‌سازی خط‌های برنامه", win: "کد درست را مثل یک مهندس کنار هم چیدی." },
+    predict: { task: "ردیابی اجرای کد", win: "خروجی برنامه را دقیق پیش‌بینی کردی." },
+    flash: { task: "حافظهٔ کد", win: "جزئیات خروجی را با حافظهٔ درخشان شکار کردی." },
+    graph: { task: "پیداکردن مسیر گراف", win: "مسیر کم‌هزینه را از میان یال‌ها پیدا کردی." },
+    tree: { task: "پیمایش درخت", win: "گره‌های درخت را با ترتیب درست پیمودی." },
+    stack: { task: "شبیه‌سازی پشته", win: "قانون آخرین‌ورودی، اولین‌خروجی را درست اجرا کردی." },
+    paging: { task: "مدیریت حافظهٔ صفحه‌ای", win: "سیاست جایگزینی صفحه را بی‌نقص اجرا کردی." },
+    huffman: { task: "رمزگشایی هافمن", win: "رشتهٔ فشرده را به پیام درست برگرداندی." },
+    dfa: { task: "ردیابی ماشین حالت", win: "DFA را گام‌به‌گام تا حالت درست هدایت کردی." },
+    sortlive: { task: "مرتب‌سازی زندهٔ آرایه", win: "آرایه را با جابه‌جایی‌های حساب‌شده مرتب کردی." },
+    knapsack: { task: "مسئلهٔ کوله‌پشتی", win: "ارزش را بیشینه کردی، بدون آن‌که از ظرفیت بگذری." },
+    konigsberg: { task: "پل‌های کونیگزبرگ", win: "درجهٔ گره‌ها و امکان مسیر اویلری را حل کردی." },
+    schedule: { task: "زمان‌بندی پردازنده", win: "کارهای سازگار را برای بیشترین ارزش چیدی." },
+    math: { task: "اتاق ریاضی و منطق", win: "محاسبه و استدلال را به یک جواب دقیق رساندی." },
+    trivia: { task: "دانش عمومی علمی", win: "یک حقیقت علمی یا رایانشی را با اطمینان شکار کردی." },
+  };
+
   function make(tag, cls = "", text = undefined) {
     const element = document.createElement(tag);
     if (cls) element.className = cls;
@@ -83,7 +101,7 @@
       sort: "خط‌های کد", predict: "گزینهٔ خروجی", flash: "حافظه", graph: "گام مسیر",
       tree: "گره‌ها", stack: "خروجی POP", paging: "قربانی صفحه", huffman: "حرف رمزگشایی‌شده",
       dfa: "گام ماشین", sortlive: "جابه‌جایی", knapsack: "ارزش انتخاب‌شده",
-      konigsberg: "گره‌های فرد", schedule: "ارزش زمان‌بندی",
+      konigsberg: "گره‌های فرد", schedule: "ارزش زمان‌بندی", math: "گام ریاضی", trivia: "پاسخ علمی",
     };
     setText("hud-lang", ({ js: "JS", py: "PY", cpp: "C++", java: "JAVA" })[Q.payload?.lang] || "—");
     setText("hud-level", Q.game?.level_name || "—");
@@ -115,6 +133,18 @@
     const total = Math.max(0, Math.ceil(Number(value) || 0));
     return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
   }
+  function outcomeCopy(outcome, mode) {
+    const task = ROUND_TASKS[mode]?.task || "چالش این دور";
+    const winLine = ROUND_TASKS[mode]?.win || "چالش را حل کردی.";
+    const copy = {
+      win: { icon: "🏆", title: "برد در این دور!", line: `${winLine} یک برد در کارنامه‌ات ثبت شد.` },
+      timeout: { icon: "⏱️", title: "زمان این دور تمام شد", line: `مهلت ${task} به پایان رسید؛ پیشرفت تأییدشده‌ات هم در امتیازت حساب شده است.` },
+      loss: { icon: "🛡️", title: "این دور را باختی", line: `شیلدها در ${task} تمام شد؛ پاسخ و نکتهٔ حل را پایین ببین و برای دور بعد آماده شو.` },
+      quit: { icon: "↩️", title: "دور را خودت بستی", line: `خروج از ${task} به انتخاب تو ثبت شد؛ امتیاز و بازی‌های قبلی محفوظ‌اند.` },
+      partial: { icon: "✨", title: "پایان تلاش · بدون برد یا باخت", line: `خودت ${task} را متوقف کردی؛ پیشرفت فعلی ثبت شد و این پایان، برد یا باخت محسوب نمی‌شود.` },
+    };
+    return copy[outcome] || copy.partial;
+  }
   function updateTitle() {
     if (!Q.root) return;
     Q.root.querySelector(".q-title").textContent = Q.game?.title || Q.game?.name || "بازی";
@@ -134,6 +164,7 @@
     if (go) { go.textContent = "شروع و روشن‌شدن زمان ▸"; go.disabled = false; }
     const ready = $("ready-sub");
     if (ready) ready.setAttribute("aria-label", `${game.name || payload.mode_name}، ${game.level_name || ""}`);
+    setText("ready-kicker", `میدان مسابقه · مأموریت ${fa(payload.game_index || 1)} از ${fa(payload.games_total || 1)}`);
   }
 
   async function newRound() {
@@ -200,6 +231,7 @@
       renderMode();
       updateHud();
       startClock();
+      status(`شروع شد: ${Q.game.name || "چالش"} · ${ROUND_TASKS[Q.game.mode]?.task || "چالش این دور"}؛ هر پاسخِ درست امتیاز می‌سازد.`);
       if (Q.game.mode === "flash") {
         const preview = Math.max(1, Number(Q.data.preview_seconds || 5));
         status(`حافظه‌ات را آماده کن · ${fa(preview)} ثانیه`);
@@ -305,7 +337,7 @@
     Q.busy = true;
     clearInterval(Q.timer); clearTimeout(Q.previewTimer);
     updateHud();
-    const result = await window.PTG_API.finish({ response: response || undefined, forfeit });
+    const result = await window.PTG_API.finish({ response: response || undefined, forfeit, reason });
     Q.busy = false;
     if (!result?.ok) {
       if (result?.status === 409) {
@@ -334,15 +366,29 @@
     const totalSummary = progress
       ? ` · ${fa(progress.games_played)} از ${fa(progress.games_total)} بازی ثبت شد · مجموع مسابقه ${fa(progress.score)} امتیاز`
       : "";
+    const outcome = result.outcome || (result.win ? "win" : result.timed_out ? "timeout" : reason === "mistake" ? "loss" : reason === "quit" ? "quit" : "partial");
+    const copy = outcomeCopy(outcome, Q.game?.mode);
+    const gameName = Q.game?.name || Q.game?.title || "بازی";
     const explanation = result.explanation || Q.game?.prompt || "پاسخ این دور ثبت شد.";
+    const isWin = outcome === "win" && !!result.win;
     if ($("win-code-wrap")) $("win-code-wrap").style.display = "none";
-    if ($("acc-output-label")) { $("acc-output-label").style.display = ""; $("acc-output-label").textContent = result.win ? "پاسخ / راه‌حل" : "راه‌حل پیشنهادی"; }
+    if ($("acc-output-label")) {
+      $("acc-output-label").style.display = "";
+      $("acc-output-label").textContent = isWin ? "راه‌حل و پاسخ تو" : "راه‌حل پیشنهادی";
+    }
     if ($("win-output")) $("win-output").textContent = explanation;
-    if ($("win-title")) $("win-title").textContent = result.win ? "🎉 عالی بود!" : "نتیجهٔ دور";
-    if ($("win-sub")) $("win-sub").textContent = summary + totalSummary;
-    if ($("lose-title")) $("lose-title").textContent = reason === "time" || result.timed_out ? "⏱ زمان تمام شد" : "یک دور دیگر در مسابقه";
-    if ($("lose-sub")) $("lose-sub").textContent = summary + totalSummary + (reason === "mistake" ? " · شیلدها تمام شد." : "");
-    if (result.win) {
+    if ($("lose-output")) $("lose-output").textContent = explanation;
+    const title = `${copy.icon} ${copy.title} · ${gameName}`;
+    if ($("win-title")) $("win-title").textContent = title;
+    if ($("lose-title")) $("lose-title").textContent = title;
+    if ($("win-sub")) $("win-sub").textContent = `${copy.line} ${summary}${totalSummary}`;
+    if ($("lose-sub")) $("lose-sub").textContent = `${copy.line} ${summary}${totalSummary}`;
+    if ($("ov-win")) { $("ov-win").dataset.outcome = outcome; $("ov-win").querySelector(".result-sheet")?.setAttribute("data-outcome", outcome); }
+    if ($("ov-lose")) { $("ov-lose").dataset.outcome = outcome; $("ov-lose").querySelector(".result-sheet")?.setAttribute("data-outcome", outcome); }
+    if ($("result-emblem-win")) $("result-emblem-win").textContent = copy.icon;
+    if ($("result-emblem-lose")) $("result-emblem-lose").textContent = copy.icon;
+    if ($("btn-lose-same")) $("btn-lose-same").style.display = "none";
+    if (isWin) {
       window.PTGCelebrate?.();
       window.ov?.("ov-lose", false); window.ov?.("ov-win", true);
     } else {
@@ -369,8 +415,14 @@
   async function quitRound() {
     if (Q.busy || Q.finishing) return;
     if (!window.PTG_ON.roundToken) { window.show?.("scr-setup"); return; }
-    if (!confirm("از دور خارج شوی؟ پیشرفت تأییدشده ثبت می‌شود و می‌توانی سراغ بازی بعدی بروی.")) return;
+    if (!confirm("از مسابقه خارج شوی؟ پیشرفت تأییدشده ثبت می‌شود و صفحهٔ نتیجه را می‌بینی.")) return;
     await finishRound(null, true, "quit");
+  }
+
+  async function finishByChoice() {
+    if (Q.busy || Q.finishing || !Q.running) return;
+    if (!confirm("این دور با پیشرفت فعلی ثبت و تمام شود؟ این پایان، برد یا باخت محسوب نمی‌شود.")) return;
+    await finishRound(Q.currentResponse || null, false, "finish");
   }
 
   /* ---------- بازی ۱: مرتب‌سازی خط‌های کد ---------- */
@@ -955,7 +1007,7 @@
     updateTitle();
     switch (Q.game.mode) {
       case "sort": return renderSort();
-      case "predict": case "flash": return renderChoices();
+      case "predict": case "flash": case "math": case "trivia": return renderChoices();
       case "graph": return renderGraph();
       case "tree": return renderTree();
       case "stack": return renderStack();
@@ -978,6 +1030,8 @@
     if (go) go.onclick = startFromReady;
     const quit = $("btn-quit");
     if (quit) quit.onclick = quitRound;
+    const finish = $("btn-end-round");
+    if (finish) finish.onclick = finishByChoice;
     ["btn-next-vol", "btn-lose-next"].forEach((id) => { if ($(id)) $(id).onclick = () => continueOrReturn(id === "btn-next-vol" ? "win" : "lose"); });
     ["btn-stop-contest-win", "btn-stop-contest-lose"].forEach((id) => {
       const element = $(id);
@@ -1001,7 +1055,7 @@
         event.preventDefault(); event.stopImmediatePropagation();
         return;
       }
-      if (["predict", "flash"].includes(Q.game?.mode) && /^[1-4]$/.test(event.key)) {
+      if (["predict", "flash", "math", "trivia"].includes(Q.game?.mode) && /^[1-4]$/.test(event.key)) {
         const choice = Q.data.choices?.[Number(event.key) - 1];
         if (choice && !Q.eliminated.has(choice.id)) {
           event.preventDefault(); event.stopImmediatePropagation(); submitChoice(choice.id);

@@ -103,7 +103,7 @@ MAX_DURATION_GRACE_S = 90   # بافر شبکه/مکث مجری
 from src.puzzles import MODE_NAMES  # noqa: E402
 
 MODES = {"sort", "predict", "flash", "graph", "tree", "stack", "paging",
-         "huffman", "dfa", "sortlive", "knapsack", "konigsberg", "schedule"}
+         "huffman", "dfa", "sortlive", "knapsack", "konigsberg", "schedule", "math", "trivia"}
 
 
 @dataclass
@@ -120,7 +120,7 @@ class Round:
 
 
 def pick_puzzle(lang: str, level: int, mode: str, rng: random.Random | None = None) -> dict:
-    """پازلِ همان بازیِ خواسته‌شده — از بانک ۱۳ بازی."""
+    """پازلِ همان بازیِ خواسته‌شده — از بانک ۱۵ بازی."""
     from src import puzzles
     return puzzles.get(mode, lang, int(level), rng)
 

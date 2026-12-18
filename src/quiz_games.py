@@ -1,4 +1,4 @@
-"""Server-owned content and grading for the 13 distinct competition games.
+"""Server-owned content and grading for the 15 distinct competition games.
 
 The browser receives only a sanitized ``game`` description. Answers and scoring
 metadata remain in the server-side rounds table and are evaluated here.
@@ -27,6 +27,8 @@ MODE_KINDS = {
     "knapsack": "knapsack",
     "konigsberg": "euler",
     "schedule": "schedule",
+    "math": "math-choice",
+    "trivia": "trivia-choice",
 }
 
 LEVEL_NAMES = {1: "آسان", 2: "متوسط", 3: "سخت"}
@@ -51,6 +53,49 @@ def _choice_payload(options: list[str], answer: str, rng) -> tuple[list[dict], s
     choices = [{"id": ids[i], "text": value} for i, value in enumerate(values)]
     correct_id = ids[values.index(str(answer))]
     return choices, correct_id
+
+
+_CHALLENGE_BANK = {
+    "math": {
+        1: [
+            ("چند بیت در یک بایت استاندارد جا می‌شود؟", "8", ["4", "8", "16", "32"]),
+            ("عدد ده‌دهی ۱۳ در مبنای دودویی کدام است؟", "1101", ["1011", "1101", "1110", "1001"]),
+            ("حاصل ۳ به توان ۲ چیست؟", "9", ["6", "8", "9", "12"]),
+        ],
+        2: [
+            ("چند زیرمجموعهٔ دوعضوی از ۶ عضو می‌توان ساخت؟", "15", ["12", "15", "18", "36"]),
+            ("جمع اعداد ۱ تا ۱۰ چند می‌شود؟", "55", ["45", "50", "55", "60"]),
+            ("۲۰ درصدِ ۲۵۰ چقدر است؟", "50", ["25", "40", "50", "75"]),
+        ],
+        3: [
+            ("طبق قضیهٔ مستر، T(n)=2T(n/2)+n چه مرتبه‌ای دارد؟", "Θ(n log n)", ["Θ(log n)", "Θ(n)", "Θ(n log n)", "Θ(n²)"]),
+            ("حاصل ۲ به توان ۱۰ چیست؟", "1024", ["512", "1000", "1024", "2048"]),
+            ("در یک درخت دودویی کامل با ۳۱ گره، چند برگ وجود دارد؟", "16", ["8", "15", "16", "31"]),
+        ],
+    },
+    "trivia": {
+        1: [
+            ("کدام سرویس نام دامنه را به نشانی IP پیدا می‌کند؟", "DNS", ["DNS", "HTML", "GPU", "USB"]),
+            ("کدام سیاره به حلقه‌های درخشانش معروف است؟", "زحل", ["مریخ", "زهره", "زحل", "عطارد"]),
+            ("کاوشگر Perseverance روی کدام سیاره فرود آمد؟", "مریخ", ["مریخ", "مشتری", "زحل", "نپتون"]),
+        ],
+        2: [
+            ("کدام سیاره بزرگ‌ترین سیارهٔ منظومهٔ شمسی است؟", "مشتری", ["زمین", "زحل", "مشتری", "نپتون"]),
+            ("کدام قطعه معمولاً هزاران عملیات مشابه را هم‌زمان انجام می‌دهد؟", "GPU", ["GPU", "صفحه‌کلید", "SSD", "روتر"]),
+            ("کدام الگوریتم در گرافِ بدون وزن کوتاه‌ترین مسیر را پیدا می‌کند؟", "BFS", ["BFS", "DFS", "Quick sort", "Binary search"]),
+        ],
+        3: [
+            ("پیچیدگی پیمایش BFS در گراف با فهرست مجاورت چیست؟", "O(V + E)", ["O(V + E)", "O(V² + E)", "O(log V)", "O(E²)"]),
+            ("الگوریتم اقلیدس مستقیماً برای یافتن چه چیزی به‌کار می‌رود؟", "ب.م.م دو عدد", ["کمترین مضرب مشترک سه عدد", "ب.م.م دو عدد", "عدد اول بعدی", "ریشهٔ دوم"]),
+            ("در نظریهٔ CAP، کدام سه ویژگی کنار هم بررسی می‌شوند؟", "سازگاری، دسترس‌پذیری و تحمل پارتیشن", ["سرعت، حافظه و پهنای‌باند", "سازگاری، دسترس‌پذیری و تحمل پارتیشن", "رمزنگاری، فشرده‌سازی و مسیریابی", "گره، یال و وزن"]),
+        ],
+    },
+}
+
+
+def _challenge_spec(mode: str, level: int, rng) -> tuple[str, str, list[str]]:
+    """Pick a short math or science/CS trivia challenge for the chosen tier."""
+    return rng.choice(_CHALLENGE_BANK[mode][level])
 
 
 def _code_distractors(output: str) -> list[str]:
@@ -301,6 +346,14 @@ def build(mode: str, lang: str, level: int, rng=None) -> tuple[dict, dict]:
         "language_name": LANG_NAMES[lang],
     }
 
+    if mode in ("math", "trivia"):
+        prompt, answer, options = _challenge_spec(mode, level, rng)
+        choices, correct_id = _choice_payload(options, answer, rng)
+        base.update(prompt=prompt, title=MODE_NAMES[mode],
+                    data={"choices": choices, "language": lang})
+        return base, {"choice": correct_id, "units": 1,
+                      "explanation": f"پاسخ درست: {answer}"}
+
     if mode == "sort":
         item = puzzles.get("sort", lang, level, rng)
         lines = _lines(item["code"])
@@ -457,7 +510,7 @@ def grade(mode: str, private: dict, response: Any) -> dict:
         got = seq(response, "order")
         correct = _prefix(got, expected)
         full = len(got) == len(expected) and got == expected
-    elif mode in ("predict", "flash"):
+    elif mode in ("predict", "flash", "math", "trivia"):
         full = str(response.get("choice", "")) == str(private.get("choice", ""))
         correct = total if full else 0
     elif mode == "graph":

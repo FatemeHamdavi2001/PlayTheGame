@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def correct_response(mode, answer):
     if mode in ("sort", "tree"):
         return {"order": answer["order"]}
-    if mode in ("predict", "flash"):
+    if mode in ("predict", "flash", "math", "trivia"):
         return {"choice": answer["choice"]}
     if mode == "graph":
         return {"path": answer["paths"][0]}
@@ -74,18 +74,18 @@ class QuizBuilderTest(unittest.TestCase):
                     self.assertNotIn("answer", public)
                     self.assertNotIn("correct_order", public)
                     total += 1
-        self.assertEqual(total, 13 * 4 * 3)
+        self.assertEqual(total, 15 * 4 * 3)
 
     def test_each_mode_has_a_distinct_interaction_kind(self):
-        self.assertEqual(len(quiz_games.MODE_KINDS), 13)
-        self.assertEqual(len(set(quiz_games.MODE_KINDS.values())), 13)
+        self.assertEqual(len(quiz_games.MODE_KINDS), 15)
+        self.assertEqual(len(set(quiz_games.MODE_KINDS.values())), 15)
         self.assertEqual(set(quiz_games.MODE_KINDS), set(quiz_games.MODE_NAMES))
 
     def test_progress_is_not_full_for_wrong_answer(self):
         for mode in quiz_games.MODE_KINDS:
             public, private = quiz_games.build(mode, "js", 2)
             response = correct_response(mode, private)
-            if mode in ("predict", "flash"):
+            if mode in ("predict", "flash", "math", "trivia"):
                 response["choice"] = "not-a-choice"
             elif mode in ("sort", "tree"):
                 response["order"] = list(reversed(response["order"]))
@@ -178,6 +178,73 @@ class QuizApiTest(unittest.TestCase):
         raw, _ = self.request(path, body, token, status, method)
         return json.loads(raw)
 
+    def test_profile_theme_is_saved_for_account_and_validated(self):
+        before = self.api("profile", token=self.player, method="GET")
+        self.assertEqual(before["theme"], "brand")
+
+        updated = self.api("profile", {"player_token": self.player, "theme": "ocean"})
+        self.assertEqual(updated["theme"], "ocean")
+        self.assertEqual(self.api("profile", token=self.player, method="GET")["theme"], "ocean")
+
+        avatar = "data:image/webp;base64," + ("A" * 40_000)
+        photo = self.api("profile", {"player_token": self.player, "avatar": avatar})
+        self.assertEqual(photo["avatar"], avatar)
+
+        self.api("profile", {"player_token": self.player, "theme": "not-a-theme"}, status=400)
+        self.assertEqual(self.api("profile", token=self.player, method="GET")["theme"], "ocean")
+
+    def test_profile_hides_unearned_badges_and_admin_can_manage_player_rewards(self):
+        profile = self.api("profile", token=self.player, method="GET")
+        self.assertEqual(profile["badges"], {})
+        self.assertEqual(profile["badge_names"], {})
+        self.assertEqual(profile["rewards"], [])
+        self.assertEqual(self.api("topics", token=self.player, method="GET")["topics"], {})
+        player_id = profile["id"]
+
+        self.api("admin/player-rewards?player_id=" + str(player_id), token=self.player, method="GET", status=403)
+        self.api("admin/player-reward", {"player_id": player_id, "title": "جایزه"}, token=self.player, status=403)
+        self.api("admin/player-reward", {"player_id": player_id, "title": "x"}, self.admin, status=400)
+        gift = self.api("admin/player-reward", {
+            "player_id": player_id, "kind": "occasion", "emoji": "🎂",
+            "title": "جایزهٔ تولد", "message": "از طرف برگزارکننده، با آرزوی موفقیت!",
+        }, self.admin)
+        self.assertGreater(gift["reward_id"], 0)
+        listed = self.api(f"admin/player-rewards?player_id={player_id}", token=self.admin, method="GET")
+        self.assertEqual(listed["rewards"][0]["title"], "جایزهٔ تولد")
+        profile = self.api("profile", token=self.player, method="GET")
+        self.assertEqual(profile["rewards"][0]["emoji"], "🎂")
+        self.api("admin/player-reward", {
+            "action": "delete", "player_id": player_id, "reward_id": gift["reward_id"],
+        }, self.admin)
+        self.assertEqual(self.api("profile", token=self.player, method="GET")["rewards"], [])
+
+    def test_server_records_win_loss_timeout_quit_and_partial_outcomes(self):
+        cases = [
+            (101, "mistake", True, "loss"),
+            (102, "time", True, "timeout"),
+            (103, "quit", True, "quit"),
+            (104, "finish", False, "partial"),
+            (105, "win", False, "win"),
+        ]
+        for stage, reason, forfeit, expected in cases:
+            with self.subTest(outcome=expected):
+                self.set_stage("predict", stage)
+                game = self.api("begin-round", {}, self.player)
+                self.api("round-start", {"round_token": game["round_token"]}, self.player)
+                response = {}
+                if expected == "win":
+                    response = correct_response("predict", self.private_for(game["round_id"])["private"])
+                result = self.api("finish-round", {
+                    "round_token": game["round_token"], "reason": reason,
+                    "forfeit": forfeit, "response": response,
+                }, self.player)
+                self.assertEqual(result["outcome"], expected)
+                self.assertEqual(bool(result["win"]), expected == "win")
+        profile = self.api("profile", token=self.player, method="GET")
+        self.assertEqual(set(profile["badges"]), {"predict"})
+        self.assertEqual(profile["badge_names"], {"predict": "حدس خروجی"})
+        self.assertEqual(self.api("topics", token=self.player, method="GET")["topics"], profile["badge_names"])
+
     def set_stage(self, mode, stage, **extra):
         body = {"games": [mode], "mode": mode, "stage": stage, "lang": "js", "level": 2,
                 "time": 30, "shields": 2, "bonus": 1, "open": 1}
@@ -189,7 +256,7 @@ class QuizApiTest(unittest.TestCase):
             raw = con.execute("SELECT game_data FROM rounds WHERE id=?", (round_id,)).fetchone()[0]
         return json.loads(raw)
 
-    def test_all_thirteen_modes_round_trip_through_http_and_server_grading(self):
+    def test_all_fifteen_modes_round_trip_through_http_and_server_grading(self):
         for stage, mode in enumerate(quiz_games.MODE_KINDS, 1):
             with self.subTest(mode=mode):
                 self.set_stage(mode, stage)
@@ -238,6 +305,21 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual(result["time_left"], 0)
         self.assertEqual(result["correct_lines"], 2)
         self.assertEqual(result["score"], 40)
+
+    def test_legacy_default_subtitle_is_migrated_without_a_separator(self):
+        database = Path(self.data.name) / "ptg.sqlite3"
+        with sqlite3.connect(database) as con:
+            con.execute(
+                "INSERT INTO settings(key,value,updated_at) VALUES (?,?,?) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+                ("site_subtitle", "انجمن علمی علوم کامپیوتر — دانشگاه ملایر", int(time.time())),
+            )
+        site = self.api("site", method="GET")
+        expected = "انجمن علمی علوم کامپیوتر دانشگاه ملایر"
+        self.assertEqual(site["site_subtitle"], expected)
+        with sqlite3.connect(database) as con:
+            stored = con.execute("SELECT value FROM settings WHERE key='site_subtitle'").fetchone()[0]
+        self.assertEqual(stored, expected)
 
     def test_site_settings_are_public_consumable_and_registration_respects_them(self):
         site = self.api("site", method="GET")
@@ -391,7 +473,9 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual((rows["total"], rows["page"], len(rows["rows"])), (105, 3, 5))
         raw, ctype = self.request("admin/export.csv", token=self.admin, method="GET")
         self.assertIn("text/csv", ctype)
-        self.assertEqual(len(raw.decode("utf-8-sig").splitlines()), 106)
+        csv_lines = raw.decode("utf-8-sig").splitlines()
+        self.assertEqual(len(csv_lines), 106)
+        self.assertIn("outcome", csv_lines[0].split(","))
 
 
 class SharedIpRateLimitTest(unittest.TestCase):

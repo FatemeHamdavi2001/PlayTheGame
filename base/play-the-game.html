@@ -5,7 +5,9 @@
 <meta name="description" content="PLAY THE GAME — an online university challenge by the Computer Science Association, Malayer University." />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>PLAY THE GAME — Computer Science Association, Malayer University</title>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" href="/fonts/Lalezar-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Orbitron-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Vazirmatn-var.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   :root{
     --bg:#11081a;
@@ -572,7 +574,7 @@ p,.hint2,.bl{text-wrap:pretty}
         <div class="mark">?</div>
         <div>
           <h1 class="ptg">PLAY <span>THE GAME</span></h1>
-          <div class="sub">بازی مرتب‌سازی کد — انجمن علمی علوم کامپیوتر، دانشگاه ملایر</div>
+          <div class="sub">بازی مرتب‌سازی کد از انجمن علمی علوم کامپیوتر دانشگاه ملایر</div>
         </div>
       </div>
       <div class="foot" style="gap:8px">
@@ -666,6 +668,7 @@ p,.hint2,.bl{text-wrap:pretty}
       <button class="btn ghost small" id="btn-output">🧾 خروجی</button>
       <button class="btn ghost small" id="btn-pause">⏸ مکث</button>
       <button class="btn ghost small" id="btn-skip">⤼ کد بعدی</button>
+      <button class="btn ghost small" id="btn-end-round">⏹ ثبت و پایان دور</button>
       <button class="btn ghost small" id="btn-quit">✕ خروج</button>
     </div>
     <div class="boardwrap">
@@ -706,7 +709,7 @@ p,.hint2,.bl{text-wrap:pretty}
     <div class="hdr">
       <div class="logo">
         <div class="mark">🏆</div>
-        <div><h1>جدول افتخار</h1><div class="sub">نتایج همین دستگاه ذخیره می‌شود</div></div>
+        <div><h1>جدول افتخار</h1><div class="sub">رتبه‌ها و نتایج مسابقهٔ آنلاین</div></div>
       </div>
       <div class="foot">
         <button class="btn ghost small" id="btn-clear-board">پاک کردن جدول</button>
@@ -715,11 +718,11 @@ p,.hint2,.bl{text-wrap:pretty}
     </div>
     <div class="card" style="padding:clamp(10px,1.4vw,26px); overflow:auto; flex:1">
       <table id="board-table"><thead>
-        <tr><th>#</th><th>داوطلب</th><th>زبان</th><th>سطح</th><th>خط‌ها</th><th>امتیاز</th><th>زمان</th><th>وضعیت</th></tr>
+        <tr><th>#</th><th>بازیکن</th><th>زبان</th><th>سطح</th><th>واحدها</th><th>امتیاز</th><th>زمان</th><th>وضعیت</th></tr>
       </thead><tbody></tbody></table>
       <p style="color:var(--muted); font-size:13px; margin-top:16px" id="board-empty">هنوز نتیجه‌ای ثبت نشده است.</p>
       <div class="lb-online">
-        <b>آنلاین:</b> <span class="lb-status" id="lb-status">ثبت‌های این صفحه فقط روی همین دستگاه ذخیره می‌شوند.</span>
+        <b>وضعیت سرور:</b> <span class="lb-status" id="lb-status">برای دریافت رتبه‌ها به سرور مسابقه وصل می‌شویم.</span>
         <div id="lb-server-list" style="margin-top:8px"></div>
       </div>
     </div>
@@ -731,34 +734,36 @@ p,.hint2,.bl{text-wrap:pretty}
 
 
 <div class="overlay" id="ov-ready">
-  <div class="sheet" style="width:min(1100px,96vw)">
+  <div class="sheet result-sheet ready-sheet" style="width:min(1100px,96vw)">
     <div class="center">
-      <h3 style="margin-bottom:.1em">داوطلب بعدی، آماده‌ای؟</h3>
-      <p id="ready-sub" style="margin-bottom:.2em">بازی: <b id="ready-mode"></b> · زبان: <b id="ready-lang"></b> · سطح: <b id="ready-level"></b> · خط‌ها: <b id="ready-count"></b></p>
+      <span class="result-kicker" id="ready-kicker">ورود به میدان رقابت</span>
+      <h3 style="margin-bottom:.1em">برای شروع مسابقه آماده‌ای؟</h3>
+      <p id="ready-sub" style="margin-bottom:.2em">بازی: <b id="ready-mode"></b> · زبان: <b id="ready-lang"></b> · سطح: <b id="ready-level"></b> · واحدها: <b id="ready-count"></b></p>
       <p id="ready-mode-hint" style="margin-bottom:.6em; font-size:.95em"></p>
     </div>
     <div id="ready-output-block">
-    <div class="outlabel">🧾 خروجی مورد انتظار — داوطلب باید کد را طوری بچیند که این خروجی به دست بیاید
+    <div class="outlabel">🧾 خروجی هدف — ترتیب کد را طوری تنظیم کن که این خروجی به دست بیاید
       <span class="tagl">OUTPUT</span></div>
       <div class="outbox big" id="ready-output"></div>
     </div>
-    <p class="center" style="margin-top:.9em">همین حالا سالن می‌بیند برنامه باید چه چیزی چاپ کند؛ حالا نوبت چیدن خط‌هاست.</p>
+    <p class="center" style="margin-top:.9em">برای شروع هر دور آنلاین روی «شروع» بزن؛ زمان از همان لحظه محاسبه می‌شود.</p>
     <div class="row"><button class="btn" id="btn-go">شروع ▸</button></div>
     <p class="center" style="margin-top:.4em; font-size:.8em"><span class="kb">Space</span> شروع می‌کند</p>
   </div>
 </div>
 
 <div class="overlay" id="ov-win">
-  <div class="sheet">
+  <div class="sheet result-sheet" data-outcome="win">
     <div class="center">
+      <div class="result-emblem" id="result-emblem-win" aria-hidden="true">🏆</div>
       <div class="big" style="color:var(--green)" id="win-title">🎉 مرتب شد!</div>
       <p id="win-sub">همهٔ <b id="win-count"></b> خط به ترتیب درست چیده شد. این کدِ کامل:</p>
     </div>
     <div class="pre" id="win-code-wrap"><div class="pre" id="win-code"></div></div>
-    <div class="outlabel" id="acc-output-label">🧾 خروجی — همان چیزی که سالن انتظار داشت <span class="tagl">MATCHED</span></div>
+    <div class="outlabel" id="acc-output-label">🧾 خروجی برنامه <span class="tagl">MATCHED</span></div>
     <div class="outbox" id="win-output"></div>
     <div class="row">
-      <button class="btn" id="btn-next-vol">داوطلب بعدی ▸</button>
+      <button class="btn" id="btn-next-vol">بازی بعدی ▸</button>
       <button class="btn ghost" id="btn-to-board">جدول امتیاز مسابقه</button>
       <button class="btn ghost" id="btn-stop-contest-win">فعلاً ادامه نمی‌دهم · نتیجه ثبت است</button>
     </div>
@@ -766,16 +771,18 @@ p,.hint2,.bl{text-wrap:pretty}
 </div>
 
 <div class="overlay" id="ov-lose">
-  <div class="sheet center">
+  <div class="sheet result-sheet center" data-outcome="partial">
+    <div class="result-emblem" id="result-emblem-lose" aria-hidden="true">✨</div>
     <div class="big" style="color:var(--red)" id="lose-title">زمان تمام شد!</div>
-    <p id="lose-sub">داوطلب بعدی شانسش را امتحان کند.</p>
+    <p id="lose-sub">این دور تمام شد؛ پیشرفت تأییدشده‌ات ثبت می‌شود.</p>
+    <div class="result-solution"><span>پاسخ و نکتهٔ این دور</span><p id="lose-output"></p></div>
     <div class="row">
       <button class="btn ghost" id="btn-lose-show">👁 نمایش کدِ صحیح</button>
     </div>
     <div class="pre" id="lose-code" style="display:none; max-height:36vh"></div>
     <div class="row">
-      <button class="btn" id="btn-lose-next">داوطلب بعدی ▸</button>
-      <button class="btn ghost" id="btn-lose-same">همین داوطلب، تلاش دوباره</button>
+      <button class="btn" id="btn-lose-next">بازی بعدی ▸</button>
+      <button class="btn ghost" id="btn-lose-same">دوباره بازی کن</button>
       <button class="btn ghost" id="btn-lose-board">جدول امتیاز مسابقه</button>
       <button class="btn ghost" id="btn-stop-contest-lose">فعلاً ادامه نمی‌دهم · نتیجه ثبت است</button>
     </div>
@@ -785,7 +792,7 @@ p,.hint2,.bl{text-wrap:pretty}
 <div class="overlay" id="ov-output">
   <div class="sheet" style="width:min(900px,96vw)">
     <h3>🧾 خروجی مورد انتظار <span style="font-size:.6em;color:var(--muted)">— <span id="ov-output-title"></span></span></h3>
-    <p>داوطلب باید خط‌ها را طوری بچیند که برنامه این خروجی را بدهد.</p>
+    <p>خط‌های کد را طوری مرتب کن که برنامه به خروجی مورد انتظار برسد.</p>
     <div class="outbox big" id="ov-output-code"></div>
     <div class="row"><button class="btn" id="btn-close-output">بستن</button></div>
   </div>
@@ -793,8 +800,8 @@ p,.hint2,.bl{text-wrap:pretty}
 
 <div class="overlay" id="ov-name">
   <div class="sheet center" style="max-width:520px">
-    <h3>نام داوطلب</h3>
-    <p>برای ثبت در جدول افتخار (خالی بگذارید تا بی‌نام ثبت شود).</p>
+    <h3>نام بازیکن</h3>
+    <p>برای ثبت نتیجه در جدول افتخار (خالی بگذار تا بی‌نام ثبت شود).</p>
     <input id="name-input" placeholder="مثلاً: سارا" style="width:100%;margin:12px 0;padding:.8em 1em;border-radius:12px;border:1px solid #3e1c61;background:#160a22;color:var(--txt);font-family:inherit;font-size:clamp(14px,1.4vw,20px);text-align:center" />
     <div class="row"><button class="btn" id="btn-name-ok">ثبت و ادامه</button></div>
   </div>
@@ -803,7 +810,7 @@ p,.hint2,.bl{text-wrap:pretty}
 <div class="overlay" id="ov-help">
   <div class="sheet" style="width:min(1150px,96vw)">
     <h3>📖 راهنمای بازی‌ها — هر بازی مربوط به کدام درس است؟</h3>
-    <p>۱۳ بازی، ۷ درس. همه با یک قانون مشترک: <b>داوطلب می‌گوید، مجری کلیک می‌کند</b> و یک اشتباه، دور را از نو می‌کند (مگر شیلد داشته باشد).</p>
+    <p>۱۵ بازی در برنامه‌نویسی، گراف، درخت، ریاضی و دانش عمومی علمی. هر دور آنلاین با چالش‌های تازه و نتیجهٔ تأییدشدهٔ سرور پیش می‌رود.</p>
     <div class="helpgrid" id="help-grid"></div>
     <div class="row"><button class="btn" id="btn-close-help">فهمیدم</button></div>
   </div>
@@ -1373,20 +1380,20 @@ const MODES = {
     name: 'مرتب‌سازی کد', icon: '🧩', tag: 'بازی اصلی', course: 'برنامه‌نویسی',
     blurb: 'کد به‌هم‌ریخته را خط‌به‌خط مرتب کن تا خروجی درست به دست بیاید.',
     rules: [
-      'قبل از شروع، خروجی مورد انتظار برنامه روی پرده می‌آید.',
-      'داوطلب می‌گوید «خط بعدی کدام است»، مجری همان خط را کلیک می‌کند.',
-      'خط درست سبز می‌شود و جایزهٔ زمانی می‌گیرد؛ خطا = همهٔ خط‌ها دوباره به‌هم می‌ریزند.',
-      'رسیدن به خط آخر = برندهٔ دور.',
+      'پیش از شروع، خروجی هدف برنامه نمایش داده می‌شود.',
+      'خط‌های کد را در صفحه به ترتیب درست انتخاب کن؛ هر انتخاب فوراً بررسی می‌شود.',
+      'خط درست سبز می‌شود و زمان جایزه می‌گیرد؛ پاسخ نادرست ممکن است از شیلد کم کند.',
+      'با تکمیل ترتیب کد، دور را می‌بری.',
     ],
   },
   predict: {
     name: 'حدس خروجی', icon: '🔮', tag: 'برعکسِ بازی', course: 'برنامه‌نویسی',
     blurb: 'کدِ کامل و درست را می‌بینی؛ بگو برنامه چه چاپ می‌کند.',
     rules: [
-      'کدِ درست و کامل روی پرده است؛ چهار گزینهٔ خروجی پایین صفحه.',
-      'داوطلب می‌گوید کدام گزینه، مجری کلیک می‌کند (یا کلید ۱ تا ۴).',
-      'گزینهٔ غلط با شیلد = یک گزینه حذف می‌شود؛ بدون شیلد = پایان دور.',
-      'گزینه‌های انحرافی با اجرای واقعیِ نسخه‌های تغییر‌یافتهٔ کد ساخته شده‌اند.',
+      'کدِ کامل را بخوان و گزینه‌های خروجی را با هم مقایسه کن.',
+      'پاسخ را در همین صفحه انتخاب کن؛ میان‌برهای صفحه‌کلید هم در دسترس‌اند.',
+      'پاسخ نادرست ممکن است یک شیلد مصرف کند یا دور را تمام کند.',
+      'گزینه‌های انحرافی بر پایهٔ تغییرات واقعی کد ساخته شده‌اند.',
     ],
   },
   flash: {
@@ -1395,7 +1402,7 @@ const MODES = {
     rules: [
       'اول کدِ مرتب با شمارهٔ خط‌ها نمایش داده می‌شود و شمارش معکوس شروع می‌شود.',
       'بعد کد محو و به‌هم‌ریخته می‌شود (زمان نمایش قابل تنظیم: ۳ تا ۲۰ ثانیه).',
-      'داوطلب از حافظه خط‌ها را می‌چیند؛ خطا = شروع از نو.',
+      'بعد از محو شدن کد، ترتیب خط‌ها را از حافظه بازسازی کن.',
     ],
   },
   graph: {
@@ -1410,11 +1417,11 @@ const MODES = {
   },
   tree: {
     name: 'ترتیبِ پیمایش درخت', icon: '🌳', tag: 'ساختمان داده', course: 'ساختمان داده',
-    blurb: 'درخت جست‌وجوی دودویی روی پرده است؛ گره‌ها را به ترتیبِ پیمایش درست بزن.',
+    blurb: 'درخت جست‌وجوی دودویی روی صفحه است؛ گره‌ها را به ترتیب پیمایش درست انتخاب کن.',
     rules: [
       'بالای صفحه می‌گوید کدام پیمایش خواسته شده: inorder / preorder / postorder.',
-      'داوطلب می‌گوید «گرهٔ بعدی کدام است»، مجری همان گره را کلیک می‌کند.',
-      'گرهٔ اشتباه = ترتیب از نو (همان قانون سخت‌گیرانهٔ بازی).',
+      'درخت را بررسی کن و گره‌ها را به ترتیب خواسته‌شده انتخاب کن.',
+      'انتخاب اشتباه ترتیب را از نو شروع می‌کند.',
       'همهٔ گره‌ها به ترتیب درست = برد.',
     ],
   },
@@ -1423,7 +1430,7 @@ const MODES = {
     blurb: 'دنبالهٔ push/pop را ببین و بگو عناصر به چه ترتیبی بیرون می‌آیند.',
     rules: [
       'ردیف عمل‌ها بالای صفحه است (push عدد / pop).',
-      'داوطلب می‌گوید «خروجیِ بعدی چه عددی است»، مجری همان مهره را کلیک می‌کند.',
+      'خروجی عملیات را محاسبه کن و عدد بعدی را انتخاب کن.',
       'در سطح سخت ساختار «صف» است: اولین ورودی، اولین خروجی (FIFO) — برعکسِ پشته.',
       'مهرهٔ اشتباه = از اول.',
     ],
@@ -1433,7 +1440,7 @@ const MODES = {
     blurb: 'قاب‌های حافظه را مدیریت کن: کدام صفحه بیرون بیفتد؟',
     rules: [
       'یک رشته ارجاع به صفحه‌ها و چند قاب حافظه داری؛ سیاست FIFO یا LRU بالای صفحه نوشته شده.',
-      'داوطلب می‌گوید «کدام قاب بیرون بیفتد» یا «در حافظه هست»، مجری کلیک می‌کند.',
+      'با توجه به سیاست جایگزینی، قابِ قربانی را انتخاب کن یا مشخص کن صفحه از قبل در حافظه است.',
       'تصمیم غلط = رشته از ابتدا.',
       'رشته کامل شود = برد (تعداد خطای صفحه هم شمرده می‌شود).',
     ],
@@ -1442,8 +1449,8 @@ const MODES = {
     name: 'رمزگشایی هافمن', icon: '🔐', tag: 'فشرده‌سازی', course: 'طراحی الگوریتم',
     blurb: 'با جدول کدِ هافمن، رشتهٔ بیتی را به متن برگردان.',
     rules: [
-      'جدول کد (a=0، b=10، …) و یک رشتهٔ بیتی روی پرده است.',
-      'داوطلب می‌گوید «کاراکتر بعدی چیست»، مجری کلیک می‌کند و نشانگر جلو می‌رود.',
+      'جدول کد (a=0، b=10، …) و یک رشتهٔ بیتی روی صفحه است.',
+      'رشته را رمزگشایی کن و کاراکتر بعدی را انتخاب کن تا نشانگر جلو برود.',
       'کاراکتر غلط = رشته از ابتدا.',
       'رسیدن نشانگر به آخر رشته = برد.',
     ],
@@ -1453,7 +1460,7 @@ const MODES = {
     blurb: 'با DFA رشته را بخوان: با هر کاراکتر، از یالِ درست برو تا رشته پذیرفته شود.',
     rules: [
       'حالت شروع و حالت پایانی مشخص است؛ هر حالت دو یال با برچسب 0 و 1 دارد.',
-      'داوطلب می‌گوید «با این کاراکتر از کدام یال»، مجری کلیک می‌کند.',
+      'با هر کاراکتر، یال درست را برای رفتن به حالت بعدی انتخاب کن.',
       'یال غلط = نشانگر به حالت شروع و رشته از اول.',
       'اگر در پایان رشته روی حالت پایانی باشی، رشته پذیرفته شده = برد.',
     ],
@@ -1463,7 +1470,7 @@ const MODES = {
     blurb: 'میله‌ها را همان‌طور جابه‌جا کن که الگوریتمِ مرتب‌سازی می‌گوید.',
     rules: [
       'بالای صفحه نام الگوریتم (انتخابی / درجی / حبابی) نوشته شده.',
-      'داوطلب می‌گوید «این دو میله باید جابه‌جا شوند»، مجری هر دو را کلیک می‌کند.',
+      'دو میله‌ای را که الگوریتم برای جابه‌جایی مشخص کرده انتخاب کن.',
       'جفتِ اشتباه = آرایه به چیدمان اول برمی‌گردد.',
       'آرایه مرتب شود = برد (تعداد جابه‌جایی‌ها شمرده می‌شود).',
     ],
@@ -1473,7 +1480,7 @@ const MODES = {
     blurb: 'آیتم‌ها را طوری بچین که ارزش کوله بیشینه شود، بدون گذشتن از ظرفیت.',
     rules: [
       'هر آیتم وزن و ارزش دارد؛ ظرفیت کوله محدود است.',
-      'داوطلب می‌گوید کدام آیتم‌ها را برداریم، مجری کلیک می‌کند (کلیک دوباره = برداشتن).',
+      'آیتم‌های مناسب را انتخاب کن؛ انتخاب دوباره، آن آیتم را از کوله خارج می‌کند.',
       'گذشتن از ظرفیت = کوله خالی می‌شود.',
       'اگر ارزش کوله به «بهترین ارزش ممکن» برسد = برد.',
     ],
@@ -1483,7 +1490,7 @@ const MODES = {
     blurb: 'مسیر اویلری پیدا کن: از هر پل دقیقاً یک بار بگذر.',
     rules: [
       'پل‌ها شماره دارند؛ هر پل فقط یک بار قابل عبور است.',
-      'داوطلب می‌گوید «پلِ بعدی کدام است»، مجری همان پل را کلیک می‌کند.',
+      'پل‌ها را به ترتیب انتخاب کن؛ هر پل فقط یک بار قابل عبور است.',
       'پلی که به گرهِ فعلی وصل نباشد یا قبلاً رد شده باشد = مسیر از نو.',
       'همهٔ پل‌ها یک بار رد شوند = برد.',
     ],
@@ -1493,7 +1500,7 @@ const MODES = {
     blurb: 'پردازش‌ها را طوری پشت سر هم بچین که میانگین زمان انتظار کمینه شود.',
     rules: [
       'هر پردازش زمان رسیدن و زمان اجرا دارد؛ ترتیب اجرا را انتخاب می‌کنی.',
-      'داوطلب می‌گوید «بعدی کدام پردازش»، مجری کلیک می‌کند.',
+      'پردازش‌ها را طوری انتخاب کن که میانگین زمان انتظار کمینه شود.',
       'اگر میانگین زمان انتظار از بهترین حالت بدتر شود = از اول.',
       'رسیدن به بهترین میانگین = برد.',
     ],
@@ -1508,7 +1515,7 @@ const LEVELS = {
   3: { name: 'سخت',    tag: 'فینال',          seconds: 22, shields: 0, bonus: 2, hintAfter: 0,
        desc: ['۱۲ تا ۱۵ خط', 'بازگشتی/جستجو', 'بدون شیلد'] },
 };
-/* ظرفیت‌های تنظیم دستی مجری */
+/* ظرفیت‌های تنظیم دستی بازی */
 const LIMITS = {
   time:    { min: 10, max: 180, step: 5 },
   shields: { min: 0,  max: 6,   step: 1 },
@@ -1531,7 +1538,7 @@ const S = {
   roundKey: 0,       // برای پاک کردن کارت‌های باقی‌مانده
   lang: 'js',
   level: 2,
-  timeMax: 30,       // تنظیم دستی مجری
+  timeMax: 30,       // زمان پایهٔ بازی
   shieldMax: 1,
   bonus: 2,
   combo: 0,          // خط‌های پشت‌سرهم
@@ -1540,7 +1547,7 @@ const S = {
   item: null,
   lines: [],        // خطوط کاملِ کد (رشته)، به ترتیب درست
   perm: [],         // perm[pos] = شمارهٔ خطِ درست که در این جای تخته نشسته
-  order: {},        // order[orig] = شماره‌ای که داوطلب داده (یا null)
+  order: {},        // order[orig] = شماره‌ای که بازیکن داده (یا null)
   fixed: 0,         // چند خط از ابتدا درست چیده شده
   shields: 1,
   timeLeft: 30,
@@ -1740,13 +1747,13 @@ function newRound(keepSameVolunteer) {
   } else if (S.mode === 'predict') {
     S.options = buildOptions();
     outBlock.style.display = 'none';
-    $('ready-mode-hint').textContent = 'کدِ کامل را می‌بینید؛ داوطلب باید بگوید برنامه چه چاپ می‌کند و گزینهٔ درست را انتخاب کند.';
+    $('ready-mode-hint').textContent = 'کد را بررسی کن و خروجی درست را از میان گزینه‌ها انتخاب کن.';
   } else {
     outBlock.style.display = '';
     $('ready-output').textContent = S.item.output || '(بدون خروجی)';
     $('ready-mode-hint').textContent = S.mode === 'flash'
-      ? `کد ${S.flashSecs} ثانیه نشان داده می‌شود، بعد محو می‌شود و داوطلب باید از حافظه مرتبش کند.`
-      : 'داوطلب باید خط‌ها را طوری بچیند که برنامه همین خروجی را بدهد.';
+      ? `کد ${S.flashSecs} ثانیه نمایش داده می‌شود؛ بعد از محو شدن، ترتیب خط‌ها را از حافظه بازسازی کن.`
+      : 'با مرتب‌کردن خط‌های کد، خروجی مورد انتظار را بساز.';
   }
   applyModeLayout();
   show('scr-game');
@@ -2693,7 +2700,7 @@ function wrongMove(msg, resetFn) {
 /* ============================================================
    حالت «مسیرِ گمشده» (گراف)
    ============================================================ */
-const CITY_NAMES = ['کتابخانه', 'آزمایشگاه', 'سلف', 'خوابگاه', 'دانشکده', 'سالن', 'بوفه', 'ورزشگاه',
+const CITY_NAMES = ['کتابخانه', 'آزمایشگاه', 'سلف', 'خوابگاه', 'دانشکده', 'پارک', 'بوفه', 'ورزشگاه',
   'پارکینگ', 'دربِ شمالی', 'دربِ جنوبی', 'کلاس ۱۰۱', 'کلاس ۲۰۲', 'آزمایشگاه شبکه', 'انبار', 'چاپخانه'];
 
 function graphCfg(level) {
@@ -3125,7 +3132,7 @@ function answerPredict(i) {
    ============================================================ */
 function startFlash() {
   if (S.mode !== 'flash') return;
-  // فاز ۱: کدِ مرتب و درست نشان داده می‌شود تا داوطلب حفظ کند
+  // فاز ۱: کدِ مرتب و درست نشان داده می‌شود تا بازیکن حفظ کند
   S.flashPhase = 'show';
   S.flashLeft = S.flashSecs;
   S.perm = S.lines.map((_, i) => i);      // ترتیب درست
@@ -3456,8 +3463,8 @@ function endRound(reason) {
   S.lastResult = { lineCount: S.fixed, timeLeft: Math.round(S.timeLeft), win: false, score: S.score };
   $('lose-title').textContent = reason === 'time' ? '⏱ زمان تمام شد!' : '💥 خطا — نوبت نفر بعد';
   $('lose-sub').textContent = reason === 'time'
-    ? `داوطلب تا خط ${S.fixed} از ${S.lines.length} رسید.`
-    : `خط اشتباه بود و شیلدی نمانده. داوطلب تا خط ${S.fixed} از ${S.lines.length} رسید.`;
+    ? `بازیکن تا خط ${S.fixed} از ${S.lines.length} پیش رفت.`
+    : `خط اشتباه بود و شیلدی نمانده؛ تا خط ${S.fixed} از ${S.lines.length} پیش رفتی.`;
   beep(140, 0.5, 'sine', 0.2);
   ov('ov-lose', true);
 }
@@ -3478,7 +3485,7 @@ function confetti() {
 }
 
 /* ============================================================
-   ثبت نتیجه (با نام داوطلب)
+   ثبت نتیجه (با نام بازیکن)
    ============================================================ */
 const LS_KEY = 'codeRelay.leaderboard.v1';
 
@@ -3514,7 +3521,7 @@ async function pushScore(entry) {
 }
 async function syncServerBoard() {
   const st = $('lb-status'); if (!st) return;
-  if (!API_BASE) { st.textContent = 'ثبت‌های این صفحه فقط روی همین دستگاه ذخیره می‌شوند.'; return; }
+  if (!API_BASE) { st.textContent = 'این نسخه به سرور مسابقه متصل نیست؛ نتایج ذخیره‌شده در همین مرورگر نمایش داده می‌شوند.'; return; }
   st.textContent = 'در حال گرفتن جدول از سرور…';
   const list = await fetchServerBoard();
   if (!list) { st.textContent = 'سرور جواب نداد — جدول محلی نمایش داده می‌شود.'; return; }
@@ -3664,6 +3671,15 @@ function renderHelp() {
   const grid = $('help-grid');
   grid.innerHTML = '';
   Object.values(MODES).forEach((M) => {
+    const card = el('div', 'helpcard');
+    card.innerHTML = `<div class="h">${M.icon} ${M.name} <span class="cc">${M.course}</span></div>
+      <ul>${M.rules.map((r) => `<li>${r}</li>`).join('')}</ul>`;
+    grid.appendChild(card);
+  });
+  [
+    { icon: '∑', name: 'اتاق ریاضی و منطق', course: 'ریاضی گسسته و تحلیل الگوریتم', rules: ['چالش‌های مبنا، شمارش و پیچیدگی را در زمان محدود حل کن.', 'گزینهٔ درست را انتخاب کن؛ پاسخ و توضیح فقط پس از پایان آشکار می‌شود.'] },
+    { icon: '🧠', name: 'دانش عمومی علمی', course: 'علوم رایانه و دانش علمی', rules: ['از DNS و الگوریتم‌ها تا فضا و دانستنی‌های علمی رقابت کن.', 'محتوای هر دور از سرور می‌آید و نتیجهٔ انتخابت همان‌جا بررسی می‌شود.'] },
+  ].forEach((M) => {
     const card = el('div', 'helpcard');
     card.innerHTML = `<div class="h">${M.icon} ${M.name} <span class="cc">${M.course}</span></div>
       <ul>${M.rules.map((r) => `<li>${r}</li>`).join('')}</ul>`;

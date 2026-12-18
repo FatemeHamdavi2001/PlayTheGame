@@ -14,32 +14,35 @@ Node، نه CDN و نه اینترنت هنگام اجرا.
 
 ## ✨ چه چیزی داخلش هست؟
 
-### ۱۳ چالش، ۴ زبان، ۳ سطح
-- ۱۳ بازی مستقل در حوزه‌های الگوریتم و ساختمان داده، نظریهٔ زبان‌ها، گراف و سیستم‌عامل؛
-  از مرتب‌سازی کد و حدس خروجی تا هافمن، ماشین حالت، پل‌های کونیگزبرگ و زمان‌بندی پردازنده.
+### ۱۵ چالش، ۴ زبان، ۳ سطح
+- ۱۵ بازی مستقل در حوزه‌های الگوریتم، ساختمان داده، نظریهٔ زبان‌ها، گراف، سیستم‌عامل و
+  ریاضی/منطق؛ از مرتب‌سازی کد و حدس خروجی تا هافمن، ماشین حالت، پل‌های کونیگزبرگ،
+  زمان‌بندی پردازنده و پرسش‌های دانش عمومی علمی.
 - چالش‌ها با چهار زبان **JavaScript، Python، C++ و Java** و سه سطح دشواری ارائه می‌شوند.
 
 ### حساب کاربری و پروفایل
 - ثبت‌نام یک‌باره با مشخصات دانشجویی و ورود بعدی با نام کاربری و رمز عبور.
-- پنل کاربر: آواتار، آمار شخصی (تعداد بازی، برد، بهترین امتیاز و جایگاه)، نشان‌های
-  هر موضوع، ویرایش اطلاعات و تغییر رمز عبور.
+- پنل کاربر: بیش از ۶۰ آواتار بازی‌محور، انتخاب فوری و ذخیره‌شوندهٔ تم، آمار شخصی، نشان‌های
+  فقط بازی‌های برده‌شده، هدیه‌های ادمین، ویرایش اطلاعات و تغییر رمز عبور.
 - اعضای واردشده می‌توانند پیشنهاد یا گزارش باگ بفرستند؛ پیام‌ها در صندوق بازخورد پنل مدیریت
   قابل دسته‌بندی، رسیدگی و حذف هستند.
 
 ### پنل برگزارکننده
 - ورود از همان صفحهٔ ورود سایت با نام کاربری `admin` و رمز فعلی مدیریت؛ پنل در همان صفحه باز می‌شود.
-- انتخاب و مرتب‌سازی یک تا ۱۳ بازی برای هر مرحله، همراه زبان، سطح، مدت زمان، شیلد و پاداش زمانی.
-- مدیریت بازیکن‌ها از پنل، شامل مسدودسازی، بازنشانی رمز و حذف حساب همراه نتیجه‌های مرتبط.
+- انتخاب و مرتب‌سازی یک تا ۱۵ بازی برای هر مرحله، همراه زبان، سطح، مدت زمان، شیلد و پاداش زمانی.
+- ثبت و مدیریت هدیهٔ شخصی برای بازیکن‌ها، در کنار مسدودسازی، بازنشانی رمز و حذف حساب.
 - کنترل رتبه‌بندی: ویرایش امتیاز/وضعیت برد، حذف نتیجهٔ تکی یا پاک‌کردن همهٔ نتیجه‌ها بدون حذف حساب‌ها؛ به‌علاوه CSV و بکاپ.
 - بازی‌ها به‌ترتیب انتخاب‌شده اجرا می‌شوند و نتیجهٔ هر بازی بلافاصله جداگانه ذخیره می‌شود.
-- امکان خروج از بازی: امتیاز جزئی بازی فعلی و نتیجهٔ بازی‌های قبلی ثبت می‌شود؛ ادامه‌دادن اجباری نیست.
+- نتیجه میان برد، باخت، پایان زمان، خروج و پایان اختیاری بدون برد/باخت تمایز می‌گذارد؛
+  با خروج، امتیاز جزئی بازی فعلی و نتیجهٔ بازی‌های قبلی حفظ می‌شود.
 - رتبه‌بندی مرحله بر اساس مجموع امتیاز بازی‌های انجام‌شده؛ وضعیت و پیشرفت هر بازیکن نمایش داده می‌شود.
 - زمان‌بندی دستی یا خودکار با تاریخ و ساعت شروع؛ مدیریت بازیکنان، تنظیمات سایت، نتایج و خروجی CSV.
 
 ### تجربهٔ بازی
 - تایمر، شیلد برای بخشودن خطا و پاداش زمانی برای خط‌های درست؛ گزینهٔ درست سبز و گزینهٔ نادرست قرمز می‌شود.
 - نشان‌های سرعت و دقت در پروفایل، در تمام سابقه و جداگانه برای هر بازی محاسبه می‌شوند؛ سه رکورد سریع‌تر و سه برد کم‌اشتباه‌تر می‌گیرند به‌ترتیب نشان‌های طلایی، نقره‌ای و برنزی؛ بردِ بدون خطا نشان «بی‌خطا» هم دارد.
-- جدول افتخار زنده، آمار مشارکت به تفکیک رشتهٔ تحصیلی و صفحهٔ پیروزی با کد نهایی؛ بخش یادگیری با برچسب «به‌زودی» آماده شده است.
+- جدول افتخار زنده، آمار مشارکت به تفکیک رشتهٔ تحصیلی، صفحهٔ نتیجهٔ متناسب با پایان بازی و
+  راهنمای مأموریت هر ۱۵ بازی در صفحهٔ آماده‌سازی.
 - طراحی واکنش‌گرا از موبایل تا دسکتاپ، فونت‌های محلی فارسی و کد، و احترام به
   `prefers-reduced-motion`.
 
@@ -196,15 +199,16 @@ game is saved separately. Organizers configure the series in an admin panel embe
 the same site; the leaderboard ranks players by their combined stage score.
 
 **Highlights**
-- 13 independent challenge types across algorithms, data structures, formal languages,
-  graphs and operating systems, offered in JavaScript, Python, C++ and Java at 3 levels.
-- Player accounts with profiles, badges per topic, editable details and password change.
+- 15 independent challenge types across algorithms, data structures, formal languages,
+  graphs, operating systems, math and logic, offered in JavaScript, Python, C++ and Java at 3 levels.
+- Player profiles offer 60+ game-themed avatars and auto-saved color themes; badges appear only for games won, alongside organizer gifts and editable details.
 - Signed-in players can send bug reports, suggestions, or feedback to the organizer inbox.
 - Per-game, all-time speed and precision podiums (gold, silver, bronze), plus a no-mistakes badge.
-- Organizer panel inside the same site: select 1–13 games per stage, set shared rules,
-  manage players and settings, and export results as CSV.
-- Each game result is saved immediately; players can stop after any game (or forfeit the
-  current one) without losing their earlier results. Stage rankings use the combined score.
+- Organizer panel inside the same site: select 1–15 games per stage, set shared rules,
+  manage players and per-player rewards, and export results as CSV.
+- Results distinguish wins, losses, timeouts, quits and voluntary finishes without a win/loss.
+  Each game is saved immediately, and stage rankings use the combined score.
+- A mission guide explains all 15 games during the pre-game setup.
 - Server-side scoring and answer validation; PBKDF2-hashed passwords; signed sessions.
 - Zero runtime dependencies beyond Python 3.10+ and the standard library, with SQLite storage.
 
