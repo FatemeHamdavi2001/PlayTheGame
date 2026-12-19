@@ -40,7 +40,7 @@
 :root {
   --f-display: "Orbitron", system-ui, sans-serif;      /* تیتر لاتین */
   --f-title:   "Lalezar", "Vazirmatn", sans-serif;     /* تیتر فارسی */
-  --f-body:    "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
+  --f-body:    "PTG Game", "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
   --f-code:    "Vazir Code", ui-monospace, Consolas, monospace;
 
   --neon-pink: #ff3d7f;

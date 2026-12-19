@@ -833,6 +833,45 @@ def delete_all_scores() -> int:
     return n
 
 
+def delete_all_participant_data() -> dict[str, int] | None:
+    """Clear participant accounts and all associated site data atomically.
+
+    Return None while a contest is open. Site/admin settings and the admin audit
+    log intentionally remain untouched.
+    """
+    tables = ("players", "scores", "rounds", "flags", "player_rewards", "feedback")
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        active_row = con.execute("SELECT value FROM settings WHERE key='active'").fetchone()
+        cfg = dict(ACTIVE_DEFAULT)
+        if active_row:
+            try:
+                stored = json.loads(active_row["value"])
+                if isinstance(stored, dict):
+                    cfg.update(stored)
+            except (TypeError, ValueError):
+                pass
+        now = int(time.time())
+        start_at = int(cfg.get("start_at") or 0)
+        end_at = int(cfg.get("end_at") or 0)
+        if int(cfg.get("auto") or 0) and start_at:
+            contest_open = now >= start_at and (not end_at or now <= end_at)
+        else:
+            contest_open = bool(int(cfg.get("open") or 0))
+        if contest_open:
+            return None
+
+        counts = {
+            table: int(con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+            for table in tables
+        }
+        # No FK cascades are assumed: older databases may not declare these
+        # relationships, so remove dependent records explicitly in one transaction.
+        for table in ("flags", "scores", "rounds", "player_rewards", "feedback", "players"):
+            con.execute(f"DELETE FROM {table}")
+    return counts
+
+
 # ---------------- flags ----------------
 def add_flag(reason: str, detail: str, round_id: int | None = None, player_id: int | None = None) -> None:
     with connect() as con:

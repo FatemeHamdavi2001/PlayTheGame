@@ -83,6 +83,8 @@ let REWARD_PLAYER_ID = null;
 let REWARD_PAGE = 1;
 let REWARD_REQUEST_ID = 0;
 let PLAYER_REQUEST_ID = 0;
+let FEEDBACK_REQUEST_ID = 0;
+let RESULT_REQUEST_ID = 0;
 let DASH_REQUEST_ID = 0;
 let PASSWORD_PLAYER_ID = null;
 let GAME_ORDER = [];
@@ -554,17 +556,22 @@ function openPlayerPassword(playerId, playerName) {
    بازخوردهای کاربران
    ============================================================ */
 async function loadFeedback() {
-  const params = new URLSearchParams({ page: String(FEEDBACK_PAGE), page_size: String(PAGE_SIZE) });
+  const requestId = ++FEEDBACK_REQUEST_ID;
+  const requestedPage = FEEDBACK_PAGE;
   const status = $('#feedback-filter').value;
+  const params = new URLSearchParams({ page: String(requestedPage), page_size: String(PAGE_SIZE) });
   if (status) params.set('status', status);
-  const d = await api('/api/admin/feedback?' + params.toString()).catch((e) => { toast(e.message, 'err'); return null; });
-  if (!d) return;
+  const d = await api('/api/admin/feedback?' + params.toString()).catch((e) => {
+    if (requestId === FEEDBACK_REQUEST_ID) toast(e.message, 'err');
+    return null;
+  });
+  if (requestId !== FEEDBACK_REQUEST_ID || requestedPage !== FEEDBACK_PAGE || status !== $('#feedback-filter').value || !d) return;
   const list = $('#feedback-list');
   const pages = Math.max(1, Math.ceil((d.total || 0) / d.page_size));
-  if (FEEDBACK_PAGE > pages) { FEEDBACK_PAGE = pages; return loadFeedback(); }
-  $('#feedback-pageinfo').textContent = `صفحهٔ ${fmt(FEEDBACK_PAGE)} از ${fmt(pages)} · ${fmt(d.total)} پیام`;
-  $('#feedback-prev').disabled = FEEDBACK_PAGE <= 1;
-  $('#feedback-next').disabled = FEEDBACK_PAGE >= pages;
+  if (requestedPage > pages) { FEEDBACK_PAGE = pages; return loadFeedback(); }
+  $('#feedback-pageinfo').textContent = `صفحهٔ ${fmt(requestedPage)} از ${fmt(pages)} · ${fmt(d.total)} پیام`;
+  $('#feedback-prev').disabled = requestedPage <= 1;
+  $('#feedback-next').disabled = requestedPage >= pages;
   if (!d.rows.length) { list.innerHTML = '<p class="hint">هنوز پیامی ثبت نشده است.</p>'; return; }
   const kinds = { bug: 'گزارش باگ', idea: 'پیشنهاد', other: 'پیام دیگر' };
   const statuses = { new: 'جدید', read: 'خوانده‌شده', done: 'رسیدگی‌شده' };
@@ -587,14 +594,19 @@ async function loadFeedback() {
    نتایج
    ============================================================ */
 async function loadResults() {
-  const d = await api(`/api/admin/results?page=${RESULT_PAGE}&page_size=${PAGE_SIZE}`).catch((e) => { toast(e.message, 'err'); return null; });
-  if (!d) return;
+  const requestId = ++RESULT_REQUEST_ID;
+  const requestedPage = RESULT_PAGE;
+  const d = await api(`/api/admin/results?page=${requestedPage}&page_size=${PAGE_SIZE}`).catch((e) => {
+    if (requestId === RESULT_REQUEST_ID) toast(e.message, 'err');
+    return null;
+  });
+  if (requestId !== RESULT_REQUEST_ID || requestedPage !== RESULT_PAGE || !d) return;
   const tb = $('#res-table tbody');
   const pages = Math.max(1, Math.ceil((d.total || 0) / d.page_size));
-  if (RESULT_PAGE > pages) { RESULT_PAGE = pages; return loadResults(); }
-  $('#res-pageinfo').textContent = `صفحهٔ ${fmt(RESULT_PAGE)} از ${fmt(pages)} · ${fmt(d.total)} نتیجه`;
-  $('#res-prev').disabled = RESULT_PAGE <= 1;
-  $('#res-next').disabled = RESULT_PAGE >= pages;
+  if (requestedPage > pages) { RESULT_PAGE = pages; return loadResults(); }
+  $('#res-pageinfo').textContent = `صفحهٔ ${fmt(requestedPage)} از ${fmt(pages)} · ${fmt(d.total)} نتیجه`;
+  $('#res-prev').disabled = requestedPage <= 1;
+  $('#res-next').disabled = requestedPage >= pages;
   if (!d.rows.length) { tb.innerHTML = `<tr><td colspan="11" class="hint" style="text-align:center;padding:20px">هنوز نتیجه‌ای ثبت نشده</td></tr>`; return; }
   tb.innerHTML = d.rows.map((r, i) => `
     <tr>
@@ -735,6 +747,50 @@ function bind() {
   $('#btn-close').onclick = () => { if (confirm('مرحله بسته شود؟')) stageAction('close'); };
   $('#btn-save-settings').onclick = saveSettings;
   $('#pw-form').onsubmit = changePw;
+  const purgeDialog = $('#player-purge-dialog');
+  const purgeInput = $('#player-purge-confirm');
+  const purgeSubmit = $('#player-purge-submit');
+  const purgePhrase = 'حذف همه';
+  const updatePurgeSubmit = () => {
+    purgeSubmit.disabled = purgeInput.value.normalize('NFKC').trim() !== purgePhrase;
+  };
+  $('#btn-purge-participants').onclick = () => {
+    $('#player-purge-form').reset();
+    inlineSaveStatus('player-purge-status', 'idle', 'تا پیش از تأیید نهایی هیچ داده‌ای تغییر نمی‌کند.');
+    updatePurgeSubmit();
+    purgeDialog.showModal();
+    purgeInput.focus();
+  };
+  $('#player-purge-close').onclick = () => purgeDialog.close();
+  $('#player-purge-cancel').onclick = () => purgeDialog.close();
+  purgeInput.addEventListener('input', updatePurgeSubmit);
+  purgeDialog.addEventListener('close', () => {
+    $('#player-purge-form').reset();
+    inlineSaveStatus('player-purge-status', 'idle', 'تا پیش از تأیید نهایی هیچ داده‌ای تغییر نمی‌کند.');
+    updatePurgeSubmit();
+  });
+  $('#player-purge-form').onsubmit = async (event) => {
+    event.preventDefault();
+    if (purgeInput.value.normalize('NFKC').trim() !== purgePhrase) {
+      updatePurgeSubmit();
+      return inlineSaveStatus('player-purge-status', 'error', 'عبارت تأیید با متن خواسته‌شده یکسان نیست.');
+    }
+    purgeSubmit.disabled = true;
+    inlineSaveStatus('player-purge-status', 'saving', 'در حال پاک‌سازی امن و یک‌جای داده‌ها…');
+    try {
+      const result = await api('/api/admin/participants/reset', { confirmation: purgePhrase });
+      const deleted = result.deleted || {};
+      PLAYER_PAGE = 1; FEEDBACK_PAGE = 1; RESULT_PAGE = 1;
+      ++PLAYER_REQUEST_ID; ++FEEDBACK_REQUEST_ID; ++RESULT_REQUEST_ID;
+      $('#pl-search').value = '';
+      purgeDialog.close();
+      await Promise.all([loadPlayers(), loadFeedback(), loadResults(), loadDash()]);
+      toast(`پاک‌سازی کامل شد: ${fmt(deleted.players)} حساب و ${fmt(deleted.scores)} نتیجه حذف شد؛ تنظیمات و حساب ادمین حفظ شدند.`, 'ok');
+    } catch (error) {
+      inlineSaveStatus('player-purge-status', 'error', `پاک‌سازی انجام نشد: ${error.message}`);
+      toast(error.message, 'err');
+    } finally { updatePurgeSubmit(); }
+  };
   $('#result-edit-cancel').onclick = () => $('#result-editor').close();
   $('#reward-editor-close').onclick = () => $('#player-rewards-editor').close();
   $('#reward-form-cancel').onclick = () => $('#player-rewards-editor').close();

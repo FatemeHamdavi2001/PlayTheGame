@@ -122,8 +122,10 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <div class="card">
         <div class="card-head">
           <h2>بازیکن‌ها</h2>
+          <button type="button" id="btn-purge-participants" class="btn danger sm" title="پاک‌سازی حساب‌ها و داده‌های شرکت‌کنندگان؛ تنظیمات و حساب ادمین باقی می‌مانند">پاک‌سازی کاربران…</button>
           <input id="pl-search" class="search" placeholder="جست‌وجو…">
         </div>
+        <p class="hint">برای آماده‌سازی مسابقه، حساب‌ها و داده‌های وابسته را یک‌جا پاک کن؛ جزئیات و تأیید نهایی در پنجرهٔ بعدی نمایش داده می‌شود.</p>
         <div class="table-wrap">
           <table id="pl-table">
             <thead><tr><th>#</th><th>نام</th><th>کاربری</th><th>دانشجویی</th><th>رشته</th><th>مسابقه</th><th>بهترین</th><th>جوایز</th><th>عملیات</th></tr></thead>
@@ -165,43 +167,6 @@ ADMIN_HTML = r'''<!DOCTYPE html>
           </table>
         </div>
         <div class="pager" id="results-pager"><button type="button" id="res-prev" class="btn ghost sm">قبلی</button><span id="res-pageinfo"></span><button type="button" id="res-next" class="btn ghost sm">بعدی</button></div>
-        <dialog id="result-editor" class="result-editor" aria-labelledby="result-edit-title">
-          <form id="result-edit-form">
-            <h2 id="result-edit-title">اصلاح نتیجه و رتبه</h2>
-            <p id="result-edit-player" class="hint"></p>
-            <div class="field"><label for="result-edit-score">امتیاز (۰ تا ۱٬۰۰۰٬۰۰۰)</label><input id="result-edit-score" type="number" min="0" max="1000000" step="1" inputmode="numeric" dir="ltr" required></div>
-            <div class="field"><label for="result-edit-outcome">نوع پایان دور</label><select id="result-edit-outcome"><option value="win">برد</option><option value="loss">باخت</option><option value="timeout">اتمام زمان</option><option value="quit">خروج بازیکن</option><option value="partial">پایان بدون برد/باخت</option></select></div>
-            <div class="row"><button type="button" id="result-edit-cancel" class="btn ghost">انصراف</button><button type="submit" class="btn primary">ذخیرهٔ رتبه</button></div>
-          </form>
-        </dialog>
-        <dialog id="player-rewards-editor" class="manage-editor" aria-labelledby="reward-editor-title">
-          <div class="manage-head"><div><span class="kicker">PLAYER REWARDS</span><h2 id="reward-editor-title">هدیه و جایزهٔ بازیکن</h2></div><button type="button" class="manage-close" id="reward-editor-close" aria-label="بستن">×</button></div>
-          <p id="reward-editor-player" class="hint"></p>
-          <form id="player-reward-form">
-            <input id="reward-player-id" type="hidden">
-            <div class="form-cols">
-              <div class="field"><label for="reward-kind">مناسبت</label><select id="reward-kind"><option value="win">برد مسابقه</option><option value="occasion">مناسبت</option><option value="gift" selected>هدیه</option><option value="other">سایر</option></select></div>
-              <div class="field"><label for="reward-emoji">نشان هدیه</label><select id="reward-emoji"><option value="🎁">🎁 جعبهٔ هدیه</option><option value="🏆">🏆 جام</option><option value="✨">✨ درخشش</option><option value="🎯">🎯 هدف</option><option value="🎂">🎂 تولد</option><option value="🌟">🌟 ستاره</option><option value="💎">💎 الماس</option><option value="🎮">🎮 گیمینگ</option></select></div>
-              <div class="field"><label for="reward-title">عنوان</label><input id="reward-title" maxlength="60" required placeholder="مثلاً قهرمان مرحلهٔ الگوریتم"></div>
-              <div class="field"><label for="reward-message">پیام همراه</label><textarea id="reward-message" maxlength="320" rows="3" placeholder="پیام تبریک یا توضیح هدیه"></textarea></div>
-            </div>
-            <p id="reward-form-status" class="save-status" role="status" aria-live="polite"></p>
-            <div class="row"><button type="button" class="btn ghost" id="reward-form-cancel">بستن</button><button type="submit" class="btn primary">ثبت جایزه</button></div>
-          </form>
-          <hr><h3>جوایز ثبت‌شده</h3><div id="player-rewards-list" class="admin-rewards-list"><p class="hint">در حال بارگیری…</p></div>
-          <div class="pager" id="player-rewards-pager" hidden><button type="button" id="player-rewards-prev" class="btn ghost sm">قبلی</button><span id="player-rewards-pageinfo"></span><button type="button" id="player-rewards-next" class="btn ghost sm">بعدی</button></div>
-        </dialog>
-        <dialog id="player-password-editor" class="manage-editor" aria-labelledby="player-password-title">
-          <div class="manage-head"><div><span class="kicker">ACCOUNT ACCESS</span><h2 id="player-password-title">تنظیم رمز تازه</h2></div><button type="button" class="manage-close" id="player-password-close" aria-label="بستن">×</button></div>
-          <p id="player-password-name" class="hint"></p>
-          <form id="player-password-form">
-            <input id="player-password-id" type="hidden">
-            <div class="field"><label for="player-password-new">رمز عبور تازه</label><input id="player-password-new" type="password" autocomplete="new-password" dir="ltr" minlength="8" required></div>
-            <div class="field"><label for="player-password-confirm">تکرار رمز تازه</label><input id="player-password-confirm" type="password" autocomplete="new-password" dir="ltr" minlength="8" required></div>
-            <p id="player-password-status" class="save-status" role="status" aria-live="polite"></p>
-            <div class="row"><button type="button" class="btn ghost" id="player-password-cancel">انصراف</button><button type="submit" class="btn primary">ذخیرهٔ رمز</button></div>
-          </form>
-        </dialog>
       </div>
     </div>
 
@@ -230,6 +195,56 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       </div>
     </div>
   </main>
+
+  <dialog id="result-editor" class="result-editor" aria-labelledby="result-edit-title">
+    <form id="result-edit-form">
+      <h2 id="result-edit-title">اصلاح نتیجه و رتبه</h2>
+      <p id="result-edit-player" class="hint"></p>
+      <div class="field"><label for="result-edit-score">امتیاز (۰ تا ۱٬۰۰۰٬۰۰۰)</label><input id="result-edit-score" type="number" min="0" max="1000000" step="1" inputmode="numeric" dir="ltr" required></div>
+      <div class="field"><label for="result-edit-outcome">نوع پایان دور</label><select id="result-edit-outcome"><option value="win">برد</option><option value="loss">باخت</option><option value="timeout">اتمام زمان</option><option value="quit">خروج بازیکن</option><option value="partial">پایان بدون برد/باخت</option></select></div>
+      <div class="row"><button type="button" id="result-edit-cancel" class="btn ghost">انصراف</button><button type="submit" class="btn primary">ذخیرهٔ رتبه</button></div>
+    </form>
+  </dialog>
+  <dialog id="player-rewards-editor" class="manage-editor" aria-labelledby="reward-editor-title">
+    <div class="manage-head"><div><span class="kicker">PLAYER REWARDS</span><h2 id="reward-editor-title">هدیه و جایزهٔ بازیکن</h2></div><button type="button" class="manage-close" id="reward-editor-close" aria-label="بستن">×</button></div>
+    <p id="reward-editor-player" class="hint"></p>
+    <form id="player-reward-form">
+      <input id="reward-player-id" type="hidden">
+      <div class="form-cols">
+        <div class="field"><label for="reward-kind">مناسبت</label><select id="reward-kind"><option value="win">برد مسابقه</option><option value="occasion">مناسبت</option><option value="gift" selected>هدیه</option><option value="other">سایر</option></select></div>
+        <div class="field"><label for="reward-emoji">نشان هدیه</label><select id="reward-emoji"><option value="🎁">🎁 جعبهٔ هدیه</option><option value="🏆">🏆 جام</option><option value="✨">✨ درخشش</option><option value="🎯">🎯 هدف</option><option value="🎂">🎂 تولد</option><option value="🌟">🌟 ستاره</option><option value="💎">💎 الماس</option><option value="🎮">🎮 گیمینگ</option></select></div>
+        <div class="field"><label for="reward-title">عنوان</label><input id="reward-title" maxlength="60" required placeholder="مثلاً قهرمان مرحلهٔ الگوریتم"></div>
+        <div class="field"><label for="reward-message">پیام همراه</label><textarea id="reward-message" maxlength="320" rows="3" placeholder="پیام تبریک یا توضیح هدیه"></textarea></div>
+      </div>
+      <p id="reward-form-status" class="save-status" role="status" aria-live="polite"></p>
+      <div class="row"><button type="button" class="btn ghost" id="reward-form-cancel">بستن</button><button type="submit" class="btn primary">ثبت جایزه</button></div>
+    </form>
+    <hr><h3>جوایز ثبت‌شده</h3><div id="player-rewards-list" class="admin-rewards-list"><p class="hint">در حال بارگیری…</p></div>
+    <div class="pager" id="player-rewards-pager" hidden><button type="button" id="player-rewards-prev" class="btn ghost sm">قبلی</button><span id="player-rewards-pageinfo"></span><button type="button" id="player-rewards-next" class="btn ghost sm">بعدی</button></div>
+  </dialog>
+  <dialog id="player-password-editor" class="manage-editor" aria-labelledby="player-password-title">
+    <div class="manage-head"><div><span class="kicker">ACCOUNT ACCESS</span><h2 id="player-password-title">تنظیم رمز تازه</h2></div><button type="button" class="manage-close" id="player-password-close" aria-label="بستن">×</button></div>
+    <p id="player-password-name" class="hint"></p>
+    <form id="player-password-form">
+      <input id="player-password-id" type="hidden">
+      <div class="field"><label for="player-password-new">رمز عبور تازه</label><input id="player-password-new" type="password" autocomplete="new-password" dir="ltr" minlength="8" required></div>
+      <div class="field"><label for="player-password-confirm">تکرار رمز تازه</label><input id="player-password-confirm" type="password" autocomplete="new-password" dir="ltr" minlength="8" required></div>
+      <p id="player-password-status" class="save-status" role="status" aria-live="polite"></p>
+      <div class="row"><button type="button" class="btn ghost" id="player-password-cancel">انصراف</button><button type="submit" class="btn primary">ذخیرهٔ رمز</button></div>
+    </form>
+  </dialog>
+  <dialog id="player-purge-dialog" class="manage-editor purge-editor" aria-labelledby="player-purge-title">
+    <div class="manage-head"><div><span class="kicker">CONTEST RESET · عملیات برگشت‌ناپذیر</span><h2 id="player-purge-title">پاک‌سازی همهٔ اطلاعات شرکت‌کنندگان</h2></div><button type="button" class="manage-close" id="player-purge-close" aria-label="بستن">×</button></div>
+    <p class="purge-warning" role="note">این عملیات اطلاعات را از دیتابیس فعال حذف می‌کند؛ فایل دیتابیس را پاک یا جایگزین نمی‌کند.</p>
+    <p>موارد زیر برای همهٔ شرکت‌کنندگان پاک می‌شوند:</p>
+    <ul class="purge-items"><li>حساب‌ها و اطلاعات پروفایل</li><li>نتایج، دورهای بازی و پرچم‌های ضدتقلب</li><li>هدایا و جوایز</li><li>همهٔ پیام‌های بازخورد</li></ul>
+    <p class="hint">تنظیمات سایت و مرحله، رمز ادمین و گزارش فعالیت ادمین باقی می‌مانند. برای محافظت از مسابقه، ابتدا مرحلهٔ فعال را ببند و پیش از پاک‌سازی از بکاپ بگیر.</p>
+    <form id="player-purge-form">
+      <div class="field"><label for="player-purge-confirm">برای تأیید، عبارت <b dir="ltr">حذف همه</b> را وارد کن</label><input id="player-purge-confirm" type="text" autocomplete="off" spellcheck="false" required></div>
+      <p id="player-purge-status" class="save-status" role="status" aria-live="polite">تا پیش از تأیید نهایی هیچ داده‌ای تغییر نمی‌کند.</p>
+      <div class="row"><button type="button" id="player-purge-cancel" class="btn ghost">انصراف</button><button type="submit" id="player-purge-submit" class="btn danger" disabled>پاک‌سازی اطلاعات</button></div>
+    </form>
+  </dialog>
 </section>
 
 <script src="/admin.js"></script>
@@ -660,6 +675,19 @@ def result_action(h) -> None:
 def results_reset(h) -> None:
     deleted = state.delete_all_scores()
     state.audit("admin", "results_reset", f"scores={deleted}")
+    return h._json({"ok": True, "deleted": deleted})
+
+
+def participants_reset(h) -> None:
+    body = _json_body(h)
+    if body.get("confirmation") != "حذف همه":
+        return h._fail("برای تأیید، عبارت «حذف همه» را وارد کن", 400)
+
+    deleted = state.delete_all_participant_data()
+    if deleted is None:
+        return h._fail("برای پاک‌سازی، ابتدا مسابقهٔ فعال را ببند", 409)
+    detail = "; ".join(f"{key}={value}" for key, value in deleted.items())
+    state.audit("admin", "participants_reset", detail)
     return h._json({"ok": True, "deleted": deleted})
 
 

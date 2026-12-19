@@ -446,6 +446,10 @@ class H(BaseHTTPRequestHandler):
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)
                 return admin_api.results_reset(self)
+            if p == "/api/admin/participants/reset":
+                if not admin_ok(self.headers):
+                    return self._fail("دسترسی ادمین لازم است", 403)
+                return admin_api.participants_reset(self)
             if p == "/api/admin/settings":
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)

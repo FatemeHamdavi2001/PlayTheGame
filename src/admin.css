@@ -10,7 +10,7 @@
   --txt:#271c42; --muted:#55466e; --muted2:#665b7d;
   --violet:#5725af; --cyan:#5425a9; --green:#077052; --ember:#5627ae;
   --f-title:'Lalezar','Vazirmatn',sans-serif;
-  --f-body:'Vazirmatn',Tahoma,sans-serif;
+  --f-body:'PTG Game','Vazirmatn',Tahoma,sans-serif;
   --f-code:'Vazir Code',ui-monospace,monospace;
   --r:16px;
 }
@@ -417,6 +417,9 @@ td.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 #ptg-admin-root #panel .admin-reward-copy small{color:#8da9c9!important}
 #ptg-admin-root #panel hr{border-top-color:rgba(103,157,216,.25)!important}
 #ptg-admin-root #panel :is(button,input,select,textarea,summary):focus-visible{outline:2px solid #50ddff!important;outline-offset:3px!important}
+#ptg-admin-root #panel .purge-warning{margin:16px 0;padding:12px;border:1px solid rgba(255,102,133,.36);border-inline-start:4px solid #ff6784;border-radius:10px;background:rgba(124,29,58,.18);color:#ffd4dc;font-weight:800}
+#ptg-admin-root #panel .purge-items{margin:8px 0 14px;padding-inline-start:24px;line-height:2}
+#ptg-admin-root #panel #player-purge-submit:disabled{opacity:.38!important;cursor:not-allowed;filter:grayscale(.35)}
 #ptg-admin-root .toast{color:#eff8ff!important;background:#142547!important;border-color:rgba(99,177,247,.5)!important;box-shadow:0 12px 36px rgba(0,0,0,.55)!important}
 #ptg-admin-root .toast.ok{border-color:rgba(76,235,174,.65)!important}
 #ptg-admin-root .toast.err{border-color:rgba(255,97,132,.65)!important}

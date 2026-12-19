@@ -723,6 +723,29 @@
     brand.dir = "ltr";
     brand.textContent = "PLAY THE GAME!";
     nav.append(brand, board);
+    const tehranClock = document.createElement("div");
+    tehranClock.id = "ptg-tehran-clock";
+    tehranClock.className = "lobby-clock";
+    tehranClock.setAttribute("role", "group");
+    tehranClock.setAttribute("aria-label", "تاریخ شمسی و ساعت به وقت تهران");
+    tehranClock.setAttribute("aria-live", "off");
+    tehranClock.innerHTML = `<time id="ptg-tehran-date"></time><time id="ptg-tehran-time" dir="ltr"></time><span class="lobby-clock-zone">تهران</span>`;
+    nav.append(tehranClock);
+    const tehranDateFormat = new Intl.DateTimeFormat("fa-IR", {
+      calendar: "persian", timeZone: "Asia/Tehran", year: "numeric", month: "long", day: "numeric",
+    });
+    const tehranTimeFormat = new Intl.DateTimeFormat("fa-IR", {
+      timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+    });
+    const paintTehranClock = () => {
+      const now = new Date();
+      const iso = now.toISOString();
+      tehranClock.querySelector("#ptg-tehran-date").textContent = tehranDateFormat.format(now);
+      tehranClock.querySelector("#ptg-tehran-time").textContent = tehranTimeFormat.format(now);
+      tehranClock.querySelectorAll("time").forEach((element) => { element.dateTime = iso; });
+    };
+    paintTehranClock();
+    window.setInterval(paintTehranClock, 1000);
     nav.querySelector("#btn-profile").onclick = () => window.PTGOpenProfile();
     nav.querySelector("#btn-feedback").onclick = openFeedback;
     const main = document.createElement("main");

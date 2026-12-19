@@ -60,7 +60,10 @@ srv.serve_forever()
         app_url = self.base.rsplit('api/', 1)[0]
         with urlopen(app_url + 'admin', timeout=5) as page:
             self.assertEqual(page.status, 200)
-            self.assertIn(b'id="scr-setup"', page.read())
+            page_html = page.read()
+            self.assertIn(b'id="scr-setup"', page_html)
+            self.assertIn(b'calendar: "persian"', page_html)
+            self.assertIn(b'timeZone: "Asia/Tehran"', page_html)
         account = dict(username='Admin', first_name='سارا', last_name='آزمایشی',
                        student_id='40111111', phone='09120000000', major='علوم کامپیوتر',
                        password=secrets.token_hex(12) + 'aA1')
@@ -72,6 +75,11 @@ srv.serve_forever()
         self.assertIn('text/html', panel_type)
         self.assertIn(b'id="panel"', panel)
         self.assertNotIn(b'<!DOCTYPE HTML>', panel.upper())
+        panel_html = panel.decode('utf-8')
+        main_end = panel_html.index('</main>')
+        for dialog_id in ('result-editor', 'player-rewards-editor', 'player-password-editor', 'player-purge-dialog'):
+            self.assertGreater(panel_html.index(f'id="{dialog_id}"'), main_end,
+                               f'{dialog_id} must not live inside a tab hidden with display:none')
         self.request('admin/panel', status=403)
         account['username'] = 'student'
         player = self.api('register', account)['player_token']

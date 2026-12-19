@@ -542,6 +542,50 @@ class QuizApiTest(unittest.TestCase):
             self.assertEqual(con.execute("SELECT COUNT(*) FROM rounds").fetchone()[0], 0)
             self.assertEqual(con.execute("SELECT COUNT(*) FROM scores").fetchone()[0], 0)
 
+    def test_participant_reset_is_confirmed_atomic_and_preserves_admin_settings(self):
+        self.set_stage("predict", 92)
+        round_data = self.api("begin-round", {}, self.player)
+        private = self.private_for(round_data["round_id"])["private"]
+        self.api("finish-round", {
+            "round_token": round_data["round_token"],
+            "response": correct_response("predict", private),
+        }, self.player)
+        player_id = self.api("profile", token=self.player, method="GET")["id"]
+        self.api("admin/player-reward", {
+            "player_id": player_id, "title": "جایزهٔ آزمایشی", "message": "برای آزمون پاک‌سازی",
+        }, self.admin)
+        self.api("feedback", {"kind": "idea", "message": "پیشنهاد آزمایشی برای پاک‌سازی"}, self.player)
+        database = Path(self.data.name) / "ptg.sqlite3"
+        with sqlite3.connect(database) as con:
+            score_id = con.execute("SELECT id FROM scores WHERE player_id=?", (player_id,)).fetchone()[0]
+            con.execute("INSERT INTO flags(round_id,player_id,reason,detail,score_id,created_at) VALUES (?,?,?,?,?,?)",
+                        (round_data["round_id"], player_id, "test flag", "test only", score_id, int(time.time())))
+            con.execute("INSERT OR REPLACE INTO settings(key,value,updated_at) VALUES (?,?,?)",
+                        ("site_title", "Contest Test", int(time.time())))
+
+        self.api("admin/participants/reset", {"confirmation": "حذف همه"}, self.player, 403)
+        self.api("admin/participants/reset", {"confirmation": "نه"}, self.admin, 400)
+        self.api("admin/participants/reset", {"confirmation": "حذف همه"}, self.admin, 409)
+        with sqlite3.connect(database) as con:
+            self.assertEqual(con.execute("SELECT COUNT(*) FROM players").fetchone()[0], 1)
+            self.assertEqual(con.execute("SELECT COUNT(*) FROM scores").fetchone()[0], 1)
+
+        self.api("admin/close", {}, self.admin)
+        cleared = self.api("admin/participants/reset", {"confirmation": "حذف همه"}, self.admin)
+        self.assertEqual(cleared["deleted"], {
+            "players": 1, "scores": 1, "rounds": 1, "flags": 1,
+            "player_rewards": 1, "feedback": 1,
+        })
+        self.api("profile", token=self.player, method="GET", status=401)
+        settings = self.api("admin/settings", token=self.admin, method="GET")["settings"]
+        self.assertEqual(settings["site_title"], "Contest Test")
+        self.api("login", {"username": "admin", "password": self.admin_password})
+        with sqlite3.connect(database) as con:
+            for table in ("players", "scores", "rounds", "flags", "player_rewards", "feedback"):
+                self.assertEqual(con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0], 0, table)
+            active = json.loads(con.execute("SELECT value FROM settings WHERE key='active'").fetchone()[0])
+            self.assertEqual((active["stage"], active["open"]), (92, 0))
+
     def test_admin_lists_are_paginated_and_csv_is_complete(self):
         now = int(time.time())
         with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
