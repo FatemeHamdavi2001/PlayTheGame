@@ -103,7 +103,7 @@
     el.innerHTML = `
       <main class="access-card">
         <div class="access-art"><div class="login-brand" dir="ltr">PLAY THE GAME!</div>
-          <img src="/assets/lobby.webp" alt="" width="900" height="900"></div>
+          <img src="/assets/lobby.webp" alt="" width="640" height="640" decoding="async"></div>
         <div class="access-form">
         <p id="site-auth-subtitle" style="color:var(--muted);font-size:.82em;text-align:center;margin:.2em 0 .7em"></p>
         <div style="display:flex;gap:8px;margin:14px 0 6px">
@@ -731,7 +731,7 @@
       <h1 class="lobby-title">آمادهٔ <span>رقابتی؟</span></h1>
       <p id="site-subtitle" class="lobby-subtitle"></p>
       <section id="today-card" aria-labelledby="act-mode">
-        <img class="lobby-art" src="/assets/lobby.webp" alt="" width="900" height="900">
+        <img class="lobby-art" src="/assets/lobby.webp" alt="" width="640" height="640" decoding="async" loading="lazy">
         <div class="lobby-details">
         <div class="lobby-state"><span id="act-stage"></span><span id="act-open" role="status">در حال دریافت مرحله…</span></div>
         <h2 id="act-mode"></h2>
@@ -953,7 +953,6 @@
       stopTimers(); stopFlash();
       const title = document.getElementById("win-title");
       const sub = document.getElementById("win-sub");
-      if (res.win && window.PTGCelebrate) window.PTGCelebrate();
       if (title) title.textContent = res.win ? "🎉 مرتب شد!" : "پایان دور";
       if (sub) sub.textContent =
         `${ON.playerName}${ON.studentId ? " · " + ON.studentId : ""} — امتیاز سرور: ${res.score} · خط‌های درست: ${res.correct_lines}/${res.total_lines} · ${progress ? `${progress.games_played} از ${progress.games_total} بازی ثبت شد؛ مجموع ${Number(progress.score || 0).toLocaleString("fa-IR")}` : "نتیجه ذخیره شد"}`;
@@ -984,15 +983,6 @@
   }
 
   // نگهبان: دکمهٔ شروع و کلید Space بدون ثبت‌نام کاری نمی‌کنند
-  function animateScreens() {
-    const style = document.createElement("style");
-    style.textContent = `
-      @keyframes screenIn { from { opacity:0; transform: translateY(12px) scale(.995); } to { opacity:1; transform:none; } }
-      .screen.on { animation: screenIn .38s cubic-bezier(.2,.8,.2,1) both; }
-    `;
-    document.head.appendChild(style);
-  }
-
   function guardStart() {
     document.addEventListener("click", (e) => {
       const b = e.target.closest && e.target.closest("#btn-start, #btn-go");
@@ -1026,7 +1016,6 @@
     if (sessionStorage.getItem("ptg.admin")) {
       if (await openAdminPanel()) return;
     }
-    animateScreens();
     guardStart();
     buildLobby();
     for (const result of ["win", "lose"]) {

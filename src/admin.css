@@ -435,3 +435,31 @@ td.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .admin-mount-error-card .btn{min-height:46px;padding:8px 16px;border:1px solid rgba(111,186,247,.3);border-radius:11px;font:700 .9rem var(--f-body);cursor:pointer}
 .admin-mount-error-card .btn.primary{color:#071426;background:linear-gradient(110deg,#49e0ff,#9c7bff)}
 .admin-mount-error-card .btn.ghost{color:#d5e8ff;background:rgba(32,60,102,.46)}
+
+/* Lightweight admin view: same information and typography, no animated or blurred effects. */
+html, body { scroll-behavior: auto !important; }
+#ptg-admin-root *:not(#ptg-admin-static-a):not(#ptg-admin-static-b),
+#ptg-admin-root *:not(#ptg-admin-static-a):not(#ptg-admin-static-b)::before,
+#ptg-admin-root *:not(#ptg-admin-static-a):not(#ptg-admin-static-b)::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  will-change: auto !important;
+}
+#ptg-admin-root #panel .result-editor:not(#ptg-admin-static-a):not(#ptg-admin-static-b)::backdrop,
+#ptg-admin-root #panel .manage-editor:not(#ptg-admin-static-a):not(#ptg-admin-static-b)::backdrop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#ptg-admin-root button:hover, #ptg-admin-root button:active,
+#ptg-admin-root a:hover, #ptg-admin-root a:active {
+  transform: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+#ptg-admin-root :focus-visible { outline: 2px solid #5725af !important; outline-offset: 2px; }

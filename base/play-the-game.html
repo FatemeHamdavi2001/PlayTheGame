@@ -563,8 +563,6 @@ p,.hint2,.bl{text-wrap:pretty}
 </style>
 </head>
 <body>
-<canvas id="gx-sky" aria-hidden="true"></canvas>
-<div class="gx-neb a"></div><div class="gx-neb b"></div>
 <div class="wrap">
 
   <!-- ============ SETUP ============ -->
@@ -817,7 +815,6 @@ p,.hint2,.bl{text-wrap:pretty}
 </div>
 
 <div class="toast" id="toast"></div>
-<div class="conf" id="conf"></div>
 
 <script>
 /* ============================================================
@@ -1554,7 +1551,8 @@ const S = {
   running: false,
   paused: false,
   lastTs: 0,
-  rafId: null,
+  timerId: null,
+  clockSecond: null,
   usedIdx: {},      // برای تکرارنشدن کد در هر زبان/سطح
   hintTimer: null,
   muted: false,
@@ -1595,15 +1593,21 @@ function ov(id, on) { $(id).classList.toggle('on', on); }
 /* ============================================================
    صفحهٔ تنظیمات
    ============================================================ */
+const MODE_HUES = [262, 272, 282, 292, 302, 312, 322, 332, 342, 350, 356, 4, 10];
 function renderSetup() {
+  // Keep the old per-game accent colors as static values—no observer or canvas loop.
+  const modes = Object.entries(MODES);
+  const selectedIndex = Math.max(0, modes.findIndex(([key]) => key === S.mode));
+  document.body.style.setProperty('--acc-h', MODE_HUES[selectedIndex % MODE_HUES.length]);
   // --- کارت‌های نوع بازی ---
   const mbox = $('modes'); mbox.innerHTML = '';
-  Object.entries(MODES).forEach(([key, M]) => {
+  modes.forEach(([key, M], index) => {
     const b = el('button', 'mode' + (S.mode === key ? ' on' : ''));
+    b.style.setProperty('--h', MODE_HUES[index % MODE_HUES.length]);
     b.innerHTML = `<div class="hd"><span class="ico">${M.icon}</span><span class="nm">${M.name}</span></div>
       <div class="bl">${M.blurb}</div>
       <div class="chips"><span class="tg">${M.tag}</span><span class="course">${M.course}</span></div>`;
-    b.onclick = () => { S.mode = key; renderSetup(); beep(560, .05); };
+    b.onclick = () => { S.mode = key; renderSetup(); };
     mbox.appendChild(b);
   });
   const codeGame = ['sort', 'predict', 'flash'].includes(S.mode);
@@ -1617,7 +1621,7 @@ function renderSetup() {
   Object.entries(LANGS).forEach(([key, L]) => {
     const b = el('button', 'lang' + (S.lang === key ? ' on' : ''));
     b.innerHTML = `<div class="nm">${L.name}</div><div class="ex">${L.ex.replace(/</g, '&lt;')}</div>`;
-    b.onclick = () => { S.lang = key; renderSetup(); beep(520, .05); };
+    b.onclick = () => { S.lang = key; renderSetup(); };
     langs.appendChild(b);
   });
   const levels = $('levels'); levels.innerHTML = '';
@@ -1630,7 +1634,7 @@ function renderSetup() {
       S.level = Number(k);
       S.timeMax = L.seconds; S.shieldMax = L.shields; S.bonus = L.bonus;
       S.minHops = { 1: 4, 2: 6, 3: 8 }[S.level];
-      renderSetup(); beep(460, .05);
+      renderSetup();
     };
     levels.appendChild(b);
   });
@@ -1647,7 +1651,6 @@ function renderSetup() {
       const lim = LIMITS[btn.dataset.step];
       const dir = Number(btn.dataset.dir);
       S[key] = Math.min(lim.max, Math.max(lim.min, S[key] + dir * lim.step));
-      beep(dir > 0 ? 620 : 430, .05);
       renderSetup();
     };
   });
@@ -3279,37 +3282,51 @@ function drawClock() {
   const mm = String(Math.floor(t / 60)).padStart(2, '0');
   const ss = String(t % 60).padStart(2, '0');
   const c = $('hud-clock');
-  c.textContent = mm + ':' + ss;
-  c.classList.toggle('warn', t <= 6 && S.running);
+  const display = mm + ':' + ss;
+  if (c.textContent !== display) c.textContent = display;
+  const warn = t <= 6 && S.running;
+  if (c.classList.contains('warn') !== warn) c.classList.toggle('warn', warn);
+  S.clockSecond = t;
 }
 
 /* ============================================================
    حلقهٔ تایمر
    ============================================================ */
-function loop(ts) {
+function loop() {
   if (!S.running) return;
-  if (!S.paused) {
-    if (!S.lastTs) S.lastTs = ts;
-    const dt = (ts - S.lastTs) / 1000;
-    S.lastTs = ts;
-    S.timeLeft -= dt;
-    if (S.timeLeft <= 0) { S.timeLeft = 0; drawClock(); return endRound('time'); }
+  const now = performance.now();
+  if (S.paused) { S.lastTs = now; return; }
+  if (!S.lastTs) S.lastTs = now;
+  S.timeLeft -= Math.max(0, (now - S.lastTs) / 1000);
+  S.lastTs = now;
+  if (S.timeLeft <= 0) {
+    S.timeLeft = 0;
     drawClock();
-  } else { S.lastTs = ts; }
-  S.rafId = requestAnimationFrame(loop);
+    endRound('time');
+    return;
+  }
+  if (Math.ceil(S.timeLeft) !== S.clockSecond) drawClock();
 }
 function startTimer() {
-  S.running = true; S.paused = false; S.lastTs = 0;
-  cancelAnimationFrame(S.rafId);
-  S.rafId = requestAnimationFrame(loop);
+  S.running = true; S.paused = false; S.lastTs = performance.now();
+  clearInterval(S.timerId);
+  S.timerId = setInterval(loop, 250);
   $('btn-pause').textContent = '⏸ مکث';
   scheduleHint();
 }
 function pauseTimer(force) {
   if (!S.running) return;
   S.paused = force === undefined ? !S.paused : force;
+  S.lastTs = performance.now();
   $('btn-pause').textContent = S.paused ? '▶ ادامه' : '⏸ مکث';
-  if (S.paused) clearTimeout(S.hintTimer); else scheduleHint();
+  if (S.paused) {
+    clearInterval(S.timerId);
+    S.timerId = null;
+    clearTimeout(S.hintTimer);
+  } else {
+    if (!S.timerId) S.timerId = setInterval(loop, 250);
+    scheduleHint();
+  }
 }
 
 /* کمک سطح آسان: بعد از بی‌حرکتی، خط درست را نورانی می‌کند */
@@ -3389,8 +3406,10 @@ function pick(pos) {
 function stopTimers() {
   S.running = false;
   clearInterval(S.flashTimer);
-  cancelAnimationFrame(S.rafId);
+  clearInterval(S.timerId);
+  S.timerId = null;
   clearTimeout(S.hintTimer);
+  drawClock();
 }
 
 const ALT_SUMMARY = {
@@ -3419,7 +3438,6 @@ function win() {
   stopTimers();
   stopFlash();
   chord([523, 659, 784, 1046], 0.5);
-  confetti();
   const scoreFinal = S.score + 1000 + Math.round(S.timeLeft) * 10 + S.lines.length * 25;
   S.lastResult = { lineCount: S.lines.length, timeLeft: Math.round(S.timeLeft), win: true, score: scoreFinal };
   if (S.mode === 'graph') {
@@ -3467,21 +3485,6 @@ function endRound(reason) {
     : `خط اشتباه بود و شیلدی نمانده؛ تا خط ${S.fixed} از ${S.lines.length} پیش رفتی.`;
   beep(140, 0.5, 'sine', 0.2);
   ov('ov-lose', true);
-}
-
-function confetti() {
-  const box = $('conf'); box.innerHTML = '';
-  const colors = ['#f90ca2', '#a75aff', '#ff7247', '#ff7a86', '#a67cff', '#ffffff'];
-  for (let i = 0; i < 90; i++) {
-    const p = document.createElement('i');
-    p.style.left = Math.random() * 100 + 'vw';
-    p.style.top = '-30px';
-    p.style.background = colors[Math.floor(Math.random() * colors.length)];
-    p.style.animationDuration = (1.6 + Math.random() * 1.7) + 's';
-    p.style.animationDelay = (Math.random() * 0.5) + 's';
-    box.appendChild(p);
-  }
-  setTimeout(() => { box.innerHTML = ''; }, 4200);
 }
 
 /* ============================================================
@@ -3740,126 +3743,6 @@ document.addEventListener('keydown', (e) => {
 renderSetup();
 renderLeaderboard();
 </script>
-<script id="galaxy-fx">
-/* ===== تنظیمات کهکشان — اینجا را عوض کن ===== */
-const GALAXY = {
-  stars: matchMedia('(max-width: 760px), (pointer: coarse)').matches ? 48 : 170,
-  shooting: !matchMedia('(max-width: 760px), (pointer: coarse)').matches,
-  // رنگ (hue) هر مسابقه به‌ترتیب کارت‌ها: ۲۶۲ بنفش ... ۳۲۲ سرخابی ... ۱۰ گلبهی
-  hues: [262,272,282,292,302,312,322,332,342,350,356,4,10]
-};
-(() => {
-  const cv = document.getElementById('gx-sky'); if (!cv) return;
-  const cx = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const lightweight = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
-  const cols = ['#f3e8ff', '#ff9ad5', '#b794ff'];
-  let W, H, D, st = [], sh = null, hue = 300, f = 0, next = 120;
-  function size() {
-    D = Math.min(devicePixelRatio || 1, lightweight ? 1 : 2); W = cv.width = innerWidth * D; H = cv.height = innerHeight * D;
-    st = Array.from({ length: GALAXY.stars }, () => ({ x: Math.random() * W, y: Math.random() * H,
-      r: (Math.random() * 1.4 + .3) * D, p: Math.random() * 6.3, s: Math.random() * .03 + .01,
-      c: cols[Math.random() * 3 | 0], b: Math.random() > .93 }));
-  }
-  let sp = [], gl = [], spW = 0, tx = 0, ty = 0, ox = 0, oy = 0;
-  function mk() {
-    spW = W; sp = [];
-    for (let i = 0; i < 460; i++) { const r = Math.pow(Math.random(), .6); sp.push({ r, a: (i % 3) * 2.094 + r * 5.2 + (Math.random() - .5) * .5, z: Math.random() }); }
-    gl = Array.from({ length: 20 }, () => ({ x: Math.random() * W, y: Math.random() * H, v: (.15 + Math.random() * .35) * D,
-      t: ['{ }', '</>', '=>', '01', '( )', '[ ]', ';', '&&', '#'][Math.random() * 9 | 0], z: (12 + Math.random() * 14) * D, p: Math.random() * 6.3, c: Math.random() }));
-  }
-  function spiral() {   // کهکشان مارپیچ که آرام می‌چرخد
-    if (spW !== W) mk();
-    const X = W * .8 - ox * 30 * D, Y = H * .28 - oy * 20 * D, R = Math.min(W, H) * .55, t = f * .0007, tl = -.5;
-    for (const p of sp) {
-      const a = p.a + t, x0 = Math.cos(a) * p.r * R, y0 = Math.sin(a) * p.r * R * .4;
-      cx.fillStyle = `hsl(${hue + (1 - p.r) * 60} 100% ${60 + p.z * 25}% / ${.12 + .35 * (1 - p.r)})`;
-      cx.fillRect(X + x0 * Math.cos(tl) - y0 * Math.sin(tl), Y + x0 * Math.sin(tl) + y0 * Math.cos(tl), (1 + p.z * 1.5) * D, (1 + p.z * 1.5) * D);
-    }
-  }
-  function glyphs() {   // نمادهای کد که به‌آرامی بالا می‌روند
-    cx.textAlign = 'center';
-    for (const g of gl) {
-      g.y -= g.v; g.p += .01; if (g.y < -40) g.y = H + 40;
-      cx.globalAlpha = .1 + .12 * Math.abs(Math.sin(g.p)); cx.fillStyle = g.c > .5 ? '#ff9ad5' : '#b794ff';
-      cx.font = `700 ${g.z}px "Vazir Code","VC Local",ui-monospace,monospace`;
-      cx.fillText(g.t, g.x + Math.sin(g.p) * 14 * D, g.y);
-    }
-    cx.globalAlpha = 1;
-  }
-  function draw() {
-    f++; ox += (tx - ox) * .04; oy += (ty - oy) * .04; cx.clearRect(0, 0, W, H);
-    if (f % 20 === 1) hue = parseFloat(getComputedStyle(document.body).getPropertyValue('--acc-h')) || 300;
-    if (!lightweight) spiral();
-    if (f % 20 === 1) hue = parseFloat(getComputedStyle(document.body).getPropertyValue('--acc-h')) || 300;
-    for (const s of st) {
-      s.p += s.s; s.x -= s.r * .09; if (s.x < 0) s.x = W;
-      cx.globalAlpha = (still || lightweight) ? .7 : .3 + .7 * Math.abs(Math.sin(s.p)); cx.fillStyle = s.c;
-      cx.shadowColor = s.c; cx.shadowBlur = !lightweight && s.b ? 10 * D : 0;
-      cx.beginPath(); cx.arc(s.x - ox * s.r * 7, s.y - oy * s.r * 7, s.r, 0, 6.283); cx.fill();
-    }
-    cx.shadowBlur = 0; cx.globalAlpha = 1;
-    if (!lightweight) glyphs();
-    if (GALAXY.shooting && !still && !lightweight) {
-      if (!sh && f > next) sh = { x: W * (.4 + Math.random() * .6), y: -20, v: (9 + Math.random() * 6) * D };
-      if (sh) {
-        const dx = -sh.v, dy = sh.v * .55; sh.x += dx; sh.y += dy;
-        const g = cx.createLinearGradient(sh.x, sh.y, sh.x - dx * 9, sh.y - dy * 9);
-        g.addColorStop(0, `hsl(${hue} 100% 85%)`); g.addColorStop(1, 'transparent');
-        cx.strokeStyle = g; cx.lineWidth = 2 * D; cx.beginPath();
-        cx.moveTo(sh.x, sh.y); cx.lineTo(sh.x - dx * 9, sh.y - dy * 9); cx.stroke();
-        if (sh.x < -200 || sh.y > H + 50) { sh = null; next = f + 240 + Math.random() * 360; }
-      }
-    }
-    if (!still && !lightweight) requestAnimationFrame(draw);
-  }
-  size(); draw();
-  addEventListener('resize', () => { size(); if (still || lightweight) draw(); });
 
-  // رنگ مخصوص هر مسابقه + تغییر رنگ کل آسمان با انتخاب مسابقه
-  const box = document.getElementById('modes');
-  function tint() {
-    let on = null;
-    box.querySelectorAll('.mode').forEach((b, i) => {
-      const h = GALAXY.hues[i % GALAXY.hues.length]; b.style.setProperty('--h', h);
-      if (b.classList.contains('on')) on = h;
-    });
-    if (on !== null) document.body.style.setProperty('--acc-h', on);
-  }
-  new MutationObserver(tint).observe(box, { childList: true }); tint();
-
-  // ✨ موس: درخشش دنبال‌کننده، دنبالهٔ ستاره‌ای، انفجار موقع کلیک، و پارالکس کهکشان
-  if (!still && !lightweight) {
-    const fx = document.createElement('canvas'); fx.id = 'gx-fx'; document.body.appendChild(fx);
-    const fc = fx.getContext('2d'), glow = document.createElement('div'); glow.className = 'gx-cursor'; document.body.appendChild(glow);
-    let parts = [], run = false, lx = null, ly = null;
-    const fsize = () => { fx.width = innerWidth; fx.height = innerHeight; }; fsize(); addEventListener('resize', fsize);
-    function tick() {
-      fc.clearRect(0, 0, fx.width, fx.height); fc.globalCompositeOperation = 'lighter';
-      parts = parts.filter((p) => p.l > 0);
-      for (const p of parts) {
-        p.x += p.vx; p.y += p.vy; p.vx *= .97; p.vy *= .97; p.l -= p.d;
-        fc.fillStyle = `hsl(${p.h} 100% 70% / ${Math.max(p.l, 0) * .9})`;
-        fc.beginPath(); fc.arc(p.x, p.y, p.r * p.l + .3, 0, 6.283); fc.fill();
-      }
-      if (parts.length) requestAnimationFrame(tick); else run = false;
-    }
-    function spawn(x, y, n, burst) {
-      for (let i = 0; i < n; i++) {
-        const a = Math.random() * 6.283, v = burst ? 2 + Math.random() * 4 : Math.random() * 1.2;
-        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v + (burst ? 0 : .3), l: 1, d: .014 + Math.random() * .02, r: 1 + Math.random() * 2.4, h: hue + Math.random() * 70 - 20 });
-      }
-      if (!run) { run = true; requestAnimationFrame(tick); }
-    }
-    addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      glow.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; glow.style.opacity = 1;
-      tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1;
-      if (lx === null || Math.hypot(e.clientX - lx, e.clientY - ly) > 6) { if (lx !== null) spawn(e.clientX, e.clientY, 2); lx = e.clientX; ly = e.clientY; }
-    });
-    addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') spawn(e.clientX, e.clientY, 22, true); });
-    document.documentElement.addEventListener('mouseleave', () => { glow.style.opacity = 0; });
-  }
-})();
-</script>
 </body>
 </html>

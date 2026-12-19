@@ -389,7 +389,6 @@
     if ($("result-emblem-lose")) $("result-emblem-lose").textContent = copy.icon;
     if ($("btn-lose-same")) $("btn-lose-same").style.display = "none";
     if (isWin) {
-      window.PTGCelebrate?.();
       window.ov?.("ov-lose", false); window.ov?.("ov-win", true);
     } else {
       window.ov?.("ov-win", false); window.ov?.("ov-lose", true);

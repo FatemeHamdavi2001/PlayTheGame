@@ -1626,3 +1626,60 @@ body[data-ptg-theme] #ov-feedback .feedback-submit{color:#fff;background:linear-
   #ov-login .login-brand,#ov-login .access-art img,.access-buddy,.buddy-antenna::before,.buddy-head i,
   #today-card,.learning-preview,.result-emblem{animation:none!important;filter:none!important}
 }
+
+/* Performance mode: keep the layouts, fonts, colors, and game feedback static.
+   The two impossible ID exclusions deliberately raise specificity above the
+   theme's older !important glow/animation declarations. */
+html, body { scroll-behavior: auto !important; background-attachment: scroll !important; }
+html body *:not(#ptg-static-never-a):not(#ptg-static-never-b),
+html body *:not(#ptg-static-never-a):not(#ptg-static-never-b)::before,
+html body *:not(#ptg-static-never-a):not(#ptg-static-never-b)::after,
+html body::before, html body::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  will-change: auto !important;
+  background-attachment: scroll !important;
+}
+#ptg-stars, #gx-sky, #gx-fx, #ptg-planets, #ptg-burst, .gx-neb, .gx-cursor {
+  display: none !important;
+}
+#ptg-galaxy::before, #ptg-galaxy::after,
+#ov-login::before, #ov-login::after,
+#ov-login .access-art::before, #ov-login .access-art::after,
+#scr-setup.on::before, #scr-setup.lobby-active::before,
+#scr-setup.lobby-active::after, .mode.on::before {
+  content: none !important;
+  display: none !important;
+}
+#scr-setup.lobby-active > .lobby-nav {
+  background: #071329 !important;
+  border-bottom: 1px solid rgba(117,160,209,.22) !important;
+}
+#scr-setup.lobby-active .lobby-action {
+  background: #10203a !important;
+  border-color: #263d5b !important;
+}
+.mode.on { border-color: var(--lobby-a, var(--gx-violet, #a855ff)) !important; }
+button:hover, button:active, a:hover, a:active,
+[role="button"]:hover, [role="button"]:active,
+.card:hover, .card:active, .pane:hover, .pane:active {
+  transform: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+/* Graph nodes use translate(-50%, -50%) for their coordinates; preserve that layout. */
+html body #graph-stage .gnode:not(#ptg-static-never-a):not(#ptg-static-never-b):hover,
+html body #graph-stage .gnode:not(#ptg-static-never-a):not(#ptg-static-never-b):active,
+html body #alt-stage .gnode:not(#ptg-static-never-a):not(#ptg-static-never-b):hover,
+html body #alt-stage .gnode:not(#ptg-static-never-a):not(#ptg-static-never-b):active,
+html body #alt-stage .dfa-node:not(#ptg-static-never-a):not(#ptg-static-never-b):hover,
+html body #alt-stage .dfa-node:not(#ptg-static-never-a):not(#ptg-static-never-b):active {
+  transform: translate(-50%, -50%) !important;
+}
+html body :focus-visible { outline: 2px solid var(--gx-violet, #a855ff); outline-offset: 2px; }

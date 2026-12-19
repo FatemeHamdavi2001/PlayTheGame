@@ -563,8 +563,6 @@ p,.hint2,.bl{text-wrap:pretty}
 </style>
 </head>
 <body class="auth-pending">
-<canvas id="gx-sky" aria-hidden="true"></canvas>
-<div class="gx-neb a"></div><div class="gx-neb b"></div>
 <div class="wrap">
 
   <!-- ============ SETUP ============ -->
@@ -817,7 +815,6 @@ p,.hint2,.bl{text-wrap:pretty}
 </div>
 
 <div class="toast" id="toast"></div>
-<div class="conf" id="conf"></div>
 
 <script>
 /* ============================================================
@@ -1554,7 +1551,8 @@ const S = {
   running: false,
   paused: false,
   lastTs: 0,
-  rafId: null,
+  timerId: null,
+  clockSecond: null,
   usedIdx: {},      // برای تکرارنشدن کد در هر زبان/سطح
   hintTimer: null,
   muted: false,
@@ -1595,15 +1593,21 @@ function ov(id, on) { $(id).classList.toggle('on', on); }
 /* ============================================================
    صفحهٔ تنظیمات
    ============================================================ */
+const MODE_HUES = [262, 272, 282, 292, 302, 312, 322, 332, 342, 350, 356, 4, 10];
 function renderSetup() {
+  // Keep the old per-game accent colors as static values—no observer or canvas loop.
+  const modes = Object.entries(MODES);
+  const selectedIndex = Math.max(0, modes.findIndex(([key]) => key === S.mode));
+  document.body.style.setProperty('--acc-h', MODE_HUES[selectedIndex % MODE_HUES.length]);
   // --- کارت‌های نوع بازی ---
   const mbox = $('modes'); mbox.innerHTML = '';
-  Object.entries(MODES).forEach(([key, M]) => {
+  modes.forEach(([key, M], index) => {
     const b = el('button', 'mode' + (S.mode === key ? ' on' : ''));
+    b.style.setProperty('--h', MODE_HUES[index % MODE_HUES.length]);
     b.innerHTML = `<div class="hd"><span class="ico">${M.icon}</span><span class="nm">${M.name}</span></div>
       <div class="bl">${M.blurb}</div>
       <div class="chips"><span class="tg">${M.tag}</span><span class="course">${M.course}</span></div>`;
-    b.onclick = () => { S.mode = key; renderSetup(); beep(560, .05); };
+    b.onclick = () => { S.mode = key; renderSetup(); };
     mbox.appendChild(b);
   });
   const codeGame = ['sort', 'predict', 'flash'].includes(S.mode);
@@ -1617,7 +1621,7 @@ function renderSetup() {
   Object.entries(LANGS).forEach(([key, L]) => {
     const b = el('button', 'lang' + (S.lang === key ? ' on' : ''));
     b.innerHTML = `<div class="nm">${L.name}</div><div class="ex">${L.ex.replace(/</g, '&lt;')}</div>`;
-    b.onclick = () => { S.lang = key; renderSetup(); beep(520, .05); };
+    b.onclick = () => { S.lang = key; renderSetup(); };
     langs.appendChild(b);
   });
   const levels = $('levels'); levels.innerHTML = '';
@@ -1630,7 +1634,7 @@ function renderSetup() {
       S.level = Number(k);
       S.timeMax = L.seconds; S.shieldMax = L.shields; S.bonus = L.bonus;
       S.minHops = { 1: 4, 2: 6, 3: 8 }[S.level];
-      renderSetup(); beep(460, .05);
+      renderSetup();
     };
     levels.appendChild(b);
   });
@@ -1647,7 +1651,6 @@ function renderSetup() {
       const lim = LIMITS[btn.dataset.step];
       const dir = Number(btn.dataset.dir);
       S[key] = Math.min(lim.max, Math.max(lim.min, S[key] + dir * lim.step));
-      beep(dir > 0 ? 620 : 430, .05);
       renderSetup();
     };
   });
@@ -3279,37 +3282,51 @@ function drawClock() {
   const mm = String(Math.floor(t / 60)).padStart(2, '0');
   const ss = String(t % 60).padStart(2, '0');
   const c = $('hud-clock');
-  c.textContent = mm + ':' + ss;
-  c.classList.toggle('warn', t <= 6 && S.running);
+  const display = mm + ':' + ss;
+  if (c.textContent !== display) c.textContent = display;
+  const warn = t <= 6 && S.running;
+  if (c.classList.contains('warn') !== warn) c.classList.toggle('warn', warn);
+  S.clockSecond = t;
 }
 
 /* ============================================================
    حلقهٔ تایمر
    ============================================================ */
-function loop(ts) {
+function loop() {
   if (!S.running) return;
-  if (!S.paused) {
-    if (!S.lastTs) S.lastTs = ts;
-    const dt = (ts - S.lastTs) / 1000;
-    S.lastTs = ts;
-    S.timeLeft -= dt;
-    if (S.timeLeft <= 0) { S.timeLeft = 0; drawClock(); return endRound('time'); }
+  const now = performance.now();
+  if (S.paused) { S.lastTs = now; return; }
+  if (!S.lastTs) S.lastTs = now;
+  S.timeLeft -= Math.max(0, (now - S.lastTs) / 1000);
+  S.lastTs = now;
+  if (S.timeLeft <= 0) {
+    S.timeLeft = 0;
     drawClock();
-  } else { S.lastTs = ts; }
-  S.rafId = requestAnimationFrame(loop);
+    endRound('time');
+    return;
+  }
+  if (Math.ceil(S.timeLeft) !== S.clockSecond) drawClock();
 }
 function startTimer() {
-  S.running = true; S.paused = false; S.lastTs = 0;
-  cancelAnimationFrame(S.rafId);
-  S.rafId = requestAnimationFrame(loop);
+  S.running = true; S.paused = false; S.lastTs = performance.now();
+  clearInterval(S.timerId);
+  S.timerId = setInterval(loop, 250);
   $('btn-pause').textContent = '⏸ مکث';
   scheduleHint();
 }
 function pauseTimer(force) {
   if (!S.running) return;
   S.paused = force === undefined ? !S.paused : force;
+  S.lastTs = performance.now();
   $('btn-pause').textContent = S.paused ? '▶ ادامه' : '⏸ مکث';
-  if (S.paused) clearTimeout(S.hintTimer); else scheduleHint();
+  if (S.paused) {
+    clearInterval(S.timerId);
+    S.timerId = null;
+    clearTimeout(S.hintTimer);
+  } else {
+    if (!S.timerId) S.timerId = setInterval(loop, 250);
+    scheduleHint();
+  }
 }
 
 /* کمک سطح آسان: بعد از بی‌حرکتی، خط درست را نورانی می‌کند */
@@ -3389,8 +3406,10 @@ function pick(pos) {
 function stopTimers() {
   S.running = false;
   clearInterval(S.flashTimer);
-  cancelAnimationFrame(S.rafId);
+  clearInterval(S.timerId);
+  S.timerId = null;
   clearTimeout(S.hintTimer);
+  drawClock();
 }
 
 const ALT_SUMMARY = {
@@ -3419,7 +3438,6 @@ function win() {
   stopTimers();
   stopFlash();
   chord([523, 659, 784, 1046], 0.5);
-  confetti();
   const scoreFinal = S.score + 1000 + Math.round(S.timeLeft) * 10 + S.lines.length * 25;
   S.lastResult = { lineCount: S.lines.length, timeLeft: Math.round(S.timeLeft), win: true, score: scoreFinal };
   if (S.mode === 'graph') {
@@ -3467,21 +3485,6 @@ function endRound(reason) {
     : `خط اشتباه بود و شیلدی نمانده؛ تا خط ${S.fixed} از ${S.lines.length} پیش رفتی.`;
   beep(140, 0.5, 'sine', 0.2);
   ov('ov-lose', true);
-}
-
-function confetti() {
-  const box = $('conf'); box.innerHTML = '';
-  const colors = ['#f90ca2', '#a75aff', '#ff7247', '#ff7a86', '#a67cff', '#ffffff'];
-  for (let i = 0; i < 90; i++) {
-    const p = document.createElement('i');
-    p.style.left = Math.random() * 100 + 'vw';
-    p.style.top = '-30px';
-    p.style.background = colors[Math.floor(Math.random() * colors.length)];
-    p.style.animationDuration = (1.6 + Math.random() * 1.7) + 's';
-    p.style.animationDelay = (Math.random() * 0.5) + 's';
-    box.appendChild(p);
-  }
-  setTimeout(() => { box.innerHTML = ''; }, 4200);
 }
 
 /* ============================================================
@@ -3740,127 +3743,7 @@ document.addEventListener('keydown', (e) => {
 renderSetup();
 renderLeaderboard();
 </script>
-<script id="galaxy-fx">
-/* ===== تنظیمات کهکشان — اینجا را عوض کن ===== */
-const GALAXY = {
-  stars: matchMedia('(max-width: 760px), (pointer: coarse)').matches ? 48 : 170,
-  shooting: !matchMedia('(max-width: 760px), (pointer: coarse)').matches,
-  // رنگ (hue) هر مسابقه به‌ترتیب کارت‌ها: ۲۶۲ بنفش ... ۳۲۲ سرخابی ... ۱۰ گلبهی
-  hues: [262,272,282,292,302,312,322,332,342,350,356,4,10]
-};
-(() => {
-  const cv = document.getElementById('gx-sky'); if (!cv) return;
-  const cx = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const lightweight = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
-  const cols = ['#f3e8ff', '#ff9ad5', '#b794ff'];
-  let W, H, D, st = [], sh = null, hue = 300, f = 0, next = 120;
-  function size() {
-    D = Math.min(devicePixelRatio || 1, lightweight ? 1 : 2); W = cv.width = innerWidth * D; H = cv.height = innerHeight * D;
-    st = Array.from({ length: GALAXY.stars }, () => ({ x: Math.random() * W, y: Math.random() * H,
-      r: (Math.random() * 1.4 + .3) * D, p: Math.random() * 6.3, s: Math.random() * .03 + .01,
-      c: cols[Math.random() * 3 | 0], b: Math.random() > .93 }));
-  }
-  let sp = [], gl = [], spW = 0, tx = 0, ty = 0, ox = 0, oy = 0;
-  function mk() {
-    spW = W; sp = [];
-    for (let i = 0; i < 460; i++) { const r = Math.pow(Math.random(), .6); sp.push({ r, a: (i % 3) * 2.094 + r * 5.2 + (Math.random() - .5) * .5, z: Math.random() }); }
-    gl = Array.from({ length: 20 }, () => ({ x: Math.random() * W, y: Math.random() * H, v: (.15 + Math.random() * .35) * D,
-      t: ['{ }', '</>', '=>', '01', '( )', '[ ]', ';', '&&', '#'][Math.random() * 9 | 0], z: (12 + Math.random() * 14) * D, p: Math.random() * 6.3, c: Math.random() }));
-  }
-  function spiral() {   // کهکشان مارپیچ که آرام می‌چرخد
-    if (spW !== W) mk();
-    const X = W * .8 - ox * 30 * D, Y = H * .28 - oy * 20 * D, R = Math.min(W, H) * .55, t = f * .0007, tl = -.5;
-    for (const p of sp) {
-      const a = p.a + t, x0 = Math.cos(a) * p.r * R, y0 = Math.sin(a) * p.r * R * .4;
-      cx.fillStyle = `hsl(${hue + (1 - p.r) * 60} 100% ${60 + p.z * 25}% / ${.12 + .35 * (1 - p.r)})`;
-      cx.fillRect(X + x0 * Math.cos(tl) - y0 * Math.sin(tl), Y + x0 * Math.sin(tl) + y0 * Math.cos(tl), (1 + p.z * 1.5) * D, (1 + p.z * 1.5) * D);
-    }
-  }
-  function glyphs() {   // نمادهای کد که به‌آرامی بالا می‌روند
-    cx.textAlign = 'center';
-    for (const g of gl) {
-      g.y -= g.v; g.p += .01; if (g.y < -40) g.y = H + 40;
-      cx.globalAlpha = .1 + .12 * Math.abs(Math.sin(g.p)); cx.fillStyle = g.c > .5 ? '#ff9ad5' : '#b794ff';
-      cx.font = `700 ${g.z}px "Vazir Code","VC Local",ui-monospace,monospace`;
-      cx.fillText(g.t, g.x + Math.sin(g.p) * 14 * D, g.y);
-    }
-    cx.globalAlpha = 1;
-  }
-  function draw() {
-    f++; ox += (tx - ox) * .04; oy += (ty - oy) * .04; cx.clearRect(0, 0, W, H);
-    if (f % 20 === 1) hue = parseFloat(getComputedStyle(document.body).getPropertyValue('--acc-h')) || 300;
-    if (!lightweight) spiral();
-    if (f % 20 === 1) hue = parseFloat(getComputedStyle(document.body).getPropertyValue('--acc-h')) || 300;
-    for (const s of st) {
-      s.p += s.s; s.x -= s.r * .09; if (s.x < 0) s.x = W;
-      cx.globalAlpha = (still || lightweight) ? .7 : .3 + .7 * Math.abs(Math.sin(s.p)); cx.fillStyle = s.c;
-      cx.shadowColor = s.c; cx.shadowBlur = !lightweight && s.b ? 10 * D : 0;
-      cx.beginPath(); cx.arc(s.x - ox * s.r * 7, s.y - oy * s.r * 7, s.r, 0, 6.283); cx.fill();
-    }
-    cx.shadowBlur = 0; cx.globalAlpha = 1;
-    if (!lightweight) glyphs();
-    if (GALAXY.shooting && !still && !lightweight) {
-      if (!sh && f > next) sh = { x: W * (.4 + Math.random() * .6), y: -20, v: (9 + Math.random() * 6) * D };
-      if (sh) {
-        const dx = -sh.v, dy = sh.v * .55; sh.x += dx; sh.y += dy;
-        const g = cx.createLinearGradient(sh.x, sh.y, sh.x - dx * 9, sh.y - dy * 9);
-        g.addColorStop(0, `hsl(${hue} 100% 85%)`); g.addColorStop(1, 'transparent');
-        cx.strokeStyle = g; cx.lineWidth = 2 * D; cx.beginPath();
-        cx.moveTo(sh.x, sh.y); cx.lineTo(sh.x - dx * 9, sh.y - dy * 9); cx.stroke();
-        if (sh.x < -200 || sh.y > H + 50) { sh = null; next = f + 240 + Math.random() * 360; }
-      }
-    }
-    if (!still && !lightweight) requestAnimationFrame(draw);
-  }
-  size(); draw();
-  addEventListener('resize', () => { size(); if (still || lightweight) draw(); });
 
-  // رنگ مخصوص هر مسابقه + تغییر رنگ کل آسمان با انتخاب مسابقه
-  const box = document.getElementById('modes');
-  function tint() {
-    let on = null;
-    box.querySelectorAll('.mode').forEach((b, i) => {
-      const h = GALAXY.hues[i % GALAXY.hues.length]; b.style.setProperty('--h', h);
-      if (b.classList.contains('on')) on = h;
-    });
-    if (on !== null) document.body.style.setProperty('--acc-h', on);
-  }
-  new MutationObserver(tint).observe(box, { childList: true }); tint();
-
-  // ✨ موس: درخشش دنبال‌کننده، دنبالهٔ ستاره‌ای، انفجار موقع کلیک، و پارالکس کهکشان
-  if (!still && !lightweight) {
-    const fx = document.createElement('canvas'); fx.id = 'gx-fx'; document.body.appendChild(fx);
-    const fc = fx.getContext('2d'), glow = document.createElement('div'); glow.className = 'gx-cursor'; document.body.appendChild(glow);
-    let parts = [], run = false, lx = null, ly = null;
-    const fsize = () => { fx.width = innerWidth; fx.height = innerHeight; }; fsize(); addEventListener('resize', fsize);
-    function tick() {
-      fc.clearRect(0, 0, fx.width, fx.height); fc.globalCompositeOperation = 'lighter';
-      parts = parts.filter((p) => p.l > 0);
-      for (const p of parts) {
-        p.x += p.vx; p.y += p.vy; p.vx *= .97; p.vy *= .97; p.l -= p.d;
-        fc.fillStyle = `hsl(${p.h} 100% 70% / ${Math.max(p.l, 0) * .9})`;
-        fc.beginPath(); fc.arc(p.x, p.y, p.r * p.l + .3, 0, 6.283); fc.fill();
-      }
-      if (parts.length) requestAnimationFrame(tick); else run = false;
-    }
-    function spawn(x, y, n, burst) {
-      for (let i = 0; i < n; i++) {
-        const a = Math.random() * 6.283, v = burst ? 2 + Math.random() * 4 : Math.random() * 1.2;
-        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v + (burst ? 0 : .3), l: 1, d: .014 + Math.random() * .02, r: 1 + Math.random() * 2.4, h: hue + Math.random() * 70 - 20 });
-      }
-      if (!run) { run = true; requestAnimationFrame(tick); }
-    }
-    addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      glow.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; glow.style.opacity = 1;
-      tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1;
-      if (lx === null || Math.hypot(e.clientX - lx, e.clientY - ly) > 6) { if (lx !== null) spawn(e.clientX, e.clientY, 2); lx = e.clientX; ly = e.clientY; }
-    });
-    addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') spawn(e.clientX, e.clientY, 22, true); });
-    document.documentElement.addEventListener('mouseleave', () => { glow.style.opacity = 0; });
-  }
-})();
-</script>
 
 <script>
 /* ================= PTG BRIDGE ================= */
@@ -5923,6 +5806,63 @@ body[data-ptg-theme] #ov-feedback .feedback-submit{color:#fff;background:linear-
   #today-card,.learning-preview,.result-emblem{animation:none!important;filter:none!important}
 }
 
+/* Performance mode: keep the layouts, fonts, colors, and game feedback static.
+   The two impossible ID exclusions deliberately raise specificity above the
+   theme's older !important glow/animation declarations. */
+html, body { scroll-behavior: auto !important; background-attachment: scroll !important; }
+html body *:not(#ptg-static-never-a):not(#ptg-static-never-b),
+html body *:not(#ptg-static-never-a):not(#ptg-static-never-b)::before,
+html body *:not(#ptg-static-never-a):not(#ptg-static-never-b)::after,
+html body::before, html body::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  will-change: auto !important;
+  background-attachment: scroll !important;
+}
+#ptg-stars, #gx-sky, #gx-fx, #ptg-planets, #ptg-burst, .gx-neb, .gx-cursor {
+  display: none !important;
+}
+#ptg-galaxy::before, #ptg-galaxy::after,
+#ov-login::before, #ov-login::after,
+#ov-login .access-art::before, #ov-login .access-art::after,
+#scr-setup.on::before, #scr-setup.lobby-active::before,
+#scr-setup.lobby-active::after, .mode.on::before {
+  content: none !important;
+  display: none !important;
+}
+#scr-setup.lobby-active > .lobby-nav {
+  background: #071329 !important;
+  border-bottom: 1px solid rgba(117,160,209,.22) !important;
+}
+#scr-setup.lobby-active .lobby-action {
+  background: #10203a !important;
+  border-color: #263d5b !important;
+}
+.mode.on { border-color: var(--lobby-a, var(--gx-violet, #a855ff)) !important; }
+button:hover, button:active, a:hover, a:active,
+[role="button"]:hover, [role="button"]:active,
+.card:hover, .card:active, .pane:hover, .pane:active {
+  transform: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+/* Graph nodes use translate(-50%, -50%) for their coordinates; preserve that layout. */
+html body #graph-stage .gnode:not(#ptg-static-never-a):not(#ptg-static-never-b):hover,
+html body #graph-stage .gnode:not(#ptg-static-never-a):not(#ptg-static-never-b):active,
+html body #alt-stage .gnode:not(#ptg-static-never-a):not(#ptg-static-never-b):hover,
+html body #alt-stage .gnode:not(#ptg-static-never-a):not(#ptg-static-never-b):active,
+html body #alt-stage .dfa-node:not(#ptg-static-never-a):not(#ptg-static-never-b):hover,
+html body #alt-stage .dfa-node:not(#ptg-static-never-a):not(#ptg-static-never-b):active {
+  transform: translate(-50%, -50%) !important;
+}
+html body :focus-visible { outline: 2px solid var(--gx-violet, #a855ff); outline-offset: 2px; }
+
 </style>
 <style id="ptg-quiz-style">
 /* ================= PTG QUIZ ENGINE ================= */
@@ -6080,183 +6020,11 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
 </style>
 <script>
 /* ================= PTG GALAXY ================= */
-/* ============================================================
-   PTG GALAXY — پس‌زمینهٔ ستاره‌ای + ذرات نئونی + خوش‌آمد
-   بدون کتابخانه؛ با respect به prefers-reduced-motion
-   ============================================================ */
+/* Decorative stars, nebulae, pointer trails, and click bursts are intentionally disabled.
+   Keep the celebration hook for older game flows without allocating canvases or RAF loops. */
 (() => {
   "use strict";
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const lightweight = matchMedia("(max-width: 760px), (pointer: coarse)").matches;
-
-  /* ---------- DOM اولیه ---------- */
-  function boot() {
-    if (!document.getElementById("ptg-galaxy")) {
-      const neb = document.createElement("div");
-      neb.id = "ptg-galaxy";
-      document.body.prepend(neb);
-    }
-    const old = document.getElementById("ptg-stars");
-    if (old) old.remove();
-    if (reduced || lightweight) return;
-
-    if (!document.getElementById("ptg-planets")) {
-      const pl = document.createElement("div");
-      pl.id = "ptg-planets";
-      pl.innerHTML = '<span class="ring"></span><span class="planet p1"></span><span class="planet p2"></span><span class="planet p3"></span>';
-      document.body.appendChild(pl);
-    }
-
-    const cv = document.createElement("canvas");
-    cv.id = "ptg-stars";
-    document.body.appendChild(cv);
-    const ctx = cv.getContext("2d", { alpha: true });
-
-    let W = 0, H = 0, DPR = Math.min(2, window.devicePixelRatio || 1);
-    const stars = [], dust = [];
-
-    function resize() {
-      W = cv.width = innerWidth * DPR;
-      H = cv.height = innerHeight * DPR;
-      cv.style.width = innerWidth + "px";
-      cv.style.height = innerHeight + "px";
-      seed();
-    }
-
-    function seed() {
-      stars.length = 0; dust.length = 0;
-      const nStars = Math.min(260, Math.round((W * H) / (DPR * DPR) / 9000));
-      for (let i = 0; i < nStars; i++) {
-        stars.push({
-          x: Math.random() * W, y: Math.random() * H,
-          r: (Math.random() * 1.5 + .3) * DPR,
-          a: Math.random() * .55 + .25,
-          tw: Math.random() * Math.PI * 2,
-          sp: Math.random() * .018 + .004,
-          drift: (Math.random() - .5) * .06 * DPR,
-        });
-      }
-      const nDust = Math.min(26, Math.round(nStars / 10));
-      for (let i = 0; i < nDust; i++) {
-        dust.push({
-          x: Math.random() * W, y: Math.random() * H,
-          r: (Math.random() * 2.2 + 1) * DPR,
-          vx: (Math.random() - .5) * .12 * DPR,
-          vy: (Math.random() - .5) * .12 * DPR,
-          hue: Math.random() < .5 ? 275 : 190,
-        });
-      }
-    }
-
-    let t = 0, raf = 0, running = true;
-    function frame() {
-      if (!running) return;
-      t += 1;
-      ctx.clearRect(0, 0, W, H);
-
-      /* ستاره‌ها */
-      for (const s of stars) {
-        s.tw += s.sp;
-        s.y += s.drift * .5;
-        if (s.y > H + 4) { s.y = -4; s.x = Math.random() * W; }
-        const alpha = s.a * (0.65 + 0.35 * Math.sin(s.tw));
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
-        ctx.fill();
-        if (s.r > DPR * 1.35) {                 // ستاره‌های بزرگ: درخشش
-          const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 6);
-          g.addColorStop(0, `rgba(180,140,255,${alpha * .35})`);
-          g.addColorStop(1, "transparent");
-          ctx.fillStyle = g;
-          ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 6, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-
-      /* ذرات نئونی */
-      for (const d of dust) {
-        d.x += d.vx; d.y += d.vy;
-        if (d.x < -20) d.x = W + 20; if (d.x > W + 20) d.x = -20;
-        if (d.y < -20) d.y = H + 20; if (d.y > H + 20) d.y = -20;
-        const g = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r * 8);
-        g.addColorStop(0, `hsla(${d.hue},100%,70%,.16)`);
-        g.addColorStop(1, "transparent");
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(d.x, d.y, d.r * 8, 0, Math.PI * 2); ctx.fill();
-      }
-
-      raf = requestAnimationFrame(frame);
-    }
-
-    addEventListener("resize", resize, { passive: true });
-    document.addEventListener("visibilitychange", () => {
-      running = !document.hidden;
-      if (running) frame(); else cancelAnimationFrame(raf);
-    });
-    resize();
-    frame();
-  }
-
-  /* ---------- افکت کلیک: موج نئونی ---------- */
-  function ripple(e) {
-    if (reduced || lightweight) return;
-    const el = document.createElement("span");
-    el.style.cssText = `position:fixed;left:${e.clientX}px;top:${e.clientY}px;width:6px;height:6px;border-radius:50%;
-      pointer-events:none;z-index:998;transform:translate(-50%,-50%);
-      background:radial-gradient(circle,#30f0ff,#b04cff 40%,transparent 70%);
-      animation:ptgRipple .55s ease-out forwards`;
-    document.body.appendChild(el);
-    setTimeout(() => el.remove(), 600);
-  }
-
-  function injectStyle() {
-    if (document.getElementById("ptg-ripple-style")) return;
-    const st = document.createElement("style");
-    st.id = "ptg-ripple-style";
-    st.textContent = "@keyframes ptgRipple{to{width:64px;height:64px;opacity:0}}";
-    document.head.appendChild(st);
-  }
-
-  /* ---------- جشن ستاره‌ای هنگام برد ---------- */
-  function burst() {
-    if (reduced || lightweight) return;
-    const wrap = document.createElement("div");
-    wrap.id = "ptg-burst";
-    const cx = innerWidth / 2, cy = innerHeight / 2;
-    const colors = ["#ff3d7f", "#b04cff", "#30f0ff", "#ffffff", "#4c7dff"];
-    for (let i = 0; i < 90; i++) {
-      const s = document.createElement("span");
-      s.className = "ptg-spark";
-      const ang = Math.random() * Math.PI * 2;
-      const dist = 120 + Math.random() * Math.min(innerWidth, 700) * .55;
-      s.style.left = cx + "px"; s.style.top = cy + "px";
-      s.style.background = colors[i % colors.length];
-      s.style.boxShadow = `0 0 10px ${colors[i % colors.length]}`;
-      s.style.setProperty("--dx", Math.cos(ang) * dist + "px");
-      s.style.setProperty("--dy", Math.sin(ang) * dist + "px");
-      s.style.setProperty("--dur", (.8 + Math.random() * .9) + "s");
-      wrap.appendChild(s);
-    }
-    for (let i = 0; i < 3; i++) {
-      const r = document.createElement("span");
-      r.className = "ptg-ring";
-      r.style.left = cx + "px"; r.style.top = cy + "px";
-      r.style.animationDelay = (i * .18) + "s";
-      wrap.appendChild(r);
-    }
-    document.body.appendChild(wrap);
-    setTimeout(() => wrap.remove(), 2400);
-  }
-  window.PTGCelebrate = burst;
-
-  /* ---------- اجرا ---------- */
-  function start() {
-    boot();
-    injectStyle();
-    if (!reduced && !lightweight) document.addEventListener("click", ripple, { passive: true });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
+  window.PTGCelebrate = () => {};
 })();
 
 </script>
@@ -6653,7 +6421,6 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     if ($("result-emblem-lose")) $("result-emblem-lose").textContent = copy.icon;
     if ($("btn-lose-same")) $("btn-lose-same").style.display = "none";
     if (isWin) {
-      window.PTGCelebrate?.();
       window.ov?.("ov-lose", false); window.ov?.("ov-win", true);
     } else {
       window.ov?.("ov-win", false); window.ov?.("ov-lose", true);
@@ -7443,7 +7210,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     el.innerHTML = `
       <main class="access-card">
         <div class="access-art"><div class="login-brand" dir="ltr">PLAY THE GAME!</div>
-          <img src="/assets/lobby.webp" alt="" width="900" height="900"></div>
+          <img src="/assets/lobby.webp" alt="" width="640" height="640" decoding="async"></div>
         <div class="access-form">
         <p id="site-auth-subtitle" style="color:var(--muted);font-size:.82em;text-align:center;margin:.2em 0 .7em"></p>
         <div style="display:flex;gap:8px;margin:14px 0 6px">
@@ -8071,7 +7838,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
       <h1 class="lobby-title">آمادهٔ <span>رقابتی؟</span></h1>
       <p id="site-subtitle" class="lobby-subtitle"></p>
       <section id="today-card" aria-labelledby="act-mode">
-        <img class="lobby-art" src="/assets/lobby.webp" alt="" width="900" height="900">
+        <img class="lobby-art" src="/assets/lobby.webp" alt="" width="640" height="640" decoding="async" loading="lazy">
         <div class="lobby-details">
         <div class="lobby-state"><span id="act-stage"></span><span id="act-open" role="status">در حال دریافت مرحله…</span></div>
         <h2 id="act-mode"></h2>
@@ -8293,7 +8060,6 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
       stopTimers(); stopFlash();
       const title = document.getElementById("win-title");
       const sub = document.getElementById("win-sub");
-      if (res.win && window.PTGCelebrate) window.PTGCelebrate();
       if (title) title.textContent = res.win ? "🎉 مرتب شد!" : "پایان دور";
       if (sub) sub.textContent =
         `${ON.playerName}${ON.studentId ? " · " + ON.studentId : ""} — امتیاز سرور: ${res.score} · خط‌های درست: ${res.correct_lines}/${res.total_lines} · ${progress ? `${progress.games_played} از ${progress.games_total} بازی ثبت شد؛ مجموع ${Number(progress.score || 0).toLocaleString("fa-IR")}` : "نتیجه ذخیره شد"}`;
@@ -8324,15 +8090,6 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
   }
 
   // نگهبان: دکمهٔ شروع و کلید Space بدون ثبت‌نام کاری نمی‌کنند
-  function animateScreens() {
-    const style = document.createElement("style");
-    style.textContent = `
-      @keyframes screenIn { from { opacity:0; transform: translateY(12px) scale(.995); } to { opacity:1; transform:none; } }
-      .screen.on { animation: screenIn .38s cubic-bezier(.2,.8,.2,1) both; }
-    `;
-    document.head.appendChild(style);
-  }
-
   function guardStart() {
     document.addEventListener("click", (e) => {
       const b = e.target.closest && e.target.closest("#btn-start, #btn-go");
@@ -8366,7 +8123,6 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     if (sessionStorage.getItem("ptg.admin")) {
       if (await openAdminPanel()) return;
     }
-    animateScreens();
     guardStart();
     buildLobby();
     for (const result of ["win", "lose"]) {
