@@ -3743,18 +3743,19 @@ renderLeaderboard();
 <script id="galaxy-fx">
 /* ===== تنظیمات کهکشان — اینجا را عوض کن ===== */
 const GALAXY = {
-  stars: 170,       // تعداد ستاره‌ها
-  shooting: true,   // شهاب‌سنگ
+  stars: matchMedia('(max-width: 760px), (pointer: coarse)').matches ? 48 : 170,
+  shooting: !matchMedia('(max-width: 760px), (pointer: coarse)').matches,
   // رنگ (hue) هر مسابقه به‌ترتیب کارت‌ها: ۲۶۲ بنفش ... ۳۲۲ سرخابی ... ۱۰ گلبهی
   hues: [262,272,282,292,302,312,322,332,342,350,356,4,10]
 };
 (() => {
   const cv = document.getElementById('gx-sky'); if (!cv) return;
   const cx = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lightweight = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
   const cols = ['#f3e8ff', '#ff9ad5', '#b794ff'];
   let W, H, D, st = [], sh = null, hue = 300, f = 0, next = 120;
   function size() {
-    D = Math.min(devicePixelRatio || 1, 2); W = cv.width = innerWidth * D; H = cv.height = innerHeight * D;
+    D = Math.min(devicePixelRatio || 1, lightweight ? 1 : 2); W = cv.width = innerWidth * D; H = cv.height = innerHeight * D;
     st = Array.from({ length: GALAXY.stars }, () => ({ x: Math.random() * W, y: Math.random() * H,
       r: (Math.random() * 1.4 + .3) * D, p: Math.random() * 6.3, s: Math.random() * .03 + .01,
       c: cols[Math.random() * 3 | 0], b: Math.random() > .93 }));
@@ -3788,16 +3789,17 @@ const GALAXY = {
   function draw() {
     f++; ox += (tx - ox) * .04; oy += (ty - oy) * .04; cx.clearRect(0, 0, W, H);
     if (f % 20 === 1) hue = parseFloat(getComputedStyle(document.body).getPropertyValue('--acc-h')) || 300;
-    spiral();
+    if (!lightweight) spiral();
     if (f % 20 === 1) hue = parseFloat(getComputedStyle(document.body).getPropertyValue('--acc-h')) || 300;
     for (const s of st) {
       s.p += s.s; s.x -= s.r * .09; if (s.x < 0) s.x = W;
-      cx.globalAlpha = still ? .7 : .3 + .7 * Math.abs(Math.sin(s.p)); cx.fillStyle = s.c;
-      cx.shadowColor = s.c; cx.shadowBlur = s.b ? 10 * D : 0;
+      cx.globalAlpha = (still || lightweight) ? .7 : .3 + .7 * Math.abs(Math.sin(s.p)); cx.fillStyle = s.c;
+      cx.shadowColor = s.c; cx.shadowBlur = !lightweight && s.b ? 10 * D : 0;
       cx.beginPath(); cx.arc(s.x - ox * s.r * 7, s.y - oy * s.r * 7, s.r, 0, 6.283); cx.fill();
     }
-    cx.shadowBlur = 0; cx.globalAlpha = 1; glyphs();
-    if (GALAXY.shooting && !still) {
+    cx.shadowBlur = 0; cx.globalAlpha = 1;
+    if (!lightweight) glyphs();
+    if (GALAXY.shooting && !still && !lightweight) {
       if (!sh && f > next) sh = { x: W * (.4 + Math.random() * .6), y: -20, v: (9 + Math.random() * 6) * D };
       if (sh) {
         const dx = -sh.v, dy = sh.v * .55; sh.x += dx; sh.y += dy;
@@ -3808,10 +3810,10 @@ const GALAXY = {
         if (sh.x < -200 || sh.y > H + 50) { sh = null; next = f + 240 + Math.random() * 360; }
       }
     }
-    if (!still) requestAnimationFrame(draw);
+    if (!still && !lightweight) requestAnimationFrame(draw);
   }
   size(); draw();
-  addEventListener('resize', () => { size(); if (still) draw(); });
+  addEventListener('resize', () => { size(); if (still || lightweight) draw(); });
 
   // رنگ مخصوص هر مسابقه + تغییر رنگ کل آسمان با انتخاب مسابقه
   const box = document.getElementById('modes');
@@ -3826,7 +3828,7 @@ const GALAXY = {
   new MutationObserver(tint).observe(box, { childList: true }); tint();
 
   // ✨ موس: درخشش دنبال‌کننده، دنبالهٔ ستاره‌ای، انفجار موقع کلیک، و پارالکس کهکشان
-  if (!still) {
+  if (!still && !lightweight) {
     const fx = document.createElement('canvas'); fx.id = 'gx-fx'; document.body.appendChild(fx);
     const fc = fx.getContext('2d'), glow = document.createElement('div'); glow.className = 'gx-cursor'; document.body.appendChild(glow);
     let parts = [], run = false, lx = null, ly = null;

@@ -5,6 +5,7 @@
 (() => {
   "use strict";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const lightweight = matchMedia("(max-width: 760px), (pointer: coarse)").matches;
 
   /* ---------- DOM اولیه ---------- */
   function boot() {
@@ -15,7 +16,7 @@
     }
     const old = document.getElementById("ptg-stars");
     if (old) old.remove();
-    if (reduced) return;
+    if (reduced || lightweight) return;
 
     if (!document.getElementById("ptg-planets")) {
       const pl = document.createElement("div");
@@ -116,7 +117,7 @@
 
   /* ---------- افکت کلیک: موج نئونی ---------- */
   function ripple(e) {
-    if (reduced) return;
+    if (reduced || lightweight) return;
     const el = document.createElement("span");
     el.style.cssText = `position:fixed;left:${e.clientX}px;top:${e.clientY}px;width:6px;height:6px;border-radius:50%;
       pointer-events:none;z-index:998;transform:translate(-50%,-50%);
@@ -136,7 +137,7 @@
 
   /* ---------- جشن ستاره‌ای هنگام برد ---------- */
   function burst() {
-    if (reduced) return;
+    if (reduced || lightweight) return;
     const wrap = document.createElement("div");
     wrap.id = "ptg-burst";
     const cx = innerWidth / 2, cy = innerHeight / 2;
@@ -170,7 +171,7 @@
   function start() {
     boot();
     injectStyle();
-    document.addEventListener("click", ripple, { passive: true });
+    if (!reduced && !lightweight) document.addEventListener("click", ripple, { passive: true });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();

@@ -15,8 +15,10 @@ API و صفحهٔ پنل ادمین — همهٔ مدیریت سایت از ای
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
+import re
 import time
 from urllib.parse import parse_qs
 
@@ -76,7 +78,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
         <div id="save-msg" class="save-status" role="status" aria-live="polite" aria-atomic="true" data-state="idle">در حال دریافت تنظیمات مرحله…</div>
         <p class="hint">بازی‌های فعال و ترتیب اجرای آن‌ها را انتخاب کن. زبان، سطح، زمان، شیلد و جایزهٔ این مسابقه هم از همین‌جا تنظیم می‌شوند.</p>
         <div class="form-cols">
-          <div class="field"><label>عنوان مرحله</label><input id="f-title" placeholder="مرحلهٔ ۱ — مرتب‌سازی"></div>
+          <div class="field"><label>عنوان مرحله</label><input id="f-title" maxlength="60" placeholder="مرحلهٔ ۱ — مرتب‌سازی"></div>
           <div class="field"><label>شمارهٔ مرحله</label><input id="f-stage" type="number" min="1" value="1"></div>
           <fieldset class="field game-picker">
             <legend>بازی‌های مسابقه <span class="hint">(بازی‌ها را فعال کن و ترتیبشان را با دکمه‌های ↑ و ↓ تنظیم کن)</span></legend>
@@ -187,6 +189,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
             <div class="row"><button type="button" class="btn ghost" id="reward-form-cancel">بستن</button><button type="submit" class="btn primary">ثبت جایزه</button></div>
           </form>
           <hr><h3>جوایز ثبت‌شده</h3><div id="player-rewards-list" class="admin-rewards-list"><p class="hint">در حال بارگیری…</p></div>
+          <div class="pager" id="player-rewards-pager" hidden><button type="button" id="player-rewards-prev" class="btn ghost sm">قبلی</button><span id="player-rewards-pageinfo"></span><button type="button" id="player-rewards-next" class="btn ghost sm">بعدی</button></div>
         </dialog>
         <dialog id="player-password-editor" class="manage-editor" aria-labelledby="player-password-title">
           <div class="manage-head"><div><span class="kicker">ACCOUNT ACCESS</span><h2 id="player-password-title">تنظیم رمز تازه</h2></div><button type="button" class="manage-close" id="player-password-close" aria-label="بستن">×</button></div>
@@ -207,8 +210,8 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <div class="grid2">
         <div class="card">
           <h2>تنظیمات سایت</h2>
-          <div class="field"><label>عنوان سایت</label><input id="s-title"></div>
-          <div class="field"><label>زیرعنوان</label><input id="s-sub"></div>
+          <div class="field"><label>عنوان سایت</label><input id="s-title" maxlength="80"></div>
+          <div class="field"><label>زیرعنوان</label><input id="s-sub" maxlength="160"></div>
           <label class="check"><input id="s-reg" type="checkbox"> ثبت‌نام باز باشد</label>
           <div class="field"><label>رشته‌های تحصیلی (هر خط یکی)</label><textarea id="s-majors" rows="7"></textarea></div>
           <button class="btn primary" id="btn-save-settings">💾 ذخیرهٔ تنظیمات</button>
@@ -244,8 +247,11 @@ def panel_fragment() -> str:
 
 # ---------------------------------------------------------------- API
 def _ip(h) -> str:
-    fwd = h.headers.get("X-Forwarded-For", "")
-    return (fwd.split(",")[0].strip() if fwd else h.client_address[0]) or "?"
+    # Keep audit log identities consistent with the server's trusted-proxy policy.
+    getter = getattr(h, "_ip", None)
+    if callable(getter):
+        return getter() or "?"
+    return (h.client_address[0] if getattr(h, "client_address", None) else "?")
 
 
 def _json_body(h) -> dict:
@@ -348,6 +354,12 @@ def stage_public() -> dict:
 
 
 # ---------------- ادمین ----------------
+def admin_auth_version() -> str:
+    """Opaque password-derived version used to revoke all previously issued admin sessions."""
+    current_hash = state.get_setting("admin_password_hash") or ""
+    return hashlib.sha256(current_hash.encode("utf-8")).hexdigest()
+
+
 def admin_login(h, ok_valid, body=None) -> None:
     if body is None:
         body = _json_body(h)
@@ -356,7 +368,7 @@ def admin_login(h, ok_valid, body=None) -> None:
         if not ok_valid(con, verify_password, pw):
             time.sleep(0.4)
             return h._fail("نام کاربری یا رمز عبور اشتباه است", 401)
-    token = auth.sign({"kind": "admin"}, 8 * 3600)
+    token = auth.sign({"kind": "admin", "pv": admin_auth_version()}, 8 * 3600)
     state.audit("admin", "login", _ip(h))
     return h._json({"ok": True, "role": "admin", "token": token, "ttl": 8 * 3600})
 
@@ -508,11 +520,18 @@ def player_rewards(h, qs: dict) -> None:
     pid = _strict_int((qs.get("player_id") or [""])[0])
     if pid is None or not 1 <= pid <= 9_223_372_036_854_775_807:
         return h._fail("شناسهٔ بازیکن نامعتبر است", 400)
+    try:
+        page = max(1, int((qs.get("page") or ["1"])[0]))
+        page_size = max(1, min(100, int((qs.get("page_size") or ["50"])[0])))
+    except (TypeError, ValueError):
+        return h._fail("پارامتر صفحه‌بندی جوایز نامعتبر است", 400)
     player = state.get_player(pid)
     if not player:
         return h._fail("بازیکن پیدا نشد", 404)
+    total = state.count_player_rewards(pid)
+    rewards = state.list_player_rewards(pid, page_size, (page - 1) * page_size)
     return h._json({"ok": True, "player": {"id": pid, "name": player.get("name", "")},
-                    "rewards": state.list_player_rewards(pid)})
+                    "rewards": rewards, "total": total, "page": page, "page_size": page_size})
 
 
 def player_reward_action(h) -> None:
@@ -644,6 +663,16 @@ def results_reset(h) -> None:
     return h._json({"ok": True, "deleted": deleted})
 
 
+_CSV_FORMULA_PREFIX = re.compile(r"^[\s\x00-\x1f\ufeff]*[=+\-@]")
+
+
+def _csv_safe_cell(value):
+    """Prevent spreadsheet formulas while retaining normal numeric CSV values."""
+    if isinstance(value, str) and _CSV_FORMULA_PREFIX.match(value):
+        return "'" + value
+    return value
+
+
 def results_csv(h) -> None:
     rows = state.all_scores(limit=None)
     buf = io.StringIO()
@@ -651,11 +680,12 @@ def results_csv(h) -> None:
     w.writerow(["rank", "name", "username", "student_id", "major",
                 "stage", "mode", "lang", "level", "lines", "score", "win", "outcome", "time_left", "flag", "created_at"])
     for i, r in enumerate(rows, 1):
-        w.writerow([i, r.get("name", ""), r.get("username", ""), r.get("student_id", ""),
-                    r.get("major", ""), r.get("stage", ""), r.get("mode", ""), r.get("lang", ""),
-                    r.get("level", ""), r.get("lines", ""), r.get("score", ""), r.get("win", ""),
-                    r.get("outcome", ""), r.get("time_left", ""), r.get("flag", ""),
-                    time.strftime("%Y-%m-%d %H:%M", time.localtime(r.get("created_at") or 0))])
+        cells = [i, r.get("name", ""), r.get("username", ""), r.get("student_id", ""),
+                 r.get("major", ""), r.get("stage", ""), r.get("mode", ""), r.get("lang", ""),
+                 r.get("level", ""), r.get("lines", ""), r.get("score", ""), r.get("win", ""),
+                 r.get("outcome", ""), r.get("time_left", ""), r.get("flag", ""),
+                 time.strftime("%Y-%m-%d %H:%M", time.localtime(r.get("created_at") or 0))]
+        w.writerow([_csv_safe_cell(value) for value in cells])
     return h._send(200, buf.getvalue().encode("utf-8-sig"), "text/csv; charset=utf-8")
 
 

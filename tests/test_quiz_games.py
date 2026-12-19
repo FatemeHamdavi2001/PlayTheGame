@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from itertools import combinations
+import csv
+import io
 import json
 import os
 from pathlib import Path
@@ -152,10 +154,11 @@ class QuizApiTest(unittest.TestCase):
                 break
         else:
             self.fail("server failed to start")
+        self.player_password = secrets.token_urlsafe(15) + "aA1"
         account = {
             "username": "quizplayer", "first_name": "آزمایش", "last_name": "بازی",
             "student_id": "40123456", "phone": "09120000001",
-            "major": "علوم کامپیوتر", "password": secrets.token_urlsafe(15) + "aA1",
+            "major": "علوم کامپیوتر", "password": self.player_password,
         }
         self.player = self.api("register", account)["player_token"]
         self.admin = self.api("login", {"username": "admin", "password": self.admin_password})["token"]
@@ -192,6 +195,69 @@ class QuizApiTest(unittest.TestCase):
 
         self.api("profile", {"player_token": self.player, "theme": "not-a-theme"}, status=400)
         self.assertEqual(self.api("profile", token=self.player, method="GET")["theme"], "ocean")
+
+    def test_released_student_id_can_be_replaced_and_play_continues(self):
+        profile = self.api("profile", token=self.player, method="GET")
+        player_id = profile["id"]
+        self.api("admin/player", {"player_id": player_id, "action": "release_sid"}, self.admin)
+        self.assertEqual(self.api("profile", token=self.player, method="GET")["student_id"], "")
+
+        second = {
+            "username": "secondplayer", "first_name": "بازیکن", "last_name": "دوم",
+            "student_id": "40123457", "phone": "09120000002", "major": "علوم کامپیوتر",
+            "password": secrets.token_urlsafe(15) + "aA1",
+        }
+        self.api("register", second)
+        self.api("profile", {"player_token": self.player, "student_id": "40123457"}, status=409)
+        updated = self.api("profile", {"player_token": self.player, "student_id": "40123458"})
+        self.assertEqual(updated["student_id"], "40123458")
+
+        self.set_stage("sort", 91)
+        round_data = self.api("begin-round", {}, self.player)
+        self.assertTrue(round_data.get("round_token"), round_data)
+
+    def test_password_changes_revoke_old_player_tokens_and_return_a_fresh_session(self):
+        new_password = secrets.token_urlsafe(15) + "aA1"
+        changed = self.api("password", {
+            "player_token": self.player, "current": self.player_password, "new": new_password,
+        })
+        self.assertTrue(changed["player_token"])
+        self.api("profile", token=self.player, method="GET", status=401)
+        fresh_profile = self.api("profile", token=changed["player_token"], method="GET")
+        self.assertEqual(fresh_profile["username"], "quizplayer")
+
+    def test_csv_export_neutralizes_formula_like_cells(self):
+        profile = self.api("profile", token=self.player, method="GET")
+        database = Path(self.data.name) / "ptg.sqlite3"
+        with sqlite3.connect(database) as con:
+            con.execute("UPDATE players SET username=?, major=? WHERE id=?",
+                        ("=HYPERLINK(1)", "\t+1+1", profile["id"]))
+            con.execute("""INSERT INTO scores(player_id,name,mode,lang,level,lines,score,win,created_at)
+                            VALUES (?,?,?,?,?,?,?,?,?)""",
+                         (profile["id"], "=1+1", "sort", "js", 2, "3", 100, 0, int(time.time())))
+        raw, content_type = self.request("admin/export.csv", token=self.admin, method="GET")
+        self.assertIn("text/csv", content_type)
+        rows = list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
+        self.assertEqual(rows[0]["name"], "'=1+1")
+        self.assertEqual(rows[0]["username"], "'=HYPERLINK(1)")
+        self.assertEqual(rows[0]["major"], "'\t+1+1")
+
+    def test_player_rewards_api_pages_beyond_the_first_hundred(self):
+        profile = self.api("profile", token=self.player, method="GET")
+        player_id = profile["id"]
+        database = Path(self.data.name) / "ptg.sqlite3"
+        now = int(time.time())
+        with sqlite3.connect(database) as con:
+            con.executemany(
+                "INSERT INTO player_rewards(player_id,kind,title,message,emoji,created_at,created_by) VALUES (?,?,?,?,?,?,?)",
+                [(player_id, "gift", f"جایزه {i}", "", "🎁", now + i, "admin") for i in range(125)],
+            )
+        first = self.api(f"admin/player-rewards?player_id={player_id}&page=1&page_size=50", token=self.admin, method="GET")
+        third = self.api(f"admin/player-rewards?player_id={player_id}&page=3&page_size=50", token=self.admin, method="GET")
+        self.assertEqual((first["total"], len(first["rewards"])), (125, 50))
+        self.assertEqual((third["page"], len(third["rewards"])), (3, 25))
+        self.assertEqual(first["rewards"][0]["title"], "جایزه 124")
+        self.assertEqual(third["rewards"][-1]["title"], "جایزه 0")
 
     def test_profile_hides_unearned_badges_and_admin_can_manage_player_rewards(self):
         profile = self.api("profile", token=self.player, method="GET")
@@ -345,6 +411,26 @@ class QuizApiTest(unittest.TestCase):
         account.update(username="signupclosed", student_id="40999998")
         self.api("register", account, status=403)
 
+    def test_admin_saves_return_the_server_canonical_stage_and_settings(self):
+        title = "مرحله" * 25
+        stage = self.api("admin/active", {
+            "title": title, "stage": 0, "games": ["sort"], "mode": "sort", "lang": "js",
+            "level": 3, "time": 120, "shields": 3, "bonus": 6, "open": 1,
+        }, self.admin)["stage"]
+        self.assertEqual(stage["title"], title[:60])
+        self.assertEqual(stage["stage"], 1)
+        self.assertEqual((stage["time"], stage["shields"], stage["bonus"]), (120, 3, 6))
+
+        majors = [f"رشتهٔ {index}" for index in range(22)] + ["رشتهٔ ۰"]
+        saved = self.api("admin/settings", {
+            "site_title": "T" * 90, "site_subtitle": "S" * 180,
+            "registration_open": "0", "majors": majors,
+        }, self.admin)["settings"]
+        self.assertEqual(saved["site_title"], "T" * 80)
+        self.assertEqual(saved["site_subtitle"], "S" * 160)
+        self.assertEqual(saved["registration_open"], "0")
+        self.assertEqual(json.loads(saved["majors"]), majors[:20])
+
     def test_admin_password_change_removes_the_temporary_plaintext_file(self):
         password_file = Path(self.data.name) / "admin-password.txt"
         password_file.write_text("temporary-password", encoding="utf-8")
@@ -354,7 +440,9 @@ class QuizApiTest(unittest.TestCase):
         }, self.admin)
         self.assertTrue(result["ok"])
         self.assertFalse(password_file.exists())
-        self.api("login", {"username": "admin", "password": new_password})
+        self.api("admin/overview", token=self.admin, method="GET", status=403)
+        refreshed_admin = self.api("login", {"username": "admin", "password": new_password})
+        self.api("admin/overview", token=refreshed_admin["token"], method="GET")
 
     def test_feedback_requires_login_and_admin_can_manage_the_inbox(self):
         message = {"kind": "idea", "message": "لطفاً راهنمای بازی‌ها را هم اضافه کنید.", "name": "نام جعلی"}

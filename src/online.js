@@ -262,38 +262,100 @@
     });
   }
 
+  function showAdminShellError(root, message) {
+    root.replaceChildren();
+    const panel = document.createElement("section");
+    panel.className = "admin-mount-error";
+    panel.setAttribute("role", "alert");
+    panel.style.cssText = "position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:#090f1d;color:#eef6ff";
+    const card = document.createElement("div");
+    card.className = "admin-mount-error-card";
+    card.style.cssText = "width:min(520px,100%);padding:28px;border:1px solid #375477;border-radius:18px;background:#122444;text-align:center";
+    const title = document.createElement("h1");
+    title.textContent = "پنل مدیریت بارگذاری نشد";
+    const detail = document.createElement("p");
+    detail.textContent = message || "اتصال به سرور برقرار نشد.";
+    const retry = document.createElement("button");
+    retry.type = "button"; retry.className = "btn primary"; retry.textContent = "تلاش دوباره";
+    retry.style.cssText = "min-height:44px;padding:8px 14px;border:0;border-radius:10px;background:#60d8f6;color:#081629;font-weight:800";
+    const back = document.createElement("button");
+    back.type = "button"; back.className = "btn ghost"; back.textContent = "بازگشت به بازی";
+    back.style.cssText = "min-height:44px;padding:8px 14px;border:1px solid #496386;border-radius:10px;background:#1b3153;color:#eef6ff;font-weight:800";
+    retry.onclick = () => openAdminPanel();
+    back.onclick = () => {
+      sessionStorage.removeItem("ptg.admin");
+      location.reload();
+    };
+    const actions = document.createElement("div");
+    actions.className = "row";
+    actions.append(retry, back);
+    card.append(title, detail, actions);
+    panel.append(card);
+    root.append(panel);
+  }
+
   async function openAdminPanel() {
     const token = sessionStorage.getItem("ptg.admin");
     if (!token) return false;
+    let root = document.getElementById("ptg-admin-root");
+    if (!root) {
+      root = document.createElement("div");
+      root.id = "ptg-admin-root";
+      document.body.appendChild(root);
+    }
     let response;
     try {
       response = await fetch("/api/admin/panel", {
         headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
       });
-    } catch { toast("پنل مدیریت بارگذاری نشد؛ اتصال را بررسی کن", 3000); return false; }
-    if (!response.ok) {
+    } catch {
+      showAdminShellError(root, "ارتباط با سرور برقرار نشد. اتصال را بررسی کن و دوباره تلاش کن.");
+      document.body.classList.remove("auth-pending");
+      return true;
+    }
+    if (response.status === 401 || response.status === 403) {
       sessionStorage.removeItem("ptg.admin");
+      root.remove();
       return false;
     }
-    const html = await response.text();
-    let root = document.getElementById("ptg-admin-root");
-    if (!root) {
-      root = document.createElement("div");
-      root.id = "ptg-admin-root";
-      root.innerHTML = html;
-      document.body.appendChild(root);
+    if (!response.ok) {
+      showAdminShellError(root, `دریافت پنل با خطای ${response.status} روبه‌رو شد.`);
+      document.body.classList.remove("auth-pending");
+      return true;
+    }
+    let html;
+    try { html = await response.text(); }
+    catch {
+      showAdminShellError(root, "پاسخ پنل قابل خواندن نبود. اتصال را بررسی کن و دوباره تلاش کن.");
+      document.body.classList.remove("auth-pending");
+      return true;
+    }
+    // Start with a fresh mount host: a retry may follow a prior partial mount,
+    // whose dataset flags and delegated listeners belong to the old DOM tree.
+    const freshRoot = document.createElement("div");
+    freshRoot.id = "ptg-admin-root";
+    freshRoot.innerHTML = html;
+    root.replaceWith(freshRoot);
+    root = freshRoot;
+    if (!document.getElementById("ptg-admin-css")) {
       const css = document.createElement("link");
       css.rel = "stylesheet"; css.href = "/admin.css"; css.id = "ptg-admin-css";
       document.head.appendChild(css);
-      const script = document.createElement("script");
-      script.src = "/admin.js"; script.id = "ptg-admin-js";
-      script.onload = () => window.PTGAdminMount?.();
-      script.onerror = () => toast("فایل پنل مدیریت بارگذاری نشد", 3000);
-      document.body.appendChild(script);
-    } else {
-      window.PTGAdminMount?.();
     }
     document.body.classList.remove("auth-pending");
+    if (typeof window.PTGAdminMount === "function") {
+      window.PTGAdminMount();
+    } else {
+      document.getElementById("ptg-admin-js")?.remove();
+      const script = document.createElement("script");
+      script.src = "/admin.js"; script.id = "ptg-admin-js";
+      script.onload = () => {
+        if (typeof window.PTGAdminMount === "function") window.PTGAdminMount();
+        else showAdminShellError(root, "فایل پنل بارگذاری شد اما راه‌اندازی آن کامل نشد.");
+      };
+      script.onerror = () => showAdminShellError(root, "فایل پنل مدیریت دریافت نشد. دوباره تلاش کن یا به بازی برگرد.");
+      document.body.appendChild(script);
+    }
     return true;
   }
 
@@ -1119,6 +1181,8 @@
             <label>نام<input id="pf-first"></label>
             <label>نام خانوادگی<input id="pf-last"></label>
           </div>
+          <label>شمارهٔ دانشجویی<input id="pf-student-id" inputmode="numeric" dir="ltr" minlength="6" maxlength="12" required aria-describedby="pf-student-id-hint"></label>
+          <small id="pf-student-id-hint" class="pf-field-hint">اگر شمارهٔ قبلی آزاد شده، شمارهٔ معتبر تازه را اینجا ثبت کن تا بتوانی بازی کنی.</small>
           <label>شماره تلفن<input id="pf-phone" inputmode="tel" dir="ltr"></label>
           <label>رشتهٔ تحصیلی
             <select id="pf-major">
@@ -1241,6 +1305,7 @@
     // فرم ویرایش
     el.querySelector("#pf-first").value = d.first_name || "";
     el.querySelector("#pf-last").value = d.last_name || "";
+    el.querySelector("#pf-student-id").value = d.student_id || "";
     el.querySelector("#pf-phone").value = d.phone || "";
     const bioEl = el.querySelector("#pf-bio");
     const bioCount = el.querySelector("#pf-bio-count");
@@ -1292,7 +1357,8 @@
         chosenTheme = applyGameTheme(result.theme || nextTheme.id);
         savedTheme = chosenTheme;
         paintThemeChoice();
-        themeStatus.textContent = `✓ تم «${nextTheme.label}» ذخیره شد و روی زمین بازی اعمال شد.`;
+        const confirmedTheme = PROFILE_THEMES.find(theme => theme.id === chosenTheme);
+        themeStatus.textContent = `✓ تم «${confirmedTheme?.label || nextTheme.label}» ذخیره شد و روی همهٔ بخش‌ها اعمال شد.`;
       } catch (error) {
         chosenTheme = applyGameTheme(previousTheme);
         paintThemeChoice();
@@ -1411,6 +1477,7 @@
             player_token: ON.playerToken,
             first_name: el.querySelector("#pf-first").value.trim(),
             last_name: el.querySelector("#pf-last").value.trim(),
+            student_id: el.querySelector("#pf-student-id").value.trim(),
             phone: el.querySelector("#pf-phone").value.trim(),
             major: el.querySelector("#pf-major").value,
             bio: el.querySelector("#pf-bio") ? el.querySelector("#pf-bio").value : "",
@@ -1420,9 +1487,11 @@
         }).then(r => r.json());
         if (!res.ok) throw new Error(res.error || "ذخیره نشد");
         msg.textContent = "✓ تغییرات پروفایل ذخیره شد";
-        ON.playerName = res.name; ON.major = res.major;
+        ON.playerName = res.name; ON.major = res.major; ON.studentId = res.student_id || "";
         sessionStorage.setItem("ptg.name", res.name);
         sessionStorage.setItem("ptg.major", res.major);
+        sessionStorage.setItem("ptg.sid", ON.studentId);
+        el.querySelector("#pf-student-id").value = ON.studentId;
         el.querySelector("#pf-name").textContent = res.name;
         el.querySelector("#pf-major-display").textContent = res.major || "";
         bioDisplay.textContent = res.bio || "";
@@ -1454,7 +1523,10 @@
           }),
         }).then(r => r.json());
         if (!res.ok) throw new Error(res.error || "تغییر نکرد");
-        msg.textContent = "✓ رمز عبور عوض شد";
+        if (!res.player_token) throw new Error("رمز عوض شد اما نشست تازه دریافت نشد؛ دوباره وارد شو.");
+        ON.playerToken = res.player_token;
+        sessionStorage.setItem("ptg.player", res.player_token);
+        msg.textContent = "✓ رمز عوض شد؛ نشست‌های قبلی از حساب خارج شدند.";
         el.querySelector("#pf-cur").value = ""; el.querySelector("#pf-new").value = "";
       } catch (e) {
         msg.textContent = "✕ " + (e.message || "تغییر نکرد");

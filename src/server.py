@@ -22,6 +22,7 @@ import json
 import os
 import re
 import random
+import sqlite3
 import secrets
 import sys
 import threading
@@ -33,7 +34,7 @@ from urllib.parse import parse_qs, urlparse
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from src import auth, state, antifraud, passwords, admin_api, quiz_games  # noqa: E402
+from src import auth, state, antifraud, passwords, admin_api, quiz_games, network  # noqa: E402
 from src.puzzles import MODE_NAMES  # noqa: E402
 from src.admin_password import bootstrap_admin_password, verify_admin_password  # noqa: E402
 
@@ -171,11 +172,14 @@ def configured_majors() -> list[str]:
 
 
 def admin_ok(headers) -> bool:
-    """توکن ادمین = همان امضای auth با kind=admin."""
+    """Accept only a signed admin session issued for the current password hash."""
     a = headers.get("Authorization", "")
     tok = a[7:].strip() if a.startswith("Bearer ") else headers.get("X-Admin-Token", "")
     p = auth.verify(tok) if tok else None
-    return bool(p and p.get("kind") == "admin")
+    return bool(
+        p and p.get("kind") == "admin"
+        and p.get("pv") == admin_api.admin_auth_version()
+    )
 
 
 class H(BaseHTTPRequestHandler):
@@ -200,8 +204,12 @@ class H(BaseHTTPRequestHandler):
         self._json({"ok": False, "error": msg}, code)
 
     def _ip(self):
-        fwd = self.headers.get("X-Forwarded-For", "")
-        return (fwd.split(",")[0].strip() if fwd else (self.client_address[0] or ""))
+        trusted = (os.environ.get("TRUSTED_PROXY_CIDRS") or "").split(",")
+        return network.client_ip(
+            self.client_address[0] if self.client_address else "",
+            self.headers.get("X-Forwarded-For", ""),
+            (cidr.strip() for cidr in trusted if cidr.strip()),
+        )
 
     def log_message(self, fmt, *args):
         try:
@@ -488,7 +496,7 @@ class H(BaseHTTPRequestHandler):
         first = clean_name(body.get("first_name"), 24)
         last = clean_name(body.get("last_name"), 32)
         username = str(body.get("username") or "").strip()
-        sid = clean_digits(body.get("student_id"), 12)
+        sid = clean_digits(body.get("student_id"), 13)
         raw_major = str(body.get("major") or "").strip()
         major = clean_name(raw_major, 40) if raw_major else ""
         phone = clean_digits(body.get("phone"), 12)
@@ -528,7 +536,7 @@ class H(BaseHTTPRequestHandler):
             student_id=sid, phone=phone, first_name=first, last_name=last,
             username=username, password_hash=pw_hash, major=major,
         )
-        final = auth.sign({"kind": "player", "pid": pid, "n": name}, ttl_seconds=PLAYER_TOKEN_TTL)
+        final = auth.sign({"kind": "player", "pid": pid, "n": name, "ver": 0}, ttl_seconds=PLAYER_TOKEN_TTL)
         with state.connect() as con:
             con.execute("UPDATE players SET recover_token=? WHERE id=?", (final, pid))
         return self._json({
@@ -558,7 +566,10 @@ class H(BaseHTTPRequestHandler):
             return self._json({"ok": False, "error": "نام کاربری یا رمز عبور اشتباه است"}, 401)
 
         pid = int(row["id"])
-        tok = auth.sign({"kind": "player", "pid": pid, "n": row["name"]}, ttl_seconds=PLAYER_TOKEN_TTL)
+        tok = auth.sign({
+            "kind": "player", "pid": pid, "n": row["name"],
+            "ver": int(row.get("auth_version") or 0),
+        }, ttl_seconds=PLAYER_TOKEN_TTL)
         state.update_player(pid, row["name"], row["phone"], tok)   # توکن بازیابی تازه
         return self._json({
             "ok": True, "player_token": tok, "name": row["name"],
@@ -577,6 +588,13 @@ class H(BaseHTTPRequestHandler):
             return None
         row = state.get_player_by_token(token)
         if not row or row["blocked"] or row["id"] != payload["pid"]:
+            return None
+        try:
+            token_version = int(payload.get("ver", 0))
+            current_version = int(row.get("auth_version") or 0)
+        except (TypeError, ValueError):
+            return None
+        if token_version != current_version:
             return None
         return row
 
@@ -599,6 +617,15 @@ class H(BaseHTTPRequestHandler):
             phone = clean_digits(body.get("phone"), 12)
             if not valid_phone(phone):
                 return self._fail("شماره تلفن باید با ۰۹ شروع شود (۱۱ رقم)", 400)
+
+        student_id = None
+        if "student_id" in body:
+            student_id = clean_digits(body.get("student_id"), 13)
+            if not valid_student_id(student_id):
+                return self._fail("شماره دانشجویی باید ۶ تا ۱۲ رقم باشد", 400)
+            duplicate = state.find_player_by_sid(student_id)
+            if duplicate and int(duplicate["id"]) != int(pid):
+                return self._fail("این شماره دانشجویی قبلاً به حساب دیگری اختصاص داده شده است", 409)
 
         major = None
         if "major" in body:
@@ -631,8 +658,12 @@ class H(BaseHTTPRequestHandler):
             if theme not in PROFILE_THEMES:
                 return self._fail("تم انتخاب‌شده معتبر نیست", 400)
 
-        state.update_profile(pid, first_name=first, last_name=last,
-                             phone=phone, major=major, avatar=avatar, bio=bio, theme=theme)
+        try:
+            state.update_profile(pid, first_name=first, last_name=last,
+                                 phone=phone, student_id=student_id, major=major,
+                                 avatar=avatar, bio=bio, theme=theme)
+        except sqlite3.IntegrityError:
+            return self._fail("این شماره دانشجویی قبلاً به حساب دیگری اختصاص داده شده است", 409)
         prof = state.player_profile(pid)
         return self._json({"ok": True, **prof})
 
@@ -654,9 +685,15 @@ class H(BaseHTTPRequestHandler):
             return self._json({"ok": False, "error": pw_err}, 400)
         if passwords.verify_password(new, row["password_hash"]):
             return self._json({"ok": False, "error": "رمز جدید با رمز فعلی یکی است"}, 400)
-        state.set_password(pid, passwords.hash_password(new))
+        auth_version = state.set_password(pid, passwords.hash_password(new))
+        if auth_version is None:
+            return self._json({"ok": False, "error": "حساب پیدا نشد"}, 404)
+        refreshed = auth.sign({
+            "kind": "player", "pid": pid, "n": row["name"], "ver": auth_version,
+        }, ttl_seconds=PLAYER_TOKEN_TTL)
+        state.update_player(pid, row["name"], row["phone"], refreshed)
         state.audit("player", "password_change", f"pid={pid}")
-        return self._json({"ok": True})
+        return self._json({"ok": True, "player_token": refreshed})
 
     def begin_round(self):
         body = self._body()

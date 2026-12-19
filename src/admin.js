@@ -80,11 +80,19 @@ let FEEDBACK_PAGE = 1;
 let RESULT_PAGE = 1;
 let RESULT_EDIT_ID = null;
 let REWARD_PLAYER_ID = null;
+let REWARD_PAGE = 1;
+let REWARD_REQUEST_ID = 0;
+let PLAYER_REQUEST_ID = 0;
+let DASH_REQUEST_ID = 0;
 let PASSWORD_PLAYER_ID = null;
 let GAME_ORDER = [];
 let STAGE_SAVED_FORM = null;
 let SETTINGS_SAVED_FORM = null;
+let STAGE_COUNTDOWN_TIMER = null;
+let STAGE_RECHECKING = false;
+let STAGE_RECHECK_AFTER = 0;
 const PAGE_SIZE = 50;
+const REWARD_PAGE_SIZE = 50;
 
 /* ---------- API ---------- */
 async function api(path, body, method) {
@@ -106,6 +114,31 @@ async function api(path, body, method) {
     throw Object.assign(new Error(d.error || 'خطای ' + res.status), { status: res.status });
   }
   return d;
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.rel = 'noopener';
+  anchor.style.position = 'fixed';
+  anchor.style.left = '-10000px';
+  anchor.style.top = '0';
+  document.body.appendChild(anchor);
+  try {
+    anchor.click();
+  } catch (error) {
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    throw error;
+  }
+  // Safari/iOS may consume the object URL after click returns; keep it alive long
+  // enough for the browser's download handoff, then release both resources.
+  window.setTimeout(() => {
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }, 60_000);
 }
 
 /* ---------- توست ---------- */
@@ -160,8 +193,12 @@ function paintGameOrder() {
    داشبورد
    ============================================================ */
 async function loadDash() {
+  const requestId = ++DASH_REQUEST_ID;
+  $('#dash-top')?.remove();
   let d;
-  try { d = await api('/api/admin/overview'); } catch (e) { toast(e.message, 'err'); return; }
+  try { d = await api('/api/admin/overview'); }
+  catch (e) { if (requestId === DASH_REQUEST_ID) toast(e.message, 'err'); return; }
+  if (requestId !== DASH_REQUEST_ID) return;
   OVERVIEW = d;
   const s = d.stats;
   $('#stats').innerHTML = `
@@ -191,26 +228,104 @@ async function loadDash() {
       <span class="a">${esc(a.action)}</span><span class="d">${esc(a.detail || '')}</span></div>`;
   }).join('') || '<div class="hint">هنوز فعالیتی نیست</div>';
 
-  // جدول برترین‌ها
-  if (d.top?.length) {
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `<div class="card-head"><h2>برترین‌های همهٔ مراحل</h2></div>
-      <div class="table-wrap"><table><thead><tr><th>#</th><th>نام</th><th>بازی</th><th>خط‌ها</th><th>امتیاز</th></tr></thead><tbody>
+  // Rebuild the all-time leaders card on every successful response, including empty resets.
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.id = 'dash-top';
+  card.innerHTML = `<div class="card-head"><h2>برترین‌های همهٔ مراحل</h2></div>` + (d.top?.length
+    ? `<div class="table-wrap"><table><thead><tr><th>#</th><th>نام</th><th>بازی</th><th>خط‌ها</th><th>امتیاز</th></tr></thead><tbody>
       ${d.top.map((r, i) => `<tr><td class="num">${fmt(i + 1)}</td><td>${esc(r.name)}</td>
         <td>${esc((OVERVIEW.modes || {})[r.mode] || r.mode)}</td><td class="num" data-label="خطوط">${esc(r.lines)}</td>
         <td class="num" data-label="امتیاز" style="color:var(--cyan)">${fmt(r.score)}</td></tr>`).join('')}
-      </tbody></table></div>`;
-    const old = $('#dash-top');
-    if (old) old.remove();
-    card.id = 'dash-top';
-    $('#tab-dash').appendChild(card);
-  }
+      </tbody></table></div>`
+    : '<p class="hint">هنوز نتیجه‌ای برای نمایش در جدول برترین‌ها ثبت نشده است.</p>');
+  $('#tab-dash').appendChild(card);
 }
 
 /* ============================================================
    مرحله
    ============================================================ */
+function stageBodyFromServer(stage) {
+  const games = Array.isArray(stage.games) && stage.games.length ? [...stage.games] : [stage.mode || 'sort'];
+  const body = {
+    title: String(stage.title || '').trim() || `مرحلهٔ ${Number(stage.stage) || 1}`,
+    stage: Math.max(1, Number(stage.stage) || 1),
+    games,
+    mode: games[0] || 'sort',
+    lang: stage.lang || 'js',
+    level: Number(stage.level) || 2,
+    time: Number(stage.time) || 30,
+    shields: Number(stage.shields) || 0,
+    bonus: Number(stage.bonus) || 0,
+    auto: Number(stage.auto) ? 1 : 0,
+  };
+  if (body.auto) {
+    const startAt = Number(stage.start_at) || 0;
+    body.start_at = startAt;
+    body.window_min = Math.max(1, Math.min(600, Math.round(((Number(stage.end_at) || 0) - startAt) / 60) || 60));
+  }
+  return body;
+}
+
+function paintStageNote(stage) {
+  const note = $('#stage-note');
+  if (!note) return;
+  if (STAGE_COUNTDOWN_TIMER) clearInterval(STAGE_COUNTDOWN_TIMER);
+  STAGE_COUNTDOWN_TIMER = null;
+  if (stage.state === 'soon' && Number(stage.start_at) > 0) {
+    const serverOffsetMs = Number(stage.now) > 0 ? Number(stage.now) * 1000 - Date.now() : 0;
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil(Number(stage.start_at) - (Date.now() + serverOffsetMs) / 1000));
+      if (remaining > 0) {
+        note.innerHTML = `⏳ مرحله به‌صورت خودکار در <b>${fmt(Math.floor(remaining / 60))} دقیقه و ${fmt(remaining % 60)} ثانیه</b> باز می‌شود.`;
+        return;
+      }
+      note.textContent = '⏳ زمان شروع رسیده؛ در حال بررسی وضعیت از سرور…';
+      if (STAGE_RECHECKING || Date.now() < STAGE_RECHECK_AFTER) return;
+      STAGE_RECHECKING = true;
+      STAGE_RECHECK_AFTER = Date.now() + 5000;
+      api('/api/admin/active').then((latest) => {
+        if (latest?.stage) paintStageNote(latest.stage);
+      }).catch(() => {
+        note.textContent = '⚠ زمان شروع رسیده اما تأیید سرور دریافت نشد؛ دوباره تلاش می‌شود.';
+      }).finally(() => { STAGE_RECHECKING = false; });
+    };
+    tick();
+    STAGE_COUNTDOWN_TIMER = setInterval(tick, 1000);
+  } else if (stage.state === 'open') {
+    note.textContent = '✅ مرحله باز است — بازیکن‌ها می‌توانند بازی کنند.';
+  } else {
+    note.textContent = '🔒 مرحله بسته است.';
+  }
+}
+
+function applyStageForm(stage) {
+  const picker = $('#f-games');
+  const selectedGames = Array.isArray(stage.games) && stage.games.length ? stage.games : [stage.mode];
+  $$('input[type="checkbox"]', picker).forEach((input) => { input.checked = selectedGames.includes(input.value); });
+  GAME_ORDER = selectedGames.filter((mode) => $$('input[type="checkbox"]', picker).some((input) => input.value === mode));
+  paintGameOrder();
+  $('#f-title').value = stage.title || '';
+  $('#f-stage').value = stage.stage;
+  $('#f-lang').value = stage.lang;
+  $('#f-level').value = stage.level;
+  $('#f-time').value = stage.time;
+  $('#f-shields').value = stage.shields;
+  $('#f-bonus').value = stage.bonus;
+  SCHED = Number(stage.auto) ? 'auto' : 'manual';
+  $$('#sched-seg button').forEach((button) => button.classList.toggle('on', button.dataset.mode === SCHED));
+  $('#sched-auto').hidden = SCHED !== 'auto';
+  $('#f-start').value = '';
+  $('#f-window').value = 60;
+  if (stage.start_at) {
+    const date = new Date(Number(stage.start_at) * 1000);
+    const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    $('#f-start').value = local;
+    $('#f-window').value = Math.max(1, Math.round(((Number(stage.end_at) || 0) - Number(stage.start_at)) / 60) || 60);
+  }
+  paintStageNote(stage);
+}
+
 async function loadStage() {
   if (STAGE_SAVED_FORM !== null && JSON.stringify(stageFormBody()) !== STAGE_SAVED_FORM) {
     updateStageSaveStatus();
@@ -257,37 +372,7 @@ async function loadStage() {
     });
     picker.dataset.ready = '1';
   }
-  const selectedGames = Array.isArray(s.games) && s.games.length ? s.games : [s.mode];
-  $$('input[type="checkbox"]', picker).forEach((input) => { input.checked = selectedGames.includes(input.value); });
-  GAME_ORDER = selectedGames.filter((mode) => $$('input[type="checkbox"]', picker).some((input) => input.value === mode));
-  paintGameOrder();
-  $('#f-title').value = s.title || '';
-  $('#f-stage').value = s.stage;
-  $('#f-lang').value = s.lang;
-  $('#f-level').value = s.level;
-  $('#f-time').value = s.time;
-  $('#f-shields').value = s.shields;
-  $('#f-bonus').value = s.bonus;
-  SCHED = s.auto ? 'auto' : 'manual';
-  $$('#sched-seg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === SCHED));
-  $('#sched-auto').hidden = SCHED !== 'auto';
-  $('#f-start').value = '';
-  $('#f-window').value = 60;
-  if (s.start_at) {
-    const d2 = new Date(s.start_at * 1000);
-    const local = new Date(d2.getTime() - d2.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-    $('#f-start').value = local;
-    $('#f-window').value = Math.max(1, Math.round(((s.end_at || 0) - s.start_at) / 60) || 60);
-  }
-  const note = $('#stage-note');
-  if (s.state === 'soon' && s.starts_in) {
-    const m = Math.floor(s.starts_in / 60), sec = s.starts_in % 60;
-    note.innerHTML = `⏳ مرحله به‌صورت خودکار در <b>${fmt(m)} دقیقه و ${fmt(sec)} ثانیه</b> باز می‌شود.`;
-  } else if (s.state === 'open') {
-    note.innerHTML = '✅ مرحله باز است — بازیکن‌ها می‌توانند بازی کنند.';
-  } else {
-    note.innerHTML = '🔒 مرحله بسته است.';
-  }
+  applyStageForm(s);
   STAGE_SAVED_FORM = JSON.stringify(stageFormBody());
   inlineSaveStatus('save-msg', 'success', '✓ تنظیمات مرحله از سرور بارگیری شد؛ همهٔ تغییرات ذخیره شده‌اند.');
 }
@@ -309,14 +394,19 @@ async function saveStage() {
   button.textContent = 'در حال ذخیره…';
   inlineSaveStatus('save-msg', 'saving', '⏳ در حال ذخیرهٔ تنظیمات مرحله در سرور…');
   try {
-    await api('/api/admin/active', body);
+    const submittedForm = JSON.stringify(body);
+    const saved = await api('/api/admin/active', body);
+    const canonicalStage = saved?.stage;
+    if (!canonicalStage) throw new Error('پاسخ معتبر مرحله از سرور دریافت نشد');
+    const canonicalForm = stageBodyFromServer(canonicalStage);
+    STAGE_SAVED_FORM = JSON.stringify(canonicalForm);
+    if (JSON.stringify(stageFormBody()) === submittedForm) applyStageForm(canonicalStage);
     button.textContent = '✓ ذخیره شد';
     savedLabel = true;
-    STAGE_SAVED_FORM = JSON.stringify(body);
     if (JSON.stringify(stageFormBody()) === STAGE_SAVED_FORM) {
-      inlineSaveStatus('save-msg', 'success', `✓ تنظیمات مرحله در ساعت ${savedAtLabel()} ذخیره شد.`);
+      inlineSaveStatus('save-msg', 'success', `✓ تنظیمات مرحلهٔ تأییدشدهٔ سرور در ساعت ${savedAtLabel()} ذخیره شد.`);
     } else {
-      inlineSaveStatus('save-msg', 'dirty', '✓ نسخهٔ ارسال‌شده ذخیره شد؛ تغییرات تازه هنوز ذخیره نشده‌اند.');
+      inlineSaveStatus('save-msg', 'dirty', '✓ نسخهٔ تأییدشدهٔ سرور ذخیره شد؛ تغییرات تازه هنوز ذخیره نشده‌اند.');
     }
     toast('تنظیمات مرحله ذخیره شد', 'ok');
     loadDash();
@@ -352,19 +442,25 @@ async function stageAction(act) {
    بازیکن‌ها
    ============================================================ */
 async function loadPlayers() {
+  const requestId = ++PLAYER_REQUEST_ID;
   const q = $('#pl-search').value.trim();
-  const params = new URLSearchParams({ page: String(PLAYER_PAGE), page_size: String(PAGE_SIZE) });
+  const requestedPage = PLAYER_PAGE;
+  const params = new URLSearchParams({ page: String(requestedPage), page_size: String(PAGE_SIZE) });
   if (q) params.set('search', q);
   const d = await api('/api/admin/players?' + params.toString())
-    .catch((e) => { toast(e.message, 'err'); return null; });
-  if (!d) return;
+    .catch((e) => { if (requestId === PLAYER_REQUEST_ID) toast(e.message, 'err'); return null; });
+  if (requestId !== PLAYER_REQUEST_ID || requestedPage !== PLAYER_PAGE || q !== $('#pl-search').value.trim()) return;
   const tb = $('#pl-table tbody');
+  if (!d) {
+    tb.innerHTML = `<tr><td colspan="9" class="hint" style="text-align:center;padding:20px">بارگیری بازیکن‌ها ناموفق بود؛ دوباره تلاش کن.</td></tr>`;
+    return;
+  }
   const pages = Math.max(1, Math.ceil((d.total || 0) / d.page_size));
-  if (PLAYER_PAGE > pages) { PLAYER_PAGE = pages; return loadPlayers(); }
-  $('#pl-pageinfo').textContent = `صفحهٔ ${fmt(PLAYER_PAGE)} از ${fmt(pages)} · ${fmt(d.total)} بازیکن`;
-  $('#pl-prev').disabled = PLAYER_PAGE <= 1;
-  $('#pl-next').disabled = PLAYER_PAGE >= pages;
-  if (!d.players.length) { tb.innerHTML = `<tr><td colspan="9" class="hint" style="text-align:center;padding:20px">—</td></tr>`; return; }
+  if (requestedPage > pages) { PLAYER_PAGE = pages; return loadPlayers(); }
+  $('#pl-pageinfo').textContent = `صفحهٔ ${fmt(requestedPage)} از ${fmt(pages)} · ${fmt(d.total)} بازیکن`;
+  $('#pl-prev').disabled = requestedPage <= 1;
+  $('#pl-next').disabled = requestedPage >= pages;
+  if (!d.players.length) { tb.innerHTML = `<tr><td colspan="9" class="hint" style="text-align:center;padding:20px">موردی با این جست‌وجو پیدا نشد.</td></tr>`; return; }
   tb.innerHTML = d.players.map((p, i) => `
     <tr>
       <td class="num" data-label="#">${fmt((PLAYER_PAGE - 1) * PAGE_SIZE + i + 1)}</td>
@@ -389,37 +485,57 @@ async function loadPlayers() {
 
 async function loadPlayerRewards() {
   if (!REWARD_PLAYER_ID) return;
+  const requestId = ++REWARD_REQUEST_ID;
+  const playerId = REWARD_PLAYER_ID;
+  const page = REWARD_PAGE;
+  const modal = $('#player-rewards-editor');
   const list = $('#player-rewards-list');
-  let data;
+  const pager = $('#player-rewards-pager');
+  list.innerHTML = '<p class="hint">در حال دریافت جوایز…</p>';
   try {
-    data = await api(`/api/admin/player-rewards?player_id=${encodeURIComponent(REWARD_PLAYER_ID)}`);
+    const data = await api(`/api/admin/player-rewards?player_id=${encodeURIComponent(playerId)}&page=${page}&page_size=${REWARD_PAGE_SIZE}`);
+    if (requestId !== REWARD_REQUEST_ID || playerId !== REWARD_PLAYER_ID || !modal.open) return;
+    const pages = Math.max(1, Math.ceil(Number(data.total || 0) / Number(data.page_size || REWARD_PAGE_SIZE)));
+    if (page > pages) { REWARD_PAGE = pages; return loadPlayerRewards(); }
+    $('#player-rewards-pageinfo').textContent = `صفحهٔ ${fmt(page)} از ${fmt(pages)} · ${fmt(data.total || 0)} جایزه`;
+    $('#player-rewards-prev').disabled = page <= 1;
+    $('#player-rewards-next').disabled = page >= pages;
+    pager.hidden = Number(data.total || 0) <= REWARD_PAGE_SIZE;
+    const labels = { win: 'برد مسابقه', occasion: 'مناسبت', gift: 'هدیه', other: 'سایر' };
+    if (!data.rewards?.length) {
+      list.innerHTML = '<p class="hint">هنوز جایزه‌ای ثبت نشده است.</p>';
+      return;
+    }
+    list.innerHTML = data.rewards.map((reward) => {
+      const date = new Date(Number(reward.created_at || 0) * 1000)
+        .toLocaleString('fa-IR', { dateStyle: 'medium', timeStyle: 'short' });
+      return `<article class="admin-reward-row"><span class="admin-reward-icon">${esc(reward.emoji || '🎁')}</span>
+        <div class="admin-reward-copy"><b>${esc(reward.title)}</b><p>${esc(reward.message || '')}</p>
+        <small>${esc(labels[reward.kind] || 'جایزه')} · ${esc(date)}</small></div>
+        <button type="button" class="btn danger sm" data-reward-delete="${reward.id}" aria-label="حذف جایزهٔ ${esc(reward.title)}">حذف</button></article>`;
+    }).join('');
   } catch (error) {
-    list.innerHTML = `<p class="hint">بارگیری جوایز ناموفق بود: ${esc(error.message)}</p>`;
-    return;
+    if (requestId !== REWARD_REQUEST_ID || playerId !== REWARD_PLAYER_ID || !modal.open) return;
+    $('#player-rewards-pageinfo').textContent = '';
+    pager.hidden = true;
+    list.innerHTML = `<p class="hint">بارگیری جوایز ناموفق بود: ${esc(error.message)}</p><button type="button" id="player-rewards-retry" class="btn ghost sm">تلاش دوباره</button>`;
   }
-  const labels = { win: 'برد مسابقه', occasion: 'مناسبت', gift: 'هدیه', other: 'سایر' };
-  if (!data.rewards.length) {
-    list.innerHTML = '<p class="hint">هنوز جایزه‌ای ثبت نشده است.</p>';
-    return;
-  }
-  list.innerHTML = data.rewards.map((reward) => {
-    const date = new Date(Number(reward.created_at || 0) * 1000)
-      .toLocaleString('fa-IR', { dateStyle: 'medium', timeStyle: 'short' });
-    return `<article class="admin-reward-row"><span class="admin-reward-icon">${esc(reward.emoji || '🎁')}</span>
-      <div class="admin-reward-copy"><b>${esc(reward.title)}</b><p>${esc(reward.message || '')}</p>
-      <small>${esc(labels[reward.kind] || 'جایزه')} · ${esc(date)}</small></div>
-      <button type="button" class="btn danger sm" data-reward-delete="${reward.id}" aria-label="حذف جایزهٔ ${esc(reward.title)}">حذف</button></article>`;
-  }).join('');
 }
 
 function openPlayerRewards(playerId, playerName) {
   REWARD_PLAYER_ID = Number(playerId);
+  REWARD_PAGE = 1;
+  ++REWARD_REQUEST_ID;
   $('#reward-player-id').value = String(REWARD_PLAYER_ID);
   $('#reward-editor-player').textContent = `${playerName} · #${fmt(REWARD_PLAYER_ID)}`;
   $('#player-reward-form').reset();
   $('#reward-player-id').value = String(REWARD_PLAYER_ID);
   inlineSaveStatus('reward-form-status', 'idle', 'برای برد، تولد یا هر مناسبت دلخواه جایزه ثبت کن.');
-  $('#player-rewards-editor').showModal();
+  $('#player-rewards-list').innerHTML = '<p class="hint">در حال دریافت جوایز…</p>';
+  $('#player-rewards-pager').hidden = true;
+  $('#player-rewards-pageinfo').textContent = '';
+  const modal = $('#player-rewards-editor');
+  if (!modal.open) modal.showModal();
   loadPlayerRewards();
 }
 
@@ -504,6 +620,24 @@ async function loadResults() {
 /* ============================================================
    تنظیمات
    ============================================================ */
+function settingsBodyFromServer(settings) {
+  let majors = [];
+  try { majors = JSON.parse(settings.majors || '[]'); } catch {}
+  return {
+    site_title: String(settings.site_title || 'PLAY THE GAME'),
+    site_subtitle: String(settings.site_subtitle || ''),
+    registration_open: settings.registration_open === '0' ? '0' : '1',
+    majors: Array.isArray(majors) ? majors.map((value) => String(value)) : [],
+  };
+}
+
+function applySettingsForm(body) {
+  $('#s-title').value = body.site_title;
+  $('#s-sub').value = body.site_subtitle;
+  $('#s-reg').checked = body.registration_open !== '0';
+  $('#s-majors').value = body.majors.join('\n');
+}
+
 async function loadSettings() {
   if (SETTINGS_SAVED_FORM !== null && JSON.stringify(settingsFormBody()) !== SETTINGS_SAVED_FORM) {
     updateSettingsSaveStatus();
@@ -520,14 +654,9 @@ async function loadSettings() {
     inlineSaveStatus('settings-save-status', 'error', '❌ تنظیمات سایت دریافت نشد. اتصال را بررسی و دوباره تلاش کن.');
     return;
   }
-  const s = d.settings || {};
-  $('#s-title').value = s.site_title || 'PLAY THE GAME';
-  $('#s-sub').value = s.site_subtitle || '';
-  $('#s-reg').checked = s.registration_open !== '0';
-  let majors = [];
-  try { majors = JSON.parse(s.majors || '[]'); } catch {}
-  $('#s-majors').value = majors.join('\n');
-  SETTINGS_SAVED_FORM = JSON.stringify(settingsFormBody());
+  const canonical = settingsBodyFromServer(d.settings || {});
+  applySettingsForm(canonical);
+  SETTINGS_SAVED_FORM = JSON.stringify(canonical);
   inlineSaveStatus('settings-save-status', 'success', '✓ تنظیمات سایت از سرور بارگیری شد؛ همهٔ تغییرات ذخیره شده‌اند.');
 }
 
@@ -540,14 +669,18 @@ async function saveSettings() {
   button.textContent = 'در حال ذخیره…';
   inlineSaveStatus('settings-save-status', 'saving', '⏳ در حال ذخیرهٔ تنظیمات سایت در سرور…');
   try {
-    await api('/api/admin/settings', body);
+    const submittedForm = JSON.stringify(body);
+    const saved = await api('/api/admin/settings', body);
+    if (!saved?.settings) throw new Error('پاسخ معتبر تنظیمات از سرور دریافت نشد');
+    const canonical = settingsBodyFromServer(saved.settings);
+    SETTINGS_SAVED_FORM = JSON.stringify(canonical);
+    if (JSON.stringify(settingsFormBody()) === submittedForm) applySettingsForm(canonical);
     button.textContent = '✓ ذخیره شد';
     savedLabel = true;
-    SETTINGS_SAVED_FORM = JSON.stringify(body);
     if (JSON.stringify(settingsFormBody()) === SETTINGS_SAVED_FORM) {
-      inlineSaveStatus('settings-save-status', 'success', `✓ تنظیمات سایت در ساعت ${savedAtLabel()} ذخیره شد.`);
+      inlineSaveStatus('settings-save-status', 'success', `✓ تنظیمات تأییدشدهٔ سرور در ساعت ${savedAtLabel()} ذخیره شد.`);
     } else {
-      inlineSaveStatus('settings-save-status', 'dirty', '✓ نسخهٔ ارسال‌شده ذخیره شد؛ تغییرات تازه هنوز ذخیره نشده‌اند.');
+      inlineSaveStatus('settings-save-status', 'dirty', '✓ نسخهٔ تأییدشدهٔ سرور ذخیره شد؛ تغییرات تازه هنوز ذخیره نشده‌اند.');
     }
     toast('تنظیمات سایت ذخیره شد', 'ok');
   } catch (e) {
@@ -605,6 +738,12 @@ function bind() {
   $('#result-edit-cancel').onclick = () => $('#result-editor').close();
   $('#reward-editor-close').onclick = () => $('#player-rewards-editor').close();
   $('#reward-form-cancel').onclick = () => $('#player-rewards-editor').close();
+  $('#player-rewards-editor').addEventListener('close', () => { ++REWARD_REQUEST_ID; });
+  $('#player-rewards-prev').onclick = () => { if (REWARD_PAGE > 1) { REWARD_PAGE--; loadPlayerRewards(); } };
+  $('#player-rewards-next').onclick = () => { REWARD_PAGE++; loadPlayerRewards(); };
+  $('#player-rewards-list').addEventListener('click', (event) => {
+    if (event.target.closest('#player-rewards-retry')) loadPlayerRewards();
+  });
   $('#player-password-close').onclick = () => $('#player-password-editor').close();
   $('#player-password-cancel').onclick = () => $('#player-password-editor').close();
   $('#player-reward-form').onsubmit = async (event) => {
@@ -612,18 +751,22 @@ function bind() {
     const submit = $('button[type="submit"]', $('#player-reward-form'));
     const title = $('#reward-title').value.trim();
     const message = $('#reward-message').value.trim();
-    if (!REWARD_PLAYER_ID || title.length < 2) return toast('عنوان جایزه را وارد کن', 'err');
+    const playerId = REWARD_PLAYER_ID;
+    if (!playerId || title.length < 2) return toast('عنوان جایزه را وارد کن', 'err');
     submit.disabled = true;
     inlineSaveStatus('reward-form-status', 'saving', 'در حال ثبت جایزه…');
     try {
       await api('/api/admin/player-reward', {
-        action: 'create', player_id: REWARD_PLAYER_ID,
+        action: 'create', player_id: playerId,
         kind: $('#reward-kind').value, emoji: $('#reward-emoji').value, title, message,
       });
-      $('#reward-title').value = ''; $('#reward-message').value = '';
-      inlineSaveStatus('reward-form-status', 'success', 'جایزه با موفقیت در پروفایل بازیکن ثبت شد.');
+      if (playerId === REWARD_PLAYER_ID && $('#player-rewards-editor').open) {
+        $('#reward-title').value = ''; $('#reward-message').value = '';
+        inlineSaveStatus('reward-form-status', 'success', 'جایزه با موفقیت در پروفایل بازیکن ثبت شد.');
+        await loadPlayerRewards();
+      }
       toast('جایزه ثبت شد', 'ok');
-      await Promise.all([loadPlayerRewards(), loadPlayers()]);
+      await loadPlayers();
     } catch (error) {
       inlineSaveStatus('reward-form-status', 'error', `ثبت جایزه ناموفق بود: ${error.message}`);
       toast(error.message, 'err');
@@ -679,28 +822,27 @@ function bind() {
   $('#btn-csv').onclick = async () => {
     try {
       const blob = await api('/api/admin/export.csv');
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'ptg-results.csv';
-      a.click();
-      URL.revokeObjectURL(a.href);
+      downloadBlob(blob, 'ptg-results.csv');
+      toast('فایل CSV برای دانلود آماده شد', 'ok');
     } catch (e) { toast(e.message, 'err'); }
   };
   $('#btn-backup').onclick = async () => {
     try {
       const blob = await api('/api/admin/backup.sqlite3');
-      const a = document.createElement('a');
       const d = new Date();
       const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
-      a.href = URL.createObjectURL(blob);
-      a.download = `ptg-backup-${stamp}.sqlite3`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-      toast('بکاپ دانلود شد', 'ok');
+      downloadBlob(blob, `ptg-backup-${stamp}.sqlite3`);
+      toast('فایل پشتیبان برای دانلود آماده شد', 'ok');
     } catch (e) { toast(e.message, 'err'); }
   };
   let timer = 0;
-  $('#pl-search').oninput = () => { clearTimeout(timer); PLAYER_PAGE = 1; timer = setTimeout(loadPlayers, 300); };
+  $('#pl-search').oninput = () => {
+    clearTimeout(timer);
+    PLAYER_PAGE = 1;
+    ++PLAYER_REQUEST_ID;
+    $('#pl-table tbody').innerHTML = `<tr><td colspan="9" class="hint" style="text-align:center;padding:20px">در حال جست‌وجو…</td></tr>`;
+    timer = setTimeout(loadPlayers, 300);
+  };
   $('#pl-prev').onclick = () => { if (PLAYER_PAGE > 1) { PLAYER_PAGE--; loadPlayers(); } };
   $('#pl-next').onclick = () => { PLAYER_PAGE++; loadPlayers(); };
   $('#feedback-filter').onchange = () => { FEEDBACK_PAGE = 1; loadFeedback(); };
@@ -722,14 +864,19 @@ function bind() {
     const revokeReward = e.target.closest('[data-reward-delete]');
     if (revokeReward) {
       const rewardId = Number(revokeReward.dataset.rewardDelete);
-      if (!Number.isInteger(rewardId) || !REWARD_PLAYER_ID) return;
+      const playerId = REWARD_PLAYER_ID;
+      if (!Number.isInteger(rewardId) || !playerId) return;
       if (!confirm('این جایزه از پروفایل بازیکن برداشته شود؟')) return;
       revokeReward.disabled = true;
       try {
-        await api('/api/admin/player-reward', { action: 'delete', reward_id: rewardId, player_id: REWARD_PLAYER_ID });
+        await api('/api/admin/player-reward', { action: 'delete', reward_id: rewardId, player_id: playerId });
         toast('جایزه برداشته شد', 'ok');
-        await Promise.all([loadPlayerRewards(), loadPlayers()]);
-      } catch (error) { revokeReward.disabled = false; toast(error.message, 'err'); }
+        if (playerId === REWARD_PLAYER_ID && $('#player-rewards-editor').open) await loadPlayerRewards();
+        await loadPlayers();
+      } catch (error) {
+        if (playerId === REWARD_PLAYER_ID) revokeReward.disabled = false;
+        toast(error.message, 'err');
+      }
       return;
     }
     const feedbackButton = e.target.closest('[data-feedback-action]');
@@ -775,7 +922,7 @@ function bind() {
     if (!b) return;
     const pid = +b.dataset.pid, act = b.dataset.pact;
     if (act === 'delete' && !confirm('این بازیکن و همهٔ نتایجش حذف شود؟')) return;
-    if (act === 'release_sid' && !confirm('شمارهٔ دانشجویی آزاد شود تا بتواند دوباره ثبت‌نام کند؟')) return;
+    if (act === 'release_sid' && !confirm('شمارهٔ دانشجویی آزاد شود؟ بازیکن برای ادامهٔ بازی باید شمارهٔ معتبر تازه‌ای را در پروفایل ثبت کند.')) return;
     b.disabled = true;
     try {
       await api('/api/admin/player', { player_id: pid, action: act });
@@ -785,16 +932,55 @@ function bind() {
   });
 }
 
+function showAdminMountFailure(error) {
+  const root = adminRoot();
+  const stateHolder = root.dataset ? root : document.body;
+  let panel = root.querySelector('#admin-mount-error');
+  if (!panel) {
+    panel = document.createElement('section');
+    panel.id = 'admin-mount-error';
+    panel.className = 'admin-mount-error';
+    root.appendChild(panel);
+  }
+  panel.innerHTML = `<div class="admin-mount-error-card" role="alert">
+    <h1>پنل مدیریت بارگذاری نشد</h1>
+    <p>${esc(error?.message || 'اتصال به سرور برقرار نشد.')}</p>
+    <div class="row"><button type="button" class="btn primary" id="admin-mount-retry">تلاش دوباره</button>
+      <button type="button" class="btn ghost" id="admin-mount-back">بازگشت به بازی</button></div>
+  </div>`;
+  $('#admin-mount-retry', panel).onclick = () => {
+    panel.remove();
+    stateHolder.dataset.mounted = '0';
+    window.PTGAdminMount();
+  };
+  $('#admin-mount-back', panel).onclick = () => {
+    TOKEN = '';
+    sessionStorage.removeItem('ptg.admin');
+    location.reload();
+  };
+}
+
 window.PTGAdminMount = async function () {
+  const root = adminRoot();
+  const stateHolder = root.dataset ? root : document.body;
   if (!TOKEN) return logout();
-  if (adminRoot().dataset.mounted === '1') return;
-  adminRoot().dataset.mounted = '1';
-  bind();
+  if (stateHolder.dataset.mounted === '1' || stateHolder.dataset.mounted === 'loading') return;
+  stateHolder.dataset.mounted = 'loading';
+  root.querySelector('#admin-mount-error')?.remove();
+  $('#panel').hidden = true;
   try {
+    if (root.dataset.bound !== '1') {
+      bind();
+      root.dataset.bound = '1';
+    }
     OVERVIEW = await api('/api/admin/overview');
+    stateHolder.dataset.mounted = '1';
     $('#panel').hidden = false;
     showTab('stage');
-  } catch (err) { toast(err.message, 'err'); }
+  } catch (err) {
+    stateHolder.dataset.mounted = 'error';
+    showAdminMountFailure(err);
+  }
 };
 
 })();

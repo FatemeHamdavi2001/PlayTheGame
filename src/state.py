@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS players (
     last_name TEXT NOT NULL DEFAULT '',
     username TEXT NOT NULL DEFAULT '',     -- نام کاربری ورود
     password_hash TEXT NOT NULL DEFAULT '',
+    auth_version INTEGER NOT NULL DEFAULT 0,
     student_id TEXT NOT NULL DEFAULT '',
     major TEXT NOT NULL DEFAULT '',        -- رشتهٔ تحصیلی
     bio TEXT NOT NULL DEFAULT '',          -- دربارهٔ من (پروفایل)
@@ -189,6 +190,7 @@ def init() -> None:
             ("last_name", "TEXT NOT NULL DEFAULT ''"),
             ("username", "TEXT NOT NULL DEFAULT ''"),
             ("password_hash", "TEXT NOT NULL DEFAULT ''"),
+            ("auth_version", "INTEGER NOT NULL DEFAULT 0"),
             ("major", "TEXT NOT NULL DEFAULT ''"),
         ]:
             if add[0] not in pcols:
@@ -291,9 +293,18 @@ def update_player(player_id: int, name: str, phone: str, recover_token: str,
                         (name, phone, major, recover_token, player_id))
 
 
-def set_password(player_id: int, password_hash: str) -> None:
+def set_password(player_id: int, password_hash: str) -> int | None:
+    """Update credentials and advance the account auth version to revoke old tokens."""
     with connect() as con:
-        con.execute("UPDATE players SET password_hash=? WHERE id=?", (password_hash, player_id))
+        con.execute("BEGIN IMMEDIATE")
+        cur = con.execute(
+            "UPDATE players SET password_hash=?, auth_version=auth_version+1 WHERE id=?",
+            (password_hash, player_id),
+        )
+        if not cur.rowcount:
+            return None
+        row = con.execute("SELECT auth_version FROM players WHERE id=?", (player_id,)).fetchone()
+        return int(row["auth_version"]) if row else None
 
 
 def get_player_by_token(recover_token: str):
@@ -696,12 +707,18 @@ def add_player_reward(player_id: int, kind: str, title: str, message: str = "",
         return int(cur.lastrowid)
 
 
-def list_player_rewards(player_id: int, limit: int = 100) -> list[dict]:
+def count_player_rewards(player_id: int) -> int:
+    with connect() as con:
+        row = con.execute("SELECT COUNT(*) FROM player_rewards WHERE player_id=?", (player_id,)).fetchone()
+    return int(row[0]) if row else 0
+
+
+def list_player_rewards(player_id: int, limit: int = 100, offset: int = 0) -> list[dict]:
     with connect() as con:
         rows = con.execute(
             "SELECT id, player_id, kind, title, message, emoji, created_at "
-            "FROM player_rewards WHERE player_id=? ORDER BY created_at DESC, id DESC LIMIT ?",
-            (player_id, max(1, min(200, int(limit)))),
+            "FROM player_rewards WHERE player_id=? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+            (player_id, max(1, min(100, int(limit))), max(0, int(offset))),
         ).fetchall()
     return [dict(row) for row in rows]
 
@@ -832,7 +849,7 @@ def flag_count() -> int:
 
 # ---------------- پروفایل و افتخارات ----------------
 def update_profile(pid: int, *, first_name=None, last_name=None, phone=None,
-                   major=None, avatar=None, bio=None, theme=None) -> None:
+                   student_id=None, major=None, avatar=None, bio=None, theme=None) -> None:
     """تکمیل/ویرایش پروفایل. فقط فیلدهای داده‌شده تغییر می‌کنند."""
     fields, vals = [], []
     if first_name is not None or last_name is not None:
@@ -841,7 +858,8 @@ def update_profile(pid: int, *, first_name=None, last_name=None, phone=None,
         ln = last_name if last_name is not None else row.get("last_name", "")
         fields += ["first_name=?", "last_name=?", "name=?"]
         vals += [fn, ln, (f"{fn} {ln}".strip() or row.get("name", ""))]
-    for col, val in (("phone", phone), ("major", major), ("avatar", avatar), ("bio", bio), ("theme", theme)):
+    for col, val in (("phone", phone), ("student_id", student_id), ("major", major),
+                     ("avatar", avatar), ("bio", bio), ("theme", theme)):
         if val is not None:
             fields.append(f"{col}=?")
             vals.append(val)

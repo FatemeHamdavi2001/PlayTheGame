@@ -427,3 +427,11 @@ td.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
   #ptg-admin-root #panel tbody tr{padding:8px 11px 12px!important}
   #ptg-admin-root #panel tbody tr td::before{color:#86a5cb!important}
 }
+.admin-mount-error{min-height:100dvh;display:grid;place-items:center;padding:20px;color:#eaf5ff;background:radial-gradient(ellipse at 50% 0%,#19335a,#070d1c 68%)}
+.admin-mount-error-card{width:min(520px,100%);padding:clamp(22px,5vw,38px);border:1px solid rgba(101,177,242,.28);border-radius:20px;background:linear-gradient(145deg,#122444,#0b1730);box-shadow:0 24px 70px rgba(0,0,0,.35);text-align:center}
+.admin-mount-error-card h1{margin:0 0 10px;color:#f4f8ff;font:700 clamp(1.25rem,4vw,1.7rem) var(--f-title)}
+.admin-mount-error-card p{margin:0;color:#b2c7e2;line-height:1.8;overflow-wrap:anywhere}
+.admin-mount-error-card .row{justify-content:center;gap:10px;margin-top:20px}
+.admin-mount-error-card .btn{min-height:46px;padding:8px 16px;border:1px solid rgba(111,186,247,.3);border-radius:11px;font:700 .9rem var(--f-body);cursor:pointer}
+.admin-mount-error-card .btn.primary{color:#071426;background:linear-gradient(110deg,#49e0ff,#9c7bff)}
+.admin-mount-error-card .btn.ghost{color:#d5e8ff;background:rgba(32,60,102,.46)}

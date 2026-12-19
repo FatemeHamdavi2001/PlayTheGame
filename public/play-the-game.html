@@ -3743,18 +3743,19 @@ renderLeaderboard();
 <script id="galaxy-fx">
 /* ===== تنظیمات کهکشان — اینجا را عوض کن ===== */
 const GALAXY = {
-  stars: 170,       // تعداد ستاره‌ها
-  shooting: true,   // شهاب‌سنگ
+  stars: matchMedia('(max-width: 760px), (pointer: coarse)').matches ? 48 : 170,
+  shooting: !matchMedia('(max-width: 760px), (pointer: coarse)').matches,
   // رنگ (hue) هر مسابقه به‌ترتیب کارت‌ها: ۲۶۲ بنفش ... ۳۲۲ سرخابی ... ۱۰ گلبهی
   hues: [262,272,282,292,302,312,322,332,342,350,356,4,10]
 };
 (() => {
   const cv = document.getElementById('gx-sky'); if (!cv) return;
   const cx = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lightweight = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
   const cols = ['#f3e8ff', '#ff9ad5', '#b794ff'];
   let W, H, D, st = [], sh = null, hue = 300, f = 0, next = 120;
   function size() {
-    D = Math.min(devicePixelRatio || 1, 2); W = cv.width = innerWidth * D; H = cv.height = innerHeight * D;
+    D = Math.min(devicePixelRatio || 1, lightweight ? 1 : 2); W = cv.width = innerWidth * D; H = cv.height = innerHeight * D;
     st = Array.from({ length: GALAXY.stars }, () => ({ x: Math.random() * W, y: Math.random() * H,
       r: (Math.random() * 1.4 + .3) * D, p: Math.random() * 6.3, s: Math.random() * .03 + .01,
       c: cols[Math.random() * 3 | 0], b: Math.random() > .93 }));
@@ -3788,16 +3789,17 @@ const GALAXY = {
   function draw() {
     f++; ox += (tx - ox) * .04; oy += (ty - oy) * .04; cx.clearRect(0, 0, W, H);
     if (f % 20 === 1) hue = parseFloat(getComputedStyle(document.body).getPropertyValue('--acc-h')) || 300;
-    spiral();
+    if (!lightweight) spiral();
     if (f % 20 === 1) hue = parseFloat(getComputedStyle(document.body).getPropertyValue('--acc-h')) || 300;
     for (const s of st) {
       s.p += s.s; s.x -= s.r * .09; if (s.x < 0) s.x = W;
-      cx.globalAlpha = still ? .7 : .3 + .7 * Math.abs(Math.sin(s.p)); cx.fillStyle = s.c;
-      cx.shadowColor = s.c; cx.shadowBlur = s.b ? 10 * D : 0;
+      cx.globalAlpha = (still || lightweight) ? .7 : .3 + .7 * Math.abs(Math.sin(s.p)); cx.fillStyle = s.c;
+      cx.shadowColor = s.c; cx.shadowBlur = !lightweight && s.b ? 10 * D : 0;
       cx.beginPath(); cx.arc(s.x - ox * s.r * 7, s.y - oy * s.r * 7, s.r, 0, 6.283); cx.fill();
     }
-    cx.shadowBlur = 0; cx.globalAlpha = 1; glyphs();
-    if (GALAXY.shooting && !still) {
+    cx.shadowBlur = 0; cx.globalAlpha = 1;
+    if (!lightweight) glyphs();
+    if (GALAXY.shooting && !still && !lightweight) {
       if (!sh && f > next) sh = { x: W * (.4 + Math.random() * .6), y: -20, v: (9 + Math.random() * 6) * D };
       if (sh) {
         const dx = -sh.v, dy = sh.v * .55; sh.x += dx; sh.y += dy;
@@ -3808,10 +3810,10 @@ const GALAXY = {
         if (sh.x < -200 || sh.y > H + 50) { sh = null; next = f + 240 + Math.random() * 360; }
       }
     }
-    if (!still) requestAnimationFrame(draw);
+    if (!still && !lightweight) requestAnimationFrame(draw);
   }
   size(); draw();
-  addEventListener('resize', () => { size(); if (still) draw(); });
+  addEventListener('resize', () => { size(); if (still || lightweight) draw(); });
 
   // رنگ مخصوص هر مسابقه + تغییر رنگ کل آسمان با انتخاب مسابقه
   const box = document.getElementById('modes');
@@ -3826,7 +3828,7 @@ const GALAXY = {
   new MutationObserver(tint).observe(box, { childList: true }); tint();
 
   // ✨ موس: درخشش دنبال‌کننده، دنبالهٔ ستاره‌ای، انفجار موقع کلیک، و پارالکس کهکشان
-  if (!still) {
+  if (!still && !lightweight) {
     const fx = document.createElement('canvas'); fx.id = 'gx-fx'; document.body.appendChild(fx);
     const fc = fx.getContext('2d'), glow = document.createElement('div'); glow.className = 'gx-cursor'; document.body.appendChild(glow);
     let parts = [], run = false, lx = null, ly = null;
@@ -5838,6 +5840,89 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
   #ov-profile .pf-avrow{grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:7px}
 }
 
+/* Saved member theme also colors profile, rankings, and the feedback dialog. */
+body[data-ptg-theme] #scr-setup.on:not(.lobby-active){
+  background:linear-gradient(145deg,var(--ptg-member-bg),var(--ptg-member-bg-2) 58%,var(--ptg-member-surface))
+}
+body[data-ptg-theme] #scr-setup:not(.lobby-active) .lobby-nav{
+  background:var(--ptg-member-surface);border-bottom:1px solid var(--ptg-member-border)
+}
+body[data-ptg-theme] #scr-setup .member-page{
+  color:var(--ptg-member-ink);--muted:var(--ptg-member-muted);--p-dim:var(--ptg-member-muted);
+  --p-cyan:var(--ptg-member-accent);--p-gold:var(--ptg-member-accent-2)
+}
+body[data-ptg-theme] #scr-setup .member-page h1{color:var(--ptg-member-ink)}
+body[data-ptg-theme] #scr-setup #btn-back-home{
+  color:var(--ptg-member-accent);background:var(--ptg-member-soft);border:1px solid var(--ptg-member-border)
+}
+body[data-ptg-theme] #scr-setup .member-card,
+body[data-ptg-theme] #ov-profile .pf-sheet{
+  color:var(--ptg-member-ink);background:var(--ptg-member-surface);border:1px solid var(--ptg-member-border);
+  box-shadow:0 8px 26px color-mix(in srgb,var(--ptg-member-accent),transparent 91%)
+}
+body[data-ptg-theme] #scr-setup .rank-row{color:var(--ptg-member-ink);border-color:var(--ptg-member-border)}
+body[data-ptg-theme] #scr-setup .rank-head{color:var(--ptg-member-accent);background:var(--ptg-member-soft)}
+body[data-ptg-theme] #scr-setup .rank-row span:last-child{color:var(--ptg-member-accent-2)}
+body[data-ptg-theme] #ov-profile .pf-id b,
+body[data-ptg-theme] #ov-profile .pf-edit summary,
+body[data-ptg-theme] #ov-profile .pf-b-nm,
+body[data-ptg-theme] #ov-profile .pf-b-sc,
+body[data-ptg-theme] #ov-profile .pf-label,
+body[data-ptg-theme] #ov-profile .pf-theme-field legend{color:var(--ptg-member-ink)}
+body[data-ptg-theme] #ov-profile .pf-stat,
+body[data-ptg-theme] #ov-profile .pf-av,
+body[data-ptg-theme] #ov-profile .pf-av-opt,
+body[data-ptg-theme] #ov-profile .pf-theme-field,
+body[data-ptg-theme] #ov-profile .pf-theme-opt,
+body[data-ptg-theme] #ov-profile .pf-empty-badges{
+  color:var(--ptg-member-ink);background:var(--ptg-member-soft);border-color:var(--ptg-member-border)
+}
+body[data-ptg-theme] #ov-profile .pf-theme-opt[aria-pressed="true"],
+body[data-ptg-theme] #ov-profile .pf-av-opt[aria-pressed="true"]{
+  border-color:var(--ptg-member-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--ptg-member-accent),transparent 78%)
+}
+body[data-ptg-theme] #ov-profile .pf-theme-copy b,
+body[data-ptg-theme] #ov-profile .pf-theme-copy small,
+body[data-ptg-theme] #ov-profile .pf-field-hint,
+body[data-ptg-theme] #ov-profile .pf-stat span,
+body[data-ptg-theme] #ov-profile .pf-b-sc,
+body[data-ptg-theme] #ov-profile .pf-empty-badges{color:var(--ptg-member-muted)}
+body[data-ptg-theme] #ov-profile .pf-edit{border-color:var(--ptg-member-border)}
+body[data-ptg-theme] #ov-profile .pf-edit :is(input,select,textarea){
+  color:var(--ptg-member-ink)!important;background:var(--ptg-member-input)!important;border-color:var(--ptg-member-border)!important
+}
+body[data-ptg-theme] #ov-profile .pf-edit :is(input,select,textarea):focus{outline-color:var(--ptg-member-accent)}
+body[data-ptg-theme] #ov-profile .pf-bio-display{color:var(--ptg-member-ink);background:var(--ptg-member-soft);border-color:var(--ptg-member-accent)}
+body[data-ptg-theme] #ov-profile .pf-msg,
+body[data-ptg-theme] #ov-profile #pf-theme-status{color:var(--ptg-member-accent)}
+body[data-ptg-theme] #ov-profile .btn:not(.ghost){background:var(--ptg-member-accent)!important;color:#fff!important}
+body[data-ptg-theme] #ov-profile .btn.ghost{background:var(--ptg-member-soft)!important;color:var(--ptg-member-accent)!important}
+body[data-ptg-theme] #ov-feedback{background:var(--ptg-member-overlay)}
+body[data-ptg-theme] #ov-feedback .feedback-sheet{
+  color:var(--ptg-member-ink);background:var(--ptg-member-surface);border-color:var(--ptg-member-border)
+}
+body[data-ptg-theme] #ov-feedback :is(.feedback-kicker,.feedback-sheet h2){color:var(--ptg-member-accent)}
+body[data-ptg-theme] #ov-feedback :is(.feedback-intro,#feedback-form label,.feedback-counter){color:var(--ptg-member-muted)}
+body[data-ptg-theme] #ov-feedback #feedback-form :is(select,textarea){
+  color:var(--ptg-member-ink);background:var(--ptg-member-input);border-color:var(--ptg-member-border)
+}
+body[data-ptg-theme] #ov-feedback #feedback-form :is(select,textarea):focus{border-color:var(--ptg-member-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ptg-member-accent),transparent 83%)}
+body[data-ptg-theme] #ov-feedback .feedback-close,
+body[data-ptg-theme] #ov-feedback .feedback-cancel{color:var(--ptg-member-accent);background:var(--ptg-member-soft)}
+body[data-ptg-theme] #ov-feedback .feedback-submit{color:#fff;background:linear-gradient(110deg,var(--ptg-member-accent),var(--ptg-member-accent-2));box-shadow:none}
+
+/* Keep touch devices responsive: retain static depth and short state feedback, drop continuous blur/canvas work. */
+@media (max-width:760px),(pointer:coarse){
+  #ptg-galaxy::after,#ptg-stars,#ptg-planets,#gx-fx,.gx-cursor,.gx-neb{display:none!important}
+  #scr-setup.on::before,#scr-setup.lobby-active::before{animation:none!important;filter:none!important}
+  #scr-setup.lobby-active .lobby-nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  #scr-setup.lobby-active .mode.on::before,.mode.on::before{animation:none!important}
+  .card,.pane,.sheet,#ov-feedback,.feedback-sheet{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  #ov-login::before,#ov-login::after,#ov-login .access-art::before,#ov-login .access-art::after,
+  #ov-login .login-brand,#ov-login .access-art img,.access-buddy,.buddy-antenna::before,.buddy-head i,
+  #today-card,.learning-preview,.result-emblem{animation:none!important;filter:none!important}
+}
+
 </style>
 <style id="ptg-quiz-style">
 /* ================= PTG QUIZ ENGINE ================= */
@@ -5985,6 +6070,13 @@ body[data-ptg-theme] #ov-ready #btn-go{
 }
 @media(prefers-reduced-motion:reduce){#ptg-quiz *,#ptg-quiz *::before,#ptg-quiz *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
+/* Shared member-page palette: profile, rankings, and feedback follow the saved game theme. */
+body[data-ptg-theme="brand"]{--ptg-member-bg:#eef4ff;--ptg-member-bg-2:#e3edff;--ptg-member-surface:#fff;--ptg-member-surface-2:#f7faff;--ptg-member-ink:#172c49;--ptg-member-muted:#63748d;--ptg-member-accent:#2168ba;--ptg-member-accent-2:#4468cf;--ptg-member-border:#ccdcf1;--ptg-member-soft:#e8f1ff;--ptg-member-input:#f9fbff;--ptg-member-overlay:rgba(12,30,55,.52)}
+body[data-ptg-theme="violet"]{--ptg-member-bg:#f4edff;--ptg-member-bg-2:#eadcff;--ptg-member-surface:#fff;--ptg-member-surface-2:#fbf7ff;--ptg-member-ink:#34204f;--ptg-member-muted:#76668a;--ptg-member-accent:#8039be;--ptg-member-accent-2:#cf4da8;--ptg-member-border:#dfccf2;--ptg-member-soft:#f2e8ff;--ptg-member-input:#fdfaff;--ptg-member-overlay:rgba(38,18,62,.55)}
+body[data-ptg-theme="ocean"]{--ptg-member-bg:#e8f7fb;--ptg-member-bg-2:#d7eef4;--ptg-member-surface:#fff;--ptg-member-surface-2:#f5fcfe;--ptg-member-ink:#164457;--ptg-member-muted:#5c7882;--ptg-member-accent:#117e95;--ptg-member-accent-2:#317bd2;--ptg-member-border:#c5e4e9;--ptg-member-soft:#def4f3;--ptg-member-input:#f5fcfe;--ptg-member-overlay:rgba(9,39,55,.53)}
+body[data-ptg-theme="mint"]{--ptg-member-bg:#eaf8f0;--ptg-member-bg-2:#daf0e4;--ptg-member-surface:#fff;--ptg-member-surface-2:#f6fcf8;--ptg-member-ink:#174b3c;--ptg-member-muted:#5d786d;--ptg-member-accent:#197c5a;--ptg-member-accent-2:#2b9d9b;--ptg-member-border:#cbe8d8;--ptg-member-soft:#def4e8;--ptg-member-input:#f7fcf9;--ptg-member-overlay:rgba(12,43,33,.53)}
+body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;--ptg-member-surface:#fff;--ptg-member-surface-2:#fff9f5;--ptg-member-ink:#5b3027;--ptg-member-muted:#8a695f;--ptg-member-accent:#bf5b37;--ptg-member-accent-2:#dc6f7c;--ptg-member-border:#f2d2c4;--ptg-member-soft:#ffeadc;--ptg-member-input:#fffaf7;--ptg-member-overlay:rgba(56,28,24,.52)}
+
 </style>
 <script>
 /* ================= PTG GALAXY ================= */
@@ -5995,6 +6087,7 @@ body[data-ptg-theme] #ov-ready #btn-go{
 (() => {
   "use strict";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const lightweight = matchMedia("(max-width: 760px), (pointer: coarse)").matches;
 
   /* ---------- DOM اولیه ---------- */
   function boot() {
@@ -6005,7 +6098,7 @@ body[data-ptg-theme] #ov-ready #btn-go{
     }
     const old = document.getElementById("ptg-stars");
     if (old) old.remove();
-    if (reduced) return;
+    if (reduced || lightweight) return;
 
     if (!document.getElementById("ptg-planets")) {
       const pl = document.createElement("div");
@@ -6106,7 +6199,7 @@ body[data-ptg-theme] #ov-ready #btn-go{
 
   /* ---------- افکت کلیک: موج نئونی ---------- */
   function ripple(e) {
-    if (reduced) return;
+    if (reduced || lightweight) return;
     const el = document.createElement("span");
     el.style.cssText = `position:fixed;left:${e.clientX}px;top:${e.clientY}px;width:6px;height:6px;border-radius:50%;
       pointer-events:none;z-index:998;transform:translate(-50%,-50%);
@@ -6126,7 +6219,7 @@ body[data-ptg-theme] #ov-ready #btn-go{
 
   /* ---------- جشن ستاره‌ای هنگام برد ---------- */
   function burst() {
-    if (reduced) return;
+    if (reduced || lightweight) return;
     const wrap = document.createElement("div");
     wrap.id = "ptg-burst";
     const cx = innerWidth / 2, cy = innerHeight / 2;
@@ -6160,7 +6253,7 @@ body[data-ptg-theme] #ov-ready #btn-go{
   function start() {
     boot();
     injectStyle();
-    document.addEventListener("click", ripple, { passive: true });
+    if (!reduced && !lightweight) document.addEventListener("click", ripple, { passive: true });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
@@ -7509,38 +7602,100 @@ body[data-ptg-theme] #ov-ready #btn-go{
     });
   }
 
+  function showAdminShellError(root, message) {
+    root.replaceChildren();
+    const panel = document.createElement("section");
+    panel.className = "admin-mount-error";
+    panel.setAttribute("role", "alert");
+    panel.style.cssText = "position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:#090f1d;color:#eef6ff";
+    const card = document.createElement("div");
+    card.className = "admin-mount-error-card";
+    card.style.cssText = "width:min(520px,100%);padding:28px;border:1px solid #375477;border-radius:18px;background:#122444;text-align:center";
+    const title = document.createElement("h1");
+    title.textContent = "پنل مدیریت بارگذاری نشد";
+    const detail = document.createElement("p");
+    detail.textContent = message || "اتصال به سرور برقرار نشد.";
+    const retry = document.createElement("button");
+    retry.type = "button"; retry.className = "btn primary"; retry.textContent = "تلاش دوباره";
+    retry.style.cssText = "min-height:44px;padding:8px 14px;border:0;border-radius:10px;background:#60d8f6;color:#081629;font-weight:800";
+    const back = document.createElement("button");
+    back.type = "button"; back.className = "btn ghost"; back.textContent = "بازگشت به بازی";
+    back.style.cssText = "min-height:44px;padding:8px 14px;border:1px solid #496386;border-radius:10px;background:#1b3153;color:#eef6ff;font-weight:800";
+    retry.onclick = () => openAdminPanel();
+    back.onclick = () => {
+      sessionStorage.removeItem("ptg.admin");
+      location.reload();
+    };
+    const actions = document.createElement("div");
+    actions.className = "row";
+    actions.append(retry, back);
+    card.append(title, detail, actions);
+    panel.append(card);
+    root.append(panel);
+  }
+
   async function openAdminPanel() {
     const token = sessionStorage.getItem("ptg.admin");
     if (!token) return false;
+    let root = document.getElementById("ptg-admin-root");
+    if (!root) {
+      root = document.createElement("div");
+      root.id = "ptg-admin-root";
+      document.body.appendChild(root);
+    }
     let response;
     try {
       response = await fetch("/api/admin/panel", {
         headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
       });
-    } catch { toast("پنل مدیریت بارگذاری نشد؛ اتصال را بررسی کن", 3000); return false; }
-    if (!response.ok) {
+    } catch {
+      showAdminShellError(root, "ارتباط با سرور برقرار نشد. اتصال را بررسی کن و دوباره تلاش کن.");
+      document.body.classList.remove("auth-pending");
+      return true;
+    }
+    if (response.status === 401 || response.status === 403) {
       sessionStorage.removeItem("ptg.admin");
+      root.remove();
       return false;
     }
-    const html = await response.text();
-    let root = document.getElementById("ptg-admin-root");
-    if (!root) {
-      root = document.createElement("div");
-      root.id = "ptg-admin-root";
-      root.innerHTML = html;
-      document.body.appendChild(root);
+    if (!response.ok) {
+      showAdminShellError(root, `دریافت پنل با خطای ${response.status} روبه‌رو شد.`);
+      document.body.classList.remove("auth-pending");
+      return true;
+    }
+    let html;
+    try { html = await response.text(); }
+    catch {
+      showAdminShellError(root, "پاسخ پنل قابل خواندن نبود. اتصال را بررسی کن و دوباره تلاش کن.");
+      document.body.classList.remove("auth-pending");
+      return true;
+    }
+    // Start with a fresh mount host: a retry may follow a prior partial mount,
+    // whose dataset flags and delegated listeners belong to the old DOM tree.
+    const freshRoot = document.createElement("div");
+    freshRoot.id = "ptg-admin-root";
+    freshRoot.innerHTML = html;
+    root.replaceWith(freshRoot);
+    root = freshRoot;
+    if (!document.getElementById("ptg-admin-css")) {
       const css = document.createElement("link");
       css.rel = "stylesheet"; css.href = "/admin.css"; css.id = "ptg-admin-css";
       document.head.appendChild(css);
-      const script = document.createElement("script");
-      script.src = "/admin.js"; script.id = "ptg-admin-js";
-      script.onload = () => window.PTGAdminMount?.();
-      script.onerror = () => toast("فایل پنل مدیریت بارگذاری نشد", 3000);
-      document.body.appendChild(script);
-    } else {
-      window.PTGAdminMount?.();
     }
     document.body.classList.remove("auth-pending");
+    if (typeof window.PTGAdminMount === "function") {
+      window.PTGAdminMount();
+    } else {
+      document.getElementById("ptg-admin-js")?.remove();
+      const script = document.createElement("script");
+      script.src = "/admin.js"; script.id = "ptg-admin-js";
+      script.onload = () => {
+        if (typeof window.PTGAdminMount === "function") window.PTGAdminMount();
+        else showAdminShellError(root, "فایل پنل بارگذاری شد اما راه‌اندازی آن کامل نشد.");
+      };
+      script.onerror = () => showAdminShellError(root, "فایل پنل مدیریت دریافت نشد. دوباره تلاش کن یا به بازی برگرد.");
+      document.body.appendChild(script);
+    }
     return true;
   }
 
@@ -8366,6 +8521,8 @@ body[data-ptg-theme] #ov-ready #btn-go{
             <label>نام<input id="pf-first"></label>
             <label>نام خانوادگی<input id="pf-last"></label>
           </div>
+          <label>شمارهٔ دانشجویی<input id="pf-student-id" inputmode="numeric" dir="ltr" minlength="6" maxlength="12" required aria-describedby="pf-student-id-hint"></label>
+          <small id="pf-student-id-hint" class="pf-field-hint">اگر شمارهٔ قبلی آزاد شده، شمارهٔ معتبر تازه را اینجا ثبت کن تا بتوانی بازی کنی.</small>
           <label>شماره تلفن<input id="pf-phone" inputmode="tel" dir="ltr"></label>
           <label>رشتهٔ تحصیلی
             <select id="pf-major">
@@ -8488,6 +8645,7 @@ body[data-ptg-theme] #ov-ready #btn-go{
     // فرم ویرایش
     el.querySelector("#pf-first").value = d.first_name || "";
     el.querySelector("#pf-last").value = d.last_name || "";
+    el.querySelector("#pf-student-id").value = d.student_id || "";
     el.querySelector("#pf-phone").value = d.phone || "";
     const bioEl = el.querySelector("#pf-bio");
     const bioCount = el.querySelector("#pf-bio-count");
@@ -8539,7 +8697,8 @@ body[data-ptg-theme] #ov-ready #btn-go{
         chosenTheme = applyGameTheme(result.theme || nextTheme.id);
         savedTheme = chosenTheme;
         paintThemeChoice();
-        themeStatus.textContent = `✓ تم «${nextTheme.label}» ذخیره شد و روی زمین بازی اعمال شد.`;
+        const confirmedTheme = PROFILE_THEMES.find(theme => theme.id === chosenTheme);
+        themeStatus.textContent = `✓ تم «${confirmedTheme?.label || nextTheme.label}» ذخیره شد و روی همهٔ بخش‌ها اعمال شد.`;
       } catch (error) {
         chosenTheme = applyGameTheme(previousTheme);
         paintThemeChoice();
@@ -8658,6 +8817,7 @@ body[data-ptg-theme] #ov-ready #btn-go{
             player_token: ON.playerToken,
             first_name: el.querySelector("#pf-first").value.trim(),
             last_name: el.querySelector("#pf-last").value.trim(),
+            student_id: el.querySelector("#pf-student-id").value.trim(),
             phone: el.querySelector("#pf-phone").value.trim(),
             major: el.querySelector("#pf-major").value,
             bio: el.querySelector("#pf-bio") ? el.querySelector("#pf-bio").value : "",
@@ -8667,9 +8827,11 @@ body[data-ptg-theme] #ov-ready #btn-go{
         }).then(r => r.json());
         if (!res.ok) throw new Error(res.error || "ذخیره نشد");
         msg.textContent = "✓ تغییرات پروفایل ذخیره شد";
-        ON.playerName = res.name; ON.major = res.major;
+        ON.playerName = res.name; ON.major = res.major; ON.studentId = res.student_id || "";
         sessionStorage.setItem("ptg.name", res.name);
         sessionStorage.setItem("ptg.major", res.major);
+        sessionStorage.setItem("ptg.sid", ON.studentId);
+        el.querySelector("#pf-student-id").value = ON.studentId;
         el.querySelector("#pf-name").textContent = res.name;
         el.querySelector("#pf-major-display").textContent = res.major || "";
         bioDisplay.textContent = res.bio || "";
@@ -8701,7 +8863,10 @@ body[data-ptg-theme] #ov-ready #btn-go{
           }),
         }).then(r => r.json());
         if (!res.ok) throw new Error(res.error || "تغییر نکرد");
-        msg.textContent = "✓ رمز عبور عوض شد";
+        if (!res.player_token) throw new Error("رمز عوض شد اما نشست تازه دریافت نشد؛ دوباره وارد شو.");
+        ON.playerToken = res.player_token;
+        sessionStorage.setItem("ptg.player", res.player_token);
+        msg.textContent = "✓ رمز عوض شد؛ نشست‌های قبلی از حساب خارج شدند.";
         el.querySelector("#pf-cur").value = ""; el.querySelector("#pf-new").value = "";
       } catch (e) {
         msg.textContent = "✕ " + (e.message || "تغییر نکرد");
