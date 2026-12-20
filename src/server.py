@@ -36,7 +36,7 @@ from urllib.parse import parse_qs, urlparse
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from src import auth, state, antifraud, passwords, admin_api, quiz_games, network  # noqa: E402
+from src import auth, state, antifraud, passwords, admin_api, quiz_games, practice_games, network  # noqa: E402
 from src.puzzles import MODE_NAMES  # noqa: E402
 from src.admin_password import bootstrap_admin_password, verify_admin_password  # noqa: E402
 
@@ -76,9 +76,49 @@ PROFILE_THEMES = frozenset({"brand", "violet", "ocean", "mint", "sunset"})
 
 _lock = threading.Lock()
 _free_play_lock = threading.Lock()
-_free_play_sessions: dict[str, dict] = {}
-_FREE_PLAY_TTL_SECONDS = 30 * 60
-_FREE_PLAY_SESSION_LIMIT = 2048
+_FREE_PLAY_TTL_SECONDS = 12 * 60 * 60
+_FREE_PLAY_DESCRIPTIONS = {
+    "sort": "خط‌های برنامه را در ترتیب منطقی کنار هم بچین.",
+    "predict": "کد را بخوان و خروجی واقعی را از میان گزینه‌ها پیدا کن.",
+    "flash": "کد را به خاطر بسپار و پس از ناپدیدشدن خروجی را انتخاب کن.",
+    "graph": "گره‌ها و وزن یال‌ها را دنبال کن تا مسیر کم‌هزینه را بسازی.",
+    "tree": "گره‌های درخت را بر اساس نوع پیمایش خواسته‌شده لمس کن.",
+    "stack": "عملیات پشته را اجرا کن و خروجی‌های آخرین‌ورودی را دنبال کن.",
+    "paging": "ارجاع‌های حافظه را شبیه‌سازی و صفحهٔ قربانی را انتخاب کن.",
+    "huffman": "رشتهٔ بیت را با جدول کد هافمن به متن برگردان.",
+    "dfa": "ماشین حالت را برای هر ورودی به حالت درست هدایت کن.",
+    "sortlive": "عددها را با جابه‌جایی خانه‌های مجاور صعودی مرتب کن.",
+    "knapsack": "ارزش وسایل را بیشینه کن و از ظرفیت کوله عبور نکن.",
+    "konigsberg": "درجهٔ گره‌ها را بررسی و امکان مسیر اویلری را تعیین کن.",
+    "schedule": "کارهای بدون هم‌پوشانی را برای بیشترین ارزش انتخاب کن.",
+    "math": "یک پرسش ریاضی و محاسباتی را با انتخاب پاسخ حل کن.",
+    "trivia": "یک پرسش علمی یا رایانشی کوتاه را پاسخ بده.",
+}
+
+
+def _build_free_play_game(mode: str, lang: str, level: int):
+    if mode in practice_games.GAMES:
+        return practice_games.build(mode, level)
+    return quiz_games.build(mode, lang, level)
+
+
+def _grade_free_play_game(mode: str, private: dict, response):
+    if mode in practice_games.GAMES:
+        return practice_games.grade(mode, private, response)
+    return quiz_games.grade(mode, private, response)
+
+
+def _free_play_points(fixed: int, total: int, level: int, win: bool, mistakes: int) -> int:
+    """A server-calculated practice score, isolated from contest points."""
+    total = max(1, int(total))
+    fixed = max(0, min(total, int(fixed)))
+    level = max(1, min(3, int(level)))
+    base = (100 * level * fixed + total // 2) // total
+    completion = 25 * level if win else 0
+    penalty = min(25 * level, max(0, int(mistakes)) * 5)
+    return max(0, base + completion - penalty)
+
+
 _rate: dict[str, list[float]] = {}
 _feedback_rate: dict[str, list[float]] = {}
 _login_rate: dict[str, list[float]] = {}
@@ -227,6 +267,16 @@ def clean_name(raw, max_len=24) -> str:
     s = (raw or "بی‌نام")
     s = str(s).replace("<", "").replace(">", "").strip()
     return (s or "بی‌نام")[:max_len]
+
+
+def clean_custom_major(raw) -> str:
+    """Validate and normalize the text supplied for the «other major» choice."""
+    if not isinstance(raw, str):
+        return ""
+    value = raw.strip()
+    if len(value) < 2 or len(value) > 40 or any(ord(char) < 32 or char in "<>" for char in value):
+        return ""
+    return value
 
 
 def configured_majors() -> list[str]:
@@ -392,6 +442,10 @@ class H(BaseHTTPRequestHandler):
                     return self._json({"ok": False, "error": "حساب پیدا نشد"}, 404)
                 from src.puzzles import MODE_NAMES as _mode_names
                 prof["badge_names"] = {mode: _mode_names[mode] for mode in prof["badges"] if mode in _mode_names}
+                prof["practice_names"] = {
+                    **_mode_names,
+                    **{mode: details["name"] for mode, details in practice_games.GAMES.items()},
+                }
                 return self._json({"ok": True, **prof})
             if p == "/api/active":
                 return self._json({"ok": True, **admin_api.stage_public()})
@@ -443,12 +497,19 @@ class H(BaseHTTPRequestHandler):
             if p == "/api/majors":
                 return self._json(state.major_stats())
             if p == "/api/free-play/games":
+                games = [
+                    {"mode": mode, "name": quiz_games.MODE_NAMES.get(mode, mode),
+                     "category": "کدنویسی و الگوریتم",
+                     "description": _FREE_PLAY_DESCRIPTIONS.get(mode, "یک چالش کوتاه را حل کن.")}
+                    for mode in quiz_games.MODE_KINDS
+                ]
+                games.extend({
+                    "mode": mode, "name": details["name"], "category": practice_games.CATEGORY,
+                    "description": details["description"],
+                } for mode, details in practice_games.GAMES.items())
                 return self._json({
                     "ok": True,
-                    "games": [
-                        {"mode": mode, "name": quiz_games.MODE_NAMES.get(mode, mode)}
-                        for mode in quiz_games.MODE_KINDS
-                    ],
+                    "games": games,
                     "languages": [
                         {"code": code, "name": name}
                         for code, name in quiz_games.LANG_NAMES.items()
@@ -574,8 +635,16 @@ class H(BaseHTTPRequestHandler):
                 return self.begin_round()
             if p == "/api/free-play/start":
                 return self.free_play_start()
+            if p == "/api/free-play/resume":
+                return self.free_play_resume()
+            if p == "/api/free-play/round-start":
+                return self.free_play_round_start()
+            if p == "/api/free-play/state":
+                return self.free_play_state()
             if p == "/api/free-play/progress":
                 return self.free_play_progress()
+            if p == "/api/free-play/abandon":
+                return self.free_play_abandon()
             if p == "/api/free-play/finish":
                 return self.free_play_finish()
             if p == "/api/round-start":
@@ -682,7 +751,12 @@ class H(BaseHTTPRequestHandler):
         username = str(body.get("username") or "").strip().lower()
         sid = clean_digits(body.get("student_id"), 13)
         raw_major = str(body.get("major") or "").strip()
-        major = clean_name(raw_major, 40) if raw_major else ""
+        if raw_major == "سایر رشته‌ها":
+            major = clean_custom_major(body.get("other_major"))
+            if major == "سایر رشته‌ها":
+                major = ""
+        else:
+            major = clean_name(raw_major, 40) if raw_major else ""
         phone = normalize_phone(body.get("phone"))
         password = str(body.get("password") or "")
 
@@ -698,9 +772,11 @@ class H(BaseHTTPRequestHandler):
             return self._fail("نام کاربری: ۳ تا ۲۰ کاراکتر، فقط حروف/عدد/نقطه/زیرخط", 400)
         if not valid_student_id(sid):
             return self._fail("شماره دانشجویی باید ۶ تا ۱۲ رقم باشد", 400)
-        if not raw_major or raw_major in ("نامشخص",):
+        if not raw_major or raw_major == "نامشخص":
             return self._fail("رشتهٔ تحصیلی را انتخاب کن", 400)
-        if major not in configured_majors():
+        if not major:
+            return self._fail("نام رشتهٔ دیگر را بین ۲ تا ۴۰ نویسه و بدون نویسهٔ نامعتبر بنویس", 400)
+        if raw_major != "سایر رشته‌ها" and major not in configured_majors():
             return self._fail("رشتهٔ انتخاب‌شده در فهرست فعلی سایت نیست", 400)
         if not valid_phone(phone):
             return self._fail("شماره تلفن باید شمارهٔ معتبر همراه ایران باشد (۰۹… یا ‎+۹۸۹…)", 400)
@@ -826,10 +902,15 @@ class H(BaseHTTPRequestHandler):
         major = None
         if "major" in body:
             raw_major = str(body.get("major") or "").strip()
-            major = clean_name(raw_major, 40) if raw_major else ""
-            if not major or major == "نامشخص":
-                return self._fail("رشتهٔ تحصیلی را انتخاب کن", 400)
-            if major not in configured_majors():
+            if raw_major == "سایر رشته‌ها":
+                major = clean_custom_major(body.get("other_major"))
+                if major == "سایر رشته‌ها":
+                    major = ""
+            else:
+                major = clean_name(raw_major, 40) if raw_major else ""
+            if not major or raw_major == "نامشخص":
+                return self._fail("رشتهٔ تحصیلی را انتخاب کن؛ برای سایر رشته‌ها نام دقیق را بنویس", 400)
+            if raw_major != "سایر رشته‌ها" and major not in configured_majors():
                 return self._fail("رشتهٔ انتخاب‌شده در فهرست فعلی سایت نیست", 400)
 
         avatar = None
@@ -894,83 +975,214 @@ class H(BaseHTTPRequestHandler):
         state.audit("player", "password_change", f"pid={pid}")
         return self._json({"ok": True, "player_token": refreshed})
 
+    @staticmethod
+    def _practice_descriptor(session, *, practice_token: str, resumed: bool = False):
+        game = json.loads(json.dumps(session.get("game") or {}, ensure_ascii=False))
+        now_ms = time.time_ns() // 1_000_000
+        preview_remaining_ms = 0
+        if session.get("started") and session.get("mode") == "flash":
+            data = game.get("data") if isinstance(game, dict) else None
+            if isinstance(data, dict) and session.get("preview_started_at_ms") is not None:
+                preview_ms = max(0, int(data.get("preview_seconds") or 5)) * 1000
+                elapsed_ms = max(0, now_ms - int(session["preview_started_at_ms"]))
+                preview_remaining_ms = max(0, preview_ms - elapsed_ms)
+                if preview_remaining_ms <= 0:
+                    data.pop("preview", None)
+                    data.pop("preview_seconds", None)
+                else:
+                    data["preview_seconds"] = max(1, (preview_remaining_ms + 999) // 1000)
+        total = max(1, int(session.get("units") or 1))
+        fixed = max(0, min(total, int(session.get("fixed") or 0)))
+        mistakes = max(0, int(session.get("mistakes") or 0))
+        score_preview = _free_play_points(
+            fixed, total, int(session.get("level") or 1), bool(session.get("full")), mistakes,
+        )
+        return {
+            "ok": True, "active": True, "practice": True, "practice_token": practice_token,
+            "resumed": bool(resumed), "started": bool(session.get("started")),
+            "mode": session.get("mode"),
+            "mode_name": game.get("name") or game.get("title") or session.get("mode"),
+            "game_index": 1, "games_total": 1, "lang": session.get("lang"),
+            "level": int(session.get("level") or 1), "line_count": total,
+            "seconds": 0, "shields": 0, "bonus": 0, "game": game,
+            "preview_remaining_ms": preview_remaining_ms,
+            "progress": {"fixed": fixed, "mistakes": mistakes, "full": bool(session.get("full")),
+                         "score_preview": score_preview},
+            "ui_state": session.get("ui_state") or {},
+        }
+
+    def _free_play_session(self, body, player, *, active_only=True):
+        practice_token = str(body.get("practice_token") or "")
+        if len(practice_token) < 32:
+            return None, self._fail("توکن بازی آزاد نامعتبر است", 401)
+        now = int(time.time())
+        session = state.get_practice_session(
+            practice_token, now=now, active_only=active_only,
+        )
+        if not session:
+            return None, self._fail("این بازی تمرینی دیگر فعال نیست؛ یک بازی تازه شروع کن", 410)
+        if int(session.get("player_id") or 0) != int(player["id"]):
+            return None, self._fail("این بازی آزاد متعلق به حساب دیگری است", 403)
+        if active_only and session.get("status") != "active":
+            return None, self._fail("این بازی تمرینی دیگر فعال نیست؛ یک بازی تازه شروع کن", 410)
+        if active_only and int(session.get("expires_at") or 0) <= now:
+            return None, self._fail("مهلت این بازی آزاد تمام شده است؛ یک بازی تازه شروع کن", 410)
+        return session, None
+
     def free_play_start(self):
-        """Issue an unranked, in-memory practice puzzle without touching contest state."""
+        """Create an unranked, persistent attempt; contest rounds remain untouched."""
         player = self._player()
         if not player:
             return self._fail("اول وارد حساب کاربری شو", 401)
         body = self._body()
         mode = str(body.get("mode") or "").strip()
-        lang = str(body.get("lang") or "js").strip()
+        is_math = mode in practice_games.GAMES
+        lang = "math" if is_math else str(body.get("lang") or "js").strip()
         try:
             level = int(body.get("level") or 2)
         except (TypeError, ValueError):
             return self._fail("سطح بازی نامعتبر است", 400)
-        if mode not in quiz_games.MODE_KINDS:
+        if mode not in quiz_games.MODE_KINDS and not is_math:
             return self._fail("بازی انتخاب‌شده نامعتبر است", 400)
-        if lang not in quiz_games.LANG_NAMES:
+        if not is_math and lang not in quiz_games.LANG_NAMES:
             return self._fail("زبان انتخاب‌شده نامعتبر است", 400)
         if level not in quiz_games.LEVEL_NAMES:
             return self._fail("سطح بازی نامعتبر است", 400)
         try:
-            game, private = quiz_games.build(mode, lang, level)
+            game, private = _build_free_play_game(mode, lang, level)
         except (TypeError, ValueError) as exc:
             return self._fail(str(exc) or "ساخت بازی تمرینی ممکن نشد", 400)
         if not isinstance(private, dict) or not isinstance(game, dict):
             return self._fail("دادهٔ بازی معتبر نیست", 500)
 
         practice_token = secrets.token_urlsafe(32)
-        now = time.time()
+        now = int(time.time())
         with _free_play_lock:
-            expired = [key for key, item in _free_play_sessions.items()
-                       if float(item.get("expires_at") or 0) <= now]
-            for key in expired:
-                _free_play_sessions.pop(key, None)
-            if len(_free_play_sessions) >= _FREE_PLAY_SESSION_LIMIT:
-                oldest = min(_free_play_sessions, key=lambda key: _free_play_sessions[key]["created_at"])
-                _free_play_sessions.pop(oldest, None)
-            _free_play_sessions[practice_token] = {
-                "player_id": int(player["id"]), "mode": mode, "lang": lang, "level": level,
-                "game": game, "private": private, "fixed": 0, "mistakes": 0, "full": False,
-                "created_at": now, "expires_at": now + _FREE_PLAY_TTL_SECONDS,
-            }
-        return self._json({
-            "ok": True, "practice": True, "practice_token": practice_token,
-            "mode": mode, "mode_name": quiz_games.MODE_NAMES.get(mode, mode),
-            "game_index": 1, "games_total": 1, "lang": lang, "level": level,
-            "line_count": max(1, int(private.get("units") or 1)),
-            "seconds": 0, "shields": 0, "bonus": 0, "game": game,
-        })
+            session = state.create_practice_session(
+                practice_token, int(player["id"]), mode, lang, level, game, private,
+                max(1, int(private.get("units") or 1)), now=now,
+                expires_at=now + _FREE_PLAY_TTL_SECONDS,
+            )
+        return self._json(self._practice_descriptor(session, practice_token=practice_token))
+
+    def free_play_resume(self):
+        player = self._player()
+        if not player:
+            return self._fail("اول وارد حساب کاربری شو", 401)
+        body = self._body()
+        with _free_play_lock:
+            session, error = self._free_play_session(body, player)
+            if error:
+                return error
+            token = str(body.get("practice_token") or "")
+            return self._json(self._practice_descriptor(session, practice_token=token, resumed=True))
+
+    def free_play_round_start(self):
+        player = self._player()
+        if not player:
+            return self._fail("اول وارد حساب کاربری شو", 401)
+        body = self._body()
+        with _free_play_lock:
+            session, error = self._free_play_session(body, player)
+            if error:
+                return error
+            token = str(body.get("practice_token") or "")
+            preview = session.get("mode") == "flash"
+            started = state.start_practice_session(
+                token, int(player["id"]), now=int(time.time()),
+                expires_at=int(time.time()) + _FREE_PLAY_TTL_SECONDS, preview=preview,
+            )
+            if not started:
+                return self._fail("شروع بازی تمرینی ممکن نشد", 410)
+            return self._json(self._practice_descriptor(started, practice_token=token))
+
+    def free_play_state(self):
+        player = self._player()
+        if not player:
+            return self._fail("اول وارد حساب کاربری شو", 401)
+        body = self._body()
+        ui_state, ui_error = self._validated_ui_state(body.get("ui_state"))
+        if ui_error:
+            return self._fail(ui_error, 400)
+        with _free_play_lock:
+            session, error = self._free_play_session(body, player)
+            if error:
+                return error
+            now = int(time.time())
+            saved = state.save_practice_ui_state(
+                str(body.get("practice_token") or ""), int(player["id"]), ui_state,
+                now=now, expires_at=now + _FREE_PLAY_TTL_SECONDS,
+            )
+            if not saved:
+                return self._fail("وضعیت بازی دیگر فعال نیست", 410)
+        return self._json({"ok": True})
 
     def free_play_progress(self):
         player = self._player()
         if not player:
             return self._fail("اول وارد حساب کاربری شو", 401)
         body = self._body()
-        practice_token = str(body.get("practice_token") or "")
-        if len(practice_token) < 32:
-            return self._fail("توکن بازی آزاد نامعتبر است", 401)
-        now = time.time()
+        ui_state = None
+        if "ui_state" in body:
+            ui_state, ui_error = self._validated_ui_state(body.get("ui_state"))
+            if ui_error:
+                return self._fail(ui_error, 400)
         with _free_play_lock:
-            session = _free_play_sessions.get(practice_token)
-            if not session or float(session.get("expires_at") or 0) <= now:
-                _free_play_sessions.pop(practice_token, None)
-                return self._fail("مهلت این بازی آزاد تمام شده است؛ بازی تازه‌ای شروع کن", 410)
-            if int(session["player_id"]) != int(player["id"]):
-                return self._fail("این بازی آزاد متعلق به حساب دیگری است", 403)
-            result = quiz_games.grade(session["mode"], session["private"], body.get("response"))
+            session, error = self._free_play_session(body, player)
+            if error:
+                return error
+            result = _grade_free_play_game(session["mode"], session["private"], body.get("response"))
             current = max(0, int(result.get("correct_units") or 0))
-            session["fixed"] = max(int(session.get("fixed") or 0), current)
-            session["mistakes"] = int(session.get("mistakes") or 0) + int(bool(result.get("mistake")))
-            session["full"] = bool(session.get("full") or result.get("full"))
+            now = int(time.time())
+            updated = state.save_practice_session(
+                str(body.get("practice_token") or ""), int(player["id"]), now=now,
+                expires_at=now + _FREE_PLAY_TTL_SECONDS, ui_state=ui_state, fixed=current,
+                add_mistakes=int(bool(result.get("mistake"))), full=bool(result.get("full")),
+            )
+            if not updated:
+                return self._fail("این بازی تمرینی دیگر فعال نیست", 410)
+            fixed = max(0, int(updated.get("fixed") or 0))
+            mistakes = max(0, int(updated.get("mistakes") or 0))
+            total = max(1, int(result.get("total_units") or session.get("units") or 1))
+            score_preview = _free_play_points(
+                fixed, total, int(updated.get("level") or 1), bool(updated.get("full")), mistakes,
+            )
             return self._json({
-                "ok": True, "correct_units": session["fixed"], "response_units": current,
-                "total_units": max(1, int(result.get("total_units") or 1)),
-                "full": bool(result.get("full")), "remaining": 0,
+                "ok": True, "correct_units": fixed, "response_units": current,
+                "total_units": total, "full": bool(result.get("full")), "remaining": 0,
                 "bonus_added": 0, "bonus_awarded": 0,
-                "mistakes": session["mistakes"], "shields_left": 0,
-                "exhausted": False, "score_preview": 0,
+                "mistakes": mistakes, "shields_left": 0,
+                "exhausted": False, "score_preview": score_preview,
             })
+
+    def free_play_abandon(self):
+        player = self._player()
+        if not player:
+            return self._fail("اول وارد حساب کاربری شو", 401)
+        body = self._body()
+        with _free_play_lock:
+            session, error = self._free_play_session(body, player)
+            if error:
+                return error
+            abandoned = state.abandon_practice_session(
+                str(body.get("practice_token") or ""), int(player["id"]), now=int(time.time()),
+            )
+            if not abandoned:
+                return self._fail("این بازی دیگر فعال نیست", 410)
+        return self._json({"ok": True, "abandoned": True})
+
+    @staticmethod
+    def _practice_finish_response(result, session):
+        return {
+            "ok": True, "practice": True, "win": bool(result.get("win")),
+            "outcome": result.get("outcome") or "partial", "score": int(result.get("score") or 0),
+            "correct_lines": int(result.get("correct_units") or 0),
+            "total_lines": max(1, int(result.get("total_units") or 1)),
+            "mistakes": int(result.get("mistakes") or 0), "time_left": 0,
+            "timed_out": False,
+            "explanation": str(session.get("private", {}).get("explanation") or "")[:500],
+            "server_trusted": True,
+        }
 
     def free_play_finish(self):
         player = self._player()
@@ -980,17 +1192,20 @@ class H(BaseHTTPRequestHandler):
         practice_token = str(body.get("practice_token") or "")
         if len(practice_token) < 32:
             return self._fail("توکن بازی آزاد نامعتبر است", 401)
-        now = time.time()
         with _free_play_lock:
-            session = _free_play_sessions.get(practice_token)
-            if not session or float(session.get("expires_at") or 0) <= now:
-                _free_play_sessions.pop(practice_token, None)
-                return self._fail("مهلت این بازی آزاد تمام شده است؛ بازی تازه‌ای شروع کن", 410)
-            if int(session["player_id"]) != int(player["id"]):
-                return self._fail("این بازی آزاد متعلق به حساب دیگری است", 403)
+            session, error = self._free_play_session(body, player, active_only=False)
+            if error:
+                return error
+            existing = state.get_practice_result(int(session["id"]))
+            if existing:
+                return self._json(self._practice_finish_response(existing, session))
+            now = int(time.time())
+            if session.get("status") != "active" or int(session.get("expires_at") or 0) <= now:
+                return self._fail("این بازی تمرینی دیگر فعال نیست؛ یک بازی تازه شروع کن", 410)
             response = body.get("response") if isinstance(body.get("response"), dict) else {}
-            result = quiz_games.grade(session["mode"], session["private"], response)
+            result = _grade_free_play_game(session["mode"], session["private"], response)
             fixed = max(int(session.get("fixed") or 0), int(result.get("correct_units") or 0))
+            total = max(1, int(session.get("units") or result.get("total_units") or 1))
             forfeit = body.get("forfeit") is True or body.get("forfeit") == 1
             reason = str(body.get("reason") or "")
             win = bool((session.get("full") or result.get("full")) and not forfeit)
@@ -1004,15 +1219,17 @@ class H(BaseHTTPRequestHandler):
                 outcome = "loss"
             else:
                 outcome = "partial"
-            total = max(1, int(session["private"].get("units") or 1))
-            explanation = str(result.get("explanation") or "")[:500]
-            _free_play_sessions.pop(practice_token, None)
-        return self._json({
-            "ok": True, "practice": True, "win": win, "outcome": outcome,
-            "score": 0, "correct_lines": fixed, "total_lines": total,
-            "mistakes": int(session.get("mistakes") or 0), "time_left": 0,
-            "timed_out": False, "explanation": explanation, "server_trusted": True,
-        })
+            score = _free_play_points(
+                fixed, total, int(session.get("level") or 1), win, int(session.get("mistakes") or 0),
+            )
+            saved = state.complete_practice_session(
+                practice_token, int(player["id"]), score=score, win=win, outcome=outcome,
+                mistakes=int(session.get("mistakes") or 0), correct_units=fixed,
+                total_units=total, now=now,
+            )
+            if not saved:
+                return self._fail("ثبت نتیجهٔ تمرین ممکن نشد", 409)
+            return self._json(self._practice_finish_response(saved, session))
 
     def begin_round(self):
         body = self._body()

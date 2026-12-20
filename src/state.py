@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sqlite3
@@ -122,6 +123,48 @@ CREATE TABLE IF NOT EXISTS player_rewards (
     created_by TEXT NOT NULL DEFAULT 'admin'
 );
 CREATE INDEX IF NOT EXISTS idx_player_rewards_created ON player_rewards(player_id, created_at DESC);
+
+-- Free-play sessions and attempts are kept wholly separate from contest rounds/scores.
+CREATE TABLE IF NOT EXISTS practice_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    token_hash TEXT NOT NULL UNIQUE,
+    player_id INTEGER NOT NULL,
+    mode TEXT NOT NULL,
+    lang TEXT NOT NULL,
+    level INTEGER NOT NULL,
+    game_json TEXT NOT NULL,
+    answer_json TEXT NOT NULL,
+    units INTEGER NOT NULL DEFAULT 1,
+    fixed INTEGER NOT NULL DEFAULT 0,
+    mistakes INTEGER NOT NULL DEFAULT 0,
+    full INTEGER NOT NULL DEFAULT 0,
+    ui_state TEXT NOT NULL DEFAULT '{}',
+    status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','completed','abandoned')),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    started_at_ms INTEGER,
+    preview_started_at_ms INTEGER,
+    expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_practice_sessions_player ON practice_sessions(player_id, status, expires_at DESC);
+
+CREATE TABLE IF NOT EXISTS practice_results (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER NOT NULL UNIQUE,
+    player_id INTEGER NOT NULL,
+    mode TEXT NOT NULL,
+    lang TEXT NOT NULL,
+    level INTEGER NOT NULL,
+    score INTEGER NOT NULL DEFAULT 0,
+    win INTEGER NOT NULL DEFAULT 0,
+    outcome TEXT NOT NULL DEFAULT 'partial',
+    mistakes INTEGER NOT NULL DEFAULT 0,
+    correct_units INTEGER NOT NULL DEFAULT 0,
+    total_units INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_practice_results_player ON practice_results(player_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_practice_results_best ON practice_results(player_id, mode, score DESC);
 
 CREATE TABLE IF NOT EXISTS flags (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -252,6 +295,215 @@ def init() -> None:
         if "seen_at_ms" not in cols:
             con.execute("UPDATE rounds SET seen_at_ms=seen_at*1000 WHERE seen_at IS NOT NULL")
     _ready["initialized"] = True
+
+
+def _practice_token_hash(token: str) -> str:
+    return hashlib.sha256(str(token).encode("utf-8")).hexdigest()
+
+
+def _practice_session_from_row(row) -> dict | None:
+    if not row:
+        return None
+    item = dict(row)
+    for source, target, fallback in (
+        ("game_json", "game", {}), ("answer_json", "private", {}), ("ui_state", "ui_state", {}),
+    ):
+        try:
+            parsed = json.loads(item.pop(source, "{}"))
+            item[target] = parsed if isinstance(parsed, dict) else fallback
+        except (TypeError, ValueError):
+            item[target] = fallback
+    item["full"] = bool(item.get("full"))
+    item["started"] = item.get("started_at_ms") is not None
+    return item
+
+
+def create_practice_session(token: str, player_id: int, mode: str, lang: str, level: int,
+                            game: dict, private: dict, units: int, *, now: int, expires_at: int) -> dict:
+    """Start a durable unranked attempt without writing to contest tables."""
+    token_hash = _practice_token_hash(token)
+    encoded_game = json.dumps(game, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    encoded_private = json.dumps(private, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        # Only the newest active attempt is resumable; old unfinished attempts
+        # remain as audit rows, but are not deleted or counted as results.
+        con.execute(
+            "UPDATE practice_sessions SET status='abandoned', updated_at=? "
+            "WHERE player_id=? AND status='active'",
+            (int(now), int(player_id)),
+        )
+        cur = con.execute(
+            """INSERT INTO practice_sessions
+               (token_hash, player_id, mode, lang, level, game_json, answer_json, units,
+                fixed, mistakes, full, ui_state, status, created_at, updated_at, expires_at)
+               VALUES (?,?,?,?,?,?,?,?,0,0,0,'{}','active',?,?,?)""",
+            (token_hash, int(player_id), str(mode), str(lang), int(level), encoded_game,
+             encoded_private, max(1, int(units)), int(now), int(now), int(expires_at)),
+        )
+        row = con.execute("SELECT * FROM practice_sessions WHERE id=?", (cur.lastrowid,)).fetchone()
+    return _practice_session_from_row(row) or {}
+
+
+def get_practice_session(token: str, player_id: int | None = None, *, now: int | None = None,
+                         active_only: bool = True) -> dict | None:
+    token_hash = _practice_token_hash(token)
+    clauses = ["token_hash=?"]
+    params: list[object] = [token_hash]
+    if player_id is not None:
+        clauses.append("player_id=?")
+        params.append(int(player_id))
+    if active_only:
+        clauses.append("status='active'")
+        if now is not None:
+            clauses.append("expires_at>? ")
+            params.append(int(now))
+    with connect() as con:
+        row = con.execute(
+            "SELECT * FROM practice_sessions WHERE " + " AND ".join(clauses) + " LIMIT 1", params,
+        ).fetchone()
+    return _practice_session_from_row(row)
+
+
+def start_practice_session(token: str, player_id: int, *, now: int, expires_at: int,
+                           preview: bool = False) -> dict | None:
+    token_hash = _practice_token_hash(token)
+    now_ms = time.time_ns() // 1_000_000
+    preview_start = now_ms if preview else None
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        con.execute(
+            "UPDATE practice_sessions SET started_at_ms=COALESCE(started_at_ms,?), "
+            "preview_started_at_ms=CASE WHEN ? THEN COALESCE(preview_started_at_ms,?) "
+            "ELSE preview_started_at_ms END, updated_at=?, expires_at=? "
+            "WHERE token_hash=? AND player_id=? AND status='active' AND expires_at>?",
+            (now_ms, int(preview), preview_start, int(now), int(expires_at), token_hash,
+             int(player_id), int(now)),
+        )
+        row = con.execute(
+            "SELECT * FROM practice_sessions WHERE token_hash=? AND player_id=? AND status='active'",
+            (token_hash, int(player_id)),
+        ).fetchone()
+    return _practice_session_from_row(row)
+
+
+def save_practice_session(token: str, player_id: int, *, now: int, expires_at: int,
+                          ui_state: dict | None = None, fixed: int | None = None,
+                          add_mistakes: int = 0, full: bool = False) -> dict | None:
+    token_hash = _practice_token_hash(token)
+    ui_json = (json.dumps(ui_state, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+               if isinstance(ui_state, dict) else None)
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        row = con.execute(
+            "SELECT id, fixed, mistakes, full FROM practice_sessions "
+            "WHERE token_hash=? AND player_id=? AND status='active' AND expires_at>?",
+            (token_hash, int(player_id), int(now)),
+        ).fetchone()
+        if not row:
+            return None
+        next_fixed = max(int(row["fixed"] or 0), int(fixed or 0))
+        con.execute(
+            "UPDATE practice_sessions SET fixed=?, mistakes=mistakes+?, full=MAX(full,?), "
+            "ui_state=COALESCE(?,ui_state), updated_at=?, expires_at=? WHERE id=?",
+            (next_fixed, max(0, int(add_mistakes)), int(bool(full)), ui_json,
+             int(now), int(expires_at), int(row["id"])),
+        )
+        updated = con.execute("SELECT * FROM practice_sessions WHERE id=?", (row["id"],)).fetchone()
+    return _practice_session_from_row(updated)
+
+
+def abandon_practice_session(token: str, player_id: int, *, now: int) -> bool:
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        cur = con.execute(
+            "UPDATE practice_sessions SET status='abandoned', updated_at=? "
+            "WHERE token_hash=? AND player_id=? AND status='active'",
+            (int(now), _practice_token_hash(token), int(player_id)),
+        )
+        return bool(cur.rowcount)
+
+
+def get_practice_result(session_id: int) -> dict | None:
+    with connect() as con:
+        row = con.execute("SELECT * FROM practice_results WHERE session_id=?", (int(session_id),)).fetchone()
+    return dict(row) if row else None
+
+
+def save_practice_ui_state(token: str, player_id: int, ui_state: dict, *, now: int,
+                           expires_at: int) -> bool:
+    encoded = json.dumps(ui_state, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        cur = con.execute(
+            "UPDATE practice_sessions SET ui_state=?, updated_at=?, expires_at=? "
+            "WHERE token_hash=? AND player_id=? AND status='active' AND expires_at>?",
+            (encoded, int(now), int(expires_at), _practice_token_hash(token), int(player_id), int(now)),
+        )
+        return bool(cur.rowcount)
+
+
+def complete_practice_session(token: str, player_id: int, *, score: int, win: bool,
+                               outcome: str, mistakes: int, correct_units: int,
+                               total_units: int, now: int) -> dict | None:
+    """Record one attempt once; repeated finish requests return the same result."""
+    token_hash = _practice_token_hash(token)
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        session = con.execute(
+            "SELECT * FROM practice_sessions WHERE token_hash=? AND player_id=?",
+            (token_hash, int(player_id)),
+        ).fetchone()
+        if not session:
+            return None
+        existing = con.execute(
+            "SELECT * FROM practice_results WHERE session_id=?", (int(session["id"]),),
+        ).fetchone()
+        if existing:
+            return dict(existing)
+        if session["status"] != "active":
+            return None
+        cur = con.execute(
+            """INSERT INTO practice_results
+               (session_id, player_id, mode, lang, level, score, win, outcome, mistakes,
+                correct_units, total_units, created_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (int(session["id"]), int(player_id), session["mode"], session["lang"],
+             int(session["level"]), max(0, int(score)), int(bool(win)), str(outcome),
+             max(0, int(mistakes)), max(0, int(correct_units)), max(1, int(total_units)), int(now)),
+        )
+        con.execute(
+            "UPDATE practice_sessions SET status='completed', updated_at=? WHERE id=? AND status='active'",
+            (int(now), int(session["id"])),
+        )
+        result = con.execute("SELECT * FROM practice_results WHERE id=?", (cur.lastrowid,)).fetchone()
+    return dict(result) if result else None
+
+
+def practice_profile(player_id: int) -> dict:
+    """Practice totals and best-per-game records; never includes contest scores."""
+    with connect() as con:
+        total = con.execute(
+            "SELECT COUNT(*) AS plays, COALESCE(SUM(score),0) AS score "
+            "FROM practice_results WHERE player_id=?", (int(player_id),),
+        ).fetchone()
+        rows = con.execute(
+            """SELECT mode, COUNT(*) AS plays, COALESCE(MAX(score),0) AS best_score,
+                      COALESCE(SUM(CASE WHEN win=1 THEN 1 ELSE 0 END),0) AS wins,
+                      COALESCE(MAX(CASE WHEN win=1 THEN score ELSE 0 END),0) AS best_win
+               FROM practice_results WHERE player_id=? GROUP BY mode""",
+            (int(player_id),),
+        ).fetchall()
+    return {
+        "score": int(total["score"] or 0),
+        "plays": int(total["plays"] or 0),
+        "records": {str(row["mode"]): {
+            "plays": int(row["plays"] or 0),
+            "best_score": int(row["best_score"] or 0),
+            "wins": int(row["wins"] or 0),
+            "best_win": int(row["best_win"] or 0),
+        } for row in rows},
+    }
 
 
 # ---------------- players ----------------
@@ -624,8 +876,8 @@ def score_result(score_id: int) -> dict | None:
     return dict(row) if row else None
 
 
-def stage_scores():
-    """جدول مجموعی مسابقه؛ امتیاز هر بازی تمام‌شده در مجموع حساب می‌شود."""
+def _stage_score_rows(limit: int | None = None):
+    """The single ranking source used by both the board and profile."""
     cfg = get_active()
     key = f"{int(cfg.get('stage') or 1)}:{int(cfg.get('start_at') or 0)}"
     games = cfg.get("games")
@@ -635,6 +887,8 @@ def stage_scores():
     if not games:
         games = [cfg.get("mode") or "sort"]
     marks = ",".join("?" for _ in games)
+    limit_sql = " LIMIT ?" if limit is not None else ""
+    params = (key, *games, key, int(limit)) if limit is not None else (key, *games, key)
     with connect() as con:
         rows = con.execute(f"""
             SELECT s.player_id, MAX(s.name) AS name, SUM(s.score) AS score,
@@ -647,15 +901,21 @@ def stage_scores():
                 WHERE r2.stage_key=? AND r2.player_id=s.player_id AND r2.mode=r.mode
               )
             GROUP BY s.player_id
-            ORDER BY score DESC, games_played DESC, first_id ASC LIMIT 20
-        """, (key, *games, key)).fetchall()
+            ORDER BY score DESC, games_played DESC, first_id ASC{limit_sql}
+        """, params).fetchall()
+    return [dict(row) for row in rows], len(games)
+
+
+def stage_scores():
+    """جدول مجموعی مسابقه؛ امتیاز هر بازی تمام‌شده در مجموع حساب می‌شود."""
+    rows, games_total = _stage_score_rows(20)
     return [{
-        "name": r["name"], "score": int(r["score"] or 0),
-        "win": int(r["wins"] or 0) == len(games),
-        "lines": f"{int(r['games_played'])}/{len(games)} بازی",
-        "games_played": int(r["games_played"]), "games_total": len(games),
+        "name": row["name"], "score": int(row["score"] or 0),
+        "win": int(row["wins"] or 0) == games_total,
+        "lines": f"{int(row['games_played'])}/{games_total} بازی",
+        "games_played": int(row["games_played"]), "games_total": games_total,
         "timeLeft": 0,
-    } for r in rows]
+    } for row in rows]
 
 
 def top_scores(limit: int = 20):
@@ -842,7 +1102,7 @@ def release_student_id(pid: int) -> None:
 
 
 def delete_player(pid: int) -> None:
-    """Remove an account and all associated results, rounds, and moderation flags."""
+    """Remove an account and its associated contest and practice records."""
     with connect() as con:
         con.execute("BEGIN IMMEDIATE")
         con.execute("""DELETE FROM flags WHERE player_id=?
@@ -850,6 +1110,8 @@ def delete_player(pid: int) -> None:
                         OR score_id IN (SELECT id FROM scores WHERE player_id=?)""", (pid, pid, pid))
         con.execute("DELETE FROM scores WHERE player_id=?", (pid,))
         con.execute("DELETE FROM rounds WHERE player_id=?", (pid,))
+        con.execute("DELETE FROM practice_results WHERE player_id=?", (pid,))
+        con.execute("DELETE FROM practice_sessions WHERE player_id=?", (pid,))
         con.execute("DELETE FROM player_rewards WHERE player_id=?", (pid,))
         con.execute("DELETE FROM feedback WHERE player_id=?", (pid,))
         con.execute("DELETE FROM players WHERE id=?", (pid,))
@@ -1055,7 +1317,8 @@ def delete_all_participant_data() -> dict[str, int] | None:
     Return None while a contest is open. Site/admin settings and the admin audit
     log intentionally remain untouched.
     """
-    tables = ("players", "scores", "rounds", "flags", "player_rewards", "feedback")
+    tables = ("players", "scores", "rounds", "practice_sessions", "practice_results",
+              "flags", "player_rewards", "feedback")
     with connect() as con:
         con.execute("BEGIN IMMEDIATE")
         active_row = con.execute("SELECT value FROM settings WHERE key='active'").fetchone()
@@ -1083,7 +1346,8 @@ def delete_all_participant_data() -> dict[str, int] | None:
         }
         # No FK cascades are assumed: older databases may not declare these
         # relationships, so remove dependent records explicitly in one transaction.
-        for table in ("flags", "scores", "rounds", "player_rewards", "feedback", "players"):
+        for table in ("flags", "scores", "rounds", "practice_results", "practice_sessions",
+                      "player_rewards", "feedback", "players"):
             con.execute(f"DELETE FROM {table}")
     return counts
 
@@ -1351,23 +1615,14 @@ def player_profile(pid: int) -> dict | None:
             "FROM scores WHERE player_id=?",
             (pid,),
         ).fetchone()
-        mine = con.execute("SELECT MAX(score) AS best FROM scores WHERE player_id=?", (pid,)).fetchone()
-        my_best = mine["best"]
-        rank = con.execute("""
-            SELECT COUNT(*) AS better FROM (
-              SELECT player_id, MAX(score) AS best
-              FROM scores WHERE player_id IS NOT NULL GROUP BY player_id
-            ) WHERE best > ?
-        """, (my_best if my_best is not None else 0,)).fetchone()
-        below = con.execute("""
-            SELECT COUNT(*) AS lower FROM (
-              SELECT player_id, MAX(score) AS best
-              FROM scores WHERE player_id IS NOT NULL GROUP BY player_id
-            ) WHERE best < ?
-        """, (my_best if my_best is not None else -1,)).fetchone()
-        ranked = con.execute("SELECT COUNT(DISTINCT player_id) AS total FROM scores WHERE player_id IS NOT NULL").fetchone()
-    has_scores = int(agg["plays"] or 0) > 0
-    rank_value = int(rank["better"] or 0) + 1 if has_scores else None
+    stage_rows, _stage_games = _stage_score_rows()
+    rank_value = next(
+        (index for index, stage_row in enumerate(stage_rows, start=1)
+         if stage_row.get("player_id") is not None and int(stage_row["player_id"]) == int(pid)),
+        None,
+    )
+    ranked_players = len(stage_rows)
+    practice = practice_profile(pid)
     return {
         "id": row["id"],
         "name": row.get("name", ""),
@@ -1385,8 +1640,9 @@ def player_profile(pid: int) -> dict | None:
         "wins": int(agg["wins"] or 0),
         "best": int(agg["best"] or 0),
         "rank": rank_value,
-        "ranked_players": int(ranked["total"] or 0),
-        "better_than": int(below["lower"] or 0) if has_scores else 0,
+        "ranked_players": ranked_players,
+        "better_than": max(0, rank_value - 1) if rank_value is not None else 0,
+        "practice": practice,
         "badges": badges,
         "rewards": rewards,
     }

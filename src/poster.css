@@ -1698,3 +1698,19 @@ html body #alt-stage .dfa-node:not(#ptg-static-never-a):not(#ptg-static-never-b)
   transform: translate(-50%, -50%) !important;
 }
 html body :focus-visible { outline: 2px solid var(--gx-violet, #a855ff); outline-offset: 2px; }
+
+/* Practice points and records are visible as a separate, unranked profile section. */
+#ov-profile .pf-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+#ov-profile .pf-stat{min-width:0}
+#ov-profile .pf-practice-score{border-color:#b9e8dc;background:linear-gradient(145deg,#effcf8,#e2f6f0);color:#155d4b}
+#ov-profile .pf-practice-score b{color:#087c63}
+#ov-profile .pf-practice-record-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+#ov-profile .pf-practice-record{display:grid;gap:4px;min-width:0;padding:10px 12px;border:1px solid #e3d9f1;border-radius:12px;background:#faf8ff}
+#ov-profile .pf-practice-record b{color:#45247c;font-size:.82rem}
+#ov-profile .pf-practice-record span{color:#716583;font-size:.72rem;line-height:1.65}
+#ov-profile .pf-practice-records .pf-field-hint{margin:5px 0;color:#706487}
+@media(max-width:760px){#ov-profile .pf-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){
+  #ov-profile .pf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ov-profile .pf-practice-record-list{grid-template-columns:1fr;gap:6px}
+}

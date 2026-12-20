@@ -33,6 +33,13 @@
     trivia: { task: "دانش عمومی علمی", win: "یک حقیقت علمی یا رایانشی را با اطمینان شکار کردی." },
   };
 
+  function isPracticeChoiceMode(mode) {
+    return String(mode || "").startsWith("practice_");
+  }
+  function isChoiceMode(mode) {
+    return ["predict", "flash", "math", "trivia"].includes(mode) || isPracticeChoiceMode(mode);
+  }
+
   function make(tag, cls = "", text = undefined) {
     const element = document.createElement(tag);
     if (cls) element.className = cls;
@@ -108,15 +115,20 @@
       dfa: "گام ماشین", sortlive: "جابه‌جایی", knapsack: "ارزش انتخاب‌شده",
       konigsberg: "گره‌های فرد", schedule: "ارزش زمان‌بندی", math: "گام ریاضی", trivia: "پاسخ علمی",
     };
-    setText("hud-lang", ({ js: "JS", py: "PY", cpp: "C++", java: "JAVA" })[Q.payload?.lang] || "—");
+    const practiceNames = {
+      practice_calc: "محاسبهٔ سریع", practice_sequence: "دنبالهٔ عددی", practice_fractions: "مقایسهٔ کسرها",
+      practice_powers: "توان و ریشه", practice_equation: "معادلهٔ ساده", practice_percent: "درصد",
+      practice_units: "تبدیل واحد", practice_probability: "احتمال", practice_number_logic: "منطق عددی",
+    };
+    setText("hud-lang", ({ js: "JS", py: "PY", cpp: "C++", java: "JAVA", math: "محاسبات" })[Q.payload?.lang] || "—");
     setText("hud-level", Q.game?.level_name || "—");
     setText("hud-progress-lbl", "پیشرفت تأییدشده");
     setText("hud-progress", `${fa(Q.serverFixed)}/${fa(Q.payload?.line_count || 0)}`);
     setText("hud-shields", Q.practice ? "تمرین" : `🛡 ${fa(Q.shields)}`);
     const scoreLabel = $("hud-score")?.previousElementSibling;
-    if (scoreLabel) scoreLabel.textContent = Q.practice ? "حالت" : (Q.finalized ? "امتیاز نهایی" : "امتیاز سرور");
-    setText("hud-score", Q.practice ? "—" : fa(Q.serverScore));
-    setText("hud-mult", Q.practice ? "∞" : "×1");
+    if (scoreLabel) scoreLabel.textContent = Q.practice ? "امتیاز تمرین" : (Q.finalized ? "امتیاز نهایی" : "امتیاز سرور");
+    setText("hud-score", fa(Q.serverScore));
+    setText("hud-mult", Q.practice ? "—" : "×1");
     const legacyFill = $("hud-bar");
     if (legacyFill) legacyFill.style.width = `${Math.min(100, 100 * Q.serverFixed / Math.max(1, Q.payload?.line_count || 1))}%`;
     const legacyProg = document.querySelector(".prog");
@@ -131,7 +143,7 @@
     const meta = Q.root.querySelector(".q-head .q-row");
     if (meta) {
       meta.replaceChildren(
-        make("span", "q-pill", names[mode] || "بازی"),
+        make("span", "q-pill", names[mode] || practiceNames[mode] || Q.game?.name || "بازی"),
         make("span", "q-pill", `تأیید سرور: ${fa(Q.serverFixed)}/${fa(Q.payload?.line_count || 0)}`),
       );
     }
@@ -173,7 +185,7 @@
     const go = $("btn-go");
     if (go) { go.textContent = "شروع و روشن‌شدن زمان ▸"; go.disabled = false; }
     const back = $("btn-ready-back");
-    if (back) back.textContent = payload.practice ? "بازگشت به بازی‌های آزاد" : "بازگشت به مسابقه";
+    if (back) back.textContent = payload.practice ? "بازگشت به خانه" : "بازگشت به مسابقه";
     const ready = $("ready-sub");
     if (ready) ready.setAttribute("aria-label", `${game.name || payload.mode_name}، ${game.level_name || ""}`);
     setText("ready-kicker", payload.practice
@@ -249,7 +261,7 @@
           && ids.every((id) => saved.sortOrder.includes(id))) Q.sortOrder = saved.sortOrder.slice();
       if (ids.includes(saved.sortSelected)) Q.sortSelected = saved.sortSelected;
     }
-    if (["predict", "flash", "math", "trivia"].includes(Q.game.mode)) {
+    if (isChoiceMode(Q.game.mode)) {
       const ids = new Set((data.choices || []).map((choice) => choice.id));
       Q.eliminated = new Set((Array.isArray(saved.eliminated) ? saved.eliminated : []).filter((id) => ids.has(id)));
     }
@@ -306,9 +318,16 @@
   }
 
   function persistUiState() {
-    if (Q.practice || !Q.running || !Q.payload || !window.PTG_API?.saveRoundState) return Promise.resolve();
+    if (!Q.running || !Q.payload) return Promise.resolve();
     const snapshot = captureUiState();
-    uiStateSaveChain = uiStateSaveChain.catch(() => {}).then(() => window.PTG_API.saveRoundState(snapshot));
+    if (Q.practice) {
+      if (!Q.practiceToken || !window.PTG_API?.freePlaySaveState) return Promise.resolve();
+      uiStateSaveChain = uiStateSaveChain.catch(() => {}).then(() =>
+        window.PTG_API.freePlaySaveState(Q.practiceToken, snapshot));
+    } else {
+      if (!window.PTG_API?.saveRoundState) return Promise.resolve();
+      uiStateSaveChain = uiStateSaveChain.catch(() => {}).then(() => window.PTG_API.saveRoundState(snapshot));
+    }
     return uiStateSaveChain.catch((e) => { error(e.message || "وضعیت بازی ذخیره نشد؛ ارتباط را بررسی کن."); });
   }
 
@@ -358,6 +377,59 @@
     } finally { Q.busy = false; }
   }
 
+  async function resumePractice(payload) {
+    if (Q.busy || !payload?.active || !payload?.practice || !payload?.practice_token) return false;
+    Q.busy = true;
+    let autoFinish = false;
+    try {
+      prepareRound(payload);
+      Q.practice = true;
+      Q.practiceToken = String(payload.practice_token);
+      Q.game = payload.game;
+      Q.data = payload.game?.data || {};
+      Q.serverFixed = Number(payload.progress?.fixed || 0);
+      Q.serverScore = Number(payload.progress?.score_preview || 0);
+      Q.responseUnits = Q.serverFixed;
+      Q.mistakes = Number(payload.progress?.mistakes || 0);
+      Q.running = !!payload.started;
+      Q.flashDone = Q.game.mode === "flash" && Number(payload.preview_remaining_ms || 0) <= 0;
+      restoreUiState(payload.ui_state || {});
+      if (Q.flashDone && Q.data) {
+        delete Q.data.preview;
+        delete Q.data.preview_seconds;
+      }
+      window.show?.("scr-game");
+      window.ov?.("ov-win", false); window.ov?.("ov-lose", false);
+      if (!payload.started) {
+        setReadyScreen(payload);
+        window.ov?.("ov-ready", true);
+        focusReadyStart();
+        return true;
+      }
+      window.ov?.("ov-ready", false);
+      renderMode(); updateHud();
+      status("تمرین قبلی با همان بازی و پیشرفت ذخیره‌شده بازیابی شد؛ این نتیجه در جدول مسابقه ثبت نمی‌شود.");
+      const previewRemaining = Math.max(0, Number(payload.preview_remaining_ms || 0));
+      if (Q.game.mode === "flash" && previewRemaining > 0) {
+        status(`حافظه‌ات را آماده کن · ${fa(Math.ceil(previewRemaining / 1000))} ثانیه`);
+        Q.previewTimer = setTimeout(() => {
+          if (!Q.running) return;
+          Q.flashDone = true;
+          if (Q.data) { delete Q.data.preview; delete Q.data.preview_seconds; }
+          renderMode();
+          status("کد پنهان شد؛ حالا خروجی را از حافظه انتخاب کن.");
+        }, previewRemaining);
+      }
+      autoFinish = !!payload.progress?.full;
+    } catch (error) {
+      toast(error?.message || "تمرین قبلی بازیابی نشد", 3200);
+      window.show?.("scr-setup");
+      return false;
+    } finally { Q.busy = false; }
+    if (autoFinish) await finishRound(null, false, "win");
+    return true;
+  }
+
   async function resumeRound(payload) {
     if (Q.busy || !payload?.active) return false;
     Q.busy = true;
@@ -404,11 +476,8 @@
     const go = $("btn-go");
     if (go) { go.disabled = true; go.textContent = "زمان در حال شروع…"; }
     try {
-      const practicePreviewMs = Q.practice && Q.game?.mode === "flash"
-        ? Math.max(0, Number(Q.game.data?.preview_seconds || 5)) * 1000 : 0;
       const started = Q.practice
-        ? { game: Q.game, fixed: Q.serverFixed, mistakes: 0, shields_left: 0, seconds_left: 0,
-            score_preview: 0, ui_state: {}, preview_remaining_ms: practicePreviewMs }
+        ? await window.PTG_API.freePlayRoundStart(Q.practiceToken)
         : await window.PTG_API.startRound();
       if (!started.game?.mode || !started.game?.data) throw new Error("دادهٔ بازی از سرور دریافت نشد");
       Q.game = started.game;
@@ -467,7 +536,7 @@
     Q.currentResponse = response;
     try {
       const result = Q.practice
-        ? await window.PTG_API.freePlayProgress(Q.practiceToken, response)
+        ? await window.PTG_API.freePlayProgress(Q.practiceToken, response, captureUiState())
         : await window.PTG_API.progress(response, captureUiState());
       Q.serverFixed = Number(result.correct_units || 0);
       Q.serverScore = Number(result.score_preview ?? Q.serverScore ?? 0);
@@ -502,6 +571,7 @@
     if (Q.practice) {
       if (message) status(`${message} · حالت تمرین: می‌توانی دوباره تلاش کنی.`);
       reset?.();
+      await persistUiState();
       renderMode(); updateHud();
       return;
     }
@@ -595,7 +665,7 @@
     ["btn-next-vol", "btn-lose-next"].forEach((id) => { if ($(id)) $(id).textContent = nextLabel; });
     const recoveryNote = Q.recovered ? "ادامهٔ دور بازیابی‌شده از سرور · " : "";
     const summary = Q.practice
-      ? `${window.PTG_ON.playerName || "بازیکن"} · بازی آزاد · ${fa(result.correct_lines)}/${fa(result.total_lines)} واحد · بدون امتیاز در جدول`
+      ? `${window.PTG_ON.playerName || "بازیکن"} · بازی آزاد · ${fa(result.correct_lines)}/${fa(result.total_lines)} واحد · ${fa(result.score)} امتیاز تمرین · ${result.win ? "این برد" : "این نتیجه"} در جدول مسابقه ثبت نمی‌شود`
       : `${recoveryNote}${window.PTG_ON.playerName || "بازیکن"} · امتیاز تأییدشده: ${fa(result.score)} · ${fa(result.correct_lines)}/${fa(result.total_lines)} واحد`;
     const totalSummary = progress
       ? ` · ${fa(progress.games_played)} از ${fa(progress.games_total)} بازی ثبت شد · مجموع مسابقه ${fa(progress.score)} امتیاز`
@@ -661,7 +731,11 @@
     window.ov?.("ov-ready", false);
     Q.running = false;
     if (window.S) window.S.running = false;
-    if (Q.practice) { Q.practice = false; Q.practiceToken = ""; }
+    if (Q.practice) {
+      const token = Q.practiceToken;
+      Q.practice = false; Q.practiceToken = "";
+      if (token) void window.PTG_API?.freePlayAbandon?.(token).catch?.(() => {});
+    }
     window.show?.("scr-setup");
     requestAnimationFrame(() => $(returnTarget)?.focus());
   }
@@ -822,26 +896,56 @@
   function renderTree() {
     const nodes = Q.data.nodes || [];
     Q.treeOrder ||= [];
-    const card = panel(`ترتیب خواسته‌شده: ${Q.data.traversal || "پیمایش درخت"}. گره‌ها را یکی‌یکی لمس کن.`);
+    const card = panel(`ترتیب خواسته‌شده: ${Q.data.traversal || "پیمایش درخت"}. لمس گره‌ها را به‌ترتیب انجام بده؛ خط‌ها پیوند والد و فرزند را نشان می‌دهند.`);
     const maxDepth = Math.max(0, ...nodes.map((node) => Number(node.depth || 0)));
-    for (let depth = 0; depth <= maxDepth; depth++) {
-      const layer = make("div", "q-row");
-      nodes.filter((node) => Number(node.depth || 0) === depth).forEach((node) => {
-        const at = Q.treeOrder.indexOf(node.id);
-        const b = button(at >= 0 ? `${node.value} · ${fa(at + 1)}` : String(node.value), "q-node" + (at >= 0 ? " visited" : ""), () => chooseTreeNode(node.id));
-        b.disabled = at >= 0 || Q.busy;
-        add(layer, b);
-      });
-      add(card, layer);
-    }
-    const seen = new Set(Q.treeOrder);
-    const nodeById = new Map(nodes.map((node) => [node.id, node]));
-    const edges = make("div", "q-edge-list");
-    nodes.forEach((node) => ["left", "right"].forEach((side) => {
-      const child = node[side];
-      if (child) add(edges, make("span", "q-edge", `${node.value} ${side === "left" ? "چپ" : "راست"} ${nodeById.get(child)?.value || ""}${seen.has(node.id) && seen.has(child) ? " ✓" : ""}`));
+    const width = 1000, rowHeight = 88, top = 42;
+    const height = top * 2 + maxDepth * rowHeight;
+    const layers = Array.from({ length: maxDepth + 1 }, (_, depth) =>
+      nodes.filter((node) => Number(node.depth || 0) === depth));
+    const positions = new Map();
+    layers.forEach((layer, depth) => layer.forEach((node, index) => {
+      positions.set(node.id, { x: width * (index + 1) / (layer.length + 1), y: top + depth * rowHeight });
     }));
-    add(card, edges); add(Q.stage, card);
+    const seen = new Set(Q.treeOrder);
+    const visual = make("div", "q-tree-visual");
+    visual.style.height = `${height}px`;
+    visual.setAttribute("role", "group");
+    visual.setAttribute("aria-label", "درخت دودویی با گره‌های قابل انتخاب و خط‌های اتصال آشکار");
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    svg.classList.add("q-tree-edges");
+    nodes.forEach((node) => [node.left, node.right].forEach((childId) => {
+      if (!childId) return;
+      const parent = positions.get(node.id), child = positions.get(childId);
+      if (!parent || !child) return;
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", parent.x); line.setAttribute("y1", parent.y + 18);
+      line.setAttribute("x2", child.x); line.setAttribute("y2", child.y - 18);
+      line.classList.add("q-tree-edge");
+      if (seen.has(node.id) && seen.has(childId)) line.classList.add("visited");
+      svg.appendChild(line);
+    }));
+    add(visual, svg);
+    const nodeLayer = make("div", "q-tree-nodes");
+    nodes.forEach((node) => {
+      const at = Q.treeOrder.indexOf(node.id);
+      const position = positions.get(node.id);
+      const b = button(String(node.value), "q-node q-tree-node" + (at >= 0 ? " visited" : ""), () => chooseTreeNode(node.id));
+      b.style.left = `${position.x / width * 100}%`;
+      b.style.top = `${position.y}px`;
+      b.disabled = at >= 0 || Q.busy;
+      b.setAttribute("role", "treeitem");
+      b.setAttribute("aria-level", String(Number(node.depth || 0) + 1));
+      b.setAttribute("aria-label", at >= 0
+        ? `گره ${node.value}، جایگاه انتخاب ${fa(at + 1)}` : `گره ${node.value} را انتخاب کن`);
+      if (at >= 0) add(b, make("span", "q-tree-order", fa(at + 1)));
+      add(nodeLayer, b);
+    });
+    add(visual, nodeLayer);
+    add(card, visual);
+    add(Q.stage, card);
   }
   async function chooseTreeNode(id) {
     if (Q.busy || !Q.running) return;
@@ -1151,9 +1255,12 @@
   }
   async function chooseSortBar(index) {
     if (Q.busy || !Q.running) return;
-    if (Q.selectedBar == null) { Q.selectedBar = index; renderMode(); return; }
+    if (Q.selectedBar == null) { Q.selectedBar = index; renderMode(); void persistUiState(); return; }
     const first = Q.selectedBar; Q.selectedBar = null;
-    if (Math.abs(first - index) !== 1) { Q.selectedBar = index; renderMode(); status("فقط دو خانهٔ مجاور را جابه‌جا کن؛ ترتیب از چپ به راست خوانده می‌شود."); return; }
+    if (Math.abs(first - index) !== 1) {
+      Q.selectedBar = index; renderMode(); status("فقط دو خانهٔ مجاور را جابه‌جا کن؛ ترتیب از چپ به راست خوانده می‌شود.");
+      void persistUiState(); return;
+    }
     [Q.values[first], Q.values[index]] = [Q.values[index], Q.values[first]];
     const response = { values: Q.values.slice() };
     const result = await report(response);
@@ -1306,6 +1413,7 @@
     if (!Q.stage || !Q.game) return;
     Q.stage.replaceChildren();
     updateTitle();
+    if (isPracticeChoiceMode(Q.game.mode)) return renderChoices();
     switch (Q.game.mode) {
       case "sort": return renderSort();
       case "predict": case "flash": case "math": case "trivia": return renderChoices();
@@ -1377,7 +1485,7 @@
         event.preventDefault(); event.stopImmediatePropagation();
         return;
       }
-      if (["predict", "flash", "math", "trivia"].includes(Q.game?.mode) && /^[1-4]$/.test(event.key)) {
+      if (isChoiceMode(Q.game?.mode) && /^[1-4]$/.test(event.key)) {
         const choice = Q.data.choices?.[Number(event.key) - 1];
         if (choice && !Q.eliminated.has(choice.id)) {
           event.preventDefault(); event.stopImmediatePropagation(); submitChoice(choice.id);
@@ -1388,7 +1496,7 @@
   }
 
   window.PTGQuizClient = {
-    attach, newRound, resumeRound, startPractice,
+    attach, newRound, resumeRound, startPractice, resumePractice,
     isPracticeActive: () => Q.practice,
   };
   window.newRound = newRound;

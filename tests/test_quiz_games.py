@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from itertools import combinations
 import base64
+import hashlib
 import csv
 import http.client
 import io
@@ -19,7 +20,7 @@ import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from src import antifraud, quiz_games
+from src import antifraud, practice_games, quiz_games
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -142,7 +143,7 @@ class QuizBuilderTest(unittest.TestCase):
         malformed = {"odd": euler["odd"], "possible": str(euler["possible"]).lower()}
         self.assertFalse(quiz_games.grade("konigsberg", euler, malformed)["full"])
 
-    def test_sortlive_partial_progress_never_counts_as_a_win(self):
+    def test_sortlive_unsorted_arrays_receive_no_progress(self):
         for level in (1, 2, 3):
             _, private = quiz_games.build("sortlive", "js", level)
             sorted_values = list(private["sorted"])
@@ -150,10 +151,41 @@ class QuizBuilderTest(unittest.TestCase):
             almost_sorted[-1], almost_sorted[-2] = almost_sorted[-2], almost_sorted[-1]
             result = quiz_games.grade("sortlive", private, {"values": almost_sorted})
             self.assertFalse(result["full"], level)
-            self.assertLess(result["correct_units"], result["total_units"], level)
+            self.assertEqual(result["correct_units"], 0, level)
+            random_values = list(reversed(sorted_values))
+            random_result = quiz_games.grade("sortlive", private, {"values": random_values})
+            self.assertFalse(random_result["full"], level)
+            self.assertEqual(random_result["correct_units"], 0, level)
             complete = quiz_games.grade("sortlive", private, {"values": sorted_values})
             self.assertTrue(complete["full"], level)
             self.assertEqual(complete["correct_units"], complete["total_units"])
+
+    def test_memory_final_has_four_unique_choices_without_hint_text(self):
+        for language in quiz_games.LANG_NAMES:
+            for level in (1, 2, 3):
+                game, private = quiz_games.build("flash", language, level)
+                choices = game["data"]["choices"]
+                self.assertEqual(len(choices), 4)
+                self.assertEqual(len({choice["text"] for choice in choices}), 4)
+                self.assertIn(private["choice"], {choice["id"] for choice in choices})
+                self.assertFalse(any("خطای یک واحدی" in choice["text"] for choice in choices))
+                self.assertFalse(any("خروجی متفاوت" in choice["text"] for choice in choices))
+
+    def test_nine_practice_math_games_have_distinct_options_and_answer_grading(self):
+        self.assertEqual(len(practice_games.GAMES), 9)
+        for mode in practice_games.GAMES:
+            for level in (1, 2, 3):
+                with self.subTest(mode=mode, level=level):
+                    game, private = practice_games.build(mode, level)
+                    choices = game["data"]["choices"]
+                    self.assertEqual(game["level"], level)
+                    self.assertEqual(len(choices), 4)
+                    self.assertEqual(len({choice["text"] for choice in choices}), 4)
+                    self.assertNotIn("answer", game)
+                    self.assertNotIn("private", game)
+                    self.assertTrue(practice_games.grade(mode, private, {"choice": private["choice"]})["full"])
+                    wrong = next(choice for choice in choices if choice["id"] != private["choice"])
+                    self.assertFalse(practice_games.grade(mode, private, {"choice": wrong["id"]})["full"])
 
 
 class QuizApiTest(unittest.TestCase):
@@ -229,6 +261,42 @@ class QuizApiTest(unittest.TestCase):
         self.api("profile", {"player_token": self.player, "phone": "++989120000001"}, status=400)
         self.api("profile", {"player_token": self.player, "theme": "not-a-theme"}, status=400)
         self.assertEqual(self.api("profile", token=self.player, method="GET")["theme"], "ocean")
+
+    def test_other_major_registration_and_profile_save_validate_and_persist_text(self):
+        account = {
+            "username": "custommajor", "first_name": "رشته", "last_name": "آزمایشی",
+            "student_id": "40777001", "phone": "09120000011", "major": "سایر رشته‌ها",
+            "other_major": "فیزیک محاسباتی", "password": secrets.token_urlsafe(15) + "xX3",
+        }
+        created = self.api("register", account)
+        self.assertEqual(created["major"], "فیزیک محاسباتی")
+        player_token = created["player_token"]
+        self.assertEqual(self.api("profile", token=player_token, method="GET")["major"], "فیزیک محاسباتی")
+
+        self.api("profile", {"player_token": player_token, "major": "سایر رشته‌ها"}, status=400)
+        self.api("profile", {
+            "player_token": player_token, "major": "سایر رشته‌ها", "other_major": "<رشته نامعتبر>",
+        }, status=400)
+        updated = self.api("profile", {
+            "player_token": player_token, "major": "سایر رشته‌ها", "other_major": "علوم شناختی",
+        })
+        self.assertEqual(updated["major"], "علوم شناختی")
+        self.assertEqual(self.api("profile", token=player_token, method="GET")["major"], "علوم شناختی")
+
+        invalid = dict(account, username="missingmajor", student_id="40777002")
+        invalid.pop("other_major")
+        self.api("register", invalid, status=400)
+        invalid["other_major"] = "x"
+        self.api("register", invalid, status=400)
+
+    def test_login_authenticates_registered_account_and_failed_login_is_rejected(self):
+        signed_in = self.api("login", {
+            "username": "quizplayer", "password": self.player_password,
+        })
+        self.assertTrue(signed_in["player_token"])
+        self.assertEqual(self.api("profile", token=signed_in["player_token"], method="GET")["username"],
+                         "quizplayer")
+        self.api("login", {"username": "quizplayer", "password": "incorrect"}, status=401)
 
     def test_released_student_id_can_be_replaced_and_play_continues(self):
         profile = self.api("profile", token=self.player, method="GET")
@@ -389,8 +457,18 @@ class QuizApiTest(unittest.TestCase):
     def test_free_play_is_authenticated_unranked_and_does_not_create_contest_rows(self):
         self.api("free-play/games", method="GET", status=401)
         catalog = self.api("free-play/games", token=self.player, method="GET")
-        self.assertEqual(set(item["mode"] for item in catalog["games"]), set(quiz_games.MODE_KINDS))
-        self.assertEqual(len(catalog["games"]), 15)
+        self.assertEqual(
+            set(item["mode"] for item in catalog["games"]),
+            set(quiz_games.MODE_KINDS) | set(practice_games.GAMES),
+        )
+        self.assertEqual(len(catalog["games"]), 24)
+        math_entries = [item for item in catalog["games"] if item["mode"] in practice_games.GAMES]
+        self.assertEqual({item["category"] for item in math_entries}, {practice_games.CATEGORY})
+        self.assertEqual({item["name"] for item in math_entries},
+                         {details["name"] for details in practice_games.GAMES.values()})
+        self.assertEqual([(item["value"], item["name"]) for item in catalog["levels"]],
+                         [(1, "آسان"), (2, "متوسط"), (3, "سخت")])
+        self.assertTrue(all(item["description"] for item in catalog["games"]))
 
         second = self.api("register", {
             "username": "practiceguest", "first_name": "تمرین", "last_name": "مهمان",
@@ -406,8 +484,28 @@ class QuizApiTest(unittest.TestCase):
         self.assertTrue(practice["practice"])
         self.assertTrue(practice["practice_token"])
         self.assertEqual(practice["seconds"], 0)
+        self.assertFalse(practice["started"])
         self.assertNotIn("private", practice["game"])
         self.assertNotIn("answer", practice["game"])
+        resumed = self.api("free-play/resume", {
+            "practice_token": practice["practice_token"],
+        }, self.player)
+        self.assertTrue(resumed["active"])
+        self.assertEqual(resumed["game"], practice["game"])
+        started = self.api("free-play/round-start", {
+            "practice_token": practice["practice_token"],
+        }, self.player)
+        self.assertTrue(started["started"])
+        saved_state = {"mode": "sort", "sortOrder": ["resume-marker"]}
+        self.api("free-play/state", {
+            "practice_token": practice["practice_token"], "ui_state": saved_state,
+        }, self.player)
+        restored = self.api("free-play/resume", {
+            "practice_token": practice["practice_token"],
+        }, self.player)
+        self.assertTrue(restored["started"])
+        self.assertEqual(restored["ui_state"], saved_state)
+        self.assertEqual(restored["game"], started["game"])
         self.api("free-play/progress", {
             "practice_token": practice["practice_token"], "response": {"order": []},
         }, second, 403)
@@ -423,11 +521,133 @@ class QuizApiTest(unittest.TestCase):
         self.assertTrue(finished["practice"])
         self.assertFalse(finished["win"])
         self.assertEqual(finished["score"], 0)
-        self.api("free-play/finish", {"practice_token": practice["practice_token"]}, self.player, 410)
+        repeated = self.api("free-play/finish", {"practice_token": practice["practice_token"]}, self.player)
+        self.assertEqual(repeated["score"], finished["score"])
+        self.assertFalse(repeated["win"])
         with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
             after = {table: con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
                      for table in ("players", "scores", "rounds")}
         self.assertEqual(after, before)
+        profile = self.api("profile", token=self.player, method="GET")
+        self.assertEqual(profile["practice"]["plays"], 1)
+        self.assertEqual(profile["practice"]["score"], 0)
+        self.assertEqual(profile["practice"]["records"]["sort"]["plays"], 1)
+        self.assertIsNone(profile["rank"])
+
+    def test_nine_math_practice_modes_persist_separate_score_and_personal_best(self):
+        before_board = self.api("scores", token=self.player, method="GET")
+        before_profile = self.api("profile", token=self.player, method="GET")
+        database = Path(self.data.name) / "ptg.sqlite3"
+        with sqlite3.connect(database) as con:
+            contest_counts_before = tuple(con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                                          for table in ("scores", "rounds"))
+
+        total_score = 0
+        scores_by_mode = {mode: [] for mode in practice_games.GAMES}
+        for mode in practice_games.GAMES:
+            for level in (1, 2, 3):
+                with self.subTest(mode=mode, level=level):
+                    practice = self.api("free-play/start", {
+                        "mode": mode, "lang": "math", "level": level,
+                    }, self.player)
+                    self.assertEqual(practice["mode"], mode)
+                    self.assertEqual(practice["level"], level)
+                    choices = practice["game"]["data"]["choices"]
+                    self.assertEqual(len(choices), 4)
+                    self.assertEqual(len({choice["text"] for choice in choices}), 4)
+                    token_hash = hashlib.sha256(practice["practice_token"].encode()).hexdigest()
+                    with sqlite3.connect(database) as con:
+                        private = json.loads(con.execute(
+                            "SELECT answer_json FROM practice_sessions WHERE token_hash=?", (token_hash,),
+                        ).fetchone()[0])
+                    correct_choice = private["choice"]
+                    wrong_choice = next(item["id"] for item in choices if item["id"] != correct_choice)
+                    wrong = self.api("free-play/progress", {
+                        "practice_token": practice["practice_token"],
+                        "response": {"choice": wrong_choice}, "ui_state": {"mode": mode},
+                    }, self.player)
+                    self.assertFalse(wrong["full"])
+                    self.assertNotIn("explanation", wrong)
+                    self.assertEqual(wrong["mistakes"], 1)
+                    completed = self.api("free-play/progress", {
+                        "practice_token": practice["practice_token"],
+                        "response": {"choice": correct_choice},
+                    }, self.player)
+                    self.assertTrue(completed["full"])
+                    result = self.api("free-play/finish", {
+                        "practice_token": practice["practice_token"],
+                        "response": {"choice": correct_choice},
+                    }, self.player)
+                    self.assertTrue(result["win"])
+                    self.assertGreater(result["score"], 0)
+                    total_score += result["score"]
+                    scores_by_mode[mode].append(result["score"])
+
+        profile = self.api("profile", token=self.player, method="GET")
+        self.assertEqual(profile["practice"]["plays"], 27)
+        self.assertEqual(profile["practice"]["score"], total_score)
+        self.assertEqual(set(profile["practice"]["records"]), set(practice_games.GAMES))
+        for mode in practice_games.GAMES:
+            record = profile["practice"]["records"][mode]
+            self.assertEqual(record["plays"], 3)
+            self.assertEqual(record["best_score"], max(scores_by_mode[mode]))
+            self.assertEqual(record["wins"], 3)
+        self.assertEqual(self.api("scores", token=self.player, method="GET"), before_board)
+        self.assertEqual((profile["rank"], profile["ranked_players"]),
+                         (before_profile["rank"], before_profile["ranked_players"]))
+        self.assertEqual((profile["plays"], profile["wins"], profile["best"]),
+                         (before_profile["plays"], before_profile["wins"], before_profile["best"]))
+        with sqlite3.connect(database) as con:
+            contest_counts_after = tuple(con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                                         for table in ("scores", "rounds"))
+        self.assertEqual(contest_counts_after, contest_counts_before)
+
+    def test_profile_rank_matches_current_contest_leaderboard(self):
+        self.set_stage("sort", 97)
+        other_accounts = []
+        for username, sid, first in (("rankhigh", "40999701", "رتبه"),
+                                     ("ranklow", "40999702", "رتبه")):
+            response = self.api("register", {
+                "username": username, "first_name": first, "last_name": username,
+                "student_id": sid, "phone": "09120000012", "major": "علوم کامپیوتر",
+                "password": secrets.token_urlsafe(15) + "R7a",
+            })
+            other_accounts.append(self.api("profile", token=response["player_token"], method="GET"))
+        mine = self.api("profile", token=self.player, method="GET")
+        database = Path(self.data.name) / "ptg.sqlite3"
+        timestamp = int(time.time())
+        current_rows = [(mine["id"], mine["name"], 50),
+                        (other_accounts[0]["id"], other_accounts[0]["name"], 100),
+                        (other_accounts[1]["id"], other_accounts[1]["name"], 25)]
+        with sqlite3.connect(database) as con:
+            for index, (player_id, name, score) in enumerate(current_rows):
+                cur = con.execute(
+                    """INSERT INTO rounds(player_id,puzzle_key,mode,lang,level,lines,issued_at,stage,stage_key)
+                       VALUES (?,?,?,?,?,?,?,?,?)""",
+                    (player_id, f"rank-{index}", "sort", "js", 2, 3, timestamp, 97, "97:0"),
+                )
+                con.execute(
+                    """INSERT INTO scores(player_id,name,mode,lang,level,lines,score,win,outcome,created_at,round_id)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                    (player_id, name, "sort", "js", 2, "3/3", score, 1, "win", timestamp + index, cur.lastrowid),
+                )
+            old_round = con.execute(
+                """INSERT INTO rounds(player_id,puzzle_key,mode,lang,level,lines,issued_at,stage,stage_key)
+                   VALUES (?,?,?,?,?,?,?,?,?)""",
+                (mine["id"], "rank-old-stage", "sort", "js", 2, 3, timestamp, 3, "3:0"),
+            )
+            con.execute(
+                """INSERT INTO scores(player_id,name,mode,lang,level,lines,score,win,outcome,created_at,round_id)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                (mine["id"], mine["name"], "sort", "js", 2, "3/3", 9999, 1, "win", timestamp - 100, old_round.lastrowid),
+            )
+        board = self.api("scores", token=self.player, method="GET")
+        profile = self.api("profile", token=self.player, method="GET")
+        self.assertEqual([row["score"] for row in board], [100, 50, 25])
+        self.assertEqual(profile["rank"], 2)
+        self.assertEqual(profile["ranked_players"], len(board))
+        self.assertEqual(board[profile["rank"] - 1]["name"], profile["name"])
+        self.assertEqual(profile["best"], 9999)
 
     def test_server_clock_ignores_client_time_and_rejects_a_late_win(self):
         self.set_stage("sort", 80, time=10, bonus=0)
@@ -964,8 +1184,8 @@ class QuizApiTest(unittest.TestCase):
         self.api("admin/close", {}, self.admin)
         cleared = self.api("admin/participants/reset", {"confirmation": "حذف همه"}, self.admin)
         self.assertEqual(cleared["deleted"], {
-            "players": 1, "scores": 1, "rounds": 1, "flags": 1,
-            "player_rewards": 1, "feedback": 1,
+            "players": 1, "scores": 1, "rounds": 1, "practice_sessions": 0,
+            "practice_results": 0, "flags": 1, "player_rewards": 1, "feedback": 1,
         })
         self.api("profile", token=self.player, method="GET", status=401)
         settings = self.api("admin/settings", token=self.admin, method="GET")["settings"]

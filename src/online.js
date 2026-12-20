@@ -11,7 +11,19 @@
 
   const API = (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "";
   const PLAYER_SESSION_KEYS = ["player", "name", "sid", "un", "major"];
+  const PRACTICE_TOKEN_KEY = "ptg.practiceToken";
   const isPlayerRemembered = () => localStorage.getItem("ptg.remember") === "1";
+  const readPracticeToken = () => localStorage.getItem(PRACTICE_TOKEN_KEY) || sessionStorage.getItem(PRACTICE_TOKEN_KEY) || "";
+  function savePracticeToken(token) {
+    const target = ON.remember ? localStorage : sessionStorage;
+    const other = ON.remember ? sessionStorage : localStorage;
+    if (token) target.setItem(PRACTICE_TOKEN_KEY, String(token));
+    else target.removeItem(PRACTICE_TOKEN_KEY);
+    other.removeItem(PRACTICE_TOKEN_KEY);
+  }
+  function clearPracticeTokenIfCurrent(token) {
+    if (token && readPracticeToken() === String(token)) savePracticeToken("");
+  }
   const readPlayerField = (key) => {
     if (isPlayerRemembered()) return localStorage.getItem(`ptg.${key}`) || sessionStorage.getItem(`ptg.${key}`) || "";
     return sessionStorage.getItem(`ptg.${key}`) || "";
@@ -146,6 +158,9 @@
       const option = new Option(value, value);
       select.add(option);
     });
+    if (selected && !values.includes(selected)) {
+      select.add(new Option(selected, selected));
+    }
     select.value = selected;
   }
   window.PTGSetMajorOptions = setOptions;
@@ -153,7 +168,8 @@
     if (!site || typeof site !== "object") return;
     SITE_INFO = site;
     if (Array.isArray(site.majors) && site.majors.length) {
-      MAJORS = site.majors.map((value) => String(value)).slice(0, 20);
+      MAJORS = site.majors.map((value) => String(value)).filter(value => value !== "سایر رشته‌ها").slice(0, 19);
+      MAJORS.push("سایر رشته‌ها");
       window.PTG_MAJORS = MAJORS.slice();
       const signupMajor = document.getElementById("su-major");
       const profileMajor = document.getElementById("pf-major");
@@ -217,11 +233,13 @@
               <option value="">— انتخاب رشته —</option>
               ${MAJORS.map(m => `<option value="${htmlEscape(m)}">${htmlEscape(m)}</option>`).join("")}
             </select></div>
+          <div id="su-other-major-wrap" style="grid-column:1/-1" hidden>
+            <label for="su-other-major" style="${labelCss}">نام رشتهٔ تحصیلی</label>
+            <input id="su-other-major" name="register-other-major" type="text" autocomplete="off" maxlength="40" placeholder="نام دقیق رشته را بنویس" style="${inputCss}">
+          </div>
           <div style="grid-column:1/-1"><label style="${labelCss}">رمز عبور</label>
             <input id="su-pass" name="register-secret" type="password" autocomplete="new-password" autocapitalize="off" data-lpignore="true" data-1p-ignore="true" placeholder="حداقل ۸ کاراکتر" dir="ltr" style="${inputCss}">
-            <div style="height:6px;border-radius:6px;background:rgba(34,211,255,.12);margin-top:6px;overflow:hidden">
-              <div id="pw-bar" style="height:100%;width:0;background:linear-gradient(90deg,#ff3d7f,#b04cff,#30f0ff);transition:width .25s"></div>
-            </div></div>
+            <div id="pw-strength" class="pw-strength" hidden><div id="pw-bar"></div></div></div>
           <button class="btn" type="submit" style="grid-column:1/-1;width:100%;margin-top:14px">ساخت حساب</button>
         </form>
 
@@ -297,6 +315,7 @@
     // قدرت رمز
     const pw = el.querySelector("#su-pass");
     const bar = el.querySelector("#pw-bar");
+    const strength = el.querySelector("#pw-strength");
     if (pw) pw.addEventListener("input", () => {
       const v = pw.value;
       let sc = 0;
@@ -304,8 +323,22 @@
       if (/[A-Za-z]/.test(v) && /\d/.test(v)) sc += 30;
       if (/[^A-Za-z0-9]/.test(v)) sc += 15;
       if (v.length >= 12) sc += 15;
-      bar.style.width = Math.min(100, sc) + "%";
+      if (strength) strength.hidden = !v.length;
+      if (bar) bar.style.width = Math.min(100, sc) + "%";
     });
+    const signupMajor = el.querySelector("#su-major");
+    const otherMajorWrap = el.querySelector("#su-other-major-wrap");
+    const otherMajorInput = el.querySelector("#su-other-major");
+    const syncOtherMajor = () => {
+      const showOther = signupMajor?.value === "سایر رشته‌ها";
+      if (otherMajorWrap) otherMajorWrap.hidden = !showOther;
+      if (otherMajorInput) {
+        otherMajorInput.required = !!showOther;
+        if (!showOther) otherMajorInput.value = "";
+      }
+    };
+    signupMajor?.addEventListener("change", syncOtherMajor);
+    syncOtherMajor();
 
     return el;
   }
@@ -330,7 +363,7 @@
     return {
       first_name: g("su-first"), last_name: g("su-last"), username: g("su-user"),
       student_id: g("su-sid"), phone: normalizeIranPhone(rawPhone) || rawPhone,
-      major: g("su-major"), password: g("su-pass"),
+      major: g("su-major"), other_major: g("su-other-major"), password: g("su-pass"),
     };
   }
 
@@ -341,6 +374,10 @@
     if (!/^[0-9۰-۹]{6,12}$/.test(d.student_id)) return "شماره دانشجویی ۶ تا ۱۲ رقم است";
     if (!normalizeIranPhone(d.phone)) return "شماره تلفن را با ۰۹… یا +۹۸۹… وارد کن";
     if (!d.major) return "رشتهٔ تحصیلی را انتخاب کن";
+    if (d.major === "سایر رشته‌ها"
+        && (d.other_major.length < 2 || d.other_major.length > 40 || /[<>]/.test(d.other_major))) {
+      return "نام رشتهٔ دیگر را بین ۲ تا ۴۰ نویسه و بدون نویسهٔ نامعتبر بنویس";
+    }
     if (d.password.length < 8) return "رمز عبور حداقل ۸ کاراکتر باشد";
     if (/^\d+$/.test(d.password)) return "رمز عبور فقط عدد نباشد";
     return null;
@@ -533,6 +570,8 @@
       localStorage.removeItem(`ptg.${key}`);
     }
     localStorage.removeItem("ptg.remember");
+    sessionStorage.removeItem(PRACTICE_TOKEN_KEY);
+    localStorage.removeItem(PRACTICE_TOKEN_KEY);
     document.querySelectorAll('input[type="password"]').forEach((input) => { input.value = ""; });
   }
 
@@ -582,17 +621,52 @@
 
   async function freePlayStart({ mode, lang = "js", level = 2 } = {}) {
     await ensurePlayer();
-    return api("/api/free-play/start", { mode, lang, level });
+    const selectedLanguage = String(mode || "").startsWith("practice_") ? "math" : lang;
+    const result = await api("/api/free-play/start", { mode, lang: selectedLanguage, level });
+    savePracticeToken(result.practice_token || "");
+    return result;
   }
 
-  async function freePlayProgress(practiceToken, response) {
-    return api("/api/free-play/progress", { practice_token: practiceToken, response });
+  async function freePlayResume() {
+    const token = readPracticeToken();
+    if (!token || !ON.playerToken) return null;
+    try { return await api("/api/free-play/resume", { practice_token: token }); }
+    catch (error) {
+      if (error.status === 410 || error.status === 403) clearPracticeTokenIfCurrent(token);
+      if (error.status === 410) return null;
+      throw error;
+    }
+  }
+
+  async function freePlayRoundStart(practiceToken) {
+    return api("/api/free-play/round-start", { practice_token: practiceToken });
+  }
+
+  async function freePlaySaveState(practiceToken, uiState) {
+    return api("/api/free-play/state", { practice_token: practiceToken, ui_state: uiState }, "POST", true);
+  }
+
+  async function freePlayProgress(practiceToken, response, uiState) {
+    return api("/api/free-play/progress", { practice_token: practiceToken, response, ui_state: uiState });
+  }
+
+  async function freePlayAbandon(practiceToken) {
+    try {
+      const result = await api("/api/free-play/abandon", { practice_token: practiceToken });
+      clearPracticeTokenIfCurrent(practiceToken);
+      return result;
+    } catch (error) {
+      if (error.status === 410) clearPracticeTokenIfCurrent(practiceToken);
+      throw error;
+    }
   }
 
   async function freePlayFinish(practiceToken, { response, forfeit, reason } = {}) {
-    return api("/api/free-play/finish", {
+    const result = await api("/api/free-play/finish", {
       practice_token: practiceToken, response, forfeit: !!forfeit, reason,
     });
+    if (result?.ok) clearPracticeTokenIfCurrent(practiceToken);
+    return result;
   }
 
   async function resumeRound() {
@@ -925,10 +999,11 @@
         <div><span class="ptg-free-play-kicker">FREE PLAY · PRACTICE</span><h2 id="ptg-free-play-title">بازی آزاد</h2></div>
         <button id="ptg-free-play-close" type="button" class="ptg-free-play-close" aria-label="بستن">×</button>
       </div>
-      <p class="ptg-free-play-copy">یک بازی را برای تمرین انتخاب کن. این دور زمان‌دار نیست و هیچ نتیجه یا امتیازی در مسابقه ثبت نمی‌کند.</p>
+      <p class="ptg-free-play-copy">یک بازی را برای تمرین انتخاب کن. امتیاز و رکورد تمرین جدا ذخیره می‌شوند و هیچ نتیجه‌ای در جدول مسابقه ثبت نمی‌شود.</p>
       <label for="ptg-free-play-mode">نوع بازی</label><select id="ptg-free-play-mode" disabled><option>در حال دریافت فهرست بازی‌ها…</option></select>
+      <p id="ptg-free-play-description" class="ptg-free-play-description" aria-live="polite"></p>
       <div class="ptg-free-play-options">
-        <div><label for="ptg-free-play-lang">زبان</label><select id="ptg-free-play-lang" disabled></select></div>
+        <div id="ptg-free-play-lang-wrap"><label for="ptg-free-play-lang">زبان</label><select id="ptg-free-play-lang" disabled></select></div>
         <div><label for="ptg-free-play-level">سطح</label><select id="ptg-free-play-level" disabled></select></div>
       </div>
       <p id="ptg-free-play-status" class="ptg-free-play-status" role="status" aria-live="polite"></p>
@@ -937,6 +1012,17 @@
     const close = () => dialog.close();
     dialog.querySelector("#ptg-free-play-close").onclick = close;
     dialog.querySelector("#ptg-free-play-cancel").onclick = close;
+    const modeSelect = dialog.querySelector("#ptg-free-play-mode");
+    const languageWrap = dialog.querySelector("#ptg-free-play-lang-wrap");
+    const description = dialog.querySelector("#ptg-free-play-description");
+    const refreshGameDescription = () => {
+      const mode = modeSelect.value;
+      const selected = (dialog._ptgGames || []).find(game => game.mode === mode);
+      description.textContent = selected?.description || "";
+      languageWrap.hidden = String(mode).startsWith("practice_");
+    };
+    modeSelect.addEventListener("change", refreshGameDescription);
+    dialog._ptgRefreshGameDescription = refreshGameDescription;
     dialog.addEventListener("click", (event) => {
       if (event.target === dialog) close();
     });
@@ -973,13 +1059,25 @@
     if (!dialog.open) dialog.showModal();
     try {
       const catalog = await freePlayGames();
-      modeSelect.replaceChildren(...catalog.games.map((game) => new Option(game.name, game.mode)));
+      dialog._ptgGames = catalog.games || [];
+      const groups = new Map();
+      (catalog.games || []).forEach((game) => {
+        const category = game.category || "بازی‌های آزاد";
+        if (!groups.has(category)) {
+          const group = document.createElement("optgroup");
+          group.label = category;
+          groups.set(category, group);
+        }
+        groups.get(category).append(new Option(game.name, game.mode));
+      });
+      modeSelect.replaceChildren(...groups.values());
       langSelect.replaceChildren(...catalog.languages.map((language) => new Option(language.name, language.code)));
       levelSelect.replaceChildren(...catalog.levels.map((level) => new Option(level.name, String(level.value))));
       modeSelect.disabled = langSelect.disabled = levelSelect.disabled = false;
+      dialog._ptgRefreshGameDescription?.();
       start.disabled = !catalog.games.length;
       status.textContent = catalog.games.length
-        ? `${catalog.games.length} بازی برای تمرین آماده است؛ انتخابت روی مسابقه و رتبه‌بندی اثر ندارد.`
+        ? `${catalog.games.length} بازی در دو دسته آماده است؛ امتیاز تمرین از جدول مسابقه جداست.`
         : "فهرست بازی‌های تمرینی خالی است.";
     } catch (error) {
       status.textContent = error.message || "فهرست بازی‌ها دریافت نشد.";
@@ -1061,8 +1159,14 @@
       <section class="learning-preview practice-preview" aria-labelledby="free-play-title-card">
         <div class="learning-icon" aria-hidden="true">⌘</div>
         <div class="learning-copy"><span class="learning-kicker">FREE PLAY · بدون رتبه</span><h2 id="free-play-title-card">بازی آزاد</h2>
-          <p>یکی از بازی‌های الگوریتمی را بدون زمان مسابقه و بدون ثبت نتیجه تمرین کن.</p></div>
+          <p>یکی از بازی‌های الگوریتمی یا محاسباتی را بدون زمان مسابقه تمرین کن؛ امتیاز و رکورد تمرین جدا ذخیره می‌شوند.</p></div>
         <button id="btn-open-free-play" class="learning-soon practice-action" type="button">انتخاب بازی</button>
+      </section>
+      <section class="learning-preview learning-coming-soon" aria-labelledby="learning-coming-title">
+        <div class="learning-icon" aria-hidden="true">✦</div>
+        <div class="learning-copy"><span class="learning-kicker">مسیرهای آموزشی</span><h2 id="learning-coming-title">یادگیری</h2>
+          <p>درس‌های کوتاه و تمرین‌های مرحله‌به‌مرحله برای ساختن مهارت‌های تازه در راه‌اند.</p></div>
+        <span class="learning-soon">به‌زودی</span>
       </section>`;
     // Keep the engine's setup controls mounted, but out of the lobby.
     for (const child of setup.children) child.style.display = "none";
@@ -1366,6 +1470,10 @@
       if (ON.playerToken) {
         const current = await window.PTG_API.resumeRound().catch(() => null);
         if (current?.active) await window.PTGQuizClient?.resumeRound(current);
+        else {
+          const practice = await window.PTG_API.freePlayResume().catch(() => null);
+          if (practice?.active) await window.PTGQuizClient?.resumePractice(practice);
+        }
       }
     }
 
@@ -1378,7 +1486,8 @@
 
   window.PTG_API = {
     api, sectionPage, clearPlayer, persistPlayerSession, ensurePlayer, beginRound, resumeRound, startRound, progress,
-    saveRoundState, click, finish, freePlayGames, freePlayStart, freePlayProgress, freePlayFinish,
+    saveRoundState, click, finish, freePlayGames, freePlayStart, freePlayResume, freePlayRoundStart,
+    freePlaySaveState, freePlayProgress, freePlayAbandon, freePlayFinish,
     leaderboard, ON,
   };
 })();
@@ -1503,6 +1612,9 @@
               <option value="">— انتخاب —</option>
             </select>
           </label>
+          <label id="pf-other-major-wrap" hidden>نام رشتهٔ دیگر
+            <input id="pf-other-major" maxlength="40" autocomplete="off" placeholder="نام دقیق رشته را بنویس">
+          </label>
           <label>دربارهٔ من <small style="color:var(--muted);font-weight:400">(اختیاری — حداکثر ۱۶۰ نویسه)</small>
             <textarea id="pf-bio" rows="3" maxlength="160" placeholder="علایق، مهارت‌ها یا چیزی که دوست داری دیگران درباره‌ات بدانند"></textarea>
             <small id="pf-bio-count" class="pf-field-hint">۰ از ۱۶۰ نویسه</small>
@@ -1525,6 +1637,11 @@
         <p class="pf-badge-help">رتبه‌های سرعت و دقت، در تمام سابقه و جداگانه برای هر بازی محاسبه می‌شوند. فقط بردهای ثبت‌شده و بدون پرچم در رقابت نشان‌ها هستند.</p>
         <div class="pf-badges" id="pf-badges"><span class="pf-muted">در حال بارگذاری…</span></div>
       </details>
+      <details class="pf-edit pf-practice-records">
+        <summary>رکورد شخصی هر بازی آزاد</summary>
+        <p class="pf-field-hint">این امتیازها و رکوردها فقط برای تمرین هستند و با امتیاز، رتبه یا جدول مسابقه جمع نمی‌شوند.</p>
+        <div id="pf-practice-record-list" class="pf-practice-record-list"></div>
+      </details>
       <details class="pf-edit" id="pf-rewards-section" hidden>
         <summary>هدایا و جوایز من</summary>
         <div class="pf-rewards" id="pf-rewards"></div>
@@ -1541,7 +1658,14 @@
       <div class="row" style="margin-top:12px"><button class="btn ghost" id="pf-logout">خروج از حساب</button></div>
     `);
 
-    el.querySelector("#pf-logout").onclick = () => {
+    el.querySelector("#pf-logout").onclick = async () => {
+      const accepted = await window.PTGDialog?.confirm?.("از حساب کاربری خارج می‌شوی؟", {
+        title: "تأیید خروج",
+        acceptText: "خروج از حساب",
+        cancelText: "ماندن در حساب",
+        tone: "danger",
+      });
+      if (!accepted) return;
       window.PTG_API.clearPlayer();
       location.reload();
     };
@@ -1564,11 +1688,23 @@
     bioDisplay.hidden = !d.bio;
     applyGameTheme(d.theme || "brand");
 
+    const practiceTotals = d.practice || { score: 0, plays: 0, records: {} };
     el.querySelector("#pf-stats").innerHTML = `
-      <div class="pf-stat"><b>${d.plays}</b><span>بازی</span></div>
-      <div class="pf-stat"><b>${d.wins}</b><span>برد</span></div>
-      <div class="pf-stat"><b>${d.best}</b><span>بهترین امتیاز</span></div>
-      <div class="pf-stat"><b>${d.rank == null ? "—" : `${d.rank}/${d.ranked_players}`}</b><span>رتبهٔ کلی</span></div>`;
+      <div class="pf-stat"><b>${d.plays}</b><span>بازی مسابقه</span></div>
+      <div class="pf-stat"><b>${d.wins}</b><span>برد مسابقه</span></div>
+      <div class="pf-stat"><b>${Number(d.best || 0).toLocaleString("fa-IR")}</b><span>بهترین امتیاز مسابقه</span></div>
+      <div class="pf-stat"><b>${d.rank == null ? "—" : `${d.rank}/${d.ranked_players}`}</b><span>رتبهٔ مسابقهٔ فعال</span></div>
+      <div class="pf-stat pf-practice-score"><b>${Number(practiceTotals.score || 0).toLocaleString("fa-IR")}</b><span>امتیاز تمرین</span></div>`;
+    const practiceNames = d.practice_names || {};
+    const practiceRecords = practiceTotals.records || {};
+    const practiceList = el.querySelector("#pf-practice-record-list");
+    practiceList.innerHTML = Object.entries(practiceNames).map(([mode, name]) => {
+      const record = practiceRecords[mode];
+      const line = record
+        ? `${Number(record.plays || 0).toLocaleString("fa-IR")} تمرین · رکورد شخصی ${Number(record.best_score || 0).toLocaleString("fa-IR")} امتیاز${record.best_win ? ` · بهترین برد ${Number(record.best_win).toLocaleString("fa-IR")}` : ""}`
+        : "هنوز تمرینی برای این بازی ثبت نشده است";
+      return `<div class="pf-practice-record"><b>${esc(name)}</b><span>${esc(line)}</span></div>`;
+    }).join("") || '<p class="pf-empty-badges">فهرست رکوردهای تمرینی در دسترس نیست.</p>';
 
     // Only earned, admin-activated game badges are returned by the server.
     // Never render placeholders for unplayed or locked future games.
@@ -1631,8 +1767,22 @@
     }
     const sel = el.querySelector("#pf-major");
     const majors = Array.isArray(window.PTG_MAJORS) && window.PTG_MAJORS.length
-      ? window.PTG_MAJORS : [d.major].filter(Boolean);
-    window.PTGSetMajorOptions?.(sel, majors, d.major || "");
+      ? window.PTG_MAJORS.slice() : [d.major, "سایر رشته‌ها"].filter(Boolean);
+    if (!majors.includes("سایر رشته‌ها")) majors.push("سایر رشته‌ها");
+    const savedMajorIsListed = majors.includes(d.major) && d.major !== "سایر رشته‌ها";
+    const initialMajorChoice = savedMajorIsListed ? d.major : "سایر رشته‌ها";
+    window.PTGSetMajorOptions?.(sel, majors, initialMajorChoice);
+    const otherMajorWrap = el.querySelector("#pf-other-major-wrap");
+    const otherMajorInput = el.querySelector("#pf-other-major");
+    const syncProfileOtherMajor = () => {
+      const showOther = sel.value === "سایر رشته‌ها";
+      otherMajorWrap.hidden = !showOther;
+      otherMajorInput.required = showOther;
+      if (!showOther) otherMajorInput.value = "";
+    };
+    otherMajorInput.value = savedMajorIsListed ? "" : (d.major || "");
+    sel.addEventListener("change", syncProfileOtherMajor);
+    syncProfileOtherMajor();
 
     let chosenTheme = applyGameTheme(d.theme || "brand");
     let savedTheme = chosenTheme;
@@ -1794,6 +1944,7 @@
             student_id: el.querySelector("#pf-student-id").value.trim(),
             phone: el.querySelector("#pf-phone").value.trim(),
             major: el.querySelector("#pf-major").value,
+            other_major: el.querySelector("#pf-other-major")?.value.trim() || "",
             bio: el.querySelector("#pf-bio") ? el.querySelector("#pf-bio").value : "",
             avatar: chosen,
             theme: chosenTheme,

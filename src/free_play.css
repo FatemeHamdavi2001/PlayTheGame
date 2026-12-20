@@ -23,7 +23,11 @@
 #ptg-free-play-dialog select{width:100%;min-height:46px;padding:8px 11px;border:1px solid rgba(120,176,232,.3);border-radius:10px;background:#0a1730;color:#eff8ff;font:inherit}
 #ptg-free-play-dialog select:focus-visible{outline:2px solid #54dfff;outline-offset:2px}
 #ptg-free-play-dialog select:disabled{opacity:.55}
+#ptg-free-play-dialog optgroup{color:#80dfff;font-weight:900}
+#ptg-free-play-dialog option{background:#0a1730;color:#eff8ff}
+#ptg-free-play-dialog #ptg-free-play-lang-wrap[hidden]{display:none!important}
 .ptg-free-play-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ptg-free-play-description{min-height:2.8em;margin:7px 0 10px;padding:9px 11px;border:1px solid rgba(103,183,238,.16);border-radius:10px;background:rgba(255,255,255,.035);color:#b5c9e1;font-size:.76rem;line-height:1.85}
 .ptg-free-play-status{min-height:1.5em;margin:11px 0;color:#9fb6d2;font-size:.76rem;line-height:1.8}
 .ptg-free-play-actions{display:flex;flex-wrap:wrap;gap:9px;justify-content:flex-start;margin-top:8px}
 .ptg-free-play-actions button{min-height:46px;padding:9px 16px;border:1px solid transparent;border-radius:10px;font:800 .84rem var(--f-body);cursor:pointer}

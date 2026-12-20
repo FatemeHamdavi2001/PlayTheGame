@@ -106,24 +106,27 @@ def _challenge_spec(mode: str, level: int, rng) -> tuple[str, str, list[str]]:
 
 
 def _code_distractors(output: str) -> list[str]:
-    """Small, readable distractors for the memory round."""
+    """Build three distinct, plausible outputs without explanatory clues."""
     text = str(output)
     variants = []
-    # Change the first integer without changing the line layout.
     match = re.search(r"-?\d+", text)
     if match:
         number = int(match.group(0))
-        for delta in (-1, 1):
+        for delta in (1, -1, 2, -2, 3, -3):
             variants.append(text[:match.start()] + str(number + delta) + text[match.end():])
-    variants.extend([text + "\nخطای یک واحدی", "خروجی خالی"])
+    variants.extend([text + "\n0", text + "\n1", text + "\n2", "[]", "None", "undefined"])
     out = []
     for candidate in variants:
         if candidate != text and candidate not in out:
             out.append(candidate)
         if len(out) == 3:
             break
+    suffix = 1
     while len(out) < 3:
-        out.append(f"خروجی متفاوت {len(out) + 1}")
+        candidate = f"{text}\n{suffix}"
+        if candidate != text and candidate not in out:
+            out.append(candidate)
+        suffix += 1
     return out
 
 
@@ -572,8 +575,8 @@ def grade(mode: str, private: dict, response: Any) -> dict:
         raw = response.get("values")
         got = raw if isinstance(raw, list) and all(type(x) is int for x in raw) else []
         if len(got) == len(expected) and sorted(got) == sorted(expected):
-            correct = sum(1 for a, b in zip(got, got[1:]) if a <= b)
             full = got == expected
+            correct = total if full else 0
         elif "values" in response:
             mistake = True
     elif mode == "knapsack":
