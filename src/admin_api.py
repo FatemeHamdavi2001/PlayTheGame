@@ -22,7 +22,7 @@ import re
 import time
 from urllib.parse import parse_qs
 
-from src import auth, state
+from src import antifraud, auth, state
 from src.passwords import hash_password, password_problem, verify_password
 
 # ---------------------------------------------------------------- صفحهٔ پنل
@@ -91,7 +91,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
           <div class="field"><label>سطح</label><select id="f-level">
             <option value="1">آسان</option><option value="2" selected>متوسط</option><option value="3">سخت</option>
           </select></div>
-          <div class="field"><label>مدت شمارش معکوس (ثانیه)</label><input id="f-time" type="number" min="10" max="120" value="30"></div>
+          <div class="field"><label>مدت شمارش معکوس (ثانیه)</label><input id="f-time" type="number" min="10" max="60" value="30"></div>
           <div class="field"><label>تعداد شیلد</label><input id="f-shields" type="number" min="0" max="3" value="1"></div>
           <div class="field"><label>جایزهٔ هر خط (ثانیه)</label><input id="f-bonus" type="number" min="0" max="6" value="2"></div>
         </div>
@@ -338,7 +338,7 @@ def stage_view() -> dict:
     return {
         "mode": games[0], "games": games, "lang": cfg.get("lang", "js"),
         "level": max(1, min(3, int(cfg.get("level") or 2))),
-        "time": max(10, min(120, int(cfg.get("time") or 30))),
+        "time": max(10, min(antifraud.MAX_ROUND_DURATION_S, int(cfg.get("time") or 30))),
         "shields": max(0, min(3, int(cfg.get("shields", 1)))),
         "bonus": max(0, min(6, int(cfg.get("bonus", 2)))),
         "stage": int(cfg.get("stage") or 1), "title": cfg.get("title", ""),
@@ -471,8 +471,8 @@ def stage_save(h) -> None:
         if level not in (1, 2, 3):
             raise ValueError
         seconds = int(b.get("time", current.get("time", 30)))
-        if not (10 <= seconds <= 120):
-            return h._fail("مدت باید بین ۱۰ تا ۱۲۰ ثانیه باشد", 400)
+        if not (10 <= seconds <= antifraud.MAX_ROUND_DURATION_S):
+            return h._fail("مدت باید بین ۱۰ تا ۶۰ ثانیه باشد", 400)
         shields = int(b.get("shields", current.get("shields", 1)))
         if not (0 <= shields <= 3):
             return h._fail("شیلد باید بین ۰ تا ۳ باشد", 400)

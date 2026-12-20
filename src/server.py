@@ -1049,7 +1049,7 @@ class H(BaseHTTPRequestHandler):
         lang = str(config.get("lang") or "js")
         try:
             level = int(config.get("level") or 2)
-            seconds = max(10, min(120, int(config.get("time") or 30)))
+            seconds = max(10, min(antifraud.MAX_ROUND_DURATION_S, int(config.get("time") or 30)))
             shields = max(0, min(3, int(config.get("shields", 1))))
             bonus = max(0, min(6, int(config.get("bonus", 2))))
             public_game, private_answer = quiz_games.build(mode, lang, level)
@@ -1124,11 +1124,13 @@ class H(BaseHTTPRequestHandler):
         if started_ms is None and round_row.get("seen_at"):
             started_ms = int(round_row["seen_at"]) * 1000
         started = started_ms is not None
-        seconds = max(0, int(round_row.get("seconds") or 0))
+        seconds = max(0, min(antifraud.MAX_ROUND_DURATION_S, int(round_row.get("seconds") or 0)))
         bonus = max(0, int(round_row.get("bonus") or 0))
         awarded = max(0, int(round_row.get("bonus_awarded") or 0))
-        duration_ms = (seconds + bonus * awarded) * 1000
-        elapsed_ms = max(0, time.time_ns() // 1_000_000 - int(started_ms)) if started else 0
+        duration_ms = antifraud.round_duration_seconds(seconds, bonus, awarded) * 1000
+        solved_at_ms = round_row.get("solved_at_ms")
+        timer_at_ms = min(time.time_ns() // 1_000_000, int(solved_at_ms)) if solved_at_ms else time.time_ns() // 1_000_000
+        elapsed_ms = max(0, timer_at_ms - int(started_ms)) if started else 0
         remaining_ms = max(0, duration_ms - elapsed_ms) if started else seconds * 1000
         remaining = (remaining_ms + 999) // 1000
         fixed = max(0, int(round_row.get("fixed") or 0))
@@ -1144,6 +1146,7 @@ class H(BaseHTTPRequestHandler):
             "bonus_awarded": awarded,
             "remaining": remaining,
             "expired": bool(started and elapsed_ms > (duration_ms + antifraud.MAX_DURATION_GRACE_S * 1000)),
+            "solved": bool(solved_at_ms),
             "exhausted": exhausted,
             "score_preview": score_preview,
         }
@@ -1191,8 +1194,12 @@ class H(BaseHTTPRequestHandler):
         now = int(time.time())
         now_ms = time.time_ns() // 1_000_000
         started_ms = int(started.get("seen_at_ms") or int(started["seen_at"]) * 1000)
-        elapsed_ms = max(0, now_ms - started_ms)
-        duration = max(0, int(started.get("seconds") or 0)) + max(0, int(started.get("bonus") or 0)) * max(0, int(started.get("bonus_awarded") or 0))
+        solved_at_ms = started.get("solved_at_ms")
+        timer_at_ms = min(now_ms, int(solved_at_ms)) if solved_at_ms else now_ms
+        elapsed_ms = max(0, timer_at_ms - started_ms)
+        duration = antifraud.round_duration_seconds(
+            started.get("seconds") or 0, started.get("bonus") or 0, started.get("bonus_awarded") or 0,
+        )
         remaining_ms = max(0, duration * 1000 - elapsed_ms)
         remaining = (remaining_ms + 999) // 1000
         public, _private = self._game_payload(started)
@@ -1224,7 +1231,7 @@ class H(BaseHTTPRequestHandler):
             "seconds_left": remaining, "bonus_awarded": int(started.get("bonus_awarded") or 0),
             "fixed": fixed, "mistakes": mistakes,
             "shields_left": max(0, int(started.get("shields") or 0) - mistakes),
-            "score_preview": score_preview,
+            "score_preview": score_preview, "solved": bool(solved_at_ms),
             "ui_state": self._ui_state_from_row(started), "game": public,
             "preview_remaining_ms": preview_remaining_ms,
             "expired": elapsed_ms > (duration + antifraud.MAX_DURATION_GRACE_S) * 1000,
@@ -1253,7 +1260,7 @@ class H(BaseHTTPRequestHandler):
             add_mistake=1 if result.get("mistake") else 0,
             grace_seconds=antifraud.MAX_DURATION_GRACE_S,
             enforce_shields=row["mode"] in quiz_games.SHIELDED_MODES,
-            ui_state=ui_state,
+            ui_state=ui_state, solved=bool(result.get("full")),
         )
         if not progress:
             return self._fail("این دور دیگر فعال نیست", 409)
@@ -1344,8 +1351,7 @@ class H(BaseHTTPRequestHandler):
         started_at = int(round_row.get("seen_at") or round_row["issued_at"])
         started_at_ms = int(round_row.get("seen_at_ms") or started_at * 1000)
         now = int(time.time())
-        elapsed_ms = max(0, time.time_ns() // 1_000_000 - started_at_ms)
-        elapsed = elapsed_ms // 1000
+        now_ms = time.time_ns() // 1_000_000
         game_public, private = self._game_payload(round_row)
         forfeit = body.get("forfeit") is True or body.get("forfeit") == 1
         requested_reason = body.get("reason")
@@ -1370,10 +1376,20 @@ class H(BaseHTTPRequestHandler):
             forfeit = True
             finish_reason = "mistake"
 
+        # When progress already proved a complete answer, preserve that exact
+        # server timestamp; UI feedback/network latency after the win must not
+        # reduce the player's awarded time.
+        solved_at_ms = round_row.get("solved_at_ms")
+        finish_at_ms = min(now_ms, int(solved_at_ms)) if solved_at_ms and not forfeit else now_ms
+        elapsed_ms = max(0, finish_at_ms - started_at_ms)
+        elapsed = elapsed_ms // 1000
+
         if isinstance(private, dict):
             total = max(1, int(private.get("units") or round_row.get("lines") or 1))
             issued_bonus = max(0, int(round_row.get("bonus_awarded") or 0))
-            duration = max(0, int(round_row.get("seconds") or 0)) + max(0, int(round_row.get("bonus") or 0)) * issued_bonus
+            duration = antifraud.round_duration_seconds(
+                round_row.get("seconds") or 0, round_row.get("bonus") or 0, issued_bonus,
+            )
             timed_out = elapsed_ms > (duration + antifraud.MAX_DURATION_GRACE_S) * 1000
             response = body.get("response")
             # Compatibility for the previous multiple-choice payload shape.
@@ -1418,8 +1434,9 @@ class H(BaseHTTPRequestHandler):
             total = len(correct_order)
             stored_fixed = max(0, min(total, int(round_row.get("fixed") or 0)))
             legacy_bonus = max(0, int(round_row.get("bonus_awarded") or 0), stored_fixed)
-            duration = (max(0, int(round_row.get("seconds") or 0))
-                        + max(0, int(round_row.get("bonus") or 0)) * legacy_bonus)
+            duration = antifraud.round_duration_seconds(
+                round_row.get("seconds") or 0, round_row.get("bonus") or 0, legacy_bonus,
+            )
             timed_out = elapsed_ms > (duration + antifraud.MAX_DURATION_GRACE_S) * 1000
             if mode == "predict":
                 fixed = int(not forfeit and not timed_out and body.get("choice") == correct_order[0])

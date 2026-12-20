@@ -4,11 +4,12 @@
   window.PTG_QUIZ_V2 = true;
 
   const $ = (id) => document.getElementById(id);
+  const MAX_ROUND_SECONDS = 60;
   const LANG_NAMES = { js: "JavaScript", py: "Python", cpp: "C++", java: "Java" };
   const Q = {
     payload: null, game: null, data: null, root: null, stage: null,
     running: false, busy: false, finishing: false, timeoutPending: false,
-    practice: false, practiceToken: "",
+    practice: false, practiceToken: "", recovered: false, finalized: false,
     remaining: 0, lastTick: 0, timer: 0, previewTimer: 0,
     serverFixed: 0, serverScore: 0, responseUnits: 0, mistakes: 0, shields: 0, serverExhausted: false,
     eliminated: new Set(), choiceFeedback: null, answerText: "", currentResponse: null,
@@ -53,6 +54,9 @@
   function setText(id, value) { const element = $(id); if (element) element.textContent = value; }
   function fa(value) { return Number(value || 0).toLocaleString("fa-IR"); }
   function toast(message, ms = 2200) { window.toast?.(message, ms); }
+  function confirmAction(message, options) {
+    return window.PTGDialog?.confirm ? window.PTGDialog.confirm(message, options) : Promise.resolve(false);
+  }
 
   function prepareShell() {
     const wrap = document.querySelector("#scr-game .boardwrap");
@@ -108,9 +112,9 @@
     setText("hud-level", Q.game?.level_name || "—");
     setText("hud-progress-lbl", "پیشرفت تأییدشده");
     setText("hud-progress", `${fa(Q.serverFixed)}/${fa(Q.payload?.line_count || 0)}`);
-    setText("hud-shields", Q.practice ? "تمرین" : (Q.shields ? `🛡 ${fa(Q.shields)}` : "—"));
+    setText("hud-shields", Q.practice ? "تمرین" : `🛡 ${fa(Q.shields)}`);
     const scoreLabel = $("hud-score")?.previousElementSibling;
-    if (scoreLabel) scoreLabel.textContent = Q.practice ? "حالت" : "برآورد امتیاز";
+    if (scoreLabel) scoreLabel.textContent = Q.practice ? "حالت" : (Q.finalized ? "امتیاز نهایی" : "امتیاز سرور");
     setText("hud-score", Q.practice ? "—" : fa(Q.serverScore));
     setText("hud-mult", Q.practice ? "∞" : "×1");
     const legacyFill = $("hud-bar");
@@ -160,11 +164,16 @@
     setText("ready-lang", game.language_name || LANG_NAMES[payload.lang] || payload.lang);
     setText("ready-level", game.level_name || String(payload.level));
     setText("ready-count", `${fa(payload.line_count)} واحد`);
-    setText("ready-mode-hint", game.prompt || "قانون بازی را بخوان و آماده شو.");
+    const readyHints = {
+      sortlive: "میله‌ها را از چپ به راست بخوان؛ در هر گام، دو خانهٔ مجاور را جابه‌جا کن. خانه‌های راهنما، اولین جفتِ نامرتب را نشان می‌دهند.",
+    };
+    setText("ready-mode-hint", readyHints[game.mode] || game.prompt || "قانون بازی را بخوان و آماده شو.");
     const outputBlock = $("ready-output-block");
     if (outputBlock) outputBlock.style.display = "none";
     const go = $("btn-go");
     if (go) { go.textContent = "شروع و روشن‌شدن زمان ▸"; go.disabled = false; }
+    const back = $("btn-ready-back");
+    if (back) back.textContent = payload.practice ? "بازگشت به بازی‌های آزاد" : "بازگشت به مسابقه";
     const ready = $("ready-sub");
     if (ready) ready.setAttribute("aria-label", `${game.name || payload.mode_name}، ${game.level_name || ""}`);
     setText("ready-kicker", payload.practice
@@ -172,11 +181,19 @@
       : `میدان مسابقه · مأموریت ${fa(payload.game_index || 1)} از ${fa(payload.games_total || 1)}`);
   }
 
+  function focusReadyStart() {
+    requestAnimationFrame(() => {
+      if ($("ov-ready")?.classList.contains("on")) $("btn-go")?.focus();
+    });
+  }
+
   function prepareRound(payload) {
     clearInterval(Q.timer); clearTimeout(Q.previewTimer);
     Q.payload = payload;
     Q.practice = !!payload.practice;
     Q.practiceToken = Q.practice ? String(payload.practice_token || "") : "";
+    Q.recovered = !Q.practice && !!payload.resumed;
+    Q.finalized = false;
     Q.game = payload.game;
     if (!Q.game || !Q.game.mode) throw new Error("اطلاعات دور از سرور کامل نیست");
     Q.data = null; // question/answer data is released only by the server's start endpoint
@@ -184,7 +201,7 @@
      "selectedBar", "knapsack", "konigsberg", "schedule"].forEach((key) => { delete Q[key]; });
     Q.flashDone = false;
     Q.running = false; Q.finishing = false; Q.timeoutPending = false;
-    Q.remaining = Q.practice ? 0 : Number(payload.progress?.remaining ?? payload.seconds ?? 30);
+    Q.remaining = Q.practice ? 0 : Math.max(0, Math.min(MAX_ROUND_SECONDS, Number(payload.progress?.remaining ?? payload.seconds ?? 30)));
     Q.serverFixed = Number(payload.progress?.fixed || 0);
     Q.serverScore = Number(payload.progress?.score_preview || 0);
     Q.responseUnits = Q.serverFixed;
@@ -305,6 +322,7 @@
       setReadyScreen(payload);
       window.show?.("scr-game");
       window.ov?.("ov-ready", true); window.ov?.("ov-win", false); window.ov?.("ov-lose", false);
+      if (!payload.started) focusReadyStart();
       resumeStarted = !!payload.started;
     } catch (e) {
       const message = e?.data?.already_played ? "همهٔ بازی‌های این مسابقه ثبت شده‌اند." : (e.message || "بازی شروع نشد");
@@ -331,6 +349,7 @@
       window.ov?.("ov-ready", true);
       window.ov?.("ov-win", false);
       window.ov?.("ov-lose", false);
+      focusReadyStart();
       return true;
     } catch (error) {
       toast(error?.message || "بازی آزاد شروع نشد", 3000);
@@ -351,6 +370,7 @@
       } else {
         setReadyScreen(payload);
         window.ov?.("ov-ready", true);
+        focusReadyStart();
       }
     } catch (error) {
       toast(error?.message || "بازی قبلی بازیابی نشد", 3200);
@@ -400,17 +420,27 @@
       Q.serverExhausted = !Q.practice && Q.mistakes > Number(Q.payload.shields || 0);
       Q.shields = Q.practice ? 0 : Number(started.shields_left ?? Math.max(0, Number(Q.payload.shields || 0) - Q.mistakes));
       restoreUiState(started.ui_state || Q.payload.ui_state);
-      Q.remaining = Number(started.seconds_left || 0);
+      Q.remaining = Q.practice ? 0 : Math.max(0, Math.min(MAX_ROUND_SECONDS, Number(started.seconds_left || 0)));
       Q.running = true; Q.timeoutPending = !Q.practice && !!started.expired;
       Q.flashDone = Q.game.mode === "flash" && Number(started.preview_remaining_ms || 0) <= 0;
       Q.busy = false;
       window.ov?.("ov-ready", false);
       renderMode();
       updateHud();
+      if (started.solved && !Q.practice) {
+        Q.running = false;
+        status(Q.recovered
+          ? "پاسخ کامل دور بازیابی‌شده از سرور تأیید شده است؛ نتیجه در حال ثبت است."
+          : "پاسخ کامل از سرور تأیید شده است؛ نتیجه در حال ثبت است.");
+        updateHud();
+        return finishRound(null, false, "win");
+      }
       startClock();
       status(Q.practice
         ? "بازی آزاد است؛ اشتباه‌ها فرصت تمرین‌اند و هیچ امتیازی در جدول مسابقه ثبت نمی‌شود."
-        : `ادامهٔ دور: ${Q.game.name || "چالش"} · ${ROUND_TASKS[Q.game.mode]?.task || "چالش این دور"}؛ پیشرفت و شیلدها از سرور بازیابی شدند.`);
+        : Q.recovered
+          ? `ادامهٔ دور بازیابی‌شده: ${Q.game.name || "چالش"} · ${ROUND_TASKS[Q.game.mode]?.task || "چالش این دور"}؛ پیشرفت و شیلدها بازیابی شدند و زمان باقی‌مانده را سرور محاسبه می‌کند.`
+          : `دور شروع شد: ${Q.game.name || "چالش"} · ${ROUND_TASKS[Q.game.mode]?.task || "چالش این دور"}؛ زمان و امتیاز از سرور محاسبه می‌شوند.`);
       if (Q.game.mode === "flash" && Number(started.preview_remaining_ms || 0) > 0) {
         const previewMs = Number(started.preview_remaining_ms);
         status(`حافظه‌ات را آماده کن · ${fa(Math.ceil(previewMs / 1000))} ثانیه`);
@@ -444,7 +474,7 @@
       Q.responseUnits = Number(result.response_units ?? result.correct_units ?? 0);
       Q.mistakes = Number(result.mistakes || 0);
       Q.serverExhausted = !Q.practice && !!result.exhausted;
-      Q.remaining = Number(result.remaining || 0);
+      Q.remaining = Q.practice ? 0 : Math.max(0, Math.min(MAX_ROUND_SECONDS, Number(result.remaining || 0)));
       Q.lastTick = performance.now();
       Q.timeoutPending = !Q.practice && Q.remaining <= 0;
       updateHud();
@@ -547,16 +577,26 @@
     }
     Q.finishing = false;
     Q.running = false;
+    Q.finalized = true;
+    const finalScore = Number(result.score);
+    if (Number.isFinite(finalScore)) Q.serverScore = Math.max(0, finalScore);
+    const finalFixed = Number(result.correct_lines);
+    if (Number.isFinite(finalFixed)) Q.serverFixed = Math.max(0, finalFixed);
+    Q.responseUnits = Q.serverFixed;
+    Q.remaining = Math.max(0, Math.min(MAX_ROUND_SECONDS, Number(result.time_left ?? Q.remaining) || 0));
+    Q.timeoutPending = false;
     if (Q.practice) Q.practiceToken = "";
     else window.PTG_ON.roundToken = "";
+    updateHud();
     const progress = Q.practice ? null : await window.PTGSyncStageState?.().catch?.(() => null);
     const nextLabel = Q.practice ? "بازگشت به خانه" : (progress?.next_mode
       ? `ادامهٔ مسابقه · بازی ${fa(progress.next_index)} از ${fa(progress.games_total)}`
       : "بازگشت به مسابقه");
     ["btn-next-vol", "btn-lose-next"].forEach((id) => { if ($(id)) $(id).textContent = nextLabel; });
+    const recoveryNote = Q.recovered ? "ادامهٔ دور بازیابی‌شده از سرور · " : "";
     const summary = Q.practice
       ? `${window.PTG_ON.playerName || "بازیکن"} · بازی آزاد · ${fa(result.correct_lines)}/${fa(result.total_lines)} واحد · بدون امتیاز در جدول`
-      : `${window.PTG_ON.playerName || "بازیکن"} · امتیاز تأییدشده: ${fa(result.score)} · ${fa(result.correct_lines)}/${fa(result.total_lines)} واحد`;
+      : `${recoveryNote}${window.PTG_ON.playerName || "بازیکن"} · امتیاز تأییدشده: ${fa(result.score)} · ${fa(result.correct_lines)}/${fa(result.total_lines)} واحد`;
     const totalSummary = progress
       ? ` · ${fa(progress.games_played)} از ${fa(progress.games_total)} بازی ثبت شد · مجموع مسابقه ${fa(progress.score)} امتیاز`
       : "";
@@ -615,20 +655,31 @@
     window.show?.("scr-setup");
     toast("نتایج ثبت‌شده محفوظ است؛ هر زمان خواستی می‌توانی ادامه بدهی.", 2600);
   }
+  function backFromReady() {
+    if (Q.busy || Q.finishing) return;
+    const returnTarget = Q.practice ? "btn-open-free-play" : "btn-play-now";
+    window.ov?.("ov-ready", false);
+    Q.running = false;
+    if (window.S) window.S.running = false;
+    if (Q.practice) { Q.practice = false; Q.practiceToken = ""; }
+    window.show?.("scr-setup");
+    requestAnimationFrame(() => $(returnTarget)?.focus());
+  }
   async function quitRound() {
     if (Q.busy || Q.finishing) return;
-    if (!window.PTG_ON.roundToken) { window.show?.("scr-setup"); return; }
-    if (!confirm(Q.practice
+    if (!Q.practice && !window.PTG_ON.roundToken) { window.show?.("scr-setup"); return; }
+    if (Q.choiceFeedback?.hold) return;
+    if (!(await confirmAction(Q.practice
       ? "از بازی آزاد خارج شوی؟ نتیجه‌ای در جدول مسابقه ثبت نمی‌شود."
-      : "از مسابقه خارج شوی؟ پیشرفت تأییدشده ثبت می‌شود و صفحهٔ نتیجه را می‌بینی.")) return;
+      : "از مسابقه خارج شوی؟ پیشرفت تأییدشده ثبت می‌شود و صفحهٔ نتیجه را می‌بینی."))) return;
     await finishRound(null, true, "quit");
   }
 
   async function finishByChoice() {
     if (Q.busy || Q.finishing || !Q.running) return;
-    if (!confirm(Q.practice
+    if (!(await confirmAction(Q.practice
       ? "تمرین همین حالا تمام شود؟ نتیجه در جدول مسابقه ثبت نمی‌شود."
-      : "این دور با پیشرفت فعلی ثبت و تمام شود؟ این پایان، برد یا باخت محسوب نمی‌شود.")) return;
+      : "این دور با پیشرفت فعلی ثبت و تمام شود؟ این پایان، برد یا باخت محسوب نمی‌شود."))) return;
     await finishRound(Q.currentResponse || null, false, "finish");
   }
 
@@ -1043,28 +1094,66 @@
   }
 
   /* ---------- بازی ۱۰: مرتب‌سازی زنده ---------- */
+  function firstSortLiveInversion() {
+    return Q.values.findIndex((value, index) => index < Q.values.length - 1 && value > Q.values[index + 1]);
+  }
   function renderSortLive() {
     Q.values ||= (Q.data.values || []).map(Number);
     Q.selectedBar ??= null;
-    const card = panel("میله‌ها را با جابه‌جایی دو خانهٔ مجاور به ترتیب صعودی بچین.");
+    const inversion = firstSortLiveInversion();
+    const sorted = inversion < 0;
+    const card = panel("آرایه را از چپ به راست صعودی مرتب کن؛ برای هر حرکت، دو خانهٔ مجاور را انتخاب کن.");
     const bars = make("div", "q-bar-chart");
+    bars.dir = "ltr";
+    bars.setAttribute("role", "group");
+    bars.setAttribute("aria-label", "آرایهٔ عددی، از خانهٔ چپ به راست");
     const max = Math.max(1, ...Q.values);
     Q.values.forEach((value, index) => {
-      const b = button(String(value), "q-bar" + (Q.selectedBar === index ? " selected" : ""), () => chooseSortBar(index));
+      const classes = ["q-bar"];
+      if (Q.selectedBar === index) classes.push("selected");
+      if (sorted) classes.push("sorted");
+      if (!sorted && (index === inversion || index === inversion + 1)) classes.push("guide");
+      const b = button(String(value), classes.join(" "), () => chooseSortBar(index));
       b.style.height = `${Math.max(22, 28 + value / max * 68)}%`;
-      if (Q.values.every((x, i) => i === 0 || Q.values[i - 1] <= x)) b.classList.add("sorted");
+      b.setAttribute("aria-label", `جایگاه ${fa(index + 1)} از چپ، مقدار ${fa(value)}`);
+      b.dataset.index = String(index);
       b.disabled = Q.busy;
       add(bars, b);
     });
     add(card, bars);
-    add(card, make("p", "q-muted", "ابتدا یک خانه و سپس همسایهٔ کناری آن را بزن؛ جابه‌جایی درست، آرایه را به مقصد نزدیک می‌کند."));
+    const guide = make("p", "q-muted q-sortlive-guide");
+    guide.setAttribute("role", "status");
+    guide.setAttribute("aria-live", "polite");
+    if (Q.selectedBar != null) {
+      const left = Q.selectedBar > 0 ? Q.selectedBar - 1 : -1;
+      const right = Q.selectedBar + 1 < Q.values.length ? Q.selectedBar + 1 : -1;
+      const suggested = [left, right].find((neighbor) => neighbor >= 0
+        && Q.values[Math.min(neighbor, Q.selectedBar)] > Q.values[Math.max(neighbor, Q.selectedBar)]);
+      guide.textContent = suggested >= 0
+        ? `خانهٔ ${fa(Q.selectedBar + 1)} انتخاب شد؛ خانهٔ ${fa(suggested + 1)} کناری را هم انتخاب کن تا عدد بزرگ‌تر به راست برود.`
+        : `خانهٔ ${fa(Q.selectedBar + 1)} انتخاب شد؛ حالا یکی از دو خانهٔ مجاورش را انتخاب کن. خانهٔ چپ باید کوچک‌تر یا مساوی خانهٔ راست باشد.`;
+    } else if (sorted) {
+      guide.textContent = "آرایه از چپ به راست مرتب است؛ برای ثبت پاسخ، «ثبت آرایه» را بزن.";
+    } else {
+      guide.textContent = `آرایه هنوز مرتب نیست؛ اولین جفت نامرتب خانه‌های ${fa(inversion + 1)} و ${fa(inversion + 2)} از چپ است (${fa(Q.values[inversion])}، ${fa(Q.values[inversion + 1])}). عدد بزرگ‌تر باید به راست برود.`;
+    }
+    add(card, guide);
+    add(card, button("ثبت آرایه", "q-button", submitSortLive));
     add(Q.stage, card);
+  }
+  async function submitSortLive() {
+    if (Q.busy || !Q.running) return;
+    const response = { values: Q.values.slice() };
+    const result = await report(response);
+    if (!result || !Q.running) return;
+    if (result.full) return finishRound(response, false, "win");
+    status("آرایه هنوز مرتب نشده؛ جابه‌جایی خانه‌های مجاور را ادامه بده و دوباره ثبت کن.");
   }
   async function chooseSortBar(index) {
     if (Q.busy || !Q.running) return;
     if (Q.selectedBar == null) { Q.selectedBar = index; renderMode(); return; }
     const first = Q.selectedBar; Q.selectedBar = null;
-    if (Math.abs(first - index) !== 1) { Q.selectedBar = index; renderMode(); status("فقط دو خانهٔ مجاور را جابه‌جا کن."); return; }
+    if (Math.abs(first - index) !== 1) { Q.selectedBar = index; renderMode(); status("فقط دو خانهٔ مجاور را جابه‌جا کن؛ ترتیب از چپ به راست خوانده می‌شود."); return; }
     [Q.values[first], Q.values[index]] = [Q.values[index], Q.values[first]];
     const response = { values: Q.values.slice() };
     const result = await report(response);
@@ -1240,6 +1329,8 @@
     attached = true;
     const go = $("btn-go");
     if (go) go.onclick = startFromReady;
+    const readyBack = $("btn-ready-back");
+    if (readyBack) readyBack.onclick = backFromReady;
     const quit = $("btn-quit");
     if (quit) quit.onclick = quitRound;
     const finish = $("btn-end-round");
@@ -1260,7 +1351,26 @@
     window.newRound = newRound;
     window.PTGContinueGame = continueOrReturn;
     document.addEventListener("keydown", (event) => {
-      if (!Q.running) return;
+      const ready = $("ov-ready");
+      if (!Q.running) {
+        if (!ready?.classList.contains("on")) return;
+        if (event.key === "Escape") {
+          event.preventDefault(); event.stopImmediatePropagation();
+          backFromReady();
+          return;
+        }
+        if (event.key === "Tab") {
+          const focusable = [...ready.querySelectorAll("button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex='-1'])")];
+          if (!focusable.length) return;
+          const first = focusable[0], last = focusable[focusable.length - 1];
+          if (event.shiftKey && (document.activeElement === first || !ready.contains(document.activeElement))) {
+            event.preventDefault(); last.focus();
+          } else if (!event.shiftKey && (document.activeElement === last || !ready.contains(document.activeElement))) {
+            event.preventDefault(); first.focus();
+          }
+        }
+        return;
+      }
       const tag = String(event.target?.tagName || "").toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select") return;
       if (event.key === "Escape" || event.key === " ") {

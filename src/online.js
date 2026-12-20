@@ -10,13 +10,20 @@
   "use strict";
 
   const API = (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "";
+  const PLAYER_SESSION_KEYS = ["player", "name", "sid", "un", "major"];
+  const isPlayerRemembered = () => localStorage.getItem("ptg.remember") === "1";
+  const readPlayerField = (key) => {
+    if (isPlayerRemembered()) return localStorage.getItem(`ptg.${key}`) || sessionStorage.getItem(`ptg.${key}`) || "";
+    return sessionStorage.getItem(`ptg.${key}`) || "";
+  };
 
   const ON = {
-    playerToken: sessionStorage.getItem("ptg.player") || "",
-    playerName: sessionStorage.getItem("ptg.name") || "",
-    studentId: sessionStorage.getItem("ptg.sid") || "",
-    username: sessionStorage.getItem("ptg.un") || "",
-    major: sessionStorage.getItem("ptg.major") || "",
+    playerToken: readPlayerField("player"),
+    playerName: readPlayerField("name"),
+    studentId: readPlayerField("sid"),
+    username: readPlayerField("un"),
+    major: readPlayerField("major"),
+    remember: isPlayerRemembered(),
     playerId: null,
     roundToken: "",
     roundId: null,
@@ -30,6 +37,80 @@
     lastError: "",
   };
   window.PTG_ON = ON;
+
+  function createActionDialog() {
+    const create = () => {
+      let dialog = document.getElementById("ptg-action-dialog");
+      if (dialog) return dialog;
+      dialog = document.createElement("dialog");
+      dialog.id = "ptg-action-dialog";
+      dialog.className = "ptg-action-dialog";
+      dialog.setAttribute("aria-labelledby", "ptg-action-title");
+      dialog.setAttribute("aria-describedby", "ptg-action-message");
+      dialog.innerHTML = `
+        <form class="ptg-action-card" method="dialog" autocomplete="off" novalidate>
+          <div class="ptg-action-top"><span class="ptg-action-kicker">PLAY THE GAME · پیام سامانه</span>
+            <span class="ptg-action-icon" aria-hidden="true">!</span></div>
+          <h2 id="ptg-action-title">تأیید عملیات</h2>
+          <p id="ptg-action-message"></p>
+          <input id="ptg-action-input" class="ptg-action-input" type="text" autocomplete="off" hidden>
+          <div class="ptg-action-buttons">
+            <button type="button" id="ptg-action-cancel" class="ptg-action-button ghost">انصراف</button>
+            <button type="button" id="ptg-action-accept" class="ptg-action-button primary">تأیید</button>
+          </div>
+        </form>`;
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog && dialog.open) dialog.close("cancel");
+      });
+      dialog.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        if (dialog.open) dialog.close("cancel");
+      });
+      dialog.querySelector("form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (dialog.open) dialog.close("accept");
+      });
+      document.body.appendChild(dialog);
+      return dialog;
+    };
+
+    const open = (kind, message, options = {}) => {
+      const dialog = create();
+      if (dialog.open) return Promise.resolve(kind === "alert" ? undefined : kind === "prompt" ? null : false);
+      const input = dialog.querySelector("#ptg-action-input");
+      const cancel = dialog.querySelector("#ptg-action-cancel");
+      const accept = dialog.querySelector("#ptg-action-accept");
+      dialog.dataset.kind = kind;
+      dialog.dataset.tone = options.tone === "neutral" ? "neutral" : "danger";
+      dialog.querySelector("#ptg-action-title").textContent = options.title ||
+        (kind === "alert" ? "پیام سامانه" : kind === "prompt" ? "ورود اطلاعات" : "تأیید عملیات");
+      dialog.querySelector("#ptg-action-message").textContent = String(message || "");
+      input.hidden = kind !== "prompt";
+      input.value = kind === "prompt" ? String(options.value ?? "") : "";
+      input.setAttribute("aria-label", options.inputLabel || "متن");
+      cancel.hidden = kind === "alert";
+      cancel.textContent = options.cancelText || "انصراف";
+      accept.textContent = options.acceptText || (kind === "alert" ? "باشه" : "تأیید");
+      accept.onclick = () => dialog.close("accept");
+      cancel.onclick = () => dialog.close("cancel");
+      return new Promise((resolve) => {
+        dialog.addEventListener("close", () => {
+          if (kind === "prompt") resolve(dialog.returnValue === "accept" ? input.value : null);
+          else if (kind === "alert") resolve(undefined);
+          else resolve(dialog.returnValue === "accept");
+        }, { once: true });
+        dialog.showModal();
+        requestAnimationFrame(() => (kind === "prompt" ? input : accept).focus());
+      });
+    };
+
+    window.PTGDialog = {
+      confirm: (message, options) => open("confirm", message, options),
+      alert: (message, options) => open("alert", message, options),
+      prompt: (message, value = "", options = {}) => open("prompt", message, { ...options, value }),
+    };
+  }
+  createActionDialog();
 
   async function api(path, body, method = "POST", keepalive = false) {
     if (!API) throw new Error("offline");
@@ -113,30 +194,31 @@
         </div>
 
         <!-- ورود -->
-        <form id="pane-login" style="display:grid">
+        <form id="pane-login" autocomplete="on" style="display:grid">
           <label for="in-user" style="${labelCss}">نام کاربری</label>
           <input id="in-user" name="username" autocomplete="username" placeholder="نام کاربری" style="${inputCss}" dir="ltr">
           <label for="in-pass" style="${labelCss}">رمز عبور</label>
           <input id="in-pass" name="password" type="password" autocomplete="current-password" placeholder="••••••••" style="${inputCss}" dir="ltr">
+          <label for="remember-me" class="ptg-remember-row"><input id="remember-me" name="remember" type="checkbox" value="1"> مرا به خاطر بسپار</label>
           <button class="btn" type="submit" style="width:100%;margin-top:14px">ورود</button>
         </form>
 
         <!-- ثبت‌نام -->
-        <form id="pane-signup" style="display:none;grid-template-columns:1fr 1fr;gap:0 10px">
-          <div><label style="${labelCss}">نام</label><input id="su-first" autocomplete="given-name" placeholder="نگار" style="${inputCss}"></div>
-          <div><label style="${labelCss}">نام خانوادگی</label><input id="su-last" autocomplete="family-name" placeholder="احمدی" style="${inputCss}"></div>
+        <form id="pane-signup" autocomplete="off" style="display:none;grid-template-columns:1fr 1fr;gap:0 10px">
+          <div><label style="${labelCss}">نام</label><input id="su-first" name="register-first-name" autocomplete="off" autocapitalize="words" placeholder="نگار" style="${inputCss}"></div>
+          <div><label style="${labelCss}">نام خانوادگی</label><input id="su-last" name="register-last-name" autocomplete="off" autocapitalize="words" placeholder="احمدی" style="${inputCss}"></div>
           <div style="grid-column:1/-1"><label style="${labelCss}">نام کاربری (برای ورود بعدی)</label>
-            <input id="su-user" autocomplete="username" placeholder="negar.a" dir="ltr" style="${inputCss}">
+            <input id="su-user" name="register-handle" type="text" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="negar.a" dir="ltr" style="${inputCss}">
             <div style="font-size:.72em;color:var(--muted);text-align:right;margin-top:4px">۳ تا ۲۰ کاراکتر: حروف انگلیسی، عدد، نقطه، زیرخط</div></div>
-          <div><label style="${labelCss}">شماره دانشجویی</label><input id="su-sid" inputmode="numeric" placeholder="۴۰۰۱۲۳۴۵" dir="ltr" style="${inputCss}"></div>
-          <div><label style="${labelCss}">شماره تلفن</label><input id="su-phone" inputmode="tel" autocomplete="tel" placeholder="۰۹۱۲۳۴۵۶۷۸۹ یا +۹۸۹۱۲۳۴۵۶۷۸۹" dir="ltr" style="${inputCss}"></div>
+          <div><label style="${labelCss}">شماره دانشجویی</label><input id="su-sid" name="register-student-id" autocomplete="off" inputmode="numeric" placeholder="۴۰۰۱۲۳۴۵" dir="ltr" style="${inputCss}"></div>
+          <div><label style="${labelCss}">شماره تلفن</label><input id="su-phone" name="register-phone" inputmode="tel" autocomplete="off" placeholder="۰۹۱۲۳۴۵۶۷۸۹ یا +۹۸۹۱۲۳۴۵۶۷۸۹" dir="ltr" style="${inputCss}"></div>
           <div style="grid-column:1/-1"><label style="${labelCss}">رشتهٔ تحصیلی</label>
             <select id="su-major" style="${inputCss};appearance:none;text-align-last:center">
               <option value="">— انتخاب رشته —</option>
               ${MAJORS.map(m => `<option value="${htmlEscape(m)}">${htmlEscape(m)}</option>`).join("")}
             </select></div>
           <div style="grid-column:1/-1"><label style="${labelCss}">رمز عبور</label>
-            <input id="su-pass" type="password" autocomplete="new-password" placeholder="حداقل ۸ کاراکتر" dir="ltr" style="${inputCss}">
+            <input id="su-pass" name="register-secret" type="password" autocomplete="new-password" autocapitalize="off" data-lpignore="true" data-1p-ignore="true" placeholder="حداقل ۸ کاراکتر" dir="ltr" style="${inputCss}">
             <div style="height:6px;border-radius:6px;background:rgba(34,211,255,.12);margin-top:6px;overflow:hidden">
               <div id="pw-bar" style="height:100%;width:0;background:linear-gradient(90deg,#ff3d7f,#b04cff,#30f0ff);transition:width .25s"></div>
             </div></div>
@@ -177,10 +259,27 @@
       errBox.textContent = "";
     };
     tabLogin.onclick = () => showTab("login");
-    tabSignup.onclick = () => showTab("signup");
+    let signupWasOpened = false;
+    tabSignup.onclick = () => {
+      if (!signupWasOpened) {
+        signupWasOpened = true;
+        const clearSignupCredentials = () => {
+          const signupUser = el.querySelector("#su-user");
+          const signupPass = el.querySelector("#su-pass");
+          if (signupUser) signupUser.value = "";
+          if (signupPass) signupPass.value = "";
+        };
+        clearSignupCredentials();
+        requestAnimationFrame(clearSignupCredentials);
+        window.setTimeout(clearSignupCredentials, 120);
+      }
+      showTab("signup");
+    };
     const lastUser = localStorage.getItem("ptg.lastUsername");
     if (lastUser) { el.querySelector("#in-user").value = lastUser; }
     const loginForm = el.querySelector("#pane-login");
+    const rememberInput = loginForm.querySelector("#remember-me");
+    if (rememberInput) rememberInput.checked = !!ON.remember;
     const syncLoginFormState = () => {
       const username = loginForm.querySelector("#in-user");
       const password = loginForm.querySelector("#in-pass");
@@ -291,7 +390,8 @@
             return;
           }
           sessionStorage.removeItem("ptg.admin");
-          saveSession(d); done(d);
+          const remember = form.querySelector("#remember-me")?.checked === true;
+          saveSession(d, remember); done(d);
         } catch (e) { btn.disabled = false; btn.textContent = "ورود"; fail(e); }
       };
 
@@ -408,24 +508,43 @@
     return true;
   }
 
-  function clearPlayer() {
-    ON.playerToken = "";
-    ["player", "name", "sid", "un", "major"].forEach(k => sessionStorage.removeItem("ptg." + k));
+  function persistPlayerSession() {
+    const fields = {
+      player: ON.playerToken, name: ON.playerName, sid: ON.studentId,
+      un: ON.username, major: ON.major,
+    };
+    const target = ON.remember ? localStorage : sessionStorage;
+    const other = ON.remember ? sessionStorage : localStorage;
+    for (const key of PLAYER_SESSION_KEYS) {
+      const value = String(fields[key] ?? "");
+      if (value) target.setItem(`ptg.${key}`, value);
+      else target.removeItem(`ptg.${key}`);
+      other.removeItem(`ptg.${key}`);
+    }
+    if (ON.remember) localStorage.setItem("ptg.remember", "1");
+    else localStorage.removeItem("ptg.remember");
   }
 
-  function saveSession(d) {
+  function clearPlayer() {
+    ON.playerToken = ""; ON.playerName = ""; ON.playerId = null;
+    ON.username = ""; ON.studentId = ""; ON.major = ""; ON.remember = false;
+    for (const key of PLAYER_SESSION_KEYS) {
+      sessionStorage.removeItem(`ptg.${key}`);
+      localStorage.removeItem(`ptg.${key}`);
+    }
+    localStorage.removeItem("ptg.remember");
+    document.querySelectorAll('input[type="password"]').forEach((input) => { input.value = ""; });
+  }
+
+  function saveSession(d, remember = false) {
     ON.playerToken = d.player_token;
     ON.playerName = d.name;
     ON.playerId = d.player_id;
     ON.username = d.username || "";
     ON.studentId = d.student_id || "";
     ON.major = d.major || "";
-
-    sessionStorage.setItem("ptg.player", d.player_token);
-    sessionStorage.setItem("ptg.name", d.name);
-    sessionStorage.setItem("ptg.sid", ON.studentId);
-    sessionStorage.setItem("ptg.un", ON.username);
-    sessionStorage.setItem("ptg.major", ON.major);
+    ON.remember = !!remember;
+    persistPlayerSession();
     localStorage.setItem("ptg.lastUsername", ON.username);   // فقط برای پرکردن فیلد ورود
   }
 
@@ -1106,7 +1225,7 @@
     window.PTGContinueGame = continueOrReturn;
     document.getElementById("btn-quit").onclick = async () => {
       if (!ON.roundToken) { show("scr-setup"); return; }
-      if (!confirm("از بازی فعلی خارج می‌شوی؟ امتیاز فعلی همین بازی و نتیجهٔ بازی‌های قبلی ذخیره می‌شود.")) return;
+      if (!(await (window.PTGDialog?.confirm?.("از بازی فعلی خارج می‌شوی؟ امتیاز فعلی همین بازی و نتیجهٔ بازی‌های قبلی ذخیره می‌شود.") ?? Promise.resolve(false)))) return;
       stopTimers(); stopFlash(); ov("ov-ready", false);
       const saved = await PTG_API.finish({ secondsLeft: S.timeLeft, clientScore: S.score, forfeit: true, reason: "quit" });
       ON.roundToken = "";
@@ -1205,6 +1324,7 @@
       try {
         const me = await api("/api/me", null, "GET");
         ON.playerName = me.name;
+        persistPlayerSession();
       } catch { clearPlayer(); }
     }
     if (!ON.playerToken) await askLogin();
@@ -1257,7 +1377,7 @@
   }
 
   window.PTG_API = {
-    api, sectionPage, clearPlayer, ensurePlayer, beginRound, resumeRound, startRound, progress,
+    api, sectionPage, clearPlayer, persistPlayerSession, ensurePlayer, beginRound, resumeRound, startRound, progress,
     saveRoundState, click, finish, freePlayGames, freePlayStart, freePlayProgress, freePlayFinish,
     leaderboard, ON,
   };
@@ -1682,9 +1802,7 @@
         if (!res.ok) throw new Error(res.error || "ذخیره نشد");
         msg.textContent = "✓ تغییرات پروفایل ذخیره شد";
         ON.playerName = res.name; ON.major = res.major; ON.studentId = res.student_id || "";
-        sessionStorage.setItem("ptg.name", res.name);
-        sessionStorage.setItem("ptg.major", res.major);
-        sessionStorage.setItem("ptg.sid", ON.studentId);
+        window.PTG_API.persistPlayerSession();
         el.querySelector("#pf-student-id").value = ON.studentId;
         el.querySelector("#pf-name").textContent = res.name;
         el.querySelector("#pf-major-display").textContent = res.major || "";
@@ -1719,7 +1837,7 @@
         if (!res.ok) throw new Error(res.error || "تغییر نکرد");
         if (!res.player_token) throw new Error("رمز عوض شد اما نشست تازه دریافت نشد؛ دوباره وارد شو.");
         ON.playerToken = res.player_token;
-        sessionStorage.setItem("ptg.player", res.player_token);
+        window.PTG_API.persistPlayerSession();
         msg.textContent = "✓ رمز عوض شد؛ نشست‌های قبلی از حساب خارج شدند.";
         el.querySelector("#pf-cur").value = ""; el.querySelector("#pf-new").value = "";
       } catch (e) {

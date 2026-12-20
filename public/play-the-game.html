@@ -300,13 +300,15 @@
   .bitstr{font-family:"Vazir Code","VC Local",ui-monospace,monospace; font-size:clamp(14px,1.8vw,28px); letter-spacing:.12em; direction:ltr;
     text-align:center; padding:clamp(6px,1vw,16px); color:#d7c8e8}
   .bitstr .done{color:var(--green)} .bitstr .cur{background:var(--amber); color:#220902; border-radius:4px}
-  .bars{display:flex; align-items:flex-end; gap:clamp(4px,.7vw,12px); justify-content:center;
+  .bars{display:flex; flex-direction:row; direction:ltr; align-items:flex-end; gap:clamp(4px,.7vw,12px); justify-content:center;
     height:100%; min-height:240px; padding:clamp(8px,1.5vw,26px)}
   .bar{width:clamp(24px,4.2vw,64px); border-radius:8px 8px 3px 3px; background:linear-gradient(180deg,#a75aff,#730cdb);
     color:#11061c; font-weight:900; display:flex; align-items:flex-start; justify-content:center;
     font-family:"Vazir Code","VC Local",ui-monospace,monospace; font-size:clamp(11px,1.1vw,16px); cursor:pointer; transition:.18s;
     border:2px solid transparent}
   .bar.sel{border-color:var(--amber); box-shadow:0 0 26px -6px #ff7247}
+  .bar.guide{outline:2px solid var(--cyan); outline-offset:2px; box-shadow:0 0 18px #00f0ff55}
+  .ghint.sortlive-guide{width:100%;min-height:44px;padding:9px 12px;border:1px solid #60418b;border-radius:12px;background:#100c1fe8;color:#e7dbff;line-height:1.8;font-weight:700}
   .bar.ok{background:linear-gradient(180deg,#fa31b0,#aa046d); color:#190110}
   .knap{display:flex; gap:clamp(8px,1.1vw,16px); flex-wrap:wrap; justify-content:center; padding:clamp(8px,1.2vw,18px);
     max-width:min(1100px,94%); margin:0 auto}
@@ -731,11 +733,11 @@ p,.hint2,.bl{text-wrap:pretty}
 <!-- ============ OVERLAYS ============ -->
 
 
-<div class="overlay" id="ov-ready">
+<div class="overlay" id="ov-ready" role="dialog" aria-modal="true" aria-labelledby="ready-title" aria-describedby="ready-sub ready-mode-hint">
   <div class="sheet result-sheet ready-sheet" style="width:min(1100px,96vw)">
     <div class="center">
       <span class="result-kicker" id="ready-kicker">ورود به میدان رقابت</span>
-      <h3 style="margin-bottom:.1em">برای شروع مسابقه آماده‌ای؟</h3>
+      <h3 id="ready-title" style="margin-bottom:.1em">برای شروع مسابقه آماده‌ای؟</h3>
       <p id="ready-sub" style="margin-bottom:.2em">بازی: <b id="ready-mode"></b> · زبان: <b id="ready-lang"></b> · سطح: <b id="ready-level"></b> · واحدها: <b id="ready-count"></b></p>
       <p id="ready-mode-hint" style="margin-bottom:.6em; font-size:.95em"></p>
     </div>
@@ -745,7 +747,10 @@ p,.hint2,.bl{text-wrap:pretty}
       <div class="outbox big" id="ready-output"></div>
     </div>
     <p class="center" style="margin-top:.9em">برای شروع هر دور آنلاین روی «شروع» بزن؛ زمان از همان لحظه محاسبه می‌شود.</p>
-    <div class="row"><button class="btn" id="btn-go">شروع ▸</button></div>
+    <div class="row ready-actions">
+      <button class="btn ghost" id="btn-ready-back" type="button">بازگشت به مسابقه</button>
+      <button class="btn" id="btn-go" type="button">شروع ▸</button>
+    </div>
     <p class="center" style="margin-top:.4em; font-size:.8em"><span class="kb">Space</span> شروع می‌کند</p>
   </div>
 </div>
@@ -1464,12 +1469,12 @@ const MODES = {
   },
   sortlive: {
     name: 'مرتب‌سازیِ زنده', icon: '📊', tag: 'الگوریتم‌ها', course: 'الگوریتم‌ها',
-    blurb: 'میله‌ها را همان‌طور جابه‌جا کن که الگوریتمِ مرتب‌سازی می‌گوید.',
+    blurb: 'خانه‌های آرایه را از چپ به راست بخوان و در هر گام جفتِ مشخص‌شدهٔ الگوریتم را جابه‌جا کن.',
     rules: [
-      'بالای صفحه نام الگوریتم (انتخابی / درجی / حبابی) نوشته شده.',
-      'دو میله‌ای را که الگوریتم برای جابه‌جایی مشخص کرده انتخاب کن.',
-      'جفتِ اشتباه = آرایه به چیدمان اول برمی‌گردد.',
-      'آرایه مرتب شود = برد (تعداد جابه‌جایی‌ها شمرده می‌شود).',
+      'نام الگوریتم و جفتِ خانهٔ بعدی بالای صفحه مشخص می‌شود؛ دو خانه با کادر فیروزه‌ای هم راهنمایت می‌کنند.',
+      'همان دو خانه را انتخاب کن؛ ترتیب انتخابشان مهم نیست و ممکن است کنار هم نباشند.',
+      'جفتِ اشتباه، آرایه را به چیدمان نخست برمی‌گرداند؛ برای ادامه، گام فعلی را دوباره بخوان.',
+      'همهٔ جابه‌جایی‌های الگوریتم را انجام بده تا آرایه مرتب شود و دور را ببری.',
     ],
   },
   knapsack: {
@@ -1513,8 +1518,9 @@ const LEVELS = {
        desc: ['۱۲ تا ۱۵ خط', 'بازگشتی/جستجو', 'بدون شیلد'] },
 };
 /* ظرفیت‌های تنظیم دستی بازی */
+const MAX_CLIENT_ROUND_SECONDS = 60;
 const LIMITS = {
-  time:    { min: 10, max: 180, step: 5 },
+  time:    { min: 10, max: MAX_CLIENT_ROUND_SECONDS, step: 5 },
   shields: { min: 0,  max: 6,   step: 1 },
   bonus:   { min: 0,  max: 6,   step: 1 },
   flash:   { min: 3,  max: 20,  step: 1 },
@@ -1801,6 +1807,9 @@ function gameStage() { return $('alt-stage'); }
 function beginAltGame(cfg) {
   // cfg: { hud: [{id,label,init}], hint: '...' , render: fn }
   S.alt = { ...cfg, over: false };
+  const hint = $('alt-hint');
+  hint.classList.remove('sortlive-guide');
+  hint.removeAttribute('role'); hint.removeAttribute('aria-live');
   $('alt-hud').innerHTML = cfg.hud.map((h) =>
     `<div class="gpill" id="alt-pill-${h.id}">${h.label} <b id="alt-${h.id}">${h.init}</b></div>`).join('');
   $('alt-stage').innerHTML = '';
@@ -1814,6 +1823,14 @@ function altPill(id, value) {
 function altHint(text) {
   const n = $('alt-hint');
   if (n) n.textContent = text;
+}
+
+function sortLiveGuideText() {
+  const L = S.sl;
+  const move = L && L.moves[L.at];
+  if (!move) return 'آرایه از چپ به راست مرتب شد؛ همهٔ گام‌های الگوریتم انجام شده‌اند.';
+  const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+  return `گام ${fa(L.at + 1)} از ${fa(L.moves.length)} · از چپ به راست، خانه‌های ${fa(move[0] + 1)} و ${fa(move[1] + 1)} را انتخاب کن.`;
 }
 
 /* ---- رندر مشترک گراف‌های کوچک داخل SVG (درخت، DFA، پل‌ها) ---- */
@@ -2376,7 +2393,7 @@ function buildSortLiveRound() {
   S.sl = { init: arr.slice(), cur: arr.slice(), moves, at: 0, sel: [] };
   beginAltGame({ hud: [{ id: 'algo', label: 'الگوریتم', init: names[algo] }, { id: 'prog', label: 'جابه‌جایی', init: '0/' + moves.length }] });
   renderSortLive();
-  altHint('دو میله‌ای که باید جابه‌جا شوند را به ترتیب کلیک کن');
+  altHint(sortLiveGuideText());
 }
 
 function renderSortLive() {
@@ -2385,16 +2402,27 @@ function renderSortLive() {
   stage.innerHTML = '';
   const wrap = document.createElement('div');
   wrap.className = 'bars';
+  wrap.dir = 'ltr';
+  wrap.setAttribute('role', 'group');
+  wrap.setAttribute('aria-label', 'آرایه از خانهٔ چپ به راست');
   const max = Math.max(...L.cur);
+  const move = L.moves[L.at];
   L.cur.forEach((v, i) => {
+    const guided = move && (i === move[0] || i === move[1]);
     const b = document.createElement('button');
-    b.className = 'bar' + (L.sel.includes(i) ? ' sel' : '') + (L.at >= L.moves.length ? ' ok' : '');
+    b.className = 'bar' + (L.sel.includes(i) ? ' sel' : '') + (L.at >= L.moves.length ? ' ok' : '') + (guided ? ' guide' : '');
     b.style.height = (18 + (v / max) * 76) + '%';
     b.textContent = v;
+    b.setAttribute('aria-label', `خانهٔ ${fa(i + 1)} از چپ، مقدار ${fa(v)}`);
     b.onclick = () => sortLiveClick(i);
     wrap.appendChild(b);
   });
   stage.appendChild(wrap);
+  const hint = $('alt-hint');
+  hint.classList.add('sortlive-guide');
+  hint.setAttribute('role', 'status');
+  hint.setAttribute('aria-live', 'polite');
+  altHint(sortLiveGuideText());
 }
 
 function sortLiveClick(i) {
@@ -3605,6 +3633,8 @@ function renderLeaderboard() {
 /* ============================================================
    رویدادها
    ============================================================ */
+const ptgConfirm = (message, options) => window.PTGDialog?.confirm
+  ? window.PTGDialog.confirm(message, options) : Promise.resolve(false);
 $('btn-start').onclick = () => { newRound(false); };
 $('btn-go').onclick = () => {
   ov('ov-ready', false);
@@ -3625,8 +3655,8 @@ $('btn-output').onclick = () => {
 $('btn-close-output').onclick = () => { ov('ov-output', false); if (S.running) pauseTimer(false); };
 
 $('btn-skip').onclick = () => { stopTimers(); newRound(true); };
-$('btn-quit').onclick = () => {
-  if (!confirm('از دور فعلی خارج می‌شوید؟ (نتیجه‌ای ثبت نمی‌شود)')) return;
+$('btn-quit').onclick = async () => {
+  if (!(await ptgConfirm('از دور فعلی خارج می‌شوید؟ (نتیجه‌ای ثبت نمی‌شود)'))) return;
   stopTimers(); stopFlash(); ov('ov-ready', false); ov('ov-win', false); ov('ov-lose', false); show('scr-setup');
 };
 
@@ -3666,8 +3696,8 @@ $('btn-lose-board').onclick = () => {
 
 $('btn-board-top').onclick = () => { renderLeaderboard(); show('scr-board'); syncServerBoard(); };
 $('btn-back-setup').onclick = () => { show('scr-setup'); };
-$('btn-clear-board').onclick = () => {
-  if (!confirm('همهٔ نتایج پاک شود؟')) return;
+$('btn-clear-board').onclick = async () => {
+  if (!(await ptgConfirm('همهٔ نتایج پاک شود؟'))) return;
   saveBoard([]); renderLeaderboard(); toast('جدول پاک شد');
 };
 function renderHelp() {
@@ -3696,17 +3726,18 @@ $('btn-full').onclick = () => {
   else document.exitFullscreen();
 };
 
-document.addEventListener('keydown', (e) => {
+document.addEventListener('keydown', async (e) => {
   const tag = (e.target.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea') return;
   const k = e.key.toLowerCase();
 
   if (e.key === 'Escape') {
+    if ($('ov-ready').classList.contains('on')) { e.preventDefault(); $('btn-ready-back').click(); return; }
     if ($('ov-help').classList.contains('on')) return ov('ov-help', false);
     if ($('ov-output').classList.contains('on')) return ov('ov-output', false);
     if ($('ov-name').classList.contains('on')) return ov('ov-name', false);
     if ($('ov-win').classList.contains('on') || $('ov-lose').classList.contains('on')) return;
-    if ($('scr-game').classList.contains('on') && confirm('بازگشت به تنظیمات؟')) { stopTimers(); ov('ov-ready', false); show('scr-setup'); }
+    if ($('scr-game').classList.contains('on') && await ptgConfirm('بازگشت به تنظیمات؟')) { stopTimers(); ov('ov-ready', false); show('scr-setup'); }
     return;
   }
   if (k === ' ' || e.code === 'Space') {
@@ -3732,8 +3763,14 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (k === 'm') { S.muted = !S.muted; toast(S.muted ? '🔇 صدا خاموش' : '🔊 صدا روشن'); }
-  if ((k === '+' || k === '=') && $('scr-game').classList.contains('on')) { S.timeLeft = Math.min(S.timeMax + 20, S.timeLeft + 5); drawClock(); toast('+۵ ثانیه'); }
-  if ((k === '-' || k === '_') && $('scr-game').classList.contains('on')) { S.timeLeft = Math.max(0.2, S.timeLeft - 5); drawClock(); toast('−۵ ثانیه'); }
+  if (S.mode !== 'ptg-online' && (k === '+' || k === '=') && $('scr-game').classList.contains('on')) {
+    const before = S.timeLeft; S.timeLeft = Math.min(MAX_CLIENT_ROUND_SECONDS, S.timeLeft + 5);
+    if (S.timeLeft !== before) { drawClock(); toast('+۵ ثانیه'); }
+  }
+  if (S.mode !== 'ptg-online' && (k === '-' || k === '_') && $('scr-game').classList.contains('on')) {
+    const before = S.timeLeft; S.timeLeft = Math.max(0.2, S.timeLeft - 5);
+    if (S.timeLeft !== before) { drawClock(); toast('−۵ ثانیه'); }
+  }
   if (k === 'h') { const pos = S.perm.indexOf(S.fixed); const nodes = document.querySelectorAll('#board .line'); if (nodes[pos]) nodes[pos].classList.add('hint'); }
 });
 
@@ -5638,6 +5675,12 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 #ov-ready .ready-sheet::before,#ov-win .result-sheet::before,#ov-lose .result-sheet::before{content:"";position:absolute;inset:10px;pointer-events:none;border:1px solid rgba(107,188,255,.1);border-radius:15px}
 .result-kicker{display:block;margin:0 0 8px;color:#58ddff;font:400 .68rem "PTG Game",monospace;letter-spacing:.08em;text-transform:uppercase}
 #ready-kicker{margin-top:6px}
+#ov-ready .ready-actions{position:relative;z-index:1;gap:10px}
+#ov-ready .ready-actions .btn{min-width:min(190px,42vw);min-height:46px;border-radius:11px}
+#ov-ready .ready-actions #btn-go{box-shadow:0 8px 24px rgba(34,211,255,.18)}
+#ov-ready .ready-actions #btn-ready-back{border-color:rgba(115,164,230,.32);color:#bad3f1;background:rgba(10,24,46,.78)}
+#ov-ready .ready-actions #btn-ready-back:hover{border-color:#63c8ff;color:#f0faff}
+#ov-ready .ready-actions .btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .result-emblem{display:grid;place-items:center;width:66px;height:66px;margin:0 auto 12px;border:1px solid rgba(96,209,255,.52);border-radius:20px;background:linear-gradient(145deg,rgba(34,211,255,.16),rgba(123,91,255,.2));box-shadow:0 0 28px rgba(34,211,255,.15);font-size:34px;animation:resultPop .42s cubic-bezier(.2,.8,.2,1) both}
 #ov-win .result-sheet{border-color:rgba(255,210,102,.55);box-shadow:0 28px 90px rgba(0,0,0,.65),0 0 40px rgba(255,201,71,.16)}
 #ov-win .result-emblem{border-color:rgba(255,210,102,.58);background:linear-gradient(145deg,rgba(255,211,106,.2),rgba(34,211,255,.13));box-shadow:0 0 30px rgba(255,211,106,.2)}
@@ -5987,10 +6030,12 @@ body[data-ptg-theme] #ov-ready #btn-go{
 #ptg-quiz .q-bit{min-width:29px;padding:5px 4px;text-align:center;border-radius:7px;background:rgba(255,255,255,.045);font-family:ui-monospace,monospace}
 #ptg-quiz .q-bit.used{background:#186e60;color:#8fffe0}
 #ptg-quiz .q-bit.current{background:var(--q-accent);color:#071626}
-#ptg-quiz .q-bar-chart{height:min(36vh,260px);min-height:130px;display:flex;align-items:flex-end;justify-content:center;gap:clamp(5px,2vw,18px);padding:12px;border-bottom:2px solid var(--q-border-strong)}
-#ptg-quiz .q-bar{width:min(14vw,72px);min-width:36px;max-width:72px;min-height:38px;border:1px solid var(--q-accent);border-radius:12px 12px 5px 5px;background:linear-gradient(180deg,var(--q-accent),var(--q-accent-2));color:var(--q-text);font-weight:900;touch-action:manipulation}
+#ptg-quiz .q-bar-chart{height:min(36vh,260px);min-height:130px;display:flex;flex-direction:row;direction:ltr;unicode-bidi:isolate;align-items:flex-end;justify-content:center;gap:clamp(5px,2vw,18px);padding:12px;overflow-x:auto;border-bottom:2px solid var(--q-border-strong)}
+#ptg-quiz .q-bar{flex:0 0 min(14vw,72px);width:min(14vw,72px);min-width:36px;max-width:72px;min-height:38px;border:1px solid var(--q-accent);border-radius:12px 12px 5px 5px;background:linear-gradient(180deg,var(--q-accent),var(--q-accent-2));color:var(--q-text);font-weight:900;touch-action:manipulation}
 #ptg-quiz .q-bar.selected{outline:3px solid var(--q-highlight);transform:translateY(-5px)}
+#ptg-quiz .q-bar.guide{border-color:var(--q-highlight);box-shadow:0 0 0 2px var(--q-highlight-wash),0 0 18px var(--q-highlight-wash)}
 #ptg-quiz .q-bar.sorted{background:linear-gradient(180deg,#31d5a7,#087b72)}
+#ptg-quiz .q-sortlive-guide{min-height:2.8em;text-align:center;line-height:1.8}
 #ptg-quiz .q-toggle{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap}
 #ptg-quiz .q-toggle button{min-width:112px;min-height:46px;border-radius:14px;border:1px solid var(--q-border-strong);background:rgba(255,255,255,.035);color:var(--q-text);font-weight:900}
 #ptg-quiz .q-toggle button.on{background:var(--q-accent-wash);border-color:var(--q-accent)}
@@ -6069,6 +6114,40 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
 @media(prefers-reduced-motion:reduce){#scr-setup.lobby-active .practice-action{transition:none}}
 
 </style>
+<style id="ptg-dialogs-style">
+/* ================= PTG ACTION DIALOGS ================= */
+/* Shared accessible confirmation, prompt, and notice dialog. */
+#ov-login .ptg-remember-row{display:flex;align-items:center;justify-content:flex-start;gap:9px;margin-top:10px;color:var(--muted);font-size:.82em;cursor:pointer}
+#ov-login .ptg-remember-row input{width:17px;height:17px;margin:0;accent-color:#37d9ff;cursor:pointer}
+#ptg-action-dialog{
+  width:min(460px,calc(100vw - 28px));max-height:min(88dvh,680px);overflow:auto;
+  padding:0;border:1px solid rgba(98,190,255,.44);border-radius:20px;
+  background:radial-gradient(ellipse at 50% -20%,rgba(53,160,255,.22),transparent 58%),linear-gradient(155deg,#14213d,#0b142b 70%,#101a35);
+  color:#eaf5ff;box-shadow:0 28px 90px rgba(0,0,0,.68),0 0 34px rgba(39,194,255,.12)
+}
+#ptg-action-dialog::backdrop{background:rgba(2,5,15,.76);backdrop-filter:blur(6px)}
+#ptg-action-dialog .ptg-action-card{margin:0;padding:clamp(20px,4vw,30px);border:0;background:transparent;color:inherit}
+#ptg-action-dialog .ptg-action-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#ptg-action-dialog .ptg-action-kicker{color:#67dfff;font:400 .62rem "PTG Game",monospace;letter-spacing:.08em}
+#ptg-action-dialog .ptg-action-icon{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(87,209,255,.34);border-radius:11px;background:rgba(50,192,255,.1);color:#75e4ff;font:900 1rem var(--f-body)}
+#ptg-action-dialog[data-tone="danger"] .ptg-action-icon{border-color:rgba(255,109,143,.38);background:rgba(255,82,123,.1);color:#ff9eb4}
+#ptg-action-dialog h2{margin:12px 0 6px;color:#f5faff;font:400 clamp(23px,4vw,30px)/1.45 var(--f-title)}
+#ptg-action-dialog p{margin:0;color:#afc3dc;font-size:.9rem;line-height:1.9;white-space:pre-wrap}
+#ptg-action-dialog .ptg-action-input{display:block;width:100%;min-height:46px;margin-top:14px;padding:9px 12px;border:1px solid rgba(127,183,234,.34);border-radius:10px;background:#09162e;color:#f1f8ff;font:inherit;direction:ltr}
+#ptg-action-dialog .ptg-action-input[hidden]{display:none}
+#ptg-action-dialog .ptg-action-input:focus-visible{outline:2px solid #54ddff;outline-offset:2px}
+#ptg-action-dialog .ptg-action-buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+#ptg-action-dialog .ptg-action-button{min-height:46px;padding:9px 16px;border:1px solid transparent;border-radius:11px;font:800 .86rem var(--f-body);cursor:pointer;transition:transform .16s ease,border-color .16s ease,filter .16s ease}
+#ptg-action-dialog .ptg-action-button:hover{transform:translateY(-1px);filter:brightness(1.08)}
+#ptg-action-dialog .ptg-action-button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#ptg-action-dialog .ptg-action-button.primary{background:linear-gradient(110deg,#49dcff,#72b5ff);color:#04101e}
+#ptg-action-dialog[data-tone="danger"] .ptg-action-button.primary{background:linear-gradient(110deg,#ff9aa9,#ff6b8f);color:#26040c}
+#ptg-action-dialog .ptg-action-button.ghost{border-color:rgba(126,176,225,.31);background:rgba(255,255,255,.045);color:#d8e9fb}
+#ptg-action-dialog .ptg-action-button[hidden]{display:none}
+@media(max-width:520px){#ptg-action-dialog{border-radius:16px}#ptg-action-dialog .ptg-action-buttons .ptg-action-button{flex:1}}
+@media(prefers-reduced-motion:reduce){#ptg-action-dialog .ptg-action-button{transition:none}}
+
+</style>
 <script>
 /* ================= PTG GALAXY ================= */
 /* Decorative stars, nebulae, pointer trails, and click bursts are intentionally disabled.
@@ -6087,11 +6166,12 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
   window.PTG_QUIZ_V2 = true;
 
   const $ = (id) => document.getElementById(id);
+  const MAX_ROUND_SECONDS = 60;
   const LANG_NAMES = { js: "JavaScript", py: "Python", cpp: "C++", java: "Java" };
   const Q = {
     payload: null, game: null, data: null, root: null, stage: null,
     running: false, busy: false, finishing: false, timeoutPending: false,
-    practice: false, practiceToken: "",
+    practice: false, practiceToken: "", recovered: false, finalized: false,
     remaining: 0, lastTick: 0, timer: 0, previewTimer: 0,
     serverFixed: 0, serverScore: 0, responseUnits: 0, mistakes: 0, shields: 0, serverExhausted: false,
     eliminated: new Set(), choiceFeedback: null, answerText: "", currentResponse: null,
@@ -6136,6 +6216,9 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
   function setText(id, value) { const element = $(id); if (element) element.textContent = value; }
   function fa(value) { return Number(value || 0).toLocaleString("fa-IR"); }
   function toast(message, ms = 2200) { window.toast?.(message, ms); }
+  function confirmAction(message, options) {
+    return window.PTGDialog?.confirm ? window.PTGDialog.confirm(message, options) : Promise.resolve(false);
+  }
 
   function prepareShell() {
     const wrap = document.querySelector("#scr-game .boardwrap");
@@ -6191,9 +6274,9 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     setText("hud-level", Q.game?.level_name || "—");
     setText("hud-progress-lbl", "پیشرفت تأییدشده");
     setText("hud-progress", `${fa(Q.serverFixed)}/${fa(Q.payload?.line_count || 0)}`);
-    setText("hud-shields", Q.practice ? "تمرین" : (Q.shields ? `🛡 ${fa(Q.shields)}` : "—"));
+    setText("hud-shields", Q.practice ? "تمرین" : `🛡 ${fa(Q.shields)}`);
     const scoreLabel = $("hud-score")?.previousElementSibling;
-    if (scoreLabel) scoreLabel.textContent = Q.practice ? "حالت" : "برآورد امتیاز";
+    if (scoreLabel) scoreLabel.textContent = Q.practice ? "حالت" : (Q.finalized ? "امتیاز نهایی" : "امتیاز سرور");
     setText("hud-score", Q.practice ? "—" : fa(Q.serverScore));
     setText("hud-mult", Q.practice ? "∞" : "×1");
     const legacyFill = $("hud-bar");
@@ -6243,11 +6326,16 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     setText("ready-lang", game.language_name || LANG_NAMES[payload.lang] || payload.lang);
     setText("ready-level", game.level_name || String(payload.level));
     setText("ready-count", `${fa(payload.line_count)} واحد`);
-    setText("ready-mode-hint", game.prompt || "قانون بازی را بخوان و آماده شو.");
+    const readyHints = {
+      sortlive: "میله‌ها را از چپ به راست بخوان؛ در هر گام، دو خانهٔ مجاور را جابه‌جا کن. خانه‌های راهنما، اولین جفتِ نامرتب را نشان می‌دهند.",
+    };
+    setText("ready-mode-hint", readyHints[game.mode] || game.prompt || "قانون بازی را بخوان و آماده شو.");
     const outputBlock = $("ready-output-block");
     if (outputBlock) outputBlock.style.display = "none";
     const go = $("btn-go");
     if (go) { go.textContent = "شروع و روشن‌شدن زمان ▸"; go.disabled = false; }
+    const back = $("btn-ready-back");
+    if (back) back.textContent = payload.practice ? "بازگشت به بازی‌های آزاد" : "بازگشت به مسابقه";
     const ready = $("ready-sub");
     if (ready) ready.setAttribute("aria-label", `${game.name || payload.mode_name}، ${game.level_name || ""}`);
     setText("ready-kicker", payload.practice
@@ -6255,11 +6343,19 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
       : `میدان مسابقه · مأموریت ${fa(payload.game_index || 1)} از ${fa(payload.games_total || 1)}`);
   }
 
+  function focusReadyStart() {
+    requestAnimationFrame(() => {
+      if ($("ov-ready")?.classList.contains("on")) $("btn-go")?.focus();
+    });
+  }
+
   function prepareRound(payload) {
     clearInterval(Q.timer); clearTimeout(Q.previewTimer);
     Q.payload = payload;
     Q.practice = !!payload.practice;
     Q.practiceToken = Q.practice ? String(payload.practice_token || "") : "";
+    Q.recovered = !Q.practice && !!payload.resumed;
+    Q.finalized = false;
     Q.game = payload.game;
     if (!Q.game || !Q.game.mode) throw new Error("اطلاعات دور از سرور کامل نیست");
     Q.data = null; // question/answer data is released only by the server's start endpoint
@@ -6267,7 +6363,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
      "selectedBar", "knapsack", "konigsberg", "schedule"].forEach((key) => { delete Q[key]; });
     Q.flashDone = false;
     Q.running = false; Q.finishing = false; Q.timeoutPending = false;
-    Q.remaining = Q.practice ? 0 : Number(payload.progress?.remaining ?? payload.seconds ?? 30);
+    Q.remaining = Q.practice ? 0 : Math.max(0, Math.min(MAX_ROUND_SECONDS, Number(payload.progress?.remaining ?? payload.seconds ?? 30)));
     Q.serverFixed = Number(payload.progress?.fixed || 0);
     Q.serverScore = Number(payload.progress?.score_preview || 0);
     Q.responseUnits = Q.serverFixed;
@@ -6388,6 +6484,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
       setReadyScreen(payload);
       window.show?.("scr-game");
       window.ov?.("ov-ready", true); window.ov?.("ov-win", false); window.ov?.("ov-lose", false);
+      if (!payload.started) focusReadyStart();
       resumeStarted = !!payload.started;
     } catch (e) {
       const message = e?.data?.already_played ? "همهٔ بازی‌های این مسابقه ثبت شده‌اند." : (e.message || "بازی شروع نشد");
@@ -6414,6 +6511,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
       window.ov?.("ov-ready", true);
       window.ov?.("ov-win", false);
       window.ov?.("ov-lose", false);
+      focusReadyStart();
       return true;
     } catch (error) {
       toast(error?.message || "بازی آزاد شروع نشد", 3000);
@@ -6434,6 +6532,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
       } else {
         setReadyScreen(payload);
         window.ov?.("ov-ready", true);
+        focusReadyStart();
       }
     } catch (error) {
       toast(error?.message || "بازی قبلی بازیابی نشد", 3200);
@@ -6483,17 +6582,27 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
       Q.serverExhausted = !Q.practice && Q.mistakes > Number(Q.payload.shields || 0);
       Q.shields = Q.practice ? 0 : Number(started.shields_left ?? Math.max(0, Number(Q.payload.shields || 0) - Q.mistakes));
       restoreUiState(started.ui_state || Q.payload.ui_state);
-      Q.remaining = Number(started.seconds_left || 0);
+      Q.remaining = Q.practice ? 0 : Math.max(0, Math.min(MAX_ROUND_SECONDS, Number(started.seconds_left || 0)));
       Q.running = true; Q.timeoutPending = !Q.practice && !!started.expired;
       Q.flashDone = Q.game.mode === "flash" && Number(started.preview_remaining_ms || 0) <= 0;
       Q.busy = false;
       window.ov?.("ov-ready", false);
       renderMode();
       updateHud();
+      if (started.solved && !Q.practice) {
+        Q.running = false;
+        status(Q.recovered
+          ? "پاسخ کامل دور بازیابی‌شده از سرور تأیید شده است؛ نتیجه در حال ثبت است."
+          : "پاسخ کامل از سرور تأیید شده است؛ نتیجه در حال ثبت است.");
+        updateHud();
+        return finishRound(null, false, "win");
+      }
       startClock();
       status(Q.practice
         ? "بازی آزاد است؛ اشتباه‌ها فرصت تمرین‌اند و هیچ امتیازی در جدول مسابقه ثبت نمی‌شود."
-        : `ادامهٔ دور: ${Q.game.name || "چالش"} · ${ROUND_TASKS[Q.game.mode]?.task || "چالش این دور"}؛ پیشرفت و شیلدها از سرور بازیابی شدند.`);
+        : Q.recovered
+          ? `ادامهٔ دور بازیابی‌شده: ${Q.game.name || "چالش"} · ${ROUND_TASKS[Q.game.mode]?.task || "چالش این دور"}؛ پیشرفت و شیلدها بازیابی شدند و زمان باقی‌مانده را سرور محاسبه می‌کند.`
+          : `دور شروع شد: ${Q.game.name || "چالش"} · ${ROUND_TASKS[Q.game.mode]?.task || "چالش این دور"}؛ زمان و امتیاز از سرور محاسبه می‌شوند.`);
       if (Q.game.mode === "flash" && Number(started.preview_remaining_ms || 0) > 0) {
         const previewMs = Number(started.preview_remaining_ms);
         status(`حافظه‌ات را آماده کن · ${fa(Math.ceil(previewMs / 1000))} ثانیه`);
@@ -6527,7 +6636,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
       Q.responseUnits = Number(result.response_units ?? result.correct_units ?? 0);
       Q.mistakes = Number(result.mistakes || 0);
       Q.serverExhausted = !Q.practice && !!result.exhausted;
-      Q.remaining = Number(result.remaining || 0);
+      Q.remaining = Q.practice ? 0 : Math.max(0, Math.min(MAX_ROUND_SECONDS, Number(result.remaining || 0)));
       Q.lastTick = performance.now();
       Q.timeoutPending = !Q.practice && Q.remaining <= 0;
       updateHud();
@@ -6630,16 +6739,26 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     }
     Q.finishing = false;
     Q.running = false;
+    Q.finalized = true;
+    const finalScore = Number(result.score);
+    if (Number.isFinite(finalScore)) Q.serverScore = Math.max(0, finalScore);
+    const finalFixed = Number(result.correct_lines);
+    if (Number.isFinite(finalFixed)) Q.serverFixed = Math.max(0, finalFixed);
+    Q.responseUnits = Q.serverFixed;
+    Q.remaining = Math.max(0, Math.min(MAX_ROUND_SECONDS, Number(result.time_left ?? Q.remaining) || 0));
+    Q.timeoutPending = false;
     if (Q.practice) Q.practiceToken = "";
     else window.PTG_ON.roundToken = "";
+    updateHud();
     const progress = Q.practice ? null : await window.PTGSyncStageState?.().catch?.(() => null);
     const nextLabel = Q.practice ? "بازگشت به خانه" : (progress?.next_mode
       ? `ادامهٔ مسابقه · بازی ${fa(progress.next_index)} از ${fa(progress.games_total)}`
       : "بازگشت به مسابقه");
     ["btn-next-vol", "btn-lose-next"].forEach((id) => { if ($(id)) $(id).textContent = nextLabel; });
+    const recoveryNote = Q.recovered ? "ادامهٔ دور بازیابی‌شده از سرور · " : "";
     const summary = Q.practice
       ? `${window.PTG_ON.playerName || "بازیکن"} · بازی آزاد · ${fa(result.correct_lines)}/${fa(result.total_lines)} واحد · بدون امتیاز در جدول`
-      : `${window.PTG_ON.playerName || "بازیکن"} · امتیاز تأییدشده: ${fa(result.score)} · ${fa(result.correct_lines)}/${fa(result.total_lines)} واحد`;
+      : `${recoveryNote}${window.PTG_ON.playerName || "بازیکن"} · امتیاز تأییدشده: ${fa(result.score)} · ${fa(result.correct_lines)}/${fa(result.total_lines)} واحد`;
     const totalSummary = progress
       ? ` · ${fa(progress.games_played)} از ${fa(progress.games_total)} بازی ثبت شد · مجموع مسابقه ${fa(progress.score)} امتیاز`
       : "";
@@ -6698,20 +6817,31 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     window.show?.("scr-setup");
     toast("نتایج ثبت‌شده محفوظ است؛ هر زمان خواستی می‌توانی ادامه بدهی.", 2600);
   }
+  function backFromReady() {
+    if (Q.busy || Q.finishing) return;
+    const returnTarget = Q.practice ? "btn-open-free-play" : "btn-play-now";
+    window.ov?.("ov-ready", false);
+    Q.running = false;
+    if (window.S) window.S.running = false;
+    if (Q.practice) { Q.practice = false; Q.practiceToken = ""; }
+    window.show?.("scr-setup");
+    requestAnimationFrame(() => $(returnTarget)?.focus());
+  }
   async function quitRound() {
     if (Q.busy || Q.finishing) return;
-    if (!window.PTG_ON.roundToken) { window.show?.("scr-setup"); return; }
-    if (!confirm(Q.practice
+    if (!Q.practice && !window.PTG_ON.roundToken) { window.show?.("scr-setup"); return; }
+    if (Q.choiceFeedback?.hold) return;
+    if (!(await confirmAction(Q.practice
       ? "از بازی آزاد خارج شوی؟ نتیجه‌ای در جدول مسابقه ثبت نمی‌شود."
-      : "از مسابقه خارج شوی؟ پیشرفت تأییدشده ثبت می‌شود و صفحهٔ نتیجه را می‌بینی.")) return;
+      : "از مسابقه خارج شوی؟ پیشرفت تأییدشده ثبت می‌شود و صفحهٔ نتیجه را می‌بینی."))) return;
     await finishRound(null, true, "quit");
   }
 
   async function finishByChoice() {
     if (Q.busy || Q.finishing || !Q.running) return;
-    if (!confirm(Q.practice
+    if (!(await confirmAction(Q.practice
       ? "تمرین همین حالا تمام شود؟ نتیجه در جدول مسابقه ثبت نمی‌شود."
-      : "این دور با پیشرفت فعلی ثبت و تمام شود؟ این پایان، برد یا باخت محسوب نمی‌شود.")) return;
+      : "این دور با پیشرفت فعلی ثبت و تمام شود؟ این پایان، برد یا باخت محسوب نمی‌شود."))) return;
     await finishRound(Q.currentResponse || null, false, "finish");
   }
 
@@ -7126,28 +7256,66 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
   }
 
   /* ---------- بازی ۱۰: مرتب‌سازی زنده ---------- */
+  function firstSortLiveInversion() {
+    return Q.values.findIndex((value, index) => index < Q.values.length - 1 && value > Q.values[index + 1]);
+  }
   function renderSortLive() {
     Q.values ||= (Q.data.values || []).map(Number);
     Q.selectedBar ??= null;
-    const card = panel("میله‌ها را با جابه‌جایی دو خانهٔ مجاور به ترتیب صعودی بچین.");
+    const inversion = firstSortLiveInversion();
+    const sorted = inversion < 0;
+    const card = panel("آرایه را از چپ به راست صعودی مرتب کن؛ برای هر حرکت، دو خانهٔ مجاور را انتخاب کن.");
     const bars = make("div", "q-bar-chart");
+    bars.dir = "ltr";
+    bars.setAttribute("role", "group");
+    bars.setAttribute("aria-label", "آرایهٔ عددی، از خانهٔ چپ به راست");
     const max = Math.max(1, ...Q.values);
     Q.values.forEach((value, index) => {
-      const b = button(String(value), "q-bar" + (Q.selectedBar === index ? " selected" : ""), () => chooseSortBar(index));
+      const classes = ["q-bar"];
+      if (Q.selectedBar === index) classes.push("selected");
+      if (sorted) classes.push("sorted");
+      if (!sorted && (index === inversion || index === inversion + 1)) classes.push("guide");
+      const b = button(String(value), classes.join(" "), () => chooseSortBar(index));
       b.style.height = `${Math.max(22, 28 + value / max * 68)}%`;
-      if (Q.values.every((x, i) => i === 0 || Q.values[i - 1] <= x)) b.classList.add("sorted");
+      b.setAttribute("aria-label", `جایگاه ${fa(index + 1)} از چپ، مقدار ${fa(value)}`);
+      b.dataset.index = String(index);
       b.disabled = Q.busy;
       add(bars, b);
     });
     add(card, bars);
-    add(card, make("p", "q-muted", "ابتدا یک خانه و سپس همسایهٔ کناری آن را بزن؛ جابه‌جایی درست، آرایه را به مقصد نزدیک می‌کند."));
+    const guide = make("p", "q-muted q-sortlive-guide");
+    guide.setAttribute("role", "status");
+    guide.setAttribute("aria-live", "polite");
+    if (Q.selectedBar != null) {
+      const left = Q.selectedBar > 0 ? Q.selectedBar - 1 : -1;
+      const right = Q.selectedBar + 1 < Q.values.length ? Q.selectedBar + 1 : -1;
+      const suggested = [left, right].find((neighbor) => neighbor >= 0
+        && Q.values[Math.min(neighbor, Q.selectedBar)] > Q.values[Math.max(neighbor, Q.selectedBar)]);
+      guide.textContent = suggested >= 0
+        ? `خانهٔ ${fa(Q.selectedBar + 1)} انتخاب شد؛ خانهٔ ${fa(suggested + 1)} کناری را هم انتخاب کن تا عدد بزرگ‌تر به راست برود.`
+        : `خانهٔ ${fa(Q.selectedBar + 1)} انتخاب شد؛ حالا یکی از دو خانهٔ مجاورش را انتخاب کن. خانهٔ چپ باید کوچک‌تر یا مساوی خانهٔ راست باشد.`;
+    } else if (sorted) {
+      guide.textContent = "آرایه از چپ به راست مرتب است؛ برای ثبت پاسخ، «ثبت آرایه» را بزن.";
+    } else {
+      guide.textContent = `آرایه هنوز مرتب نیست؛ اولین جفت نامرتب خانه‌های ${fa(inversion + 1)} و ${fa(inversion + 2)} از چپ است (${fa(Q.values[inversion])}، ${fa(Q.values[inversion + 1])}). عدد بزرگ‌تر باید به راست برود.`;
+    }
+    add(card, guide);
+    add(card, button("ثبت آرایه", "q-button", submitSortLive));
     add(Q.stage, card);
+  }
+  async function submitSortLive() {
+    if (Q.busy || !Q.running) return;
+    const response = { values: Q.values.slice() };
+    const result = await report(response);
+    if (!result || !Q.running) return;
+    if (result.full) return finishRound(response, false, "win");
+    status("آرایه هنوز مرتب نشده؛ جابه‌جایی خانه‌های مجاور را ادامه بده و دوباره ثبت کن.");
   }
   async function chooseSortBar(index) {
     if (Q.busy || !Q.running) return;
     if (Q.selectedBar == null) { Q.selectedBar = index; renderMode(); return; }
     const first = Q.selectedBar; Q.selectedBar = null;
-    if (Math.abs(first - index) !== 1) { Q.selectedBar = index; renderMode(); status("فقط دو خانهٔ مجاور را جابه‌جا کن."); return; }
+    if (Math.abs(first - index) !== 1) { Q.selectedBar = index; renderMode(); status("فقط دو خانهٔ مجاور را جابه‌جا کن؛ ترتیب از چپ به راست خوانده می‌شود."); return; }
     [Q.values[first], Q.values[index]] = [Q.values[index], Q.values[first]];
     const response = { values: Q.values.slice() };
     const result = await report(response);
@@ -7323,6 +7491,8 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     attached = true;
     const go = $("btn-go");
     if (go) go.onclick = startFromReady;
+    const readyBack = $("btn-ready-back");
+    if (readyBack) readyBack.onclick = backFromReady;
     const quit = $("btn-quit");
     if (quit) quit.onclick = quitRound;
     const finish = $("btn-end-round");
@@ -7343,7 +7513,26 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     window.newRound = newRound;
     window.PTGContinueGame = continueOrReturn;
     document.addEventListener("keydown", (event) => {
-      if (!Q.running) return;
+      const ready = $("ov-ready");
+      if (!Q.running) {
+        if (!ready?.classList.contains("on")) return;
+        if (event.key === "Escape") {
+          event.preventDefault(); event.stopImmediatePropagation();
+          backFromReady();
+          return;
+        }
+        if (event.key === "Tab") {
+          const focusable = [...ready.querySelectorAll("button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex='-1'])")];
+          if (!focusable.length) return;
+          const first = focusable[0], last = focusable[focusable.length - 1];
+          if (event.shiftKey && (document.activeElement === first || !ready.contains(document.activeElement))) {
+            event.preventDefault(); last.focus();
+          } else if (!event.shiftKey && (document.activeElement === last || !ready.contains(document.activeElement))) {
+            event.preventDefault(); first.focus();
+          }
+        }
+        return;
+      }
       const tag = String(event.target?.tagName || "").toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select") return;
       if (event.key === "Escape" || event.key === " ") {
@@ -7384,13 +7573,20 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
   "use strict";
 
   const API = (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "";
+  const PLAYER_SESSION_KEYS = ["player", "name", "sid", "un", "major"];
+  const isPlayerRemembered = () => localStorage.getItem("ptg.remember") === "1";
+  const readPlayerField = (key) => {
+    if (isPlayerRemembered()) return localStorage.getItem(`ptg.${key}`) || sessionStorage.getItem(`ptg.${key}`) || "";
+    return sessionStorage.getItem(`ptg.${key}`) || "";
+  };
 
   const ON = {
-    playerToken: sessionStorage.getItem("ptg.player") || "",
-    playerName: sessionStorage.getItem("ptg.name") || "",
-    studentId: sessionStorage.getItem("ptg.sid") || "",
-    username: sessionStorage.getItem("ptg.un") || "",
-    major: sessionStorage.getItem("ptg.major") || "",
+    playerToken: readPlayerField("player"),
+    playerName: readPlayerField("name"),
+    studentId: readPlayerField("sid"),
+    username: readPlayerField("un"),
+    major: readPlayerField("major"),
+    remember: isPlayerRemembered(),
     playerId: null,
     roundToken: "",
     roundId: null,
@@ -7404,6 +7600,80 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     lastError: "",
   };
   window.PTG_ON = ON;
+
+  function createActionDialog() {
+    const create = () => {
+      let dialog = document.getElementById("ptg-action-dialog");
+      if (dialog) return dialog;
+      dialog = document.createElement("dialog");
+      dialog.id = "ptg-action-dialog";
+      dialog.className = "ptg-action-dialog";
+      dialog.setAttribute("aria-labelledby", "ptg-action-title");
+      dialog.setAttribute("aria-describedby", "ptg-action-message");
+      dialog.innerHTML = `
+        <form class="ptg-action-card" method="dialog" autocomplete="off" novalidate>
+          <div class="ptg-action-top"><span class="ptg-action-kicker">PLAY THE GAME · پیام سامانه</span>
+            <span class="ptg-action-icon" aria-hidden="true">!</span></div>
+          <h2 id="ptg-action-title">تأیید عملیات</h2>
+          <p id="ptg-action-message"></p>
+          <input id="ptg-action-input" class="ptg-action-input" type="text" autocomplete="off" hidden>
+          <div class="ptg-action-buttons">
+            <button type="button" id="ptg-action-cancel" class="ptg-action-button ghost">انصراف</button>
+            <button type="button" id="ptg-action-accept" class="ptg-action-button primary">تأیید</button>
+          </div>
+        </form>`;
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog && dialog.open) dialog.close("cancel");
+      });
+      dialog.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        if (dialog.open) dialog.close("cancel");
+      });
+      dialog.querySelector("form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (dialog.open) dialog.close("accept");
+      });
+      document.body.appendChild(dialog);
+      return dialog;
+    };
+
+    const open = (kind, message, options = {}) => {
+      const dialog = create();
+      if (dialog.open) return Promise.resolve(kind === "alert" ? undefined : kind === "prompt" ? null : false);
+      const input = dialog.querySelector("#ptg-action-input");
+      const cancel = dialog.querySelector("#ptg-action-cancel");
+      const accept = dialog.querySelector("#ptg-action-accept");
+      dialog.dataset.kind = kind;
+      dialog.dataset.tone = options.tone === "neutral" ? "neutral" : "danger";
+      dialog.querySelector("#ptg-action-title").textContent = options.title ||
+        (kind === "alert" ? "پیام سامانه" : kind === "prompt" ? "ورود اطلاعات" : "تأیید عملیات");
+      dialog.querySelector("#ptg-action-message").textContent = String(message || "");
+      input.hidden = kind !== "prompt";
+      input.value = kind === "prompt" ? String(options.value ?? "") : "";
+      input.setAttribute("aria-label", options.inputLabel || "متن");
+      cancel.hidden = kind === "alert";
+      cancel.textContent = options.cancelText || "انصراف";
+      accept.textContent = options.acceptText || (kind === "alert" ? "باشه" : "تأیید");
+      accept.onclick = () => dialog.close("accept");
+      cancel.onclick = () => dialog.close("cancel");
+      return new Promise((resolve) => {
+        dialog.addEventListener("close", () => {
+          if (kind === "prompt") resolve(dialog.returnValue === "accept" ? input.value : null);
+          else if (kind === "alert") resolve(undefined);
+          else resolve(dialog.returnValue === "accept");
+        }, { once: true });
+        dialog.showModal();
+        requestAnimationFrame(() => (kind === "prompt" ? input : accept).focus());
+      });
+    };
+
+    window.PTGDialog = {
+      confirm: (message, options) => open("confirm", message, options),
+      alert: (message, options) => open("alert", message, options),
+      prompt: (message, value = "", options = {}) => open("prompt", message, { ...options, value }),
+    };
+  }
+  createActionDialog();
 
   async function api(path, body, method = "POST", keepalive = false) {
     if (!API) throw new Error("offline");
@@ -7487,30 +7757,31 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
         </div>
 
         <!-- ورود -->
-        <form id="pane-login" style="display:grid">
+        <form id="pane-login" autocomplete="on" style="display:grid">
           <label for="in-user" style="${labelCss}">نام کاربری</label>
           <input id="in-user" name="username" autocomplete="username" placeholder="نام کاربری" style="${inputCss}" dir="ltr">
           <label for="in-pass" style="${labelCss}">رمز عبور</label>
           <input id="in-pass" name="password" type="password" autocomplete="current-password" placeholder="••••••••" style="${inputCss}" dir="ltr">
+          <label for="remember-me" class="ptg-remember-row"><input id="remember-me" name="remember" type="checkbox" value="1"> مرا به خاطر بسپار</label>
           <button class="btn" type="submit" style="width:100%;margin-top:14px">ورود</button>
         </form>
 
         <!-- ثبت‌نام -->
-        <form id="pane-signup" style="display:none;grid-template-columns:1fr 1fr;gap:0 10px">
-          <div><label style="${labelCss}">نام</label><input id="su-first" autocomplete="given-name" placeholder="نگار" style="${inputCss}"></div>
-          <div><label style="${labelCss}">نام خانوادگی</label><input id="su-last" autocomplete="family-name" placeholder="احمدی" style="${inputCss}"></div>
+        <form id="pane-signup" autocomplete="off" style="display:none;grid-template-columns:1fr 1fr;gap:0 10px">
+          <div><label style="${labelCss}">نام</label><input id="su-first" name="register-first-name" autocomplete="off" autocapitalize="words" placeholder="نگار" style="${inputCss}"></div>
+          <div><label style="${labelCss}">نام خانوادگی</label><input id="su-last" name="register-last-name" autocomplete="off" autocapitalize="words" placeholder="احمدی" style="${inputCss}"></div>
           <div style="grid-column:1/-1"><label style="${labelCss}">نام کاربری (برای ورود بعدی)</label>
-            <input id="su-user" autocomplete="username" placeholder="negar.a" dir="ltr" style="${inputCss}">
+            <input id="su-user" name="register-handle" type="text" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="negar.a" dir="ltr" style="${inputCss}">
             <div style="font-size:.72em;color:var(--muted);text-align:right;margin-top:4px">۳ تا ۲۰ کاراکتر: حروف انگلیسی، عدد، نقطه، زیرخط</div></div>
-          <div><label style="${labelCss}">شماره دانشجویی</label><input id="su-sid" inputmode="numeric" placeholder="۴۰۰۱۲۳۴۵" dir="ltr" style="${inputCss}"></div>
-          <div><label style="${labelCss}">شماره تلفن</label><input id="su-phone" inputmode="tel" autocomplete="tel" placeholder="۰۹۱۲۳۴۵۶۷۸۹ یا +۹۸۹۱۲۳۴۵۶۷۸۹" dir="ltr" style="${inputCss}"></div>
+          <div><label style="${labelCss}">شماره دانشجویی</label><input id="su-sid" name="register-student-id" autocomplete="off" inputmode="numeric" placeholder="۴۰۰۱۲۳۴۵" dir="ltr" style="${inputCss}"></div>
+          <div><label style="${labelCss}">شماره تلفن</label><input id="su-phone" name="register-phone" inputmode="tel" autocomplete="off" placeholder="۰۹۱۲۳۴۵۶۷۸۹ یا +۹۸۹۱۲۳۴۵۶۷۸۹" dir="ltr" style="${inputCss}"></div>
           <div style="grid-column:1/-1"><label style="${labelCss}">رشتهٔ تحصیلی</label>
             <select id="su-major" style="${inputCss};appearance:none;text-align-last:center">
               <option value="">— انتخاب رشته —</option>
               ${MAJORS.map(m => `<option value="${htmlEscape(m)}">${htmlEscape(m)}</option>`).join("")}
             </select></div>
           <div style="grid-column:1/-1"><label style="${labelCss}">رمز عبور</label>
-            <input id="su-pass" type="password" autocomplete="new-password" placeholder="حداقل ۸ کاراکتر" dir="ltr" style="${inputCss}">
+            <input id="su-pass" name="register-secret" type="password" autocomplete="new-password" autocapitalize="off" data-lpignore="true" data-1p-ignore="true" placeholder="حداقل ۸ کاراکتر" dir="ltr" style="${inputCss}">
             <div style="height:6px;border-radius:6px;background:rgba(34,211,255,.12);margin-top:6px;overflow:hidden">
               <div id="pw-bar" style="height:100%;width:0;background:linear-gradient(90deg,#ff3d7f,#b04cff,#30f0ff);transition:width .25s"></div>
             </div></div>
@@ -7551,10 +7822,27 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
       errBox.textContent = "";
     };
     tabLogin.onclick = () => showTab("login");
-    tabSignup.onclick = () => showTab("signup");
+    let signupWasOpened = false;
+    tabSignup.onclick = () => {
+      if (!signupWasOpened) {
+        signupWasOpened = true;
+        const clearSignupCredentials = () => {
+          const signupUser = el.querySelector("#su-user");
+          const signupPass = el.querySelector("#su-pass");
+          if (signupUser) signupUser.value = "";
+          if (signupPass) signupPass.value = "";
+        };
+        clearSignupCredentials();
+        requestAnimationFrame(clearSignupCredentials);
+        window.setTimeout(clearSignupCredentials, 120);
+      }
+      showTab("signup");
+    };
     const lastUser = localStorage.getItem("ptg.lastUsername");
     if (lastUser) { el.querySelector("#in-user").value = lastUser; }
     const loginForm = el.querySelector("#pane-login");
+    const rememberInput = loginForm.querySelector("#remember-me");
+    if (rememberInput) rememberInput.checked = !!ON.remember;
     const syncLoginFormState = () => {
       const username = loginForm.querySelector("#in-user");
       const password = loginForm.querySelector("#in-pass");
@@ -7665,7 +7953,8 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
             return;
           }
           sessionStorage.removeItem("ptg.admin");
-          saveSession(d); done(d);
+          const remember = form.querySelector("#remember-me")?.checked === true;
+          saveSession(d, remember); done(d);
         } catch (e) { btn.disabled = false; btn.textContent = "ورود"; fail(e); }
       };
 
@@ -7782,24 +8071,43 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     return true;
   }
 
-  function clearPlayer() {
-    ON.playerToken = "";
-    ["player", "name", "sid", "un", "major"].forEach(k => sessionStorage.removeItem("ptg." + k));
+  function persistPlayerSession() {
+    const fields = {
+      player: ON.playerToken, name: ON.playerName, sid: ON.studentId,
+      un: ON.username, major: ON.major,
+    };
+    const target = ON.remember ? localStorage : sessionStorage;
+    const other = ON.remember ? sessionStorage : localStorage;
+    for (const key of PLAYER_SESSION_KEYS) {
+      const value = String(fields[key] ?? "");
+      if (value) target.setItem(`ptg.${key}`, value);
+      else target.removeItem(`ptg.${key}`);
+      other.removeItem(`ptg.${key}`);
+    }
+    if (ON.remember) localStorage.setItem("ptg.remember", "1");
+    else localStorage.removeItem("ptg.remember");
   }
 
-  function saveSession(d) {
+  function clearPlayer() {
+    ON.playerToken = ""; ON.playerName = ""; ON.playerId = null;
+    ON.username = ""; ON.studentId = ""; ON.major = ""; ON.remember = false;
+    for (const key of PLAYER_SESSION_KEYS) {
+      sessionStorage.removeItem(`ptg.${key}`);
+      localStorage.removeItem(`ptg.${key}`);
+    }
+    localStorage.removeItem("ptg.remember");
+    document.querySelectorAll('input[type="password"]').forEach((input) => { input.value = ""; });
+  }
+
+  function saveSession(d, remember = false) {
     ON.playerToken = d.player_token;
     ON.playerName = d.name;
     ON.playerId = d.player_id;
     ON.username = d.username || "";
     ON.studentId = d.student_id || "";
     ON.major = d.major || "";
-
-    sessionStorage.setItem("ptg.player", d.player_token);
-    sessionStorage.setItem("ptg.name", d.name);
-    sessionStorage.setItem("ptg.sid", ON.studentId);
-    sessionStorage.setItem("ptg.un", ON.username);
-    sessionStorage.setItem("ptg.major", ON.major);
+    ON.remember = !!remember;
+    persistPlayerSession();
     localStorage.setItem("ptg.lastUsername", ON.username);   // فقط برای پرکردن فیلد ورود
   }
 
@@ -8480,7 +8788,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     window.PTGContinueGame = continueOrReturn;
     document.getElementById("btn-quit").onclick = async () => {
       if (!ON.roundToken) { show("scr-setup"); return; }
-      if (!confirm("از بازی فعلی خارج می‌شوی؟ امتیاز فعلی همین بازی و نتیجهٔ بازی‌های قبلی ذخیره می‌شود.")) return;
+      if (!(await (window.PTGDialog?.confirm?.("از بازی فعلی خارج می‌شوی؟ امتیاز فعلی همین بازی و نتیجهٔ بازی‌های قبلی ذخیره می‌شود.") ?? Promise.resolve(false)))) return;
       stopTimers(); stopFlash(); ov("ov-ready", false);
       const saved = await PTG_API.finish({ secondsLeft: S.timeLeft, clientScore: S.score, forfeit: true, reason: "quit" });
       ON.roundToken = "";
@@ -8579,6 +8887,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
       try {
         const me = await api("/api/me", null, "GET");
         ON.playerName = me.name;
+        persistPlayerSession();
       } catch { clearPlayer(); }
     }
     if (!ON.playerToken) await askLogin();
@@ -8631,7 +8940,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
   }
 
   window.PTG_API = {
-    api, sectionPage, clearPlayer, ensurePlayer, beginRound, resumeRound, startRound, progress,
+    api, sectionPage, clearPlayer, persistPlayerSession, ensurePlayer, beginRound, resumeRound, startRound, progress,
     saveRoundState, click, finish, freePlayGames, freePlayStart, freePlayProgress, freePlayFinish,
     leaderboard, ON,
   };
@@ -9056,9 +9365,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
         if (!res.ok) throw new Error(res.error || "ذخیره نشد");
         msg.textContent = "✓ تغییرات پروفایل ذخیره شد";
         ON.playerName = res.name; ON.major = res.major; ON.studentId = res.student_id || "";
-        sessionStorage.setItem("ptg.name", res.name);
-        sessionStorage.setItem("ptg.major", res.major);
-        sessionStorage.setItem("ptg.sid", ON.studentId);
+        window.PTG_API.persistPlayerSession();
         el.querySelector("#pf-student-id").value = ON.studentId;
         el.querySelector("#pf-name").textContent = res.name;
         el.querySelector("#pf-major-display").textContent = res.major || "";
@@ -9093,7 +9400,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
         if (!res.ok) throw new Error(res.error || "تغییر نکرد");
         if (!res.player_token) throw new Error("رمز عوض شد اما نشست تازه دریافت نشد؛ دوباره وارد شو.");
         ON.playerToken = res.player_token;
-        sessionStorage.setItem("ptg.player", res.player_token);
+        window.PTG_API.persistPlayerSession();
         msg.textContent = "✓ رمز عوض شد؛ نشست‌های قبلی از حساب خارج شدند.";
         el.querySelector("#pf-cur").value = ""; el.querySelector("#pf-new").value = "";
       } catch (e) {

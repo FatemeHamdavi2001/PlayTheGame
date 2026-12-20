@@ -19,7 +19,7 @@ import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from src import quiz_games
+from src import antifraud, quiz_games
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -65,6 +65,12 @@ def correct_response(mode, answer):
 
 
 class QuizBuilderTest(unittest.TestCase):
+    def test_round_duration_never_exceeds_one_minute_even_with_progress_bonuses(self):
+        self.assertEqual(antifraud.round_duration_seconds(30, 2, 5), 40)
+        self.assertEqual(antifraud.round_duration_seconds(60, 6, 1), 60)
+        self.assertEqual(antifraud.round_duration_seconds(120, 6, 100), 60)
+        self.assertEqual(antifraud.round_duration_seconds(-1, -2, -3), 0)
+
     def test_every_mode_builds_and_grades_for_every_language_and_level(self):
         total = 0
         for language in quiz_games.LANG_NAMES:
@@ -445,6 +451,37 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual(result["correct_lines"], 2)
         self.assertEqual(result["score"], 40)
 
+    def test_completed_round_freezes_server_clock_at_first_verified_solve(self):
+        self.set_stage("predict", 79, time=30, bonus=0)
+        game = self.api("begin-round", {}, self.player)
+        self.api("round-start", {"round_token": game["round_token"]}, self.player)
+        private = self.private_for(game["round_id"])["private"]
+        response = correct_response("predict", private)
+        progress = self.api("round-progress", {
+            "round_token": game["round_token"], "response": response,
+        }, self.player)
+        self.assertTrue(progress["full"])
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            row = con.execute("SELECT seen_at_ms, solved_at_ms FROM rounds WHERE id=?", (game["round_id"],)).fetchone()
+            self.assertIsNotNone(row[1])
+            self.assertGreaterEqual(row[1], row[0])
+            started_ms = time.time_ns() // 1_000_000 - 15_000
+            solved_ms = started_ms + 4_000
+            con.execute("UPDATE rounds SET seen_at=?, seen_at_ms=?, solved_at_ms=? WHERE id=?",
+                        (started_ms // 1000, started_ms, solved_ms, game["round_id"]))
+
+        resumed = self.api("current-round", token=self.player, method="GET")
+        self.assertTrue(resumed["progress"]["solved"])
+        self.assertEqual(resumed["progress"]["remaining"], 26)
+        started = self.api("round-start", {"round_token": resumed["round_token"]}, self.player)
+        self.assertTrue(started["solved"])
+        self.assertEqual(started["seconds_left"], 26)
+        result = self.api("finish-round", {
+            "round_token": resumed["round_token"], "response": response,
+        }, self.player)
+        self.assertTrue(result["win"])
+        self.assertEqual(result["time_left"], 26)
+
     def test_reload_resumes_same_round_with_server_progress_question_and_ui_state(self):
         self.set_stage("sort", 77, time=30, shields=2, bonus=1)
         issued = self.api("begin-round", {}, self.player)
@@ -755,17 +792,21 @@ class QuizApiTest(unittest.TestCase):
 
     def test_admin_saves_return_the_server_canonical_stage_and_settings(self):
         title = "مرحله" * 25
-        stage = self.api("admin/active", {
+        self.api("admin/active", {
             "title": title, "stage": 0, "games": ["sort"], "mode": "sort", "lang": "js",
             "level": 3, "time": 120, "shields": 3, "bonus": 6, "open": 1,
+        }, self.admin, status=400)
+        stage = self.api("admin/active", {
+            "title": title, "stage": 0, "games": ["sort"], "mode": "sort", "lang": "js",
+            "level": 3, "time": 60, "shields": 3, "bonus": 6, "open": 1,
         }, self.admin)["stage"]
         self.assertEqual(stage["title"], title[:60])
         self.assertEqual(stage["stage"], 1)
-        self.assertEqual((stage["time"], stage["shields"], stage["bonus"]), (120, 3, 6))
+        self.assertEqual((stage["time"], stage["shields"], stage["bonus"]), (60, 3, 6))
 
         partial = self.api("admin/active", {"title": "ویرایش جزئی"}, self.admin)["stage"]
         self.assertEqual(partial["state"], "open")
-        self.assertEqual((partial["time"], partial["shields"], partial["bonus"]), (120, 3, 6))
+        self.assertEqual((partial["time"], partial["shields"], partial["bonus"]), (60, 3, 6))
         closed = self.api("admin/close", {}, self.admin)["stage"]
         self.assertEqual(closed["state"], "closed")
         saved_closed = self.api("admin/active", {"title": "ذخیره بدون بازکردن"}, self.admin)["stage"]

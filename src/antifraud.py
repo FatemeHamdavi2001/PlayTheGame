@@ -98,7 +98,16 @@ BONUS_PER_LINE = 2          # طبق نسخه‌ی فعلی بازی
 SCORE_PER_LINE = 100
 SCORE_WIN_BONUS = 1000
 SCORE_PER_SECOND = 10
+MAX_ROUND_DURATION_S = 60  # زمان کل یک دور، حتی با جایزهٔ پیشرفت، از یک دقیقه بیشتر نمی‌شود.
 MAX_DURATION_GRACE_S = 5    # بافر کوتاه برای تأخیر شبکه؛ زمان بازی از سرور محاسبه می‌شود
+
+
+def round_duration_seconds(seconds: int, bonus: int, bonus_awarded: int) -> int:
+    """The server-owned round deadline, including earned time but capped at one minute."""
+    base = max(0, int(seconds))
+    earned = max(0, int(bonus)) * max(0, int(bonus_awarded))
+    return min(MAX_ROUND_DURATION_S, base + earned)
+
 
 from src.puzzles import MODE_NAMES  # noqa: E402
 

@@ -110,10 +110,12 @@ body[data-ptg-theme] #ov-ready #btn-go{
 #ptg-quiz .q-bit{min-width:29px;padding:5px 4px;text-align:center;border-radius:7px;background:rgba(255,255,255,.045);font-family:ui-monospace,monospace}
 #ptg-quiz .q-bit.used{background:#186e60;color:#8fffe0}
 #ptg-quiz .q-bit.current{background:var(--q-accent);color:#071626}
-#ptg-quiz .q-bar-chart{height:min(36vh,260px);min-height:130px;display:flex;align-items:flex-end;justify-content:center;gap:clamp(5px,2vw,18px);padding:12px;border-bottom:2px solid var(--q-border-strong)}
-#ptg-quiz .q-bar{width:min(14vw,72px);min-width:36px;max-width:72px;min-height:38px;border:1px solid var(--q-accent);border-radius:12px 12px 5px 5px;background:linear-gradient(180deg,var(--q-accent),var(--q-accent-2));color:var(--q-text);font-weight:900;touch-action:manipulation}
+#ptg-quiz .q-bar-chart{height:min(36vh,260px);min-height:130px;display:flex;flex-direction:row;direction:ltr;unicode-bidi:isolate;align-items:flex-end;justify-content:center;gap:clamp(5px,2vw,18px);padding:12px;overflow-x:auto;border-bottom:2px solid var(--q-border-strong)}
+#ptg-quiz .q-bar{flex:0 0 min(14vw,72px);width:min(14vw,72px);min-width:36px;max-width:72px;min-height:38px;border:1px solid var(--q-accent);border-radius:12px 12px 5px 5px;background:linear-gradient(180deg,var(--q-accent),var(--q-accent-2));color:var(--q-text);font-weight:900;touch-action:manipulation}
 #ptg-quiz .q-bar.selected{outline:3px solid var(--q-highlight);transform:translateY(-5px)}
+#ptg-quiz .q-bar.guide{border-color:var(--q-highlight);box-shadow:0 0 0 2px var(--q-highlight-wash),0 0 18px var(--q-highlight-wash)}
 #ptg-quiz .q-bar.sorted{background:linear-gradient(180deg,#31d5a7,#087b72)}
+#ptg-quiz .q-sortlive-guide{min-height:2.8em;text-align:center;line-height:1.8}
 #ptg-quiz .q-toggle{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap}
 #ptg-quiz .q-toggle button{min-width:112px;min-height:46px;border-radius:14px;border:1px solid var(--q-border-strong);background:rgba(255,255,255,.035);color:var(--q-text);font-weight:900}
 #ptg-quiz .q-toggle button.on{background:var(--q-accent-wash);border-color:var(--q-accent)}

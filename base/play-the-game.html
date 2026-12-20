@@ -300,13 +300,15 @@
   .bitstr{font-family:"Vazir Code","VC Local",ui-monospace,monospace; font-size:clamp(14px,1.8vw,28px); letter-spacing:.12em; direction:ltr;
     text-align:center; padding:clamp(6px,1vw,16px); color:#d7c8e8}
   .bitstr .done{color:var(--green)} .bitstr .cur{background:var(--amber); color:#220902; border-radius:4px}
-  .bars{display:flex; align-items:flex-end; gap:clamp(4px,.7vw,12px); justify-content:center;
+  .bars{display:flex; flex-direction:row; direction:ltr; align-items:flex-end; gap:clamp(4px,.7vw,12px); justify-content:center;
     height:100%; min-height:240px; padding:clamp(8px,1.5vw,26px)}
   .bar{width:clamp(24px,4.2vw,64px); border-radius:8px 8px 3px 3px; background:linear-gradient(180deg,#a75aff,#730cdb);
     color:#11061c; font-weight:900; display:flex; align-items:flex-start; justify-content:center;
     font-family:"Vazir Code","VC Local",ui-monospace,monospace; font-size:clamp(11px,1.1vw,16px); cursor:pointer; transition:.18s;
     border:2px solid transparent}
   .bar.sel{border-color:var(--amber); box-shadow:0 0 26px -6px #ff7247}
+  .bar.guide{outline:2px solid var(--cyan); outline-offset:2px; box-shadow:0 0 18px #00f0ff55}
+  .ghint.sortlive-guide{width:100%;min-height:44px;padding:9px 12px;border:1px solid #60418b;border-radius:12px;background:#100c1fe8;color:#e7dbff;line-height:1.8;font-weight:700}
   .bar.ok{background:linear-gradient(180deg,#fa31b0,#aa046d); color:#190110}
   .knap{display:flex; gap:clamp(8px,1.1vw,16px); flex-wrap:wrap; justify-content:center; padding:clamp(8px,1.2vw,18px);
     max-width:min(1100px,94%); margin:0 auto}
@@ -731,11 +733,11 @@ p,.hint2,.bl{text-wrap:pretty}
 <!-- ============ OVERLAYS ============ -->
 
 
-<div class="overlay" id="ov-ready">
+<div class="overlay" id="ov-ready" role="dialog" aria-modal="true" aria-labelledby="ready-title" aria-describedby="ready-sub ready-mode-hint">
   <div class="sheet result-sheet ready-sheet" style="width:min(1100px,96vw)">
     <div class="center">
       <span class="result-kicker" id="ready-kicker">ورود به میدان رقابت</span>
-      <h3 style="margin-bottom:.1em">برای شروع مسابقه آماده‌ای؟</h3>
+      <h3 id="ready-title" style="margin-bottom:.1em">برای شروع مسابقه آماده‌ای؟</h3>
       <p id="ready-sub" style="margin-bottom:.2em">بازی: <b id="ready-mode"></b> · زبان: <b id="ready-lang"></b> · سطح: <b id="ready-level"></b> · واحدها: <b id="ready-count"></b></p>
       <p id="ready-mode-hint" style="margin-bottom:.6em; font-size:.95em"></p>
     </div>
@@ -745,7 +747,10 @@ p,.hint2,.bl{text-wrap:pretty}
       <div class="outbox big" id="ready-output"></div>
     </div>
     <p class="center" style="margin-top:.9em">برای شروع هر دور آنلاین روی «شروع» بزن؛ زمان از همان لحظه محاسبه می‌شود.</p>
-    <div class="row"><button class="btn" id="btn-go">شروع ▸</button></div>
+    <div class="row ready-actions">
+      <button class="btn ghost" id="btn-ready-back" type="button">بازگشت به مسابقه</button>
+      <button class="btn" id="btn-go" type="button">شروع ▸</button>
+    </div>
     <p class="center" style="margin-top:.4em; font-size:.8em"><span class="kb">Space</span> شروع می‌کند</p>
   </div>
 </div>
@@ -1464,12 +1469,12 @@ const MODES = {
   },
   sortlive: {
     name: 'مرتب‌سازیِ زنده', icon: '📊', tag: 'الگوریتم‌ها', course: 'الگوریتم‌ها',
-    blurb: 'میله‌ها را همان‌طور جابه‌جا کن که الگوریتمِ مرتب‌سازی می‌گوید.',
+    blurb: 'خانه‌های آرایه را از چپ به راست بخوان و در هر گام جفتِ مشخص‌شدهٔ الگوریتم را جابه‌جا کن.',
     rules: [
-      'بالای صفحه نام الگوریتم (انتخابی / درجی / حبابی) نوشته شده.',
-      'دو میله‌ای را که الگوریتم برای جابه‌جایی مشخص کرده انتخاب کن.',
-      'جفتِ اشتباه = آرایه به چیدمان اول برمی‌گردد.',
-      'آرایه مرتب شود = برد (تعداد جابه‌جایی‌ها شمرده می‌شود).',
+      'نام الگوریتم و جفتِ خانهٔ بعدی بالای صفحه مشخص می‌شود؛ دو خانه با کادر فیروزه‌ای هم راهنمایت می‌کنند.',
+      'همان دو خانه را انتخاب کن؛ ترتیب انتخابشان مهم نیست و ممکن است کنار هم نباشند.',
+      'جفتِ اشتباه، آرایه را به چیدمان نخست برمی‌گرداند؛ برای ادامه، گام فعلی را دوباره بخوان.',
+      'همهٔ جابه‌جایی‌های الگوریتم را انجام بده تا آرایه مرتب شود و دور را ببری.',
     ],
   },
   knapsack: {
@@ -1513,8 +1518,9 @@ const LEVELS = {
        desc: ['۱۲ تا ۱۵ خط', 'بازگشتی/جستجو', 'بدون شیلد'] },
 };
 /* ظرفیت‌های تنظیم دستی بازی */
+const MAX_CLIENT_ROUND_SECONDS = 60;
 const LIMITS = {
-  time:    { min: 10, max: 180, step: 5 },
+  time:    { min: 10, max: MAX_CLIENT_ROUND_SECONDS, step: 5 },
   shields: { min: 0,  max: 6,   step: 1 },
   bonus:   { min: 0,  max: 6,   step: 1 },
   flash:   { min: 3,  max: 20,  step: 1 },
@@ -1801,6 +1807,9 @@ function gameStage() { return $('alt-stage'); }
 function beginAltGame(cfg) {
   // cfg: { hud: [{id,label,init}], hint: '...' , render: fn }
   S.alt = { ...cfg, over: false };
+  const hint = $('alt-hint');
+  hint.classList.remove('sortlive-guide');
+  hint.removeAttribute('role'); hint.removeAttribute('aria-live');
   $('alt-hud').innerHTML = cfg.hud.map((h) =>
     `<div class="gpill" id="alt-pill-${h.id}">${h.label} <b id="alt-${h.id}">${h.init}</b></div>`).join('');
   $('alt-stage').innerHTML = '';
@@ -1814,6 +1823,14 @@ function altPill(id, value) {
 function altHint(text) {
   const n = $('alt-hint');
   if (n) n.textContent = text;
+}
+
+function sortLiveGuideText() {
+  const L = S.sl;
+  const move = L && L.moves[L.at];
+  if (!move) return 'آرایه از چپ به راست مرتب شد؛ همهٔ گام‌های الگوریتم انجام شده‌اند.';
+  const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+  return `گام ${fa(L.at + 1)} از ${fa(L.moves.length)} · از چپ به راست، خانه‌های ${fa(move[0] + 1)} و ${fa(move[1] + 1)} را انتخاب کن.`;
 }
 
 /* ---- رندر مشترک گراف‌های کوچک داخل SVG (درخت، DFA، پل‌ها) ---- */
@@ -2376,7 +2393,7 @@ function buildSortLiveRound() {
   S.sl = { init: arr.slice(), cur: arr.slice(), moves, at: 0, sel: [] };
   beginAltGame({ hud: [{ id: 'algo', label: 'الگوریتم', init: names[algo] }, { id: 'prog', label: 'جابه‌جایی', init: '0/' + moves.length }] });
   renderSortLive();
-  altHint('دو میله‌ای که باید جابه‌جا شوند را به ترتیب کلیک کن');
+  altHint(sortLiveGuideText());
 }
 
 function renderSortLive() {
@@ -2385,16 +2402,27 @@ function renderSortLive() {
   stage.innerHTML = '';
   const wrap = document.createElement('div');
   wrap.className = 'bars';
+  wrap.dir = 'ltr';
+  wrap.setAttribute('role', 'group');
+  wrap.setAttribute('aria-label', 'آرایه از خانهٔ چپ به راست');
   const max = Math.max(...L.cur);
+  const move = L.moves[L.at];
   L.cur.forEach((v, i) => {
+    const guided = move && (i === move[0] || i === move[1]);
     const b = document.createElement('button');
-    b.className = 'bar' + (L.sel.includes(i) ? ' sel' : '') + (L.at >= L.moves.length ? ' ok' : '');
+    b.className = 'bar' + (L.sel.includes(i) ? ' sel' : '') + (L.at >= L.moves.length ? ' ok' : '') + (guided ? ' guide' : '');
     b.style.height = (18 + (v / max) * 76) + '%';
     b.textContent = v;
+    b.setAttribute('aria-label', `خانهٔ ${fa(i + 1)} از چپ، مقدار ${fa(v)}`);
     b.onclick = () => sortLiveClick(i);
     wrap.appendChild(b);
   });
   stage.appendChild(wrap);
+  const hint = $('alt-hint');
+  hint.classList.add('sortlive-guide');
+  hint.setAttribute('role', 'status');
+  hint.setAttribute('aria-live', 'polite');
+  altHint(sortLiveGuideText());
 }
 
 function sortLiveClick(i) {
@@ -3605,6 +3633,8 @@ function renderLeaderboard() {
 /* ============================================================
    رویدادها
    ============================================================ */
+const ptgConfirm = (message, options) => window.PTGDialog?.confirm
+  ? window.PTGDialog.confirm(message, options) : Promise.resolve(false);
 $('btn-start').onclick = () => { newRound(false); };
 $('btn-go').onclick = () => {
   ov('ov-ready', false);
@@ -3625,8 +3655,8 @@ $('btn-output').onclick = () => {
 $('btn-close-output').onclick = () => { ov('ov-output', false); if (S.running) pauseTimer(false); };
 
 $('btn-skip').onclick = () => { stopTimers(); newRound(true); };
-$('btn-quit').onclick = () => {
-  if (!confirm('از دور فعلی خارج می‌شوید؟ (نتیجه‌ای ثبت نمی‌شود)')) return;
+$('btn-quit').onclick = async () => {
+  if (!(await ptgConfirm('از دور فعلی خارج می‌شوید؟ (نتیجه‌ای ثبت نمی‌شود)'))) return;
   stopTimers(); stopFlash(); ov('ov-ready', false); ov('ov-win', false); ov('ov-lose', false); show('scr-setup');
 };
 
@@ -3666,8 +3696,8 @@ $('btn-lose-board').onclick = () => {
 
 $('btn-board-top').onclick = () => { renderLeaderboard(); show('scr-board'); syncServerBoard(); };
 $('btn-back-setup').onclick = () => { show('scr-setup'); };
-$('btn-clear-board').onclick = () => {
-  if (!confirm('همهٔ نتایج پاک شود؟')) return;
+$('btn-clear-board').onclick = async () => {
+  if (!(await ptgConfirm('همهٔ نتایج پاک شود؟'))) return;
   saveBoard([]); renderLeaderboard(); toast('جدول پاک شد');
 };
 function renderHelp() {
@@ -3696,17 +3726,18 @@ $('btn-full').onclick = () => {
   else document.exitFullscreen();
 };
 
-document.addEventListener('keydown', (e) => {
+document.addEventListener('keydown', async (e) => {
   const tag = (e.target.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea') return;
   const k = e.key.toLowerCase();
 
   if (e.key === 'Escape') {
+    if ($('ov-ready').classList.contains('on')) { e.preventDefault(); $('btn-ready-back').click(); return; }
     if ($('ov-help').classList.contains('on')) return ov('ov-help', false);
     if ($('ov-output').classList.contains('on')) return ov('ov-output', false);
     if ($('ov-name').classList.contains('on')) return ov('ov-name', false);
     if ($('ov-win').classList.contains('on') || $('ov-lose').classList.contains('on')) return;
-    if ($('scr-game').classList.contains('on') && confirm('بازگشت به تنظیمات؟')) { stopTimers(); ov('ov-ready', false); show('scr-setup'); }
+    if ($('scr-game').classList.contains('on') && await ptgConfirm('بازگشت به تنظیمات؟')) { stopTimers(); ov('ov-ready', false); show('scr-setup'); }
     return;
   }
   if (k === ' ' || e.code === 'Space') {
@@ -3732,8 +3763,14 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (k === 'm') { S.muted = !S.muted; toast(S.muted ? '🔇 صدا خاموش' : '🔊 صدا روشن'); }
-  if ((k === '+' || k === '=') && $('scr-game').classList.contains('on')) { S.timeLeft = Math.min(S.timeMax + 20, S.timeLeft + 5); drawClock(); toast('+۵ ثانیه'); }
-  if ((k === '-' || k === '_') && $('scr-game').classList.contains('on')) { S.timeLeft = Math.max(0.2, S.timeLeft - 5); drawClock(); toast('−۵ ثانیه'); }
+  if (S.mode !== 'ptg-online' && (k === '+' || k === '=') && $('scr-game').classList.contains('on')) {
+    const before = S.timeLeft; S.timeLeft = Math.min(MAX_CLIENT_ROUND_SECONDS, S.timeLeft + 5);
+    if (S.timeLeft !== before) { drawClock(); toast('+۵ ثانیه'); }
+  }
+  if (S.mode !== 'ptg-online' && (k === '-' || k === '_') && $('scr-game').classList.contains('on')) {
+    const before = S.timeLeft; S.timeLeft = Math.max(0.2, S.timeLeft - 5);
+    if (S.timeLeft !== before) { drawClock(); toast('−۵ ثانیه'); }
+  }
   if (k === 'h') { const pos = S.perm.indexOf(S.fixed); const nodes = document.querySelectorAll('#board .line'); if (nodes[pos]) nodes[pos].classList.add('hint'); }
 });
 

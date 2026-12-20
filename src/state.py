@@ -18,6 +18,8 @@ import threading
 import time
 from pathlib import Path
 
+from src import antifraud
+
 DATA_DIR = Path(os.environ.get("DATA_DIR") or (Path(__file__).resolve().parent.parent / "data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "ptg.sqlite3"
@@ -54,6 +56,7 @@ CREATE TABLE IF NOT EXISTS rounds (
     issued_at INTEGER NOT NULL,
     seen_at INTEGER,                 -- وقتی داوطلب «شروع» را زد
     seen_at_ms INTEGER,              -- زمان دقیق شروع، برای سنجش سرعت تا میلی‌ثانیه
+    solved_at_ms INTEGER,            -- لحظهٔ نخستین پاسخ کاملِ تأییدشده از سوی سرور
     finished_at INTEGER,
     status TEXT NOT NULL DEFAULT 'issued', -- issued | playing | done
     correct_order TEXT NOT NULL DEFAULT '', -- ترتیب درست نسخه‌های قدیمی (JSON), فقط سمت سرور
@@ -239,6 +242,7 @@ def init() -> None:
             ("bonus_awarded", "INTEGER NOT NULL DEFAULT 0"),
             ("shields", "INTEGER NOT NULL DEFAULT 0"),
             ("seen_at_ms", "INTEGER"),
+            ("solved_at_ms", "INTEGER"),
             ("game_index", "INTEGER NOT NULL DEFAULT 1"),
             ("games_total", "INTEGER NOT NULL DEFAULT 1"),
             ("ui_state", "TEXT NOT NULL DEFAULT '{}'"),
@@ -399,7 +403,7 @@ def start_round(round_id: int) -> dict | None:
 
 def record_round_progress(round_id: int, correct_units: int, *, add_mistake: int = 0,
                           grace_seconds: int = 3, enforce_shields: bool = False,
-                          ui_state: dict | None = None) -> dict | None:
+                          ui_state: dict | None = None, solved: bool = False) -> dict | None:
     """Persist verified progress, count mistakes, and enforce the issued shield budget."""
     now = int(time.time())
     now_ms = time.time_ns() // 1_000_000
@@ -408,7 +412,7 @@ def record_round_progress(round_id: int, correct_units: int, *, add_mistake: int
     with connect() as con:
         con.execute("BEGIN IMMEDIATE")
         row = con.execute(
-            "SELECT fixed, mistakes, status, seen_at, seen_at_ms, lines, seconds, bonus, bonus_awarded, shields "
+            "SELECT fixed, mistakes, status, seen_at, seen_at_ms, solved_at_ms, lines, seconds, bonus, bonus_awarded, shields "
             "FROM rounds WHERE id=?", (round_id,),
         ).fetchone()
         if not row or row["status"] not in ("issued", "playing"):
@@ -423,11 +427,13 @@ def record_round_progress(round_id: int, correct_units: int, *, add_mistake: int
 
         started = int(row["seen_at"] or now)
         started_ms = int(row["seen_at_ms"] or (started * 1000 if row["seen_at"] else now_ms))
-        elapsed_ms = max(0, now_ms - started_ms)
+        solved_before_ms = row["solved_at_ms"]
+        clock_at_ms = min(now_ms, int(solved_before_ms)) if solved_before_ms else now_ms
+        elapsed_ms = max(0, clock_at_ms - started_ms)
         previous_bonus_count = max(0, int(row["bonus_awarded"] or 0))
         seconds = max(0, int(row["seconds"] or 0))
         bonus = max(0, int(row["bonus"] or 0))
-        old_deadline_ms = (seconds + bonus * previous_bonus_count) * 1000
+        old_deadline_ms = antifraud.round_duration_seconds(seconds, bonus, previous_bonus_count) * 1000
         grace_ms = max(0, int(grace_seconds)) * 1000
         if elapsed_ms > old_deadline_ms + grace_ms:
             return {"expired": True, "exhausted": False, "fixed": previous,
@@ -444,14 +450,15 @@ def record_round_progress(round_id: int, correct_units: int, *, add_mistake: int
             and elapsed_ms <= old_deadline_ms
         )
         bonus_count = previous_bonus_count + bonus_added
-        deadline_ms = (seconds + bonus * bonus_count) * 1000
+        deadline_ms = antifraud.round_duration_seconds(seconds, bonus, bonus_count) * 1000
         mistakes = mistakes_before + max(0, int(add_mistake))
         exhausted = bool(enforce_shields and mistakes > shield_limit)
+        solved_at_ms = solved_before_ms or (now_ms if solved and not exhausted else None)
         con.execute(
             "UPDATE rounds SET fixed=?, mistakes=?, bonus_awarded=?, status='playing', "
-            "ui_state=COALESCE(?,ui_state), seen_at=COALESCE(seen_at, ?), "
-            "seen_at_ms=COALESCE(seen_at_ms, ?) WHERE id=?",
-            (best, mistakes, bonus_count, ui_json, started, started_ms, round_id),
+            "solved_at_ms=COALESCE(solved_at_ms, ?), ui_state=COALESCE(?,ui_state), "
+            "seen_at=COALESCE(seen_at, ?), seen_at_ms=COALESCE(seen_at_ms, ?) WHERE id=?",
+            (best, mistakes, bonus_count, solved_at_ms, ui_json, started, started_ms, round_id),
         )
         remaining_ms = max(0, deadline_ms - elapsed_ms)
         remaining_seconds = (remaining_ms + 999) // 1000
@@ -472,7 +479,7 @@ def record_legacy_click(round_id: int, index: int, *, grace_seconds: int = 5) ->
     with connect() as con:
         con.execute("BEGIN IMMEDIATE")
         row = con.execute(
-            "SELECT correct_order, fixed, clicks, mistakes, status, seen_at, seen_at_ms, "
+            "SELECT correct_order, fixed, clicks, mistakes, status, seen_at, seen_at_ms, solved_at_ms, "
             "lines, seconds, bonus, bonus_awarded, shields FROM rounds WHERE id=?",
             (round_id,),
         ).fetchone()
@@ -506,7 +513,7 @@ def record_legacy_click(round_id: int, index: int, *, grace_seconds: int = 5) ->
         started = int(row["seen_at"] or now)
         started_ms = int(row["seen_at_ms"] or (started * 1000 if row["seen_at"] else now_ms))
         elapsed_ms = max(0, now_ms - started_ms)
-        old_deadline_ms = (seconds + bonus * previous_bonus) * 1000
+        old_deadline_ms = antifraud.round_duration_seconds(seconds, bonus, previous_bonus) * 1000
         if elapsed_ms > old_deadline_ms + max(0, int(grace_seconds)) * 1000:
             return {"expired": True, "fixed": fixed, "mistakes": mistakes_before}
         if mistakes_before > shields:
@@ -536,13 +543,15 @@ def record_legacy_click(round_id: int, index: int, *, grace_seconds: int = 5) ->
             clicks = []
         clicks.append(click_index)
         clicks = clicks[-500:]
-        deadline_ms = (seconds + bonus * bonus_awarded) * 1000
+        deadline_ms = antifraud.round_duration_seconds(seconds, bonus, bonus_awarded) * 1000
         remaining_ms = max(0, deadline_ms - elapsed_ms)
         remaining = (remaining_ms + 999) // 1000
+        solved_at_ms = now_ms if next_fixed >= n and not exhausted else None
         con.execute(
             "UPDATE rounds SET fixed=?, mistakes=?, clicks=?, bonus_awarded=?, status='playing', "
-            "seen_at=COALESCE(seen_at, ?), seen_at_ms=COALESCE(seen_at_ms, ?) WHERE id=?",
-            (next_fixed, mistakes, json.dumps(clicks), bonus_awarded, started, started_ms, round_id),
+            "solved_at_ms=COALESCE(solved_at_ms, ?), seen_at=COALESCE(seen_at, ?), "
+            "seen_at_ms=COALESCE(seen_at_ms, ?) WHERE id=?",
+            (next_fixed, mistakes, json.dumps(clicks), bonus_awarded, solved_at_ms, started, started_ms, round_id),
         )
         return {"correct": correct, "fixed": next_fixed, "mistakes": mistakes,
                 "total": n, "done": next_fixed == n, "exhausted": exhausted,

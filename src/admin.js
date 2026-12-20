@@ -11,6 +11,10 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const fmt = (n) => Number(n || 0).toLocaleString('fa-IR');
 const num = (n, suffix = '') => `<span style="font-family:var(--f-body);font-variant-numeric:tabular-nums">${fmt(n)}${suffix}</span>`;
 const pad = (n) => String(n).padStart(2, '0');
+const askConfirmation = (message, options) => window.PTGDialog?.confirm
+  ? window.PTGDialog.confirm(message, options) : Promise.resolve(false);
+const askPrompt = (message, value, options) => window.PTGDialog?.prompt
+  ? window.PTGDialog.prompt(message, value, options) : Promise.resolve(null);
 
 function inlineSaveStatus(id, state, message) {
   const el = $('#' + id);
@@ -826,7 +830,7 @@ function bind() {
   });
   $('#btn-save').onclick = saveStage;
   $('#btn-open').onclick = () => stageAction('open');
-  $('#btn-close').onclick = () => { if (confirm('مرحله بسته شود؟')) stageAction('close'); };
+  $('#btn-close').onclick = async () => { if (await askConfirmation('مرحله بسته شود؟', { tone: 'neutral' })) await stageAction('close'); };
   $('#btn-save-settings').onclick = saveSettings;
   $('#pw-form').onsubmit = changePw;
   const purgeDialog = $('#player-purge-dialog');
@@ -949,7 +953,7 @@ function bind() {
     finally { submit.disabled = false; }
   };
   $('#btn-clear-results').onclick = async () => {
-    if (!confirm('همهٔ نتایج، رتبه‌ها و دورهای مرتبط پاک شوند؟ حساب‌های بازیکنان و تنظیمات سایت باقی می‌مانند.')) return;
+    if (!await askConfirmation('همهٔ نتایج، رتبه‌ها و دورهای مرتبط پاک شوند؟ حساب‌های بازیکنان و تنظیمات سایت باقی می‌مانند؟')) return;
     try {
       const result = await api('/api/admin/results/reset', {});
       RESULT_PAGE = 1;
@@ -1006,7 +1010,7 @@ function bind() {
       const rewardId = Number(revokeReward.dataset.rewardDelete);
       const playerId = REWARD_PLAYER_ID;
       if (!Number.isInteger(rewardId) || !playerId) return;
-      if (!confirm('این جایزه از پروفایل بازیکن برداشته شود؟')) return;
+      if (!await askConfirmation('این جایزه از پروفایل بازیکن برداشته شود؟')) return;
       revokeReward.disabled = true;
       try {
         await api('/api/admin/player-reward', { action: 'delete', reward_id: rewardId, player_id: playerId });
@@ -1024,7 +1028,7 @@ function bind() {
       const feedbackId = Number(feedbackButton.dataset.feedbackId);
       const action = feedbackButton.dataset.feedbackAction;
       if (!Number.isInteger(feedbackId) || feedbackId < 1) return;
-      if (action === 'delete' && !confirm('این پیام بازخورد برای همیشه حذف شود؟')) return;
+      if (action === 'delete' && !(await askConfirmation('این پیام بازخورد برای همیشه حذف شود؟'))) return;
       feedbackButton.disabled = true;
       try {
         await api('/api/admin/feedback', {
@@ -1051,7 +1055,9 @@ function bind() {
       }
       const resultAction = resultButton.dataset.resultAction;
       if (resultAction === 'flag') {
-        const reason = prompt('دلیل پرچم برای این نتیجه را وارد کن:', 'بررسی برگزارکننده');
+        const reason = await askPrompt('دلیل پرچم برای این نتیجه را وارد کن:', 'بررسی برگزارکننده', {
+          title: 'ثبت پرچم نتیجه', inputLabel: 'دلیل پرچم', acceptText: 'ثبت دلیل',
+        });
         if (reason === null || reason.trim().length < 2) return;
         resultButton.disabled = true;
         try {
@@ -1062,7 +1068,7 @@ function bind() {
         return;
       }
       if (resultAction === 'unflag') {
-        if (!confirm('پرچم‌های این نتیجه برداشته شوند؟')) return;
+        if (!(await askConfirmation('پرچم‌های این نتیجه برداشته شوند؟'))) return;
         resultButton.disabled = true;
         try {
           await api('/api/admin/result', { action: 'unflag', score_id: scoreId });
@@ -1071,7 +1077,7 @@ function bind() {
         } catch (err) { resultButton.disabled = false; toast(err.message, 'err'); }
         return;
       }
-      if (resultAction !== 'delete' || !confirm('این نتیجه از رتبه‌بندی حذف شود؟ حساب بازیکن باقی می‌ماند و می‌تواند دوباره بازی کند.')) return;
+      if (resultAction !== 'delete' || !(await askConfirmation('این نتیجه از رتبه‌بندی حذف شود؟ حساب بازیکن باقی می‌ماند و می‌تواند دوباره بازی کند.'))) return;
       resultButton.disabled = true;
       try {
         await api('/api/admin/result', { action: 'delete', score_id: scoreId });
@@ -1083,8 +1089,8 @@ function bind() {
     const b = e.target.closest('[data-pact]');
     if (!b) return;
     const pid = +b.dataset.pid, act = b.dataset.pact;
-    if (act === 'delete' && !confirm('این بازیکن و همهٔ نتایجش حذف شود؟')) return;
-    if (act === 'release_sid' && !confirm('شمارهٔ دانشجویی آزاد شود؟ بازیکن برای ادامهٔ بازی باید شمارهٔ معتبر تازه‌ای را در پروفایل ثبت کند.')) return;
+    if (act === 'delete' && !(await askConfirmation('این بازیکن و همهٔ نتایجش حذف شود؟'))) return;
+    if (act === 'release_sid' && !(await askConfirmation('شمارهٔ دانشجویی آزاد شود؟ بازیکن برای ادامهٔ بازی باید شمارهٔ معتبر تازه‌ای را در پروفایل ثبت کند.'))) return;
     b.disabled = true;
     try {
       await api('/api/admin/player', { player_id: pid, action: act });
