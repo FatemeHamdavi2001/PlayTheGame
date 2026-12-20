@@ -98,7 +98,7 @@ BONUS_PER_LINE = 2          # طبق نسخه‌ی فعلی بازی
 SCORE_PER_LINE = 100
 SCORE_WIN_BONUS = 1000
 SCORE_PER_SECOND = 10
-MAX_DURATION_GRACE_S = 90   # بافر شبکه/مکث مجری
+MAX_DURATION_GRACE_S = 5    # بافر کوتاه برای تأخیر شبکه؛ زمان بازی از سرور محاسبه می‌شود
 
 from src.puzzles import MODE_NAMES  # noqa: E402
 
@@ -149,9 +149,12 @@ def make_round(lang: str, level: int, mode: str, time_req: int, shields_req: int
     shields = max(0, min(int(shields_req), rules["max_shields"]))
     bonus = max(0, min(int(bonus_req), 6))
 
-    puzzle = pick_puzzle(lang, level, mode)
+    # Never derive game randomness from wall-clock time or puzzle metadata.
+    # This legacy builder is kept for compatibility even though new rounds use
+    # quiz_games.build; both selection and presentation order use OS entropy.
+    rng = random.SystemRandom()
+    puzzle = pick_puzzle(lang, level, mode, rng)
     lines = [_latin_digits(l) for l in puzzle["code"].split("\n") if l.strip()]
-    rng = random.Random(hashlib.sha256(f"{puzzle['title']}|{time.time()}".encode()).hexdigest())
     order = list(range(len(lines)))
     shuffled = order[:]
     while len(lines) > 1 and shuffled == order:

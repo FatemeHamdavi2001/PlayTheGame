@@ -19,36 +19,13 @@ import time
 from typing import Any
 
 def _load_secret() -> str:
-    """کلید امضای نشست‌ها.
-
-    ترتیب: متغیر محیطی SECRET_KEY → فایل ماندگار در DATA_DIR → ساخت تازه.
-    کلید در DATA_DIR ذخیره می‌شود تا با هر ری‌استارت نشست‌ها باطل نشوند.
-    """
-    env = (os.environ.get("SECRET_KEY") or "").strip()
-    if env:
-        return env
-
-    from pathlib import Path as _Path
-
-    data_dir = _Path(os.environ.get("DATA_DIR") or (_Path(__file__).resolve().parent.parent / "data"))
-    key_file = data_dir / ".session_key"
-    try:
-        data_dir.mkdir(parents=True, exist_ok=True)
-        if key_file.exists():
-            saved = key_file.read_text(encoding="utf-8").strip()
-            if len(saved) >= 32:
-                return saved
-        fresh = base64.urlsafe_b64encode(os.urandom(48)).decode()
-        key_file.write_text(fresh, encoding="utf-8")
-        try:
-            key_file.chmod(0o600)
-        except OSError:
-            pass
-        print(f"[ptg] SECRET_KEY ست نشده — کلید تازه ساخته و در {key_file} نگه داشته شد", flush=True)
-        return fresh
-    except Exception as exc:  # دیسک فقط‌خواندنی و مانند آن
-        print(f"[ptg] WARNING: کلید نشست ماندگار نشد ({exc}) — کلید موقت", flush=True)
-        return base64.urlsafe_b64encode(os.urandom(48)).decode()
+    """Load the operator-managed signing key; never generate or persist a fallback."""
+    value = (os.environ.get("SECRET_KEY") or "").strip()
+    if value.casefold() in {"local-dev-secret-change-me", "ptg-local-secret-change-me", "change-me"}:
+        raise RuntimeError("SECRET_KEY is a known placeholder; configure a private random value")
+    if len(value.encode("utf-8")) < 32:
+        raise RuntimeError("SECRET_KEY is required and must contain at least 32 bytes of high-entropy data")
+    return value
 
 
 _SECRET = _load_secret()

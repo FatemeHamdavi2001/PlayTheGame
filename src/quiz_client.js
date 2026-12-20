@@ -9,7 +9,7 @@
     payload: null, game: null, data: null, root: null, stage: null,
     running: false, busy: false, finishing: false, timeoutPending: false,
     remaining: 0, lastTick: 0, timer: 0, previewTimer: 0,
-    serverFixed: 0, responseUnits: 0, mistakes: 0, shields: 0,
+    serverFixed: 0, responseUnits: 0, mistakes: 0, shields: 0, serverExhausted: false,
     eliminated: new Set(), choiceFeedback: null, answerText: "", currentResponse: null,
   };
 
@@ -167,37 +167,167 @@
     setText("ready-kicker", `میدان مسابقه · مأموریت ${fa(payload.game_index || 1)} از ${fa(payload.games_total || 1)}`);
   }
 
+  function prepareRound(payload) {
+    clearInterval(Q.timer); clearTimeout(Q.previewTimer);
+    Q.payload = payload;
+    Q.game = payload.game;
+    if (!Q.game || !Q.game.mode) throw new Error("اطلاعات دور از سرور کامل نیست");
+    Q.data = null; // question/answer data is released only by the server's start endpoint
+    ["sortOrder", "sortSelected", "graph", "treeOrder", "stack", "page", "huffman", "dfa", "values",
+     "selectedBar", "knapsack", "konigsberg", "schedule"].forEach((key) => { delete Q[key]; });
+    Q.flashDone = false;
+    Q.running = false; Q.finishing = false; Q.timeoutPending = false;
+    Q.remaining = Number(payload.progress?.remaining ?? payload.seconds ?? 30);
+    Q.serverFixed = Number(payload.progress?.fixed || 0);
+    Q.responseUnits = Q.serverFixed;
+    Q.mistakes = Number(payload.progress?.mistakes || 0);
+    Q.serverExhausted = !!payload.progress?.exhausted;
+    Q.shields = Math.max(0, Number(payload.shields || 0) - Q.mistakes);
+    Q.eliminated = new Set(); Q.choiceFeedback = null; Q.answerText = ""; Q.currentResponse = null;
+    if (window.S) { window.S.mode = "ptg-online"; window.S.running = false; }
+    prepareShell();
+    updateTitle(); updateHud();
+    if ($("lose-code")) $("lose-code").style.display = "none";
+    if ($("btn-lose-show")) $("btn-lose-show").style.display = "none";
+  }
+
+  let uiStateSaveChain = Promise.resolve();
+
+  function captureUiState() {
+    const saved = { mode: Q.game?.mode || "" };
+    if (Array.isArray(Q.sortOrder)) saved.sortOrder = Q.sortOrder.slice();
+    if (Q.sortSelected != null) saved.sortSelected = Q.sortSelected;
+    if (Q.eliminated instanceof Set) saved.eliminated = [...Q.eliminated];
+    if (Q.graph) saved.graph = { path: Array.isArray(Q.graph.path) ? Q.graph.path.slice() : [] };
+    if (Array.isArray(Q.treeOrder)) saved.treeOrder = Q.treeOrder.slice();
+    if (Q.stack) saved.stack = { opAt: Q.stack.opAt, values: Q.stack.values || [], output: Q.stack.output || [] };
+    if (Q.page) saved.page = { at: Q.page.at, frames: Q.page.frames || [], fifo: Q.page.fifo || [], victims: Q.page.victims || [] };
+    if (Q.huffman) saved.huffman = { text: Q.huffman.text || "", consumed: Q.huffman.consumed || 0 };
+    if (Q.dfa) saved.dfa = { at: Q.dfa.at, state: Q.dfa.state, states: Q.dfa.states || [] };
+    if (Array.isArray(Q.values)) saved.values = Q.values.slice();
+    if (Q.selectedBar != null) saved.selectedBar = Q.selectedBar;
+    if (Q.knapsack?.selected instanceof Set) saved.knapsackSelected = [...Q.knapsack.selected];
+    if (Q.konigsberg) saved.konigsberg = {
+      odd: Q.konigsberg.odd instanceof Set ? [...Q.konigsberg.odd] : [],
+      possible: !!Q.konigsberg.possible,
+    };
+    if (Q.schedule?.selected instanceof Set) saved.scheduleSelected = [...Q.schedule.selected];
+    return saved;
+  }
+
+  function restoreUiState(saved) {
+    if (!saved || typeof saved !== "object" || saved.mode !== Q.game?.mode) return;
+    const data = Q.data || {};
+    if (Q.game.mode === "sort" && Array.isArray(saved.sortOrder)) {
+      const ids = (data.items || []).map((item) => item.id);
+      if (saved.sortOrder.length === ids.length && new Set(saved.sortOrder).size === ids.length
+          && ids.every((id) => saved.sortOrder.includes(id))) Q.sortOrder = saved.sortOrder.slice();
+      if (ids.includes(saved.sortSelected)) Q.sortSelected = saved.sortSelected;
+    }
+    if (["predict", "flash", "math", "trivia"].includes(Q.game.mode)) {
+      const ids = new Set((data.choices || []).map((choice) => choice.id));
+      Q.eliminated = new Set((Array.isArray(saved.eliminated) ? saved.eliminated : []).filter((id) => ids.has(id)));
+    }
+    if (Q.game.mode === "graph" && Array.isArray(saved.graph?.path)) {
+      const nodes = new Set((data.nodes || []).map(String));
+      const path = saved.graph.path.map(String);
+      if (path.length && path.every((node) => nodes.has(node))) Q.graph = { path };
+    }
+    if (Q.game.mode === "tree" && Array.isArray(saved.treeOrder)) {
+      const ids = new Set((data.nodes || []).map((node) => node.id));
+      Q.treeOrder = saved.treeOrder.filter((id) => ids.has(id));
+    }
+    if (Q.game.mode === "stack" && saved.stack && typeof saved.stack === "object") {
+      const ops = data.operations || [];
+      const opAt = Math.max(0, Math.min(ops.length, Number(saved.stack.opAt) || 0));
+      Q.stack = { opAt, values: Array.isArray(saved.stack.values) ? saved.stack.values.map(String) : [],
+        output: Array.isArray(saved.stack.output) ? saved.stack.output.map(String) : [] };
+    }
+    if (Q.game.mode === "paging" && saved.page && typeof saved.page === "object") {
+      const limit = (data.references || []).length;
+      Q.page = { at: Math.max(0, Math.min(limit, Number(saved.page.at) || 0)),
+        frames: Array.isArray(saved.page.frames) ? saved.page.frames.slice(0, Number(data.capacity) || 0) : [],
+        fifo: Array.isArray(saved.page.fifo) ? saved.page.fifo.slice(0, Number(data.capacity) || 0) : [],
+        victims: Array.isArray(saved.page.victims) ? saved.page.victims.slice(0, limit) : [] };
+    }
+    if (Q.game.mode === "huffman" && saved.huffman && typeof saved.huffman.text === "string") {
+      Q.huffman = { text: saved.huffman.text.slice(0, 200), consumed: Math.max(0, Number(saved.huffman.consumed) || 0) };
+    }
+    if (Q.game.mode === "dfa" && saved.dfa && Array.isArray(saved.dfa.states)) {
+      const states = new Set((data.states || []).map(String));
+      const path = saved.dfa.states.map(String).filter((state) => states.has(state));
+      Q.dfa = { at: path.length, state: path[path.length - 1] || String(data.start), states: path };
+    }
+    if (Q.game.mode === "sortlive" && Array.isArray(saved.values)) {
+      const expected = (data.values || []).map(Number);
+      const values = saved.values.map(Number);
+      if (values.length === expected.length && values.every(Number.isFinite)
+          && values.slice().sort((a, b) => a - b).join(",") === expected.slice().sort((a, b) => a - b).join(",")) Q.values = values;
+      if (Number.isInteger(saved.selectedBar) && saved.selectedBar >= 0 && saved.selectedBar < expected.length) Q.selectedBar = saved.selectedBar;
+    }
+    if (Q.game.mode === "knapsack") {
+      const ids = new Set((data.items || []).map((item) => String(item.id)));
+      Q.knapsack = { selected: new Set((Array.isArray(saved.knapsackSelected) ? saved.knapsackSelected : []).map(String).filter((id) => ids.has(id))) };
+    }
+    if (Q.game.mode === "konigsberg") {
+      const ids = new Set((data.nodes || []).map(String));
+      Q.konigsberg = { odd: new Set((Array.isArray(saved.konigsberg?.odd) ? saved.konigsberg.odd : []).map(String).filter((id) => ids.has(id))),
+        possible: typeof saved.konigsberg?.possible === "boolean" ? saved.konigsberg.possible : false };
+    }
+    if (Q.game.mode === "schedule") {
+      const ids = new Set((data.jobs || []).map((job) => String(job.id)));
+      Q.schedule = { selected: new Set((Array.isArray(saved.scheduleSelected) ? saved.scheduleSelected : []).map(String).filter((id) => ids.has(id))) };
+    }
+  }
+
+  function persistUiState() {
+    if (!Q.running || !Q.payload || !window.PTG_API?.saveRoundState) return Promise.resolve();
+    const snapshot = captureUiState();
+    uiStateSaveChain = uiStateSaveChain.catch(() => {}).then(() => window.PTG_API.saveRoundState(snapshot));
+    return uiStateSaveChain.catch((e) => { error(e.message || "وضعیت بازی ذخیره نشد؛ ارتباط را بررسی کن."); });
+  }
+
   async function newRound() {
     if (Q.busy || Q.finishing) return;
     Q.busy = true;
+    let resumeStarted = false;
     try {
-      clearInterval(Q.timer); clearTimeout(Q.previewTimer);
-      Q.payload = await window.PTG_API.beginRound();
-      Q.game = Q.payload.game;
-      if (!Q.game || !Q.game.data || !Q.game.mode) throw new Error("دادهٔ بازی از سرور کامل نیست");
-      Q.data = Q.game.data;
-      ["sortOrder", "sortSelected", "graph", "treeOrder", "stack", "page", "huffman", "dfa", "values",
-       "selectedBar", "knapsack", "konigsberg", "schedule"].forEach((key) => { delete Q[key]; });
-      Q.flashDone = false;
-      Q.running = false; Q.finishing = false; Q.timeoutPending = false;
-      Q.remaining = Number(Q.payload.seconds || 30);
-      Q.serverFixed = 0; Q.responseUnits = 0; Q.mistakes = 0;
-      Q.shields = Number(Q.payload.shields || 0);
-      Q.eliminated = new Set(); Q.choiceFeedback = null; Q.answerText = ""; Q.currentResponse = null;
-      if (window.S) { window.S.mode = "ptg-online"; window.S.running = false; }
-      prepareShell();
-      updateTitle(); updateHud();
-      setReadyScreen(Q.payload);
+      const payload = await window.PTG_API.beginRound();
+      prepareRound(payload);
+      setReadyScreen(payload);
       window.show?.("scr-game");
       window.ov?.("ov-ready", true); window.ov?.("ov-win", false); window.ov?.("ov-lose", false);
-      if ($("lose-code")) $("lose-code").style.display = "none";
-      if ($("btn-lose-show")) $("btn-lose-show").style.display = "none";
+      resumeStarted = !!payload.started;
     } catch (e) {
       const message = e?.data?.already_played ? "همهٔ بازی‌های این مسابقه ثبت شده‌اند." : (e.message || "بازی شروع نشد");
       toast(message, 3200);
       window.show?.("scr-setup");
       if (e?.data?.already_played) window.PTGSyncStageState?.();
+    } finally {
+      Q.busy = false;
+      if (resumeStarted) void startFromReady();
+    }
+  }
+
+  async function resumeRound(payload) {
+    if (Q.busy || !payload?.active) return false;
+    Q.busy = true;
+    try {
+      prepareRound(payload);
+      window.show?.("scr-game");
+      window.ov?.("ov-win", false); window.ov?.("ov-lose", false);
+      if (payload.started) {
+        window.ov?.("ov-ready", false);
+      } else {
+        setReadyScreen(payload);
+        window.ov?.("ov-ready", true);
+      }
+    } catch (error) {
+      toast(error?.message || "بازی قبلی بازیابی نشد", 3200);
+      return false;
     } finally { Q.busy = false; }
+    if (payload.started) await startFromReady();
+    return true;
   }
 
   function startClock() {
@@ -224,23 +354,34 @@
     if (go) { go.disabled = true; go.textContent = "زمان در حال شروع…"; }
     try {
       const started = await window.PTG_API.startRound();
+      if (!started.game?.mode || !started.game?.data) throw new Error("دادهٔ بازی از سرور دریافت نشد");
+      Q.game = started.game;
+      Q.data = started.game.data;
+      Q.serverFixed = Number(started.fixed ?? Q.payload.progress?.fixed ?? 0);
+      Q.responseUnits = Q.serverFixed;
+      Q.mistakes = Number(started.mistakes ?? Q.payload.progress?.mistakes ?? 0);
+      Q.serverExhausted = Q.mistakes > Number(Q.payload.shields || 0);
+      Q.shields = Number(started.shields_left ?? Math.max(0, Number(Q.payload.shields || 0) - Q.mistakes));
+      restoreUiState(started.ui_state || Q.payload.ui_state);
       Q.remaining = Number(started.seconds_left || 0);
       Q.running = true; Q.timeoutPending = !!started.expired;
+      Q.flashDone = Q.game.mode === "flash" && Number(started.preview_remaining_ms || 0) <= 0;
       Q.busy = false;
       window.ov?.("ov-ready", false);
       renderMode();
       updateHud();
       startClock();
-      status(`شروع شد: ${Q.game.name || "چالش"} · ${ROUND_TASKS[Q.game.mode]?.task || "چالش این دور"}؛ هر پاسخِ درست امتیاز می‌سازد.`);
-      if (Q.game.mode === "flash") {
-        const preview = Math.max(1, Number(Q.data.preview_seconds || 5));
-        status(`حافظه‌ات را آماده کن · ${fa(preview)} ثانیه`);
+      status(`ادامهٔ دور: ${Q.game.name || "چالش"} · ${ROUND_TASKS[Q.game.mode]?.task || "چالش این دور"}؛ پیشرفت و شیلدها از سرور بازیابی شدند.`);
+      if (Q.game.mode === "flash" && Number(started.preview_remaining_ms || 0) > 0) {
+        const previewMs = Number(started.preview_remaining_ms);
+        status(`حافظه‌ات را آماده کن · ${fa(Math.ceil(previewMs / 1000))} ثانیه`);
         Q.previewTimer = setTimeout(() => {
           if (!Q.running) return;
           Q.flashDone = true;
+          if (Q.data) { delete Q.data.preview; delete Q.data.preview_seconds; }
           renderMode();
           status("کد پنهان شد؛ حالا خروجی را از حافظه انتخاب کن.");
-        }, preview * 1000);
+        }, previewMs);
       }
       if (started.expired || Q.remaining <= 0) finishRound(null, true, "time");
     } catch (e) {
@@ -251,15 +392,16 @@
     } finally { Q.busy = false; }
   }
 
-  async function report(response, mistake = false) {
+  async function report(response) {
     if (!Q.running || Q.busy) return null;
     Q.busy = true;
     Q.currentResponse = response;
     try {
-      const result = await window.PTG_API.progress(response, mistake);
+      const result = await window.PTG_API.progress(response, captureUiState());
       Q.serverFixed = Number(result.correct_units || 0);
       Q.responseUnits = Number(result.response_units ?? result.correct_units ?? 0);
       Q.mistakes = Number(result.mistakes || 0);
+      Q.serverExhausted = !!result.exhausted;
       Q.remaining = Number(result.remaining || 0);
       Q.lastTick = performance.now();
       Q.timeoutPending = Q.remaining <= 0;
@@ -282,26 +424,24 @@
   }
 
   async function wrongAction(response, reset, message) {
-    const counted = await report(response, true);
-    if (!counted) {
-      if (!Q.timeoutPending && Q.running) { reset?.(); renderMode(); updateHud(); }
-      return;
-    }
+    // The response was already graded and counted by the preceding server call.
+    // Never send a second, client-labelled "mistake" request.
     if (Q.timeoutPending || !Q.running) return;
-    if (Q.shields > 0) {
-      Q.shields--;
-      if (message) status(`${message} · یک شیلد کم شد؛ دوباره امتحان کن.`);
-      reset?.();
-      renderMode(); updateHud();
+    if (Q.serverExhausted || Q.shields <= 0) {
+      await finishRound(response, true, "mistake");
       return;
     }
-    await finishRound(response, true, "mistake");
+    Q.shields--;
+    if (message) status(`${message} · یک شیلد کم شد؛ دوباره امتحان کن.`);
+    reset?.();
+    await persistUiState();
+    renderMode(); updateHud();
   }
 
   async function submitChoice(id) {
     if (!Q.running || Q.busy || Q.eliminated.has(id) || Q.choiceFeedback?.hold) return;
     const response = { choice: id };
-    const result = await report(response, false);
+    const result = await report(response);
     if (!result || !Q.running) return;
     if (result.full) {
       Q.choiceFeedback = { id, correct: true, hold: true };
@@ -311,15 +451,14 @@
       await new Promise((resolve) => setTimeout(resolve, 420));
       return finishRound(response, false, "win");
     }
-    const counted = await report(response, true);
-    if (!counted) return;
     const timedOut = Q.timeoutPending;
-    const hasShield = Q.shields > 0;
+    const hasShield = Q.shields > 0 && !Q.serverExhausted;
     Q.choiceFeedback = { id, correct: false, hold: timedOut || !hasShield };
     Q.eliminated.add(id);
     if (hasShield && !timedOut) {
       Q.shields--;
       status("این گزینه نادرست بود و قرمز شد؛ یک شیلد کم شد. گزینهٔ دیگری را امتحان کن.");
+      await persistUiState();
       renderMode(); updateHud();
       return;
     }
@@ -442,8 +581,8 @@
         if (Q.sortSelected && Q.sortSelected !== id) {
           const other = Q.sortOrder.indexOf(Q.sortSelected);
           [Q.sortOrder[other], Q.sortOrder[index]] = [Q.sortOrder[index], Q.sortOrder[other]];
-          Q.sortSelected = null; renderMode();
-        } else { Q.sortSelected = id; renderMode(); }
+          Q.sortSelected = null; renderMode(); void persistUiState();
+        } else { Q.sortSelected = id; renderMode(); void persistUiState(); }
       });
       add(row, make("span", "q-pill", fa(index + 1)));
       add(row, make("code", "q-line", item.text));
@@ -465,6 +604,7 @@
     if (other < 0 || other >= Q.sortOrder.length || Q.busy) return;
     [Q.sortOrder[index], Q.sortOrder[other]] = [Q.sortOrder[other], Q.sortOrder[index]];
     renderMode();
+    void persistUiState();
   }
   async function verifySort() {
     const response = { order: Q.sortOrder.slice() };
@@ -535,7 +675,7 @@
     add(card, make("p", "q-muted", `گرهٔ فعلی: ${current} · انتخاب بعدی باید به آن وصل باشد.`));
     add(card, grid); add(Q.stage, card);
     if (path.length > 1) add(Q.stage, button("شروع دوبارهٔ مسیر", "q-button secondary", () => {
-      Q.graph.path = [String(data.start)]; renderMode(); status("مسیر از نقطهٔ شروع پاک شد.");
+      Q.graph.path = [String(data.start)]; renderMode(); status("مسیر از نقطهٔ شروع پاک شد."); void persistUiState();
     }));
   }
   async function chooseGraphNode(id) {
@@ -627,7 +767,7 @@
     } else if (current.op === "push") {
       add(card, button(`اجرای PUSH ${current.value}`, "q-button", () => {
         if (Q.busy) return;
-        Q.stack.values.push(current.value); Q.stack.opAt++; renderMode();
+        Q.stack.values.push(current.value); Q.stack.opAt++; renderMode(); void persistUiState();
       }));
     } else {
       const pool = make("div", "q-grid");
@@ -741,6 +881,7 @@
       if (result?.full) return finishRound(response, false, "win");
       if (Q.running && !Q.timeoutPending) status("اثر ارجاع‌ها کامل شد؛ نتیجه را دوباره بررسی کن.");
     }
+    await persistUiState();
     renderMode(); updateHud();
   }
 
@@ -828,6 +969,7 @@
       if (final?.full) return finishRound(finalResponse, false, "win");
       return wrongAction(finalResponse, resetDfa, "رشته در پایان روی حالت درست قرار نگرفت.");
     }
+    await persistUiState();
     renderMode();
   }
 
@@ -885,6 +1027,7 @@
         if (Q.busy) return;
         if (chosen) Q.knapsack.selected.delete(id); else Q.knapsack.selected.add(id);
         renderMode();
+        void persistUiState();
       });
       b.style.display = "grid"; b.style.gridTemplateColumns = "1fr";
       add(b, make("b", "", item.name));
@@ -923,6 +1066,7 @@
         if (Q.busy) return;
         if (chosen) Q.konigsberg.odd.delete(String(id)); else Q.konigsberg.odd.add(String(id));
         renderMode();
+        void persistUiState();
       });
       b.disabled = Q.busy; add(nodes, b);
     });
@@ -931,7 +1075,7 @@
     [true, false].forEach((value) => {
       const b = button(value ? "بله، ممکن است" : "نه، ممکن نیست", Q.konigsberg.possible === value ? "on" : "", () => {
         if (Q.busy || !Q.running) return;
-        Q.konigsberg.possible = value; renderMode();
+        Q.konigsberg.possible = value; renderMode(); void persistUiState();
       });
       b.disabled = Q.busy;
       if (Q.konigsberg.possible === value) b.classList.add("on");
@@ -947,9 +1091,8 @@
     const result = await report(response);
     if (!result || !Q.running) return;
     if (result.full) return finishRound(response, false, "win");
-    const counted = await report(response, true);
-    if (!counted || Q.timeoutPending) return;
-    if (Q.shields > 0) {
+    if (Q.timeoutPending) return;
+    if (Q.shields > 0 && !Q.serverExhausted) {
       Q.shields--;
       status("پاسخ کامل نبود؛ یک شیلد مصرف شد. انتخاب‌ها را بازبینی کن.");
       updateHud();
@@ -975,6 +1118,7 @@
         if (Q.busy) return;
         if (selected) Q.schedule.selected.delete(id); else Q.schedule.selected.add(id);
         renderMode();
+        void persistUiState();
       });
       add(row, make("b", "", `کار ${job.name} · ${fa(job.start)} تا ${fa(job.end)}`));
       add(row, make("span", "q-pill", `ارزش ${fa(job.value)}`));
@@ -1064,7 +1208,7 @@
     if (window.S) window.S.mode = "ptg-online";
   }
 
-  window.PTGQuizClient = { attach, newRound };
+  window.PTGQuizClient = { attach, newRound, resumeRound };
   window.newRound = newRound;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", attach, { once: true });
   else attach();

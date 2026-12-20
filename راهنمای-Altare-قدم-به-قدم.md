@@ -194,7 +194,7 @@ ghcr.io/your-github-username/play-the-game:latest
 
 | نام | مقدار | توضیح |
 |---|---|---|
-| `SECRET_KEY` | یک رشتهٔ تصادفی ۶۴ کاراکتری | 🔴 **اجباری.** با `openssl rand -hex 32` بساز. اگر نباشد، هر ری‌استارت همه لاگ‌اوت می‌شوند |
+| `SECRET_KEY` | یک رشتهٔ تصادفی ۶۴ کاراکتری | 🔴 **اجباری.** با `openssl rand -hex 32` بساز و ثابت نگه دار. اگر تنظیم نشده، کوتاه یا placeholder باشد، سرور شروع نمی‌شود |
 | `DATA_DIR` | `/data` | دیتابیس SQLite + آواتارها اینجا می‌مانند |
 | `TZ` | `Asia/Tehran` | ساعت لاگ‌ها و گزارش‌ها |
 
@@ -204,8 +204,12 @@ ghcr.io/your-github-username/play-the-game:latest
 # لینوکس/مک
 openssl rand -hex 32
 
-# ویندوز PowerShell
--join ((48..57) + (97..102) | Get-Random -Count 64 | % {[char]$_})
+# ویندوز PowerShell (خروجی: ۶۴ رقم hex)
+$bytes = New-Object byte[] 32
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+[BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
+$rng.Dispose()
 ```
 
 > 💡 **`PORT` را دستی نگذار** — Altare خودش تصمیم می‌گیرد. کد ما هر دو `PORT` و `SERVER_PORT` را می‌خواند.
@@ -273,7 +277,7 @@ https://<app-name>.<random>.go.altare.global
 | اپ کرش می‌کند و ری‌استارت می‌شود | `PORT` اشتباه ست شده | متغیر `PORT` را از Settings پاک کن |
 | `[ptg] خطا: پورت 8000 آزاد نیست` | پورت اشتباه | مطمئن شو `PORT`/`SERVER_PORT` جزو متغیرها نیستند؛ Altare خودش تزریق می‌کند |
 | داده‌ها با هر آپدیت می‌پرند | `DATA_DIR` ست نشده یا `/data` نیست | `DATA_DIR=/data` را ست کن و اپ را ری‌استارت کن |
-| همه بعد از ری‌استارت لاگ‌اوت | `SECRET_KEY` ست نشده | یک مقدار **ثابت** ست کن (نه تصادفی تازه) |
+| اپ بالا نمی‌آید و خطای `SECRET_KEY` می‌دهد | کلید ست نشده، کوتاه یا placeholder است | مقدار تصادفی ۶۴ کاراکتری را در Environment تنظیم کن و برای restartها ثابت نگه دار |
 | صفحهٔ قدیمی می‌ماند | build جدید نکردی | `python3 scripts/build.py` → commit → push (Actions دوباره ایمیج می‌سازد) |
 | فونت‌ها لود نمی‌شوند | `assets/` در ایمیج نیست | `Dockerfile` باید `COPY assets/ ./assets/` داشته باشد |
 | اپ می‌خوابد (idle) | طبق مستندات Altare اپ‌ها ۲۴/۷ هستند؛ ولی اگر خوابید | یک بازدید ساده هرچند وقت یک‌بار یا پلن بالاتر |

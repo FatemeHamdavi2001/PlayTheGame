@@ -58,7 +58,13 @@ CREATE TABLE IF NOT EXISTS rounds (
     status TEXT NOT NULL DEFAULT 'issued', -- issued | playing | done
     correct_order TEXT NOT NULL DEFAULT '', -- ترتیب درست نسخه‌های قدیمی (JSON), فقط سمت سرور
     game_data TEXT NOT NULL DEFAULT '{}', -- دادهٔ خصوصی/پاسخ دورهای نسخهٔ جدید، فقط سمت سرور
-    bonus_awarded INTEGER NOT NULL DEFAULT 0 -- زمان اضافهٔ تأییدشدهٔ سرور
+    bonus_awarded INTEGER NOT NULL DEFAULT 0, -- زمان اضافهٔ تأییدشدهٔ سرور
+    shields INTEGER NOT NULL DEFAULT 0, -- خطاهای قابل‌قبول برای همین دور
+    stage INTEGER NOT NULL DEFAULT 0,
+    stage_key TEXT NOT NULL DEFAULT '',
+    game_index INTEGER NOT NULL DEFAULT 1,
+    games_total INTEGER NOT NULL DEFAULT 1,
+    ui_state TEXT NOT NULL DEFAULT '{}'
 );
 CREATE INDEX IF NOT EXISTS idx_rounds_player ON rounds(player_id);
 
@@ -125,20 +131,19 @@ CREATE TABLE IF NOT EXISTS flags (
 """
 
 
-_ready = {"at": 0.0}
+_ready = {"initialized": False}
+_init_lock = threading.Lock()
 
 
 def ensure_ready() -> None:
-    """اگر دیتابیس تازه/خالی باشد، جدول‌ها را همین‌جا می‌سازد (مقاوم به حذف فایل)."""
-    now = time.time()
-    if now - _ready["at"] < 2:
+    """Initialize schema once per process instead of running migrations on requests."""
+    if _ready["initialized"]:
         return
-    with connect() as con:
-        row = con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='players'").fetchone()
-        if not row:
-            con.executescript(_SCHEMA)
-    init()
-    _ready["at"] = now
+    with _init_lock:
+        if _ready["initialized"]:
+            return
+        init()
+        _ready["initialized"] = True
 
 
 def backup_bytes() -> bytes:
@@ -232,12 +237,17 @@ def init() -> None:
             ("mistakes", "INTEGER NOT NULL DEFAULT 0"),
             ("game_data", "TEXT NOT NULL DEFAULT '{}'"),
             ("bonus_awarded", "INTEGER NOT NULL DEFAULT 0"),
+            ("shields", "INTEGER NOT NULL DEFAULT 0"),
             ("seen_at_ms", "INTEGER"),
+            ("game_index", "INTEGER NOT NULL DEFAULT 1"),
+            ("games_total", "INTEGER NOT NULL DEFAULT 1"),
+            ("ui_state", "TEXT NOT NULL DEFAULT '{}'"),
         ]:
             if add[0] not in cols:
                 con.execute(f"ALTER TABLE rounds ADD COLUMN {add[0]} {add[1]}")
         if "seen_at_ms" not in cols:
             con.execute("UPDATE rounds SET seen_at_ms=seen_at*1000 WHERE seen_at IS NOT NULL")
+    _ready["initialized"] = True
 
 
 # ---------------- players ----------------
@@ -322,15 +332,48 @@ def get_player(player_id: int):
 # ---------------- rounds ----------------
 def create_round(player_id: int, puzzle_key: str, puzzle_title: str, mode: str, lang: str,
                  level: int, lines: int, correct_order: str, seconds: int = 30, bonus: int = 2,
-                 game_data: str = "{}") -> int:
+                 game_data: str = "{}", shields: int = 0, *, stage: int = 0,
+                 stage_key: str = "", game_index: int = 1, games_total: int = 1) -> int:
+    """Issue at most one unfinished round per player, even for simultaneous requests."""
     with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        existing = con.execute(
+            "SELECT id FROM rounds WHERE player_id=? AND status IN ('issued','playing') "
+            "ORDER BY id DESC LIMIT 1", (player_id,),
+        ).fetchone()
+        if existing:
+            return int(existing["id"])
         cur = con.execute(
-            "INSERT INTO rounds (player_id, puzzle_key, puzzle_title, mode, lang, level, lines, correct_order, game_data, seconds, bonus, issued_at) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO rounds (player_id, puzzle_key, puzzle_title, mode, lang, level, lines, "
+            "correct_order, game_data, seconds, bonus, shields, stage, stage_key, game_index, "
+            "games_total, issued_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (player_id, puzzle_key, puzzle_title, mode, lang, level, lines, correct_order, game_data,
-             seconds, bonus, int(time.time())),
+             seconds, bonus, max(0, int(shields)), int(stage), str(stage_key),
+             max(1, int(game_index)), max(1, int(games_total)), int(time.time())),
         )
         return int(cur.lastrowid)
+
+
+def active_round(player_id: int) -> dict | None:
+    """Return the player's one resumable issued/playing round, if present."""
+    with connect() as con:
+        row = con.execute(
+            "SELECT * FROM rounds WHERE player_id=? AND status IN ('issued','playing') "
+            "ORDER BY id DESC LIMIT 1", (player_id,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def save_round_ui_state(round_id: int, ui_state: dict) -> bool:
+    """Persist untrusted presentation state only; it never affects grading or score."""
+    encoded = json.dumps(ui_state, ensure_ascii=False, separators=(",", ":"))
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        cur = con.execute(
+            "UPDATE rounds SET ui_state=? WHERE id=? AND status IN ('issued','playing')",
+            (encoded, round_id),
+        )
+        return bool(cur.rowcount)
 
 
 def get_round(round_id: int):
@@ -355,41 +398,66 @@ def start_round(round_id: int) -> dict | None:
 
 
 def record_round_progress(round_id: int, correct_units: int, *, add_mistake: int = 0,
-                          grace_seconds: int = 3) -> dict | None:
-    """Persist server-verified progress and award at most one time bonus per advance."""
+                          grace_seconds: int = 3, enforce_shields: bool = False,
+                          ui_state: dict | None = None) -> dict | None:
+    """Persist verified progress, count mistakes, and enforce the issued shield budget."""
     now = int(time.time())
     now_ms = time.time_ns() // 1_000_000
+    ui_json = (json.dumps(ui_state, ensure_ascii=False, separators=(",", ":"))
+               if isinstance(ui_state, dict) else None)
     with connect() as con:
         con.execute("BEGIN IMMEDIATE")
         row = con.execute(
-            "SELECT fixed, mistakes, status, seen_at, seen_at_ms, lines, seconds, bonus, bonus_awarded "
+            "SELECT fixed, mistakes, status, seen_at, seen_at_ms, lines, seconds, bonus, bonus_awarded, shields "
             "FROM rounds WHERE id=?", (round_id,),
         ).fetchone()
         if not row or row["status"] not in ("issued", "playing"):
             return None
+        previous = max(0, int(row["fixed"] or 0))
+        mistakes_before = max(0, int(row["mistakes"] or 0))
+        shield_limit = max(0, int(row["shields"] or 0))
+        if enforce_shields and mistakes_before > shield_limit:
+            return {"expired": False, "exhausted": True, "fixed": previous,
+                    "mistakes": mistakes_before, "bonus_awarded": int(row["bonus_awarded"] or 0),
+                    "bonus_added": 0, "remaining": 0}
+
         started = int(row["seen_at"] or now)
         started_ms = int(row["seen_at_ms"] or (started * 1000 if row["seen_at"] else now_ms))
-        previous = max(0, int(row["fixed"] or 0))
-        best = max(previous, max(0, min(int(row["lines"] or 0), int(correct_units))))
-        bonus_count = int(row["bonus_awarded"] or 0)
-        bonus_added = 1 if best > previous and bonus_count < max(1, int(row["lines"] or 1)) else 0
-        bonus_count += bonus_added
+        elapsed_ms = max(0, now_ms - started_ms)
+        previous_bonus_count = max(0, int(row["bonus_awarded"] or 0))
         seconds = max(0, int(row["seconds"] or 0))
         bonus = max(0, int(row["bonus"] or 0))
-        elapsed = max(0, now - started)
-        deadline = seconds + bonus * bonus_count
-        if elapsed > deadline + max(0, int(grace_seconds)):
-            return {"expired": True, "fixed": previous, "mistakes": int(row["mistakes"] or 0),
-                    "bonus_awarded": int(row["bonus_awarded"] or 0), "remaining": 0}
-        mistakes = int(row["mistakes"] or 0) + max(0, int(add_mistake))
+        old_deadline_ms = (seconds + bonus * previous_bonus_count) * 1000
+        grace_ms = max(0, int(grace_seconds)) * 1000
+        if elapsed_ms > old_deadline_ms + grace_ms:
+            return {"expired": True, "exhausted": False, "fixed": previous,
+                    "mistakes": mistakes_before, "bonus_awarded": previous_bonus_count,
+                    "bonus_added": 0, "remaining": 0}
+
+        best = max(previous, max(0, min(int(row["lines"] or 0), int(correct_units))))
+        # A new bonus is earned only by progress received before the existing
+        # deadline. A response accepted in network grace can still count as
+        # progress, but cannot recursively extend its own grace window.
+        bonus_added = int(
+            best > previous
+            and previous_bonus_count < max(1, int(row["lines"] or 1))
+            and elapsed_ms <= old_deadline_ms
+        )
+        bonus_count = previous_bonus_count + bonus_added
+        deadline_ms = (seconds + bonus * bonus_count) * 1000
+        mistakes = mistakes_before + max(0, int(add_mistake))
+        exhausted = bool(enforce_shields and mistakes > shield_limit)
         con.execute(
             "UPDATE rounds SET fixed=?, mistakes=?, bonus_awarded=?, status='playing', "
-            "seen_at=COALESCE(seen_at, ?), seen_at_ms=COALESCE(seen_at_ms, ?) WHERE id=?",
-            (best, mistakes, bonus_count, started, started_ms, round_id),
+            "ui_state=COALESCE(?,ui_state), seen_at=COALESCE(seen_at, ?), "
+            "seen_at_ms=COALESCE(seen_at_ms, ?) WHERE id=?",
+            (best, mistakes, bonus_count, ui_json, started, started_ms, round_id),
         )
-        return {"expired": False, "fixed": best, "mistakes": mistakes,
+        remaining_ms = max(0, deadline_ms - elapsed_ms)
+        remaining_seconds = (remaining_ms + 999) // 1000
+        return {"expired": False, "exhausted": exhausted, "fixed": best, "mistakes": mistakes,
                 "bonus_awarded": bonus_count, "bonus_added": bonus_added,
-                "remaining": max(0, deadline - elapsed)}
+                "remaining": remaining_seconds}
 
 
 def update_round_progress(round_id: int, correct_units: int, add_mistake: int = 0) -> dict | None:
@@ -397,22 +465,89 @@ def update_round_progress(round_id: int, correct_units: int, add_mistake: int = 
     return record_round_progress(round_id, correct_units, add_mistake=add_mistake)
 
 
-def bump_round_state(round_id: int, add_fixed: int = 0, add_mistake: int = 0, click=None, status=None) -> dict:
-    """به‌روزرسانی اتمیک وضعیت دور (برای تأیید کلیک‌ها)."""
+def record_legacy_click(round_id: int, index: int, *, grace_seconds: int = 5) -> dict | None:
+    """Atomically verify and persist an old sort-round click with server timing/shields."""
+    now = int(time.time())
+    now_ms = time.time_ns() // 1_000_000
     with connect() as con:
-        row = con.execute("SELECT fixed, clicks, mistakes FROM rounds WHERE id=?", (round_id,)).fetchone()
-        fixed = int(row["fixed"]) + add_fixed
-        mistakes = int(row["mistakes"]) + add_mistake
-        clicks = json.loads(row["clicks"] or "[]")
-        if click is not None:
-            clicks.append(click)
-        sets = "fixed=?, clicks=?, mistakes=?"
-        vals = [fixed, json.dumps(clicks), mistakes]
-        if status:
-            sets += ", status=?"
-            vals.append(status)
-        con.execute(f"UPDATE rounds SET {sets} WHERE id=?", (*vals, round_id))
-        return {"fixed": fixed, "mistakes": mistakes, "clicks": len(clicks)}
+        con.execute("BEGIN IMMEDIATE")
+        row = con.execute(
+            "SELECT correct_order, fixed, clicks, mistakes, status, seen_at, seen_at_ms, "
+            "lines, seconds, bonus, bonus_awarded, shields FROM rounds WHERE id=?",
+            (round_id,),
+        ).fetchone()
+        if not row:
+            return None
+        if row["status"] not in ("issued", "playing"):
+            return {"inactive": True}
+        try:
+            raw_order = json.loads(row["correct_order"] or "[]")
+            if (not isinstance(raw_order, list)
+                    or any(type(value) is not int for value in raw_order)):
+                return {"invalid": True}
+            order = raw_order
+            n = len(order)
+            if n < 1 or sorted(order) != list(range(n)):
+                return {"invalid": True}
+            click_index = int(index)
+            if not 0 <= click_index < n:
+                return {"invalid": True}
+            fixed = max(0, min(n, int(row["fixed"] or 0)))
+            mistakes_before = max(0, int(row["mistakes"] or 0))
+            shields = max(0, int(row["shields"] or 0))
+            previous_bonus = max(0, int(row["bonus_awarded"] or 0), fixed)
+            seconds = max(0, int(row["seconds"] or 0))
+            bonus = max(0, int(row["bonus"] or 0))
+        except (TypeError, ValueError):
+            return {"invalid": True}
+
+        if fixed >= n:
+            return {"inactive": True}
+        started = int(row["seen_at"] or now)
+        started_ms = int(row["seen_at_ms"] or (started * 1000 if row["seen_at"] else now_ms))
+        elapsed_ms = max(0, now_ms - started_ms)
+        old_deadline_ms = (seconds + bonus * previous_bonus) * 1000
+        if elapsed_ms > old_deadline_ms + max(0, int(grace_seconds)) * 1000:
+            return {"expired": True, "fixed": fixed, "mistakes": mistakes_before}
+        if mistakes_before > shields:
+            return {"exhausted": True, "fixed": fixed, "mistakes": mistakes_before}
+
+        inverse = [0] * n
+        for display_index, original_index in enumerate(order):
+            inverse[original_index] = display_index
+        correct = click_index == inverse[fixed]
+        if correct:
+            next_fixed = fixed + 1
+            bonus_added = int(next_fixed > previous_bonus and previous_bonus < n
+                              and elapsed_ms <= old_deadline_ms)
+            bonus_awarded = previous_bonus + bonus_added
+            mistakes = mistakes_before
+        else:
+            next_fixed = 0
+            bonus_added = 0
+            bonus_awarded = previous_bonus
+            mistakes = mistakes_before + 1
+        exhausted = mistakes > shields
+        try:
+            clicks = json.loads(row["clicks"] or "[]")
+            if not isinstance(clicks, list):
+                clicks = []
+        except (TypeError, ValueError):
+            clicks = []
+        clicks.append(click_index)
+        clicks = clicks[-500:]
+        deadline_ms = (seconds + bonus * bonus_awarded) * 1000
+        remaining_ms = max(0, deadline_ms - elapsed_ms)
+        remaining = (remaining_ms + 999) // 1000
+        con.execute(
+            "UPDATE rounds SET fixed=?, mistakes=?, clicks=?, bonus_awarded=?, status='playing', "
+            "seen_at=COALESCE(seen_at, ?), seen_at_ms=COALESCE(seen_at_ms, ?) WHERE id=?",
+            (next_fixed, mistakes, json.dumps(clicks), bonus_awarded, started, started_ms, round_id),
+        )
+        return {"correct": correct, "fixed": next_fixed, "mistakes": mistakes,
+                "total": n, "done": next_fixed == n, "exhausted": exhausted,
+                "remaining": remaining, "bonus_added": bonus_added,
+                "bonus_awarded": bonus_awarded}
 
 
 def mark_round(round_id: int, **fields) -> None:
@@ -424,19 +559,33 @@ def mark_round(round_id: int, **fields) -> None:
 
 
 # ---------------- scores ----------------
-def add_score(**row) -> int:
-    """ثبت نتیجه یک‌باره و اتمیک؛ برای هر بازیکن/مسابقه/بازی فقط یک رکورد."""
+def add_score(*, enforce_shields: bool = False, **row) -> int:
+    """Atomically close a round and insert its score, rechecking shield state."""
     row.setdefault("outcome", "win" if int(row.get("win") or 0) else "partial")
     keys = ",".join(row.keys())
     qs = ",".join("?" for _ in row)
     with connect() as con:
         con.execute("BEGIN IMMEDIATE")
         round_row = con.execute(
-            "SELECT player_id, stage_key, mode, status FROM rounds WHERE id=?",
+            "SELECT player_id, stage_key, mode, status, mistakes, shields FROM rounds WHERE id=?",
             (row["round_id"],),
         ).fetchone()
         if not round_row or round_row["status"] not in ("issued", "playing"):
             return 0
+        # A bad answer may race the final submit. The transaction makes the
+        # persisted outcome depend on whichever verified request committed first.
+        if enforce_shields and int(round_row["mistakes"] or 0) > max(0, int(round_row["shields"] or 0)):
+            try:
+                submitted_fixed, total = (int(part) for part in str(row.get("lines", "0/1")).split("/", 1))
+            except (TypeError, ValueError):
+                submitted_fixed, total = 0, 1
+            total = max(1, total)
+            fixed = min(max(0, submitted_fixed), total - 1)
+            row["lines"] = f"{fixed}/{total}"
+            row["score"] = fixed * 20
+            row["win"] = 0
+            if row.get("outcome") != "timeout":
+                row["outcome"] = "loss"
         if round_row["stage_key"]:
             duplicate = con.execute("""
                 SELECT 1 FROM scores s JOIN rounds r ON r.id=s.round_id
@@ -454,6 +603,16 @@ def add_score(**row) -> int:
             return 0
         cur = con.execute(f"INSERT INTO scores ({keys}) VALUES ({qs})", tuple(row.values()))
         return int(cur.lastrowid)
+
+
+def score_result(score_id: int) -> dict | None:
+    with connect() as con:
+        row = con.execute(
+            "SELECT s.score, s.win, s.outcome, s.lines, s.time_left, r.mistakes "
+            "FROM scores s LEFT JOIN rounds r ON r.id=s.round_id WHERE s.id=?",
+            (score_id,),
+        ).fetchone()
+    return dict(row) if row else None
 
 
 def stage_scores():
@@ -538,10 +697,25 @@ def get_active() -> dict:
 
 
 def set_active(cfg: dict) -> dict:
+    """Merge a stage update atomically so concurrent open/close/save calls do not lose fields."""
     import json as _json
-    cur = get_active()
-    cur.update({k: v for k, v in cfg.items() if v is not None})
-    set_setting("active", _json.dumps(cur, ensure_ascii=False))
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        row = con.execute("SELECT value FROM settings WHERE key='active'").fetchone()
+        cur = dict(ACTIVE_DEFAULT)
+        if row:
+            try:
+                saved = _json.loads(row["value"])
+                if isinstance(saved, dict):
+                    cur.update(saved)
+            except (TypeError, ValueError):
+                pass
+        cur.update({k: v for k, v in cfg.items() if v is not None})
+        con.execute(
+            "INSERT INTO settings (key,value,updated_at) VALUES ('active',?,?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+            (_json.dumps(cur, ensure_ascii=False), int(time.time())),
+        )
     return cur
 
 
@@ -640,11 +814,17 @@ MAJORS_DEFAULT = [
 
 
 def set_blocked(pid: int, blocked: int) -> None:
+    value = 1 if blocked else 0
     with connect() as con:
         cols = {r["name"] for r in con.execute("PRAGMA table_info(players)")}
         if "blocked" not in cols:
             con.execute("ALTER TABLE players ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0")
-        con.execute("UPDATE players SET blocked=? WHERE id=?", (1 if blocked else 0, pid))
+        # A temporary block must not revive a copied session when the account is
+        # later unblocked. Advance the account-wide token version on state change.
+        con.execute(
+            "UPDATE players SET auth_version=auth_version+CASE WHEN blocked<>? THEN 1 ELSE 0 END, blocked=? WHERE id=?",
+            (value, value, pid),
+        )
 
 
 def release_student_id(pid: int) -> None:
@@ -662,6 +842,7 @@ def delete_player(pid: int) -> None:
         con.execute("DELETE FROM scores WHERE player_id=?", (pid,))
         con.execute("DELETE FROM rounds WHERE player_id=?", (pid,))
         con.execute("DELETE FROM player_rewards WHERE player_id=?", (pid,))
+        con.execute("DELETE FROM feedback WHERE player_id=?", (pid,))
         con.execute("DELETE FROM players WHERE id=?", (pid,))
 
 
@@ -738,29 +919,55 @@ def delete_player_reward(reward_id: int, player_id: int | None = None) -> dict |
         return dict(row)
 
 
-def all_scores(limit: int | None = 200, offset: int = 0) -> list[dict]:
-    """نتایج ادمین؛ limit=None برای خروجی کامل CSV."""
+def _score_filter(stage: int | None = None, flagged: bool | None = None) -> tuple[str, tuple]:
+    clauses = []
+    args: list = []
+    if stage is not None:
+        clauses.append("COALESCE(s.stage,0)=?")
+        args.append(int(stage))
+    has_flag = (
+        "EXISTS (SELECT 1 FROM flags f WHERE f.score_id=s.id "
+        "OR (f.score_id IS NULL AND f.round_id=s.round_id))"
+    )
+    if flagged is True:
+        clauses.append(has_flag)
+    elif flagged is False:
+        clauses.append("NOT " + has_flag)
+    return (" WHERE " + " AND ".join(clauses) if clauses else "", tuple(args))
+
+
+def all_scores(limit: int | None = 200, offset: int = 0, *, stage: int | None = None,
+               flagged: bool | None = None) -> list[dict]:
+    """Admin results with optional stage/flag filters; limit=None exports all rows."""
+    where, filter_args = _score_filter(stage, flagged)
     query = """SELECT s.id, s.name, COALESCE(p.username,'') AS username,
                    COALESCE(p.student_id,'') AS student_id, COALESCE(p.major,'') AS major,
                    COALESCE(s.stage,0) AS stage, s.mode, s.lang, s.level, s.lines,
-                   s.score, s.win, s.outcome, s.time_left, COALESCE(fl.flag,'') AS flag, s.created_at
-            FROM scores s
-            LEFT JOIN players p ON p.id = s.player_id
-            LEFT JOIN (SELECT score_id, GROUP_CONCAT(reason) AS flag FROM flags GROUP BY score_id) fl
-                   ON fl.score_id = s.id
-            ORDER BY s.win DESC, s.score DESC, s.created_at ASC"""
-    args: tuple = ()
+                   s.score, s.win, s.outcome, s.time_left,
+                   COALESCE((SELECT GROUP_CONCAT(f.reason, ' · ') FROM flags f
+                             WHERE f.score_id=s.id OR (f.score_id IS NULL AND f.round_id=s.round_id)), '') AS flag,
+                   s.created_at
+            FROM scores s LEFT JOIN players p ON p.id = s.player_id""" + where + " " \
+            "ORDER BY s.win DESC, s.score DESC, s.created_at ASC, s.id ASC"
+    args = filter_args
     if limit is not None:
         query += " LIMIT ? OFFSET ?"
-        args = (max(1, min(500, int(limit))), max(0, int(offset)))
+        args += (max(1, min(500, int(limit))), max(0, int(offset)))
     with connect() as con:
         rows = con.execute(query, args).fetchall()
     return [dict(r) for r in rows]
 
 
-def count_scores() -> int:
+def count_scores(stage: int | None = None, flagged: bool | None = None) -> int:
+    where, args = _score_filter(stage, flagged)
     with connect() as con:
-        return int(con.execute("SELECT COUNT(*) FROM scores").fetchone()[0])
+        return int(con.execute("SELECT COUNT(*) FROM scores s" + where, args).fetchone()[0])
+
+
+def score_stages() -> list[int]:
+    with connect() as con:
+        rows = con.execute("SELECT DISTINCT COALESCE(stage,0) AS stage FROM scores ORDER BY stage DESC").fetchall()
+    return [int(row["stage"]) for row in rows]
 
 
 def list_players(search: str = "", limit: int = 50, offset: int = 0):
@@ -873,12 +1080,34 @@ def delete_all_participant_data() -> dict[str, int] | None:
 
 
 # ---------------- flags ----------------
-def add_flag(reason: str, detail: str, round_id: int | None = None, player_id: int | None = None) -> None:
+def add_flag(reason: str, detail: str = "", round_id: int | None = None,
+             player_id: int | None = None, score_id: int | None = None) -> int | None:
     with connect() as con:
-        con.execute(
-            "INSERT INTO flags (round_id, player_id, reason, detail, created_at) VALUES (?,?,?,?,?)",
-            (round_id, player_id, reason, detail, int(time.time())),
+        con.execute("BEGIN IMMEDIATE")
+        if score_id is not None:
+            score = con.execute("SELECT round_id, player_id FROM scores WHERE id=?", (score_id,)).fetchone()
+            if not score:
+                return None
+            if round_id is None:
+                round_id = score["round_id"]
+            if player_id is None:
+                player_id = score["player_id"]
+        cur = con.execute(
+            "INSERT INTO flags (round_id, player_id, reason, detail, score_id, created_at) VALUES (?,?,?,?,?,?)",
+            (round_id, player_id, str(reason)[:120], str(detail)[:300], score_id, int(time.time())),
         )
+        return int(cur.lastrowid)
+
+
+def delete_score_flags(score_id: int) -> int | None:
+    with connect() as con:
+        if not con.execute("SELECT 1 FROM scores WHERE id=?", (score_id,)).fetchone():
+            return None
+        cur = con.execute(
+            "DELETE FROM flags WHERE score_id=? OR round_id=(SELECT round_id FROM scores WHERE id=?)",
+            (score_id, score_id),
+        )
+        return int(cur.rowcount)
 
 
 def flag_count() -> int:

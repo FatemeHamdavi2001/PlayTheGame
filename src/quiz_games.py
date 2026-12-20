@@ -31,6 +31,13 @@ MODE_KINDS = {
     "trivia": "trivia-choice",
 }
 
+# These modes currently spend a shield when their browser interaction reports an
+# objectively wrong answer. The server applies the same limit independently.
+SHIELDED_MODES = frozenset({
+    "predict", "flash", "graph", "tree", "stack", "paging", "huffman",
+    "dfa", "konigsberg", "math", "trivia",
+})
+
 LEVEL_NAMES = {1: "آسان", 2: "متوسط", 3: "سخت"}
 LANG_NAMES = {"js": "JavaScript", "py": "Python", "cpp": "C++", "java": "Java"}
 
@@ -505,40 +512,49 @@ def grade(mode: str, private: dict, response: Any) -> dict:
         got = value.get(key, [])
         return [str(x) for x in got] if isinstance(got, list) else []
 
+    mistake = False
     if mode == "sort":
         expected = [str(x) for x in private.get("order", [])]
         got = seq(response, "order")
         correct = _prefix(got, expected)
         full = len(got) == len(expected) and got == expected
+        mistake = correct < len(got)
     elif mode in ("predict", "flash", "math", "trivia"):
         full = str(response.get("choice", "")) == str(private.get("choice", ""))
         correct = total if full else 0
+        mistake = bool(response.get("choice")) and not full
     elif mode == "graph":
         got = seq(response, "path")
         paths = private.get("paths", [])
         best_prefix = max((_prefix(got, [str(x) for x in p]) for p in paths), default=0)
         correct = min(total, best_prefix - 1) if best_prefix else 0
         full = any(got == p for p in paths)
+        expected_start = str(paths[0][0]) if paths and paths[0] else ""
+        mistake = bool(got) and (got[0] != expected_start or correct < max(0, len(got) - 1))
     elif mode == "tree":
         expected = [str(x) for x in private.get("order", [])]
         got = seq(response, "order")
         correct = _prefix(got, expected)
         full = len(got) == len(expected) and got == expected
+        mistake = correct < len(got)
     elif mode == "stack":
         expected = [str(x) for x in private.get("sequence", [])]
         got = [str(x) for x in response.get("sequence", [])] if isinstance(response.get("sequence"), list) else []
         correct = _prefix(got, expected)
         full = len(got) == len(expected) and got == expected
+        mistake = correct < len(got)
     elif mode == "paging":
         expected = [str(x) for x in private.get("victims", [])]
         got = [str(x) for x in response.get("victims", [])] if isinstance(response.get("victims"), list) else []
         correct = _prefix(got, expected)
         full = len(got) == len(expected) and got == expected
+        mistake = correct < len(got)
     elif mode == "huffman":
         expected = str(private.get("text", ""))
         got = str(response.get("text", ""))[:200]
         correct = _prefix(list(got), list(expected))
         full = got == expected
+        mistake = correct < len(got)
     elif mode == "dfa":
         expected = [str(x) for x in private.get("states", [])]
         got = seq(response, "states")
@@ -550,6 +566,7 @@ def grade(mode: str, private: dict, response: Any) -> dict:
         # has been traversed; an intermediate state must not earn it early.
         correct = min(total, path_score + (1 if path_complete and accept_matches else 0))
         full = path_complete and accept_matches
+        mistake = path_score < len(got) or (path_complete and not accept_matches)
     elif mode == "sortlive":
         expected = [int(x) for x in private.get("sorted", [])]
         raw = response.get("values")
@@ -557,6 +574,8 @@ def grade(mode: str, private: dict, response: Any) -> dict:
         if len(got) == len(expected) and sorted(got) == sorted(expected):
             correct = sum(1 for a, b in zip(got, got[1:]) if a <= b)
             full = got == expected
+        elif "values" in response:
+            mistake = True
     elif mode == "knapsack":
         items = {str(x["id"]): x for x in private.get("items", [])}
         chosen = seq(response, "selected")
@@ -566,6 +585,10 @@ def grade(mode: str, private: dict, response: Any) -> dict:
             if weight <= int(private.get("capacity", 0)):
                 correct = min(total, value)
                 full = value == int(private.get("optimal_value", 0))
+            else:
+                mistake = True
+        elif "selected" in response:
+            mistake = True
     elif mode == "konigsberg":
         expected = set(str(x) for x in private.get("odd", []))
         got = set(seq(response, "odd"))
@@ -576,6 +599,7 @@ def grade(mode: str, private: dict, response: Any) -> dict:
         if possible_matches:
             correct += 1
         full = got == expected and possible_matches
+        mistake = ("odd" in response or "possible" in response) and not full
     elif mode == "schedule":
         jobs = {str(x["id"]): x for x in private.get("jobs", [])}
         chosen = seq(response, "selected")
@@ -586,6 +610,10 @@ def grade(mode: str, private: dict, response: Any) -> dict:
             if valid:
                 correct = min(total, value)
                 full = value == int(private.get("optimal_value", 0))
+            else:
+                mistake = True
+        elif "selected" in response:
+            mistake = True
 
     correct = max(0, min(total, int(correct)))
     return {
@@ -593,6 +621,7 @@ def grade(mode: str, private: dict, response: Any) -> dict:
         "total_units": total,
         "ratio": correct / total,
         "full": bool(full and correct >= total),
+        "mistake": bool(mistake),
         "explanation": str(private.get("explanation", ""))[:500],
     }
 

@@ -7,10 +7,10 @@ echo   PLAY THE GAME  -  starting server...
 echo.
 echo   Website :  http://localhost:8000
 echo   Admin   :  http://localhost:8000/admin
-echo   Admin password:  data\admin-password.txt or configured ADMIN_PASSWORD
+echo   If SECRET_KEY is unset, run.py creates a random in-memory key for this run.
+echo   Set a private, stable SECRET_KEY to keep sessions valid after restart.
 echo.
 if not defined PORT set PORT=8000
-if not defined SECRET_KEY set SECRET_KEY=ptg-local-secret-change-me
 python run.py
 if errorlevel 1 (
   echo.

@@ -18,6 +18,8 @@ PLAY THE GAME — سرور (فقط پایتون استاندارد)
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import os
 import re
@@ -74,48 +76,77 @@ PROFILE_THEMES = frozenset({"brand", "violet", "ocean", "mint", "sunset"})
 
 _lock = threading.Lock()
 _rate: dict[str, list[float]] = {}
+_feedback_rate: dict[str, list[float]] = {}
+_login_rate: dict[str, list[float]] = {}
+_rate_cleaned_at = 0.0
+_feedback_cleaned_at = 0.0
+_login_cleaned_at = 0.0
+_RATE_KEY_LIMIT = 8192
+
+
+def _prune_rate_store(store: dict[str, list[float]], now: float, window: int) -> None:
+    """Remove stale identities and cap memory use under a stream of unique IPs."""
+    for key, stamps in list(store.items()):
+        fresh = [stamp for stamp in stamps if now - stamp < window]
+        if fresh:
+            store[key] = fresh
+        else:
+            store.pop(key, None)
+    if len(store) > _RATE_KEY_LIMIT:
+        oldest = sorted(store, key=lambda key: store[key][-1])[:len(store) - _RATE_KEY_LIMIT]
+        for key in oldest:
+            store.pop(key, None)
+
+
+def _check_rate(store: dict[str, list[float]], checks: list[tuple[str, int]], now: float,
+                window: int, cleanup_name: str) -> bool:
+    global _rate_cleaned_at, _feedback_cleaned_at, _login_cleaned_at
+    last_cleaned = globals()[cleanup_name]
+    with _lock:
+        if now - last_cleaned >= 60 or len(store) > _RATE_KEY_LIMIT:
+            _prune_rate_store(store, now, window)
+            if cleanup_name == "_rate_cleaned_at":
+                _rate_cleaned_at = now
+            elif cleanup_name == "_feedback_cleaned_at":
+                _feedback_cleaned_at = now
+            else:
+                _login_cleaned_at = now
+        allowed = True
+        for key, cap in checks:
+            stamps = [stamp for stamp in store.get(key, []) if now - stamp < window]
+            store[key] = stamps
+            if len(stamps) >= max(1, int(cap)):
+                allowed = False
+        if allowed:
+            for key, _ in checks:
+                store[key].append(now)
+        return allowed
 
 
 def rate_ok(ip: str, actor: str = "") -> bool:
-    """محافظت عمومی IP با سهمیهٔ مستقل و بزرگ‌تر برای هر حساب."""
+    """IP quota plus a separate signed-in player/admin quota."""
     now = time.time()
-    with _lock:
-        keys = [("ip:" + (ip or "?"), RATE["per_min"])]
-        if actor:
-            keys.append(("actor:" + actor, RATE["per_player_min"]))
-        allowed = True
-        for key, cap in keys:
-            arr = [t for t in _rate.get(key, []) if now - t < 60]
-            _rate[key] = arr
-            if len(arr) >= cap:
-                allowed = False
-        if allowed:
-            for key, _ in keys:
-                _rate[key].append(now)
-        return allowed
+    checks = [("ip:" + (ip or "?"), RATE["per_min"])]
+    if actor:
+        checks.append(("actor:" + actor, RATE["per_player_min"]))
+    return _check_rate(_rate, checks, now, 60, "_rate_cleaned_at")
 
 
-_feedback_rate: dict[str, list[float]] = {}
+def login_rate_ok(ip: str, username: str = "") -> bool:
+    """Short rolling login throttle; no account-wide lockout that enables easy DoS."""
+    normalized = str(username or "").strip().casefold()[:80] or "?"
+    checks = [("login-ip:" + (ip or "?"), 12),
+              ("login-name:" + (ip or "?") + ":" + normalized, 8)]
+    return _check_rate(_login_rate, checks, time.time(), 60, "_login_cleaned_at")
 
 
 def feedback_rate_ok(ip: str, actor: str = "") -> bool:
-    """A secondary quota protects the signed-in feedback route without punishing shared-IP testers."""
+    """A secondary quota protects feedback without punishing shared-IP testers."""
     now = time.time()
-    window = 600
-    keys = [("feedback-ip:" + (ip or "?"), 20 if actor else 8)]
+    checks = [("feedback-ip:" + (ip or "?"), 20 if actor else 8)]
     if actor:
-        keys.append(("feedback-actor:" + actor, 4))
-    with _lock:
-        allowed = True
-        for key, cap in keys:
-            times = [stamp for stamp in _feedback_rate.get(key, []) if now - stamp < window]
-            _feedback_rate[key] = times
-            if len(times) >= cap:
-                allowed = False
-        if allowed:
-            for key, _ in keys:
-                _feedback_rate[key].append(now)
-        return allowed
+        checks.append(("feedback-actor:" + actor, 4))
+    return _check_rate(_feedback_rate, checks, now, 600, "_feedback_cleaned_at")
 
 
 def _safe_print(*parts, **kw):
@@ -132,13 +163,31 @@ def _safe_print(*parts, **kw):
 
 
 
+_DIGIT_TRANSLATION = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+
 def clean_digits(raw, max_len=12) -> str:
     """فقط رقم — شماره دانشجویی/تلفن. ارقام فارسی هم پذیرفته می‌شود."""
-    s = str(raw or "")
-    tr = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
-    s = s.translate(tr)
+    s = str(raw or "").translate(_DIGIT_TRANSLATION)
     s = "".join(ch for ch in s if ch.isdigit())
     return s[:max_len]
+
+
+def normalize_phone(raw) -> str:
+    """Accept Iranian local and +98/0098 mobile formats, return canonical 09… form."""
+    value = str(raw or "").strip().translate(_DIGIT_TRANSLATION)
+    compact = re.sub(r"[\s().-]", "", value)
+    if not re.fullmatch(r"\+?[0-9]+", compact):
+        return ""
+    if compact.startswith("+98"):
+        compact = compact[3:]
+    elif compact.startswith("0098"):
+        compact = compact[4:]
+    elif compact.startswith("98") and len(compact) == 12:
+        compact = compact[2:]
+    if compact.startswith("9") and len(compact) == 10:
+        compact = "0" + compact
+    return compact if re.fullmatch(r"09[0-9]{9}", compact) else ""
 
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9._]{3,20}$")
@@ -149,8 +198,25 @@ def valid_student_id(sid: str) -> bool:
 
 
 def valid_phone(ph: str) -> bool:
-    # 09xxxxxxxxx یا +989...  — بعد از نرمال‌سازی
-    return ph.isdigit() and (len(ph) == 11 and ph.startswith("09")) or (len(ph) == 12 and ph.startswith("989"))
+    return bool(normalize_phone(ph))
+
+
+def valid_avatar_data_url(value: str) -> bool:
+    match = re.fullmatch(r"data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/]*={0,2})", value, re.IGNORECASE)
+    if not match:
+        return False
+    try:
+        image = base64.b64decode(match.group(2), validate=True)
+    except (ValueError, binascii.Error):
+        return False
+    if not image or len(image) > 150_000:
+        return False
+    kind = match.group(1).lower()
+    if kind == "png":
+        return image.startswith(b"\x89PNG\r\n\x1a\n")
+    if kind == "jpeg":
+        return image.startswith(b"\xff\xd8\xff")
+    return len(image) >= 12 and image.startswith(b"RIFF") and image[8:12] == b"WEBP"
 
 
 def clean_name(raw, max_len=24) -> str:
@@ -182,9 +248,39 @@ def admin_ok(headers) -> bool:
     )
 
 
+def _rate_actor(identity) -> str:
+    if not isinstance(identity, dict):
+        return ""
+    kind = identity.get("kind")
+    if kind in ("player", "round"):
+        try:
+            return f"player:{int(identity.get('pid') or 0)}" if int(identity.get("pid") or 0) > 0 else ""
+        except (TypeError, ValueError):
+            return ""
+    return "admin" if kind == "admin" else ""
+
+
 class H(BaseHTTPRequestHandler):
     server_version = "PTG/2.0"
     protocol_version = "HTTP/1.1"
+
+    def version_string(self):
+        return self.server_version
+
+    def end_headers(self):
+        # Keep the app self-contained while allowing Arena's cross-origin preview
+        # frame. Do not send X-Frame-Options, which would block that preview.
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; "
+            "frame-ancestors 'self' https://arena.ai https://*.arena.ai https://*.e2b.app; "
+            "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'",
+        )
+        super().end_headers()
 
     # ---------- plumbing ----------
     def _send(self, code, body: bytes, ctype="application/json; charset=utf-8", cacheable=False):
@@ -218,15 +314,42 @@ class H(BaseHTTPRequestHandler):
             pass
 
     def _body(self):
-        n = int(self.headers.get("Content-Length") or 0)
+        if hasattr(self, "_body_cache"):
+            return self._body_cache
+        length_headers = self.headers.get_all("Content-Length", [])
+        if self.headers.get("Transfer-Encoding") or len(length_headers) > 1:
+            self._body_error = ("قالب انتقال بدنهٔ درخواست پشتیبانی نمی‌شود", 400)
+            self._body_cache = {}
+            self.close_connection = True
+            return self._body_cache
+        raw_length = length_headers[0].strip() if length_headers else "0"
+        if not re.fullmatch(r"[0-9]{1,12}", raw_length):
+            self._body_error = ("طول درخواست نامعتبر است", 400)
+            self._body_cache = {}
+            self.close_connection = True
+            return self._body_cache
+        n = int(raw_length)
         # Profile pictures are resized in the browser before base64 encoding.
-        if n <= 0 or n > 256_000:
-            return {}
+        if n > 256_000:
+            self._body_error = ("حجم درخواست بیش از حد مجاز است", 413)
+            self._body_cache = {}
+            self.close_connection = True
+            return self._body_cache
+        if n == 0:
+            self._body_cache = {}
+            return self._body_cache
         try:
-            v = json.loads(self.rfile.read(n).decode("utf-8"))
-            return v if isinstance(v, dict) else {}
+            raw = self.rfile.read(n)
+            value = json.loads(raw.decode("utf-8"))
+            self._body_cache = value if isinstance(value, dict) else {}
         except Exception:
-            return {}
+            self._body_error = ("بدنهٔ درخواست JSON معتبر نیست", 400)
+            self._body_cache = {}
+        return self._body_cache
+
+    def _audit_login_failure(self, username: str, action: str = "login_failed") -> None:
+        label = "".join(ch for ch in str(username or "")[:40] if ord(ch) >= 32)
+        state.audit("player", action, f"username={label}; ip={self._ip()}")
 
     # ---------- routes ----------
     def do_HEAD(self):
@@ -234,14 +357,20 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):
         try:
-            state.ensure_ready()
             u = urlparse(self.path)
             p, q = u.path, parse_qs(u.query)
+            if p.startswith("/api/"):
+                header = self.headers.get("Authorization", "")
+                bearer = header[7:].strip() if header.startswith("Bearer ") else ""
+                identity = auth.verify(bearer) if bearer else None
+                if not rate_ok(self._ip(), _rate_actor(identity)):
+                    return self._fail("درخواست زیاد است؛ کمی صبر کن", 429)
+            state.ensure_ready()
             if p == "/healthz":
                 return self._json({"ok": True, "time": int(time.time()), "flags": state.flag_count(),
                                    "version": os.getenv("PTG_REVISION", "local")})
             if p in {"/api/scores", "/api/active", "/api/me", "/api/profile", "/api/my-stage",
-                     "/api/topics", "/api/majors"}:
+                     "/api/current-round", "/api/topics", "/api/majors"}:
                 row = self._player()
                 if not row:
                     return self._fail("اول وارد حساب کاربری شو", 401)
@@ -262,6 +391,11 @@ class H(BaseHTTPRequestHandler):
                 return self._json({"ok": True, **prof})
             if p == "/api/active":
                 return self._json({"ok": True, **admin_api.stage_public()})
+            if p == "/api/current-round":
+                current = state.active_round(int(row["id"]))
+                if not current:
+                    return self._json({"ok": True, "active": False})
+                return self._json(self._round_descriptor(current, resumed=True))
             if p == "/api/my-stage":
                 cfg = state.get_active()
                 key = f"{int(cfg.get('stage') or 0)}:{int(cfg.get('start_at') or 0)}"
@@ -377,15 +511,33 @@ class H(BaseHTTPRequestHandler):
             return self._fail("internal error", 500)
 
     def do_POST(self):
+        # BaseHTTPRequestHandler may serve multiple keep-alive requests on the
+        # same instance. The decoded body and parse error are request-scoped.
+        self.__dict__.pop("_body_cache", None)
+        self.__dict__.pop("_body_error", None)
         try:
-            state.ensure_ready()
             p = urlparse(self.path).path
+            body = self._body()
+            if getattr(self, "_body_error", None):
+                message, status = self._body_error
+                return self._fail(message, status)
             auth_header = self.headers.get("Authorization", "")
             bearer = auth_header[7:].strip() if auth_header.startswith("Bearer ") else ""
-            identity = auth.verify(bearer) if bearer else None
-            actor = f"{identity.get('kind')}:{identity.get('pid', '')}" if identity else ""
-            if not rate_ok(self._ip(), actor):
+            identity = None
+            for candidate in (bearer, body.get("player_token"), body.get("round_token")):
+                if candidate:
+                    identity = auth.verify(str(candidate))
+                    if identity:
+                        break
+            actor = _rate_actor(identity)
+            ip = self._ip()
+            if not rate_ok(ip, actor):
                 return self._fail("درخواست زیاد است؛ کمی صبر کن", 429)
+            if p in ("/api/login", "/api/admin/login"):
+                username = body.get("username") or ("admin" if p == "/api/admin/login" else "")
+                if not login_rate_ok(ip, str(username)):
+                    return self._fail("تلاش‌های ورود زیاد است؛ یک دقیقه دیگر دوباره امتحان کن", 429)
+            state.ensure_ready()
             if p == "/api/feedback":
                 if not feedback_rate_ok(self._ip(), actor):
                     return self._fail("برای جلوگیری از پیام‌های تکراری کمی بعد دوباره تلاش کن", 429)
@@ -404,6 +556,8 @@ class H(BaseHTTPRequestHandler):
                 return self.start_round()
             if p == "/api/round-progress":
                 return self.round_progress()
+            if p == "/api/round-state":
+                return self.round_state()
             if p == "/api/click":
                 return self.click()
             if p == "/api/finish-round":
@@ -499,11 +653,11 @@ class H(BaseHTTPRequestHandler):
         body = self._body()
         first = clean_name(body.get("first_name"), 24)
         last = clean_name(body.get("last_name"), 32)
-        username = str(body.get("username") or "").strip()
+        username = str(body.get("username") or "").strip().lower()
         sid = clean_digits(body.get("student_id"), 13)
         raw_major = str(body.get("major") or "").strip()
         major = clean_name(raw_major, 40) if raw_major else ""
-        phone = clean_digits(body.get("phone"), 12)
+        phone = normalize_phone(body.get("phone"))
         password = str(body.get("password") or "")
 
         name = f"{first} {last}".strip()
@@ -523,7 +677,7 @@ class H(BaseHTTPRequestHandler):
         if major not in configured_majors():
             return self._fail("رشتهٔ انتخاب‌شده در فهرست فعلی سایت نیست", 400)
         if not valid_phone(phone):
-            return self._fail("شماره تلفن باید با ۰۹ شروع شود (۱۱ رقم)", 400)
+            return self._fail("شماره تلفن باید شمارهٔ معتبر همراه ایران باشد (۰۹… یا ‎+۹۸۹…)", 400)
         pw_err = passwords.password_problem(password)
         if pw_err:
             return self._fail(pw_err, 400)
@@ -535,11 +689,19 @@ class H(BaseHTTPRequestHandler):
 
         pw_hash = passwords.hash_password(password)
         tmp = auth.sign({"kind": "player", "n": name}, ttl_seconds=PLAYER_TOKEN_TTL)
-        pid = state.create_player(
-            name, tmp, self._ip(),
-            student_id=sid, phone=phone, first_name=first, last_name=last,
-            username=username, password_hash=pw_hash, major=major,
-        )
+        try:
+            pid = state.create_player(
+                name, tmp, self._ip(),
+                student_id=sid, phone=phone, first_name=first, last_name=last,
+                username=username, password_hash=pw_hash, major=major,
+            )
+        except sqlite3.IntegrityError:
+            # The unique indexes are the final guard against simultaneous signups.
+            if state.find_player_by_username(username):
+                return self._fail("این نام کاربری قبلاً ثبت شده — وارد شو یا نام دیگری بگذار", 409)
+            if state.find_player_by_sid(sid):
+                return self._fail("این شماره دانشجویی قبلاً ثبت‌نام کرده — از «ورود» استفاده کن", 409)
+            return self._fail("ثبت‌نام با این مشخصات ممکن نشد؛ دوباره تلاش کن", 409)
         final = auth.sign({"kind": "player", "pid": pid, "n": name, "ver": 0}, ttl_seconds=PLAYER_TOKEN_TTL)
         with state.connect() as con:
             con.execute("UPDATE players SET recover_token=? WHERE id=?", (final, pid))
@@ -561,10 +723,14 @@ class H(BaseHTTPRequestHandler):
             if not row or not row.get("password_hash") or not passwords.verify_password(password, row["password_hash"]):
                 return admin_api.admin_login(self, verify_admin_password, body)
         if not row or not row.get("password_hash"):
+            self._audit_login_failure(username)
+            time.sleep(0.35)
             return self._json({"ok": False, "error": "نام کاربری یا رمز عبور اشتباه است"}, 401)
         if int(row.get("blocked") or 0):
+            self._audit_login_failure(username, "login_blocked")
             return self._json({"ok": False, "error": "این حساب مسدود شده است — با برگزارکننده تماس بگیر"}, 403)
         if not passwords.verify_password(password, row["password_hash"]):
+            self._audit_login_failure(username)
             # تأخیر کوچک برای کند کردن حدس رمز
             time.sleep(0.35)
             return self._json({"ok": False, "error": "نام کاربری یا رمز عبور اشتباه است"}, 401)
@@ -618,9 +784,9 @@ class H(BaseHTTPRequestHandler):
 
         phone = None
         if "phone" in body:
-            phone = clean_digits(body.get("phone"), 12)
+            phone = normalize_phone(body.get("phone"))
             if not valid_phone(phone):
-                return self._fail("شماره تلفن باید با ۰۹ شروع شود (۱۱ رقم)", 400)
+                return self._fail("شماره تلفن باید شمارهٔ معتبر همراه ایران باشد (۰۹… یا ‎+۹۸۹…)", 400)
 
         student_id = None
         if "student_id" in body:
@@ -646,7 +812,10 @@ class H(BaseHTTPRequestHandler):
             # یا ایموجی/حروف اول (حداکثر ۱۶ نویسه، بدون تگ)، یا تصویر data:image
             if len(avatar) > 200000:
                 return self._fail("تصویر پروفایل خیلی بزرگ است", 400)
-            if avatar and not avatar.startswith("data:image/"):
+            if avatar.startswith("data:image/"):
+                if not valid_avatar_data_url(avatar):
+                    return self._fail("تصویر باید PNG، JPG یا WebP معتبر و کمتر از ۱۵۰ کیلوبایت باشد", 400)
+            elif avatar:
                 if len(avatar) > 16 or any(c in avatar for c in "<>\n\r\t"):
                     return self._fail("تصویر پروفایل نامعتبر است", 400)
 
@@ -701,13 +870,16 @@ class H(BaseHTTPRequestHandler):
 
     def begin_round(self):
         body = self._body()
-        player = self._player(str(body.get("player_token") or ""))
+        player = self._player()
         if not player:
             return self._json({"ok": False, "error": "شرکت‌کننده نامعتبر"}, 401)
         if not player.get("student_id") or not player.get("phone") or not player.get("password_hash"):
             return self._json({"ok": False, "error": "ثبت‌نام کامل نیست — نام، شماره دانشجویی و تلفن لازم است"}, 403)
 
         player_id = int(player["id"])
+        existing_round = state.active_round(player_id)
+        if existing_round:
+            return self._json(self._round_descriptor(existing_round, resumed=True))
         effective = admin_api.stage_effective()
         if effective["state"] != "open":
             message = "این مرحله هنوز باز نشده — منتظر اعلام برگزارکننده باش" if effective["state"] == "soon" else "این مرحله بسته است"
@@ -728,7 +900,6 @@ class H(BaseHTTPRequestHandler):
             }, 403)
 
         mode = games[game_index]
-        state.release_open_rounds(player_id, stage_key, mode)
         lang = str(config.get("lang") or "js")
         try:
             level = int(config.get("level") or 2)
@@ -747,32 +918,14 @@ class H(BaseHTTPRequestHandler):
         round_key = secrets.token_hex(24)
         round_id = state.create_round(
             player_id, round_key, str(public_game.get("title") or MODE_NAMES.get(mode, mode)),
-            mode, lang, level, total_units, json.dumps(legacy_order),
-            seconds, bonus, game_data=private_blob,
+            mode, lang, level, total_units, json.dumps(legacy_order), seconds, bonus,
+            game_data=private_blob, shields=shields, stage=stage, stage_key=stage_key,
+            game_index=game_index + 1, games_total=len(games),
         )
-        with state.connect() as con:
-            con.execute("UPDATE rounds SET stage=?, stage_key=? WHERE id=?", (stage, stage_key, round_id))
-
-        token = auth.sign({
-            "kind": "round", "rid": round_id, "pid": player_id,
-            "pk": round_key[:16], "mode": mode, "game_index": game_index + 1,
-            "games_total": len(games), "lang": lang, "level": level,
-        }, ttl_seconds=ROUND_TOKEN_TTL)
-        payload = {
-            "ok": True, "round_id": round_id, "round_token": token,
-            "mode": mode, "mode_name": MODE_NAMES.get(mode, mode),
-            "game_index": game_index + 1, "games_total": len(games),
-            "lang": lang, "level": level, "seconds": seconds,
-            "shields": shields, "bonus": bonus, "line_count": total_units,
-            "game": public_game,
-        }
-        # Backward-compatible display fields; they contain public prompts only.
-        data = public_game.get("data", {})
-        if isinstance(data, dict) and isinstance(data.get("choices"), list):
-            payload["choices"] = [str(choice.get("text", "")) for choice in data["choices"] if isinstance(choice, dict)]
-        if isinstance(data, dict) and isinstance(data.get("items"), list):
-            payload["lines"] = [str(item.get("text", "")) for item in data["items"] if isinstance(item, dict)]
-        return self._json(payload)
+        created = state.get_round(round_id)
+        if not created:
+            return self._fail("ساخت دور بازی ممکن نشد", 500)
+        return self._json(self._round_descriptor(created, resumed=created["puzzle_key"] != round_key))
 
     def _round_for_request(self, body):
         token = auth.verify(str(body.get("round_token") or ""))
@@ -790,6 +943,9 @@ class H(BaseHTTPRequestHandler):
         if int(row["player_id"]) != int(player["id"]):
             self._fail("این دور متعلق به حساب دیگری است", 403)
             return None, None
+        if str(token.get("pk") or "") != str(row.get("puzzle_key") or "")[:16]:
+            self._fail("توکن این دور دیگر معتبر نیست", 401)
+            return None, None
         return token, row
 
     @staticmethod
@@ -802,6 +958,71 @@ class H(BaseHTTPRequestHandler):
             return blob.get("public", {}), blob["private"]
         return None, None
 
+    @staticmethod
+    def _ui_state_from_row(round_row):
+        try:
+            value = json.loads(round_row.get("ui_state") or "{}")
+            return value if isinstance(value, dict) else {}
+        except (TypeError, ValueError):
+            return {}
+
+    def _round_descriptor(self, round_row, *, resumed: bool):
+        """Return only mission metadata before the player's explicit start."""
+        public, _private = self._game_payload(round_row)
+        if isinstance(public, dict):
+            game = {key: value for key, value in public.items() if key != "data"}
+        else:
+            game = {"mode": round_row.get("mode"), "title": round_row.get("puzzle_title", "")}
+        mode = str(round_row.get("mode") or "sort")
+        started_ms = round_row.get("seen_at_ms")
+        if started_ms is None and round_row.get("seen_at"):
+            started_ms = int(round_row["seen_at"]) * 1000
+        started = started_ms is not None
+        seconds = max(0, int(round_row.get("seconds") or 0))
+        bonus = max(0, int(round_row.get("bonus") or 0))
+        awarded = max(0, int(round_row.get("bonus_awarded") or 0))
+        duration_ms = (seconds + bonus * awarded) * 1000
+        elapsed_ms = max(0, time.time_ns() // 1_000_000 - int(started_ms)) if started else 0
+        remaining_ms = max(0, duration_ms - elapsed_ms) if started else seconds * 1000
+        progress = {
+            "fixed": max(0, int(round_row.get("fixed") or 0)),
+            "mistakes": max(0, int(round_row.get("mistakes") or 0)),
+            "bonus_awarded": awarded,
+            "remaining": (remaining_ms + 999) // 1000,
+            "expired": bool(started and elapsed_ms > (duration_ms + antifraud.MAX_DURATION_GRACE_S * 1000)),
+            "exhausted": max(0, int(round_row.get("mistakes") or 0)) > max(0, int(round_row.get("shields") or 0)),
+        }
+        token = auth.sign({
+            "kind": "round", "rid": int(round_row["id"]), "pid": int(round_row["player_id"]),
+            "pk": str(round_row.get("puzzle_key") or "")[:16], "mode": mode,
+            "game_index": max(1, int(round_row.get("game_index") or 1)),
+            "games_total": max(1, int(round_row.get("games_total") or 1)),
+            "lang": str(round_row.get("lang") or "js"), "level": int(round_row.get("level") or 1),
+        }, ttl_seconds=ROUND_TOKEN_TTL)
+        return {
+            "ok": True, "active": True, "resumed": bool(resumed), "started": bool(started),
+            "round_id": int(round_row["id"]), "round_token": token,
+            "mode": mode, "mode_name": MODE_NAMES.get(mode, mode),
+            "game_index": max(1, int(round_row.get("game_index") or 1)),
+            "games_total": max(1, int(round_row.get("games_total") or 1)),
+            "lang": str(round_row.get("lang") or "js"), "level": int(round_row.get("level") or 1),
+            "seconds": seconds, "shields": max(0, int(round_row.get("shields") or 0)),
+            "bonus": bonus, "line_count": max(1, int(round_row.get("lines") or 1)),
+            "game": game, "progress": progress, "ui_state": self._ui_state_from_row(round_row),
+        }
+
+    @staticmethod
+    def _validated_ui_state(value):
+        if not isinstance(value, dict):
+            return None, "وضعیت بازی نامعتبر است"
+        try:
+            encoded = json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        except (TypeError, ValueError, RecursionError):
+            return None, "وضعیت بازی نامعتبر است"
+        if len(encoded.encode("utf-8")) > 16_384:
+            return None, "وضعیت بازی بیش از حد بزرگ است"
+        return value, ""
+
     def start_round(self):
         body = self._body()
         token, row = self._round_for_request(body)
@@ -813,12 +1034,37 @@ class H(BaseHTTPRequestHandler):
         if not started or started["status"] not in ("playing", "issued") or not started.get("seen_at"):
             return self._fail("شروع دور ممکن نشد", 409)
         now = int(time.time())
-        elapsed = max(0, now - int(started["seen_at"]))
+        now_ms = time.time_ns() // 1_000_000
+        started_ms = int(started.get("seen_at_ms") or int(started["seen_at"]) * 1000)
+        elapsed_ms = max(0, now_ms - started_ms)
         duration = max(0, int(started.get("seconds") or 0)) + max(0, int(started.get("bonus") or 0)) * max(0, int(started.get("bonus_awarded") or 0))
-        remaining = max(0, duration - elapsed)
-        return self._json({"ok": True, "server_now": now, "started_at": int(started["seen_at"]),
-                           "seconds_left": remaining, "bonus_awarded": int(started.get("bonus_awarded") or 0),
-                           "expired": elapsed > duration + antifraud.MAX_DURATION_GRACE_S})
+        remaining_ms = max(0, duration * 1000 - elapsed_ms)
+        remaining = (remaining_ms + 999) // 1000
+        public, _private = self._game_payload(started)
+        public = json.loads(json.dumps(public)) if isinstance(public, dict) else None
+        preview_remaining_ms = 0
+        if isinstance(public, dict) and started.get("mode") == "flash":
+            data = public.get("data")
+            if isinstance(data, dict):
+                try:
+                    preview_ms = max(0, int(data.get("preview_seconds") or 5)) * 1000
+                except (TypeError, ValueError):
+                    preview_ms = 5_000
+                preview_remaining_ms = max(0, preview_ms - elapsed_ms)
+                if preview_remaining_ms <= 0:
+                    data.pop("preview", None)
+                    data.pop("preview_seconds", None)
+                else:
+                    data["preview_seconds"] = max(1, (preview_remaining_ms + 999) // 1000)
+        return self._json({
+            "ok": True, "server_now": now, "started_at": int(started["seen_at"]),
+            "seconds_left": remaining, "bonus_awarded": int(started.get("bonus_awarded") or 0),
+            "fixed": int(started.get("fixed") or 0), "mistakes": int(started.get("mistakes") or 0),
+            "shields_left": max(0, int(started.get("shields") or 0) - int(started.get("mistakes") or 0)),
+            "ui_state": self._ui_state_from_row(started), "game": public,
+            "preview_remaining_ms": preview_remaining_ms,
+            "expired": elapsed_ms > (duration + antifraud.MAX_DURATION_GRACE_S) * 1000,
+        })
 
     def round_progress(self):
         body = self._body()
@@ -833,10 +1079,17 @@ class H(BaseHTTPRequestHandler):
         if not row.get("seen_at"):
             row = state.start_round(int(row["id"])) or row
         result = quiz_games.grade(row["mode"], private, body.get("response"))
+        ui_state = None
+        if "ui_state" in body:
+            ui_state, ui_error = self._validated_ui_state(body.get("ui_state"))
+            if ui_error:
+                return self._fail(ui_error, 400)
         progress = state.record_round_progress(
             int(row["id"]), int(result["correct_units"]),
-            add_mistake=1 if body.get("mistake") else 0,
+            add_mistake=1 if result.get("mistake") else 0,
             grace_seconds=antifraud.MAX_DURATION_GRACE_S,
+            enforce_shields=row["mode"] in quiz_games.SHIELDED_MODES,
+            ui_state=ui_state,
         )
         if not progress:
             return self._fail("این دور دیگر فعال نیست", 409)
@@ -845,59 +1098,67 @@ class H(BaseHTTPRequestHandler):
         return self._json({
             "ok": True, "correct_units": int(progress["fixed"]),
             "response_units": int(result["correct_units"]),
-            "total_units": int(result["total_units"]), "full": bool(result["full"]),
+            "total_units": int(result["total_units"]),
+            "full": bool(result["full"] and not progress.get("exhausted")),
             "remaining": int(progress["remaining"]),
             "bonus_added": int(progress.get("bonus_added") or 0),
             "bonus_awarded": int(progress.get("bonus_awarded") or 0),
             "mistakes": int(progress["mistakes"]),
+            "shields_left": max(0, int(row.get("shields") or 0) - int(progress["mistakes"])),
+            "exhausted": bool(progress.get("exhausted")),
         })
 
+    def round_state(self):
+        body = self._body()
+        token, row = self._round_for_request(body)
+        if row is None:
+            return
+        if row["status"] not in ("issued", "playing"):
+            return self._fail("این دور دیگر فعال نیست", 409)
+        ui_state, ui_error = self._validated_ui_state(body.get("ui_state"))
+        if ui_error:
+            return self._fail(ui_error, 400)
+        if not state.save_round_ui_state(int(row["id"]), ui_state):
+            return self._fail("وضعیت دور دیگر فعال نیست", 409)
+        return self._json({"ok": True})
+
     def click(self):
-        """تأیید هر کلیک — کلاینت هرگز نمی‌داند خطِ بعدی کدام است."""
-        b = self._body()
-        tok = auth.verify(str(b.get("round_token") or ""))
-        if not tok or tok.get("kind") != "round":
+        """Secure compatibility endpoint for pre-quiz legacy ordering rounds."""
+        body = self._body()
+        token = auth.verify(str(body.get("round_token") or ""))
+        if not token or token.get("kind") != "round":
             return self._json({"ok": False, "error": "توکن دور نامعتبر"}, 401)
         player = self._player()
-        if not player or player["id"] != tok["pid"]:
+        if not player or int(player["id"]) != int(token.get("pid") or 0):
             return self._fail("ورود مجدد لازم است", 401)
-        rid = int(tok["rid"])
-        row = state.get_round(rid)
+        round_id = int(token.get("rid") or 0)
+        row = state.get_round(round_id)
         if not row:
             return self._json({"ok": False, "error": "دور پیدا نشد"}, 404)
-        if row["status"] not in ("issued", "playing") or row["mode"] == "predict" or row.get("game_data") not in (None, "", "{}"):
+        if int(row["player_id"]) != int(player["id"]):
+            return self._fail("این دور متعلق به حساب دیگری است", 403)
+        if (row["status"] not in ("issued", "playing") or row["mode"] == "predict"
+                or row.get("game_data") not in (None, "", "{}")):
             return self._json({"ok": False, "error": "این دور از رابط بازی جدید استفاده می‌کند یا تمام شده است"}, 409)
-
-        try:
-            idx = int(b.get("index"))
-            correct_order = json.loads(row["correct_order"] or "[]")
-            n = len(correct_order)
-        except Exception:
-            return self._fail("درخواست نامعتبر")
-
-        if not (0 <= idx < n):
+        raw_index = body.get("index")
+        if type(raw_index) is not int:
             return self._fail("جای خط نامعتبر")
+        index = raw_index
 
-        fixed = int(row["fixed"])
-        if fixed >= n:
-            return self._fail("این دور تکمیل شده است", 409)
-        # در «فضای نمایش»، خطِ درست بعدی = جای نمایشِ خط شمارهٔ fixed
-        inv = [0] * n
-        for show_i, orig_i in enumerate(correct_order):
-            inv[orig_i] = show_i
-        expected = inv[fixed]
-        is_correct = (idx == expected)
-
-        if is_correct:
-            st_new = state.bump_round_state(rid, add_fixed=1, click=idx,
-                                            status="playing" if row["status"] == "issued" else None)
-            return self._json({"ok": True, "correct": True, "fixed": st_new["fixed"], "total": n,
-                               "done": st_new["fixed"] == n})
-        else:
-            st_new = state.bump_round_state(rid, add_mistake=1, click=idx,
-                                            status="playing" if row["status"] == "issued" else None)
-            return self._json({"ok": True, "correct": False, "fixed": st_new["fixed"], "total": n,
-                               "mistakes": st_new["mistakes"]})
+        progress = state.record_legacy_click(
+            round_id, index, grace_seconds=antifraud.MAX_DURATION_GRACE_S,
+        )
+        if not progress:
+            return self._json({"ok": False, "error": "دور پیدا نشد"}, 404)
+        if progress.get("invalid"):
+            return self._fail("درخواست یا ترتیب دور نامعتبر است")
+        if progress.get("inactive"):
+            return self._fail("این دور دیگر فعال نیست", 409)
+        if progress.get("expired"):
+            return self._fail("مهلت این دور تمام شده است", 409)
+        if progress.get("exhausted") and "correct" not in progress:
+            return self._fail("شیلدهای این دور تمام شده‌اند", 409)
+        return self._json({"ok": True, **progress})
 
     def finish_round(self):
         body = self._body()
@@ -927,6 +1188,16 @@ class H(BaseHTTPRequestHandler):
         mode = str(round_row["mode"])
         lang = str(round_row["lang"])
         level = int(round_row["level"])
+        shield_limit = max(0, int(round_row.get("shields") or 0))
+        shield_enforced = (isinstance(private, dict) and mode in quiz_games.SHIELDED_MODES) or not isinstance(private, dict)
+        shield_exhausted = bool(
+            shield_enforced and int(round_row.get("mistakes") or 0) > shield_limit
+        )
+        if shield_exhausted:
+            # The submitted forfeit flag is advisory only. The server's mistake
+            # count and shield budget decide whether a win is still possible.
+            forfeit = True
+            finish_reason = "mistake"
 
         if isinstance(private, dict):
             total = max(1, int(private.get("units") or round_row.get("lines") or 1))
@@ -947,35 +1218,57 @@ class H(BaseHTTPRequestHandler):
                 except (TypeError, ValueError):
                     response["choice"] = choice
             graded = quiz_games.grade(mode, private, response)
-            saved = max(0, min(total, int(round_row.get("fixed") or 0)))
+            score_cap = total - 1 if shield_exhausted else total
+            saved = max(0, min(score_cap, int(round_row.get("fixed") or 0)))
             fixed = saved if forfeit or timed_out else max(saved, int(graded["correct_units"]))
+            if shield_exhausted:
+                fixed = min(fixed, total - 1)
             win = bool(not forfeit and not timed_out and (saved >= total or graded["full"]) and fixed >= total)
             time_left = max(0, duration - elapsed)
             explanation = str(graded.get("explanation") or "")[:500]
         else:
-            # Legacy rounds remain finishable after an upgrade; their clock is
-            # still server-owned and client-supplied seconds are ignored.
-            try:
-                seq = [int(x) for x in (body.get("seq") or [])]
-            except (TypeError, ValueError):
+            # Legacy rounds remain finishable after an upgrade; their clock and
+            # verified click progress are server-owned, not client assertions.
+            raw_seq = body.get("seq")
+            if raw_seq is not None and not isinstance(raw_seq, list):
                 return self._fail("seq نامعتبر")
-            correct_order = json.loads(round_row.get("correct_order") or "[]")
-            total = max(1, len(correct_order))
-            duration = max(0, int(round_row.get("seconds") or 0)) + max(0, int(round_row.get("bonus") or 0)) * max(0, int(round_row.get("fixed") or 0))
+            try:
+                if any(type(value) is not int for value in (raw_seq or [])):
+                    return self._fail("seq نامعتبر")
+                seq = raw_seq or []
+                correct_order = json.loads(round_row.get("correct_order") or "[]")
+                if (not isinstance(correct_order, list)
+                        or any(type(value) is not int for value in correct_order)
+                        or not correct_order
+                        or sorted(correct_order) != list(range(len(correct_order)))):
+                    return self._fail("ترتیب دور نامعتبر است", 409)
+            except (TypeError, ValueError):
+                return self._fail("ترتیب دور نامعتبر است", 409)
+            total = len(correct_order)
+            stored_fixed = max(0, min(total, int(round_row.get("fixed") or 0)))
+            legacy_bonus = max(0, int(round_row.get("bonus_awarded") or 0), stored_fixed)
+            duration = (max(0, int(round_row.get("seconds") or 0))
+                        + max(0, int(round_row.get("bonus") or 0)) * legacy_bonus)
             timed_out = elapsed_ms > (duration + antifraud.MAX_DURATION_GRACE_S) * 1000
             if mode == "predict":
                 fixed = int(not forfeit and not timed_out and body.get("choice") == correct_order[0])
             elif forfeit or timed_out:
-                fixed = min(max(0, int(round_row.get("fixed") or 0)), total - 1)
-            elif len(seq) == total and sorted(seq) == list(range(total)):
-                fixed = 0
-                for index in seq:
-                    if correct_order[index] != fixed:
-                        break
-                    fixed += 1
+                fixed = min(stored_fixed, total - 1)
             else:
-                return self._fail("ترتیب نامعتبر است")
-            win = fixed == total and not forfeit and not timed_out
+                fixed = stored_fixed
+                if seq:
+                    if (len(seq) != total or any(not 0 <= value < total for value in seq)
+                            or sorted(seq) != list(range(total))):
+                        return self._fail("ترتیب نامعتبر است")
+                    verified = 0
+                    for index in seq:
+                        if correct_order[index] != verified:
+                            break
+                        verified += 1
+                    fixed = max(fixed, verified)
+            if shield_exhausted:
+                fixed = min(fixed, total - 1)
+            win = fixed == total and not forfeit and not timed_out and not shield_exhausted
             time_left = max(0, duration - elapsed)
             explanation = ""
 
@@ -992,6 +1285,7 @@ class H(BaseHTTPRequestHandler):
 
         score = antifraud.final_score(fixed, win, time_left, total)
         score_id = state.add_score(
+            enforce_shields=shield_enforced,
             player_id=int(token["pid"]), name=score_name,
             stage=round_row["stage"], student_id=score_sid, major=score_major,
             mode=mode, lang=lang, level=level, lines=f"{fixed}/{total}",
@@ -1000,10 +1294,22 @@ class H(BaseHTTPRequestHandler):
         )
         if not score_id:
             return self._fail("این نتیجه قبلاً ثبت شده است", 409)
+        persisted = state.score_result(score_id) or {}
+        try:
+            saved_fixed, saved_total = (int(part) for part in str(persisted.get("lines", f"{fixed}/{total}")).split("/", 1))
+        except (TypeError, ValueError):
+            saved_fixed, saved_total = fixed, total
+        fixed = max(0, saved_fixed)
+        total = max(1, saved_total)
+        score = int(persisted.get("score", score))
+        win = bool(persisted.get("win", win))
+        outcome = str(persisted.get("outcome", outcome))
+        time_left = int(persisted.get("time_left", time_left) or 0)
+        mistakes = int(persisted.get("mistakes", round_row.get("mistakes") or 0))
         return self._json({
-            "ok": True, "win": bool(win), "outcome": outcome, "score": score,
+            "ok": True, "win": win, "outcome": outcome, "score": score,
             "correct_lines": fixed, "total_lines": total,
-            "mistakes": int(round_row.get("mistakes") or 0),
+            "mistakes": mistakes,
             "time_left": time_left, "timed_out": bool(timed_out),
             "explanation": explanation, "server_trusted": True,
         })

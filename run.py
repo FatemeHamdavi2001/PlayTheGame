@@ -12,6 +12,7 @@
 برای خاموش کردن: پنجرهٔ سیاه را ببند یا Ctrl+C بزن.
 """
 import os
+import secrets
 import socket
 import subprocess
 import sys
@@ -118,6 +119,25 @@ def safe_pause():
         pass
 
 
+def prepare_server_env(source=None):
+    """Build the child environment with a secure per-run key when none is configured.
+
+    The generated key is passed only to this server process and is never saved or
+    logged. Set SECRET_KEY explicitly to keep local sessions valid across restarts.
+    """
+    env = dict(os.environ if source is None else source)
+    secret = (env.get("SECRET_KEY") or "").strip()
+    if not secret:
+        env["SECRET_KEY"] = secrets.token_hex(32)
+        return env, True, None
+    if secret.casefold() in {"local-dev-secret-change-me", "ptg-local-secret-change-me", "change-me"}:
+        return env, False, "SECRET_KEY مقدار placeholder است؛ کلید تصادفی خصوصی بگذار یا متغیر را خالی کن تا کلید یک‌بارمصرف ساخته شود."
+    if len(secret.encode("utf-8")) < 32:
+        return env, False, "SECRET_KEY باید دست‌کم ۳۲ بایت باشد؛ کلید تصادفی خصوصی بگذار یا متغیر را خالی کن تا کلید یک‌بارمصرف ساخته شود."
+    env["SECRET_KEY"] = secret
+    return env, False, None
+
+
 def run_real():
     os.chdir(ROOT)
     say("")
@@ -134,6 +154,16 @@ def run_real():
         return 1
 
     say(f"✅ پایتون {sys.version.split()[0]}")
+
+    env, generated_key, security_error = prepare_server_env()
+    if security_error:
+        say("❌ پیکربندی امنیتی کامل نیست.")
+        say("   " + security_error)
+        safe_pause()
+        return 2
+    if generated_key:
+        say("🔐 برای این اجرا یک کلید نشست تصادفی ساخته شد؛ روی دیسک ذخیره یا در لاگ چاپ نمی‌شود.")
+        say("   برای نگه‌داشتن نشست‌ها پس از راه‌اندازی دوباره، SECRET_KEY تصادفی و ثابت را در محیط تنظیم کن.")
 
     if not build_if_needed():
         safe_pause()
@@ -172,8 +202,6 @@ def run_real():
 
     open_browser_later(url)
 
-    env = dict(os.environ)
-    env.setdefault("SECRET_KEY", "local-dev-secret-change-me")
     env["PORT"] = str(PORT)
 
     try:

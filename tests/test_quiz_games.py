@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from itertools import combinations
+import base64
 import csv
+import http.client
 import io
 import json
 import os
@@ -71,6 +73,7 @@ class QuizBuilderTest(unittest.TestCase):
                     public, private = quiz_games.build(mode, language, level)
                     result = quiz_games.grade(mode, private, correct_response(mode, private))
                     self.assertTrue(result["full"], (mode, language, level, result))
+                    self.assertFalse(result["mistake"], (mode, language, level, result))
                     self.assertEqual(result["correct_units"], result["total_units"])
                     self.assertNotIn("private", public)
                     self.assertNotIn("answer", public)
@@ -140,9 +143,11 @@ class QuizApiTest(unittest.TestCase):
         self.addCleanup(self.data.cleanup)
         self.admin_password = secrets.token_urlsafe(20)
         env = dict(os.environ, DATA_DIR=self.data.name, ADMIN_PASSWORD=self.admin_password,
-                   SECRET_KEY=secrets.token_hex(32))
+                   SECRET_KEY=secrets.token_hex(32), PTG_TEST_PLAYER_CAP="240")
+        if self._testMethodName == "test_post_rate_limit_uses_player_token_from_json_body":
+            env["PTG_TEST_PLAYER_CAP"] = "1"
         self.app = subprocess.Popen(
-            [sys.executable, "-u", "-c", "from src.server import ThreadingHTTPServer, H; s=ThreadingHTTPServer(('127.0.0.1',0),H); print('listen:',s.server_port,flush=True); s.serve_forever()"],
+            [sys.executable, "-u", "-c", "import os; from src.server import ThreadingHTTPServer, H, RATE; RATE['per_player_min']=int(os.environ.get('PTG_TEST_PLAYER_CAP','240')); s=ThreadingHTTPServer(('127.0.0.1',0),H); print('listen:',s.server_port,flush=True); s.serve_forever()"],
             cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env,
         )
         self.addCleanup(self.app.stdout.close)
@@ -189,10 +194,20 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual(updated["theme"], "ocean")
         self.assertEqual(self.api("profile", token=self.player, method="GET")["theme"], "ocean")
 
-        avatar = "data:image/webp;base64," + ("A" * 40_000)
+        webp = b"RIFF" + (16).to_bytes(4, "little") + b"WEBPVP8 PTG0"
+        avatar = "data:image/webp;base64," + base64.b64encode(webp).decode("ascii")
         photo = self.api("profile", {"player_token": self.player, "avatar": avatar})
         self.assertEqual(photo["avatar"], avatar)
+        self.api("profile", {
+            "player_token": self.player, "avatar": "data:image/svg+xml;base64,PHN2Zz48c2NyaXB0Lz48L3N2Zz4=",
+        }, status=400)
+        self.api("profile", {"player_token": self.player, "avatar": "data:image/webp;base64,AAAA"}, status=400)
 
+        international = self.api("profile", {
+            "player_token": self.player, "phone": "+98 912-000-0001",
+        })
+        self.assertEqual(international["phone"], "09120000001")
+        self.api("profile", {"player_token": self.player, "phone": "++989120000001"}, status=400)
         self.api("profile", {"player_token": self.player, "theme": "not-a-theme"}, status=400)
         self.assertEqual(self.api("profile", token=self.player, method="GET")["theme"], "ocean")
 
@@ -359,7 +374,7 @@ class QuizApiTest(unittest.TestCase):
         private = self.private_for(round_data["round_id"])["private"]
         response = correct_response("sort", private)
         with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
-            forced_start = int(time.time()) - 120
+            forced_start = int(time.time()) - 16
             con.execute("UPDATE rounds SET seen_at=?, seen_at_ms=?, seconds=10, bonus=0, fixed=2 WHERE id=?",
                         (forced_start, forced_start * 1000, round_data["round_id"]))
         result = self.api("finish-round", {
@@ -371,6 +386,271 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual(result["time_left"], 0)
         self.assertEqual(result["correct_lines"], 2)
         self.assertEqual(result["score"], 40)
+
+    def test_reload_resumes_same_round_with_server_progress_question_and_ui_state(self):
+        self.set_stage("sort", 77, time=30, shields=2, bonus=1)
+        issued = self.api("begin-round", {}, self.player)
+        self.assertNotIn("data", issued["game"])
+        first_start = self.api("round-start", {"round_token": issued["round_token"]}, self.player)
+        private = self.private_for(issued["round_id"])["private"]
+        order = list(private["order"])
+        wrong_order = list(reversed(order))
+        ui_state = {"mode": "sort", "sortOrder": wrong_order, "sortSelected": None}
+        progress = self.api("round-progress", {
+            "round_token": issued["round_token"], "response": {"order": wrong_order},
+            "ui_state": ui_state,
+        }, self.player)
+        self.assertEqual(progress["mistakes"], 1)
+        latest_ui_state = {"mode": "sort", "sortOrder": order, "sortSelected": order[0]}
+        self.api("round-state", {
+            "round_token": issued["round_token"], "ui_state": latest_ui_state,
+        }, self.player)
+        self.api("round-state", {
+            "round_token": issued["round_token"], "ui_state": {"mode": "sort", "blob": "x" * 17_000},
+        }, self.player, status=400)
+
+        resumed = self.api("current-round", token=self.player, method="GET")
+        self.assertTrue(resumed["active"])
+        self.assertEqual(resumed["round_id"], issued["round_id"])
+        self.assertTrue(resumed["started"])
+        self.assertEqual(resumed["progress"]["fixed"], progress["correct_units"])
+        self.assertEqual(resumed["progress"]["mistakes"], 1)
+        self.assertEqual(resumed["ui_state"], latest_ui_state)
+        self.assertNotIn("data", resumed["game"])
+        self.assertLessEqual(resumed["progress"]["remaining"], issued["seconds"])
+
+        duplicate_begin = self.api("begin-round", {}, self.player)
+        self.assertEqual(duplicate_begin["round_id"], issued["round_id"])
+        self.assertTrue(duplicate_begin["resumed"])
+        resumed_start = self.api("round-start", {"round_token": resumed["round_token"]}, self.player)
+        self.assertEqual(resumed_start["game"]["data"], first_start["game"]["data"])
+        self.assertEqual(resumed_start["mistakes"], 1)
+        self.assertEqual(resumed_start["ui_state"], latest_ui_state)
+
+    def test_sortlive_rejects_unsorted_array_as_a_win_at_the_server(self):
+        self.set_stage("sortlive", 78, time=30, shields=2, bonus=0)
+        game = self.api("begin-round", {}, self.player)
+        self.api("round-start", {"round_token": game["round_token"]}, self.player)
+        private = self.private_for(game["round_id"])["private"]
+        unsorted = list(reversed(private["sorted"]))
+        progress = self.api("round-progress", {
+            "round_token": game["round_token"], "response": {"values": unsorted},
+        }, self.player)
+        self.assertFalse(progress["full"])
+        result = self.api("finish-round", {
+            "round_token": game["round_token"], "response": {"values": unsorted},
+        }, self.player)
+        self.assertFalse(result["win"])
+
+    def test_legacy_click_path_uses_server_clock_progress_and_shields(self):
+        self.set_stage("sort", 78, time=10, shields=1, bonus=2)
+        game = self.api("begin-round", {}, self.player)
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            con.execute(
+                "UPDATE rounds SET correct_order='[0,1]', game_data='{}', lines=2, seconds=10, "
+                "bonus=2, shields=1, fixed=0, mistakes=0, bonus_awarded=0 WHERE id=?",
+                (game["round_id"],),
+            )
+        self.api("round-start", {"round_token": game["round_token"]}, self.player)
+
+        wrong = self.api("click", {"round_token": game["round_token"], "index": 1}, self.player)
+        self.assertFalse(wrong["correct"])
+        self.assertEqual((wrong["fixed"], wrong["mistakes"]), (0, 1))
+        self.assertFalse(wrong["exhausted"])
+        first = self.api("click", {"round_token": game["round_token"], "index": 0}, self.player)
+        self.assertEqual((first["fixed"], first["bonus_awarded"]), (1, 1))
+        last = self.api("click", {"round_token": game["round_token"], "index": 1}, self.player)
+        self.assertTrue(last["done"])
+        result = self.api("finish-round", {"round_token": game["round_token"]}, self.player)
+        self.assertTrue(result["win"])
+        self.assertEqual(result["correct_lines"], 2)
+
+        self.set_stage("sort", 79, time=10, shields=1, bonus=2)
+        exhausted_game = self.api("begin-round", {}, self.player)
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            con.execute(
+                "UPDATE rounds SET correct_order='[0,1]', game_data='{}', lines=2, seconds=10, "
+                "bonus=2, shields=1, fixed=0, mistakes=0, bonus_awarded=0 WHERE id=?",
+                (exhausted_game["round_id"],),
+            )
+        self.api("round-start", {"round_token": exhausted_game["round_token"]}, self.player)
+        self.api("click", {"round_token": exhausted_game["round_token"], "index": 1}, self.player)
+        final_wrong = self.api("click", {"round_token": exhausted_game["round_token"], "index": 1}, self.player)
+        self.assertTrue(final_wrong["exhausted"])
+        denied_win = self.api("finish-round", {
+            "round_token": exhausted_game["round_token"], "seq": [0, 1],
+        }, self.player)
+        self.assertFalse(denied_win["win"])
+        self.assertEqual(denied_win["outcome"], "loss")
+
+    def test_progress_cannot_chain_late_bonus_extensions_or_use_second_precision(self):
+        self.set_stage("sort", 79, time=10, bonus=2)
+        game = self.api("begin-round", {}, self.player)
+        self.api("round-start", {"round_token": game["round_token"]}, self.player)
+        private = self.private_for(game["round_id"])["private"]
+        database = Path(self.data.name) / "ptg.sqlite3"
+        with sqlite3.connect(database) as con:
+            old_start_ms = time.time_ns() // 1_000_000 - 11_500
+            old_start = old_start_ms // 1000
+            con.execute("UPDATE rounds SET seen_at=?, seen_at_ms=?, seconds=10, bonus=2, bonus_awarded=0 WHERE id=?",
+                        (old_start, old_start_ms, game["round_id"]))
+
+        first = self.api("round-progress", {
+            "round_token": game["round_token"], "response": {"order": private["order"][:1]},
+        }, self.player)
+        self.assertEqual(first["correct_units"], 1)
+        self.assertEqual(first["bonus_added"], 0)
+        self.assertEqual(first["bonus_awarded"], 0)
+
+        second = self.api("round-progress", {
+            "round_token": game["round_token"], "response": {"order": private["order"][:2]},
+        }, self.player)
+        self.assertEqual(second["correct_units"], 2)
+        self.assertEqual(second["bonus_added"], 0)
+        self.assertEqual(second["bonus_awarded"], 0)
+
+        with sqlite3.connect(database) as con:
+            expired_start_ms = time.time_ns() // 1_000_000 - 16_000
+            con.execute("UPDATE rounds SET seen_at=?, seen_at_ms=? WHERE id=?",
+                        (expired_start_ms // 1000, expired_start_ms, game["round_id"]))
+        self.api("round-progress", {
+            "round_token": game["round_token"], "response": {"order": private["order"][:3]},
+        }, self.player, status=409)
+
+    def test_server_counts_wrong_answers_and_enforces_the_round_shield_limit(self):
+        self.set_stage("predict", 81, shields=1)
+        game = self.api("begin-round", {}, self.player)
+        started = self.api("round-start", {"round_token": game["round_token"]}, self.player)
+        private = self.private_for(game["round_id"])["private"]
+        choices = started["game"]["data"]["choices"]
+        wrong_ids = [choice["id"] for choice in choices if choice["id"] != private["choice"]]
+        self.assertGreaterEqual(len(wrong_ids), 2)
+
+        first = self.api("round-progress", {
+            "round_token": game["round_token"], "response": {"choice": wrong_ids[0]}, "mistake": False,
+        }, self.player)
+        self.assertEqual(first["mistakes"], 1)
+        self.assertFalse(first["exhausted"])
+
+        second = self.api("round-progress", {
+            "round_token": game["round_token"], "response": {"choice": wrong_ids[1]}, "mistake": False,
+        }, self.player)
+        self.assertEqual(second["mistakes"], 2)
+        self.assertTrue(second["exhausted"])
+
+        after_exhaustion = self.api("round-progress", {
+            "round_token": game["round_token"], "response": {"choice": private["choice"]},
+        }, self.player)
+        self.assertTrue(after_exhaustion["exhausted"])
+        self.assertFalse(after_exhaustion["full"])
+        self.assertEqual(after_exhaustion["correct_units"], 0)
+
+        result = self.api("finish-round", {
+            "round_token": game["round_token"],
+            "response": {"choice": private["choice"]}, "forfeit": False,
+        }, self.player)
+        self.assertFalse(result["win"])
+        self.assertEqual(result["outcome"], "loss")
+        self.assertEqual((result["correct_lines"], result["mistakes"]), (0, 2))
+
+    def test_login_attempts_are_throttled_and_recorded_without_passwords(self):
+        for _ in range(8):
+            self.api("login", {"username": "not-a-user", "password": "wrong"}, status=401)
+        self.api("login", {"username": "not-a-user", "password": "wrong"}, status=429)
+        overview = self.api("admin/overview", token=self.admin, method="GET")
+        failures = [entry for entry in overview["audit"] if entry["action"] == "login_failed"]
+        self.assertEqual(len(failures), 8)
+        self.assertTrue(all("not-a-user" in entry["detail"] for entry in failures))
+        self.assertTrue(all("wrong" not in entry["detail"] for entry in failures))
+
+    def test_admin_can_attach_and_remove_flags_from_a_specific_result(self):
+        self.set_stage("predict", 82)
+        game = self.api("begin-round", {}, self.player)
+        private = self.private_for(game["round_id"])["private"]
+        result = self.api("finish-round", {
+            "round_token": game["round_token"], "response": correct_response("predict", private),
+        }, self.player)
+        self.assertTrue(result["win"])
+        profile = self.api("profile", token=self.player, method="GET")
+        score = self.api("admin/results?stage=82", token=self.admin, method="GET")["rows"][0]
+        self.api("admin/result", {"action": "flag", "score_id": score["id"], "reason": "پاسخ مشکوک"}, self.admin)
+        flagged = self.api("admin/results?stage=82&flag=flagged", token=self.admin, method="GET")
+        self.assertEqual((flagged["total"], flagged["rows"][0]["flag"]), (1, "پاسخ مشکوک"))
+        self.assertEqual(self.api("admin/results?stage=82&flag=unflagged", token=self.admin, method="GET")["total"], 0)
+        self.assertEqual(self.api("profile", token=self.player, method="GET")["badges"], {})
+        self.api("admin/result", {"action": "unflag", "score_id": score["id"]}, self.admin)
+        clean = self.api("admin/results?stage=82&flag=unflagged", token=self.admin, method="GET")
+        self.assertEqual((clean["total"], clean["rows"][0]["flag"]), (1, ""))
+        self.assertEqual(self.api("admin/results?stage=82&flag=flagged", token=self.admin, method="GET")["total"], 0)
+        self.assertIn("predict", self.api("profile", token=self.player, method="GET")["badges"])
+        self.assertEqual(profile["id"], self.api("profile", token=self.player, method="GET")["id"])
+
+        self.set_stage("math", 83)
+        other_game = self.api("begin-round", {}, self.player)
+        other_private = self.private_for(other_game["round_id"])["private"]
+        other_result = self.api("finish-round", {
+            "round_token": other_game["round_token"], "response": correct_response("math", other_private),
+        }, self.player)
+        self.assertTrue(other_result["win"])
+        self.assertEqual(self.api("admin/results?stage=83", token=self.admin, method="GET")["total"], 1)
+        self.assertEqual(self.api("admin/results?stage=82", token=self.admin, method="GET")["total"], 1)
+        self.api("admin/results?stage=not-a-number", token=self.admin, method="GET", status=400)
+        self.api("admin/results?flag=maybe", token=self.admin, method="GET", status=400)
+
+    def test_admin_pagination_clamps_huge_page_numbers(self):
+        players = self.api("admin/players?page=99999999999999999999&page_size=50", token=self.admin, method="GET")
+        results = self.api("admin/results?page=99999999999999999999&page_size=50", token=self.admin, method="GET")
+        self.assertEqual(players["page"], 1)
+        self.assertEqual(results["page"], 1)
+
+    def test_blocking_revokes_existing_tokens_and_deleting_a_player_removes_feedback(self):
+        profile = self.api("profile", token=self.player, method="GET")
+        player_id = profile["id"]
+        self.api("admin/player", {"player_id": player_id, "action": "block"}, self.admin)
+        self.api("profile", token=self.player, method="GET", status=401)
+        self.api("admin/player", {"player_id": player_id, "action": "unblock"}, self.admin)
+        self.api("profile", token=self.player, method="GET", status=401)
+
+        signed_in = self.api("login", {"username": "quizplayer", "password": self.player_password})
+        fresh_token = signed_in["player_token"]
+        self.api("feedback", {"kind": "bug", "message": "یک گزارش برای آزمون حذف حساب"}, fresh_token)
+        self.assertEqual(self.api("admin/feedback", token=self.admin, method="GET")["total"], 1)
+        self.api("admin/player", {"player_id": player_id, "action": "delete"}, self.admin)
+        self.assertEqual(self.api("admin/feedback", token=self.admin, method="GET")["total"], 0)
+        self.api("profile", token=fresh_token, method="GET", status=401)
+
+    def test_post_rate_limit_uses_player_token_from_json_body(self):
+        first = self.api("profile", {"player_token": self.player, "bio": "اولین درخواست"})
+        self.assertEqual(first["bio"], "اولین درخواست")
+        self.api("profile", {"player_token": self.player, "bio": "درخواست بعدی"}, status=429)
+
+    def test_request_body_cache_is_reset_between_keep_alive_posts(self):
+        host_port, base_path = self.base.removeprefix("http://").split("/", 1)
+        host, port = host_port.split(":", 1)
+        connection = http.client.HTTPConnection(host, int(port), timeout=5)
+        self.addCleanup(connection.close)
+        connection.request("POST", "/" + base_path + "profile", body=b"{",
+                           headers={"Content-Type": "application/json"})
+        malformed = connection.getresponse()
+        self.assertEqual(malformed.status, 400)
+        malformed.read()
+        for bio in ("درخواست اول", "درخواست دوم"):
+            connection.request(
+                "POST", "/" + base_path + "profile",
+                body=json.dumps({"player_token": self.player, "bio": bio}).encode(),
+                headers={"Content-Type": "application/json"},
+            )
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+            self.assertEqual(json.loads(response.read())["bio"], bio)
+
+    def test_http_security_headers_and_server_banner(self):
+        with urlopen(self.base + "site", timeout=5) as response:
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.headers.get("X-Content-Type-Options"), "nosniff")
+            self.assertEqual(response.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin")
+            self.assertIn("frame-ancestors", response.headers.get("Content-Security-Policy", ""))
+            self.assertNotIn("Python/", response.headers.get("Server", ""))
 
     def test_legacy_default_subtitle_is_migrated_without_a_separator(self):
         database = Path(self.data.name) / "ptg.sqlite3"
@@ -420,6 +700,14 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual(stage["title"], title[:60])
         self.assertEqual(stage["stage"], 1)
         self.assertEqual((stage["time"], stage["shields"], stage["bonus"]), (120, 3, 6))
+
+        partial = self.api("admin/active", {"title": "ویرایش جزئی"}, self.admin)["stage"]
+        self.assertEqual(partial["state"], "open")
+        self.assertEqual((partial["time"], partial["shields"], partial["bonus"]), (120, 3, 6))
+        closed = self.api("admin/close", {}, self.admin)["stage"]
+        self.assertEqual(closed["state"], "closed")
+        saved_closed = self.api("admin/active", {"title": "ذخیره بدون بازکردن"}, self.admin)["stage"]
+        self.assertEqual(saved_closed["state"], "closed")
 
         majors = [f"رشتهٔ {index}" for index in range(22)] + ["رشتهٔ ۰"]
         saved = self.api("admin/settings", {

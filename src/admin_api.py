@@ -160,6 +160,16 @@ ADMIN_HTML = r'''<!DOCTYPE html>
           <button class="btn ghost sm" id="btn-csv">⬇ CSV</button>
           <button class="btn ghost sm" id="btn-backup" title="دانلود کل دیتابیس — برای پشتیبان‌گیری">💾 بکاپ</button>
         </div>
+        <div class="results-filters" aria-label="فیلتر نتایج">
+          <label for="res-stage-filter">مرحله
+            <select id="res-stage-filter"><option value="all">همهٔ مراحل</option></select>
+          </label>
+          <label for="res-flag-filter">پرچم
+            <select id="res-flag-filter"><option value="all">همهٔ نتایج</option>
+              <option value="flagged">پرچم‌دار</option><option value="unflagged">بدون پرچم</option>
+            </select>
+          </label>
+        </div>
         <div class="table-wrap">
           <table id="res-table">
             <thead><tr><th>#</th><th>نام</th><th>کاربری</th><th>رشته</th><th>مرحله / بازی</th><th>خط‌ها</th><th>امتیاز</th><th>وضعیت</th><th>زمان</th><th>پرچم</th><th>عملیات</th></tr></thead>
@@ -270,6 +280,12 @@ def _ip(h) -> str:
 
 
 def _json_body(h) -> dict:
+    # H caches the request body so rate-limit identity checks and the route
+    # handler consume exactly the same bytes. Keep a fallback for test doubles.
+    reader = getattr(h, "_body", None)
+    if callable(reader):
+        value = reader()
+        return value if isinstance(value, dict) else {}
     try:
         n = int(h.headers.get("Content-Length") or 0)
         if n <= 0 or n > 64_000:
@@ -296,6 +312,13 @@ def _strict_int(value) -> int | None:
         if 0 < len(text) <= 20 and digits.isdecimal():
             return int(text)
     return None
+
+
+def _bounded_page(page: int, total: int, page_size: int) -> int:
+    """Clamp stale or malicious page numbers to a representable real offset."""
+    size = max(1, int(page_size))
+    pages = max(1, (max(0, int(total)) + size - 1) // size)
+    return max(1, min(int(page), pages))
 
 
 # ---------------- وضعیت مرحله ----------------
@@ -380,9 +403,11 @@ def admin_login(h, ok_valid, body=None) -> None:
         body = _json_body(h)
     pw = str(body.get("password") or "")
     with state.connect() as con:
-        if not ok_valid(con, verify_password, pw):
-            time.sleep(0.4)
-            return h._fail("نام کاربری یا رمز عبور اشتباه است", 401)
+        valid = ok_valid(con, verify_password, pw)
+    if not valid:
+        state.audit("admin", "login_failed", f"ip={_ip(h)}")
+        time.sleep(0.4)
+        return h._fail("نام کاربری یا رمز عبور اشتباه است", 401)
     token = auth.sign({"kind": "admin", "pv": admin_auth_version()}, 8 * 3600)
     state.audit("admin", "login", _ip(h))
     return h._json({"ok": True, "role": "admin", "token": token, "ttl": 8 * 3600})
@@ -423,9 +448,13 @@ def _mode_list() -> dict:
 def stage_save(h) -> None:
     b = _json_body(h)
     from src.antifraud import MODES
+    current = state.get_active()
     requested = b.get("games")
     if requested is None:
-        requested = [b.get("mode") or state.get_active().get("mode") or "sort"]
+        if "mode" in b:
+            requested = [b.get("mode")]
+        else:
+            requested = current.get("games") or [current.get("mode") or "sort"]
     if not isinstance(requested, list):
         return h._fail("فهرست بازی‌ها نامعتبر است", 400)
     if any(not isinstance(mode, str) or mode not in MODES for mode in requested):
@@ -438,41 +467,63 @@ def stage_save(h) -> None:
     if "lang" in b and b["lang"] not in ("js", "py", "cpp", "java"):
         return h._fail("زبان نامعتبر", 400)
     try:
-        level = int(b.get("level") or 2)
+        level = int(b.get("level", current.get("level", 2)))
         if level not in (1, 2, 3):
             raise ValueError
-        t = int(b.get("time") or 30)
-        if not (10 <= t <= 120):
+        seconds = int(b.get("time", current.get("time", 30)))
+        if not (10 <= seconds <= 120):
             return h._fail("مدت باید بین ۱۰ تا ۱۲۰ ثانیه باشد", 400)
-        sh = int(b.get("shields") if b.get("shields") is not None else 1)
-        if not (0 <= sh <= 3):
+        shields = int(b.get("shields", current.get("shields", 1)))
+        if not (0 <= shields <= 3):
             return h._fail("شیلد باید بین ۰ تا ۳ باشد", 400)
-        bn = int(b.get("bonus") if b.get("bonus") is not None else 2)
-        if not (0 <= bn <= 6):
+        bonus = int(b.get("bonus", current.get("bonus", 2)))
+        if not (0 <= bonus <= 6):
             return h._fail("جایزه باید بین ۰ تا ۶ ثانیه باشد", 400)
-        st = max(1, int(b.get("stage") or 1))
-    except ValueError:
+        stage = max(1, int(b.get("stage", current.get("stage", 1))))
+    except (TypeError, ValueError):
         return h._fail("عدد نامعتبر", 400)
 
-    auto = 1 if str(b.get("auto") or 0) in ("1", "true", "True") else 0
-    start_at = int(b["start_at"]) if str(b.get("start_at") or "").isdigit() else 0
-    end_at = 0
-    if auto:
-        if not start_at:
-            return h._fail("برای زمان‌بندی خودکار، تاریخ و ساعت شروع را بده", 400)
-        try:
-            window = int(b.get("window_min") or 60)
-        except (TypeError, ValueError):
-            return h._fail("مدت باز بودن نامعتبر است", 400)
-        end_at = start_at + max(1, min(600, window)) * 60
+    updates = {}
+    if "games" in b or "mode" in b:
+        updates.update(mode=games[0], games=games)
+    if "lang" in b:
+        updates["lang"] = b["lang"]
+    for key, value in (("level", level), ("time", seconds), ("shields", shields),
+                       ("bonus", bonus), ("stage", stage)):
+        if key in b:
+            updates[key] = value
+    if "title" in b:
+        updates["title"] = _safe_str(b.get("title"), 60) or f"مرحلهٔ {stage}"
+    elif "stage" in b:
+        updates["title"] = f"مرحلهٔ {stage}"
+    if "open" in b:
+        updates["open"] = 1 if str(b.get("open") or "0").strip().lower() in ("1", "true", "on") else 0
 
-    cfg = state.set_active({
-        "mode": games[0], "games": games, "lang": b.get("lang"), "level": level,
-        "time": t, "shields": sh, "bonus": bn, "stage": st,
-        "title": _safe_str(b.get("title"), 60) or f"مرحلهٔ {st}",
-        "open": 1 if str(b.get("open", state.get_active().get("open", 0)) or "0") in ("1", "true") else 0,
-        "auto": auto, "start_at": start_at, "end_at": end_at,
-    })
+    if "auto" in b:
+        auto = 1 if str(b.get("auto") or "0").strip().lower() in ("1", "true", "on") else 0
+        updates["auto"] = auto
+        if auto:
+            raw_start = b.get("start_at")
+            if isinstance(raw_start, bool):
+                start_at = 0
+            else:
+                try:
+                    start_at = int(raw_start)
+                except (TypeError, ValueError):
+                    start_at = 0
+            if start_at <= 0:
+                return h._fail("برای زمان‌بندی خودکار، تاریخ و ساعت شروع را بده", 400)
+            try:
+                window = int(b.get("window_min", 60))
+            except (TypeError, ValueError):
+                return h._fail("مدت باز بودن نامعتبر است", 400)
+            updates["start_at"] = start_at
+            updates["end_at"] = start_at + max(1, min(600, window)) * 60
+        else:
+            updates["start_at"] = 0
+            updates["end_at"] = 0
+
+    cfg = state.set_active(updates)
     state.audit("admin", "stage_save", json.dumps(cfg, ensure_ascii=False))
     return h._json({"ok": True, "stage": stage_effective(), "saved": bool(cfg)})
 
@@ -497,6 +548,7 @@ def players_list(h, qs: dict) -> None:
     except (TypeError, ValueError):
         return h._fail("پارامتر صفحه‌بندی نامعتبر است", 400)
     total = state.count_players(search)
+    page = _bounded_page(page, total, page_size)
     rows = state.list_players(search, page_size, (page - 1) * page_size)
     return h._json({"ok": True, "players": rows, "total": total,
                     "page": page, "page_size": page_size})
@@ -544,6 +596,7 @@ def player_rewards(h, qs: dict) -> None:
     if not player:
         return h._fail("بازیکن پیدا نشد", 404)
     total = state.count_player_rewards(pid)
+    page = _bounded_page(page, total, page_size)
     rewards = state.list_player_rewards(pid, page_size, (page - 1) * page_size)
     return h._json({"ok": True, "player": {"id": pid, "name": player.get("name", "")},
                     "rewards": rewards, "total": total, "page": page, "page_size": page_size})
@@ -598,6 +651,7 @@ def feedback_list(h, qs: dict) -> None:
         return h._fail("فیلتر وضعیت نامعتبر است", 400)
     filtered = status or None
     total = state.count_feedback(filtered)
+    page = _bounded_page(page, total, page_size)
     rows = state.list_feedback(page_size, (page - 1) * page_size, filtered)
     return h._json({"ok": True, "rows": rows, "total": total,
                     "page": page, "page_size": page_size})
@@ -631,10 +685,22 @@ def results(h, qs: dict) -> None:
         page_size = max(1, min(100, int((qs.get("page_size") or ["50"])[0])))
     except (TypeError, ValueError):
         return h._fail("پارامتر صفحه‌بندی نامعتبر است", 400)
-    total = state.count_scores()
-    rows = state.all_scores(page_size, (page - 1) * page_size)
+    raw_stage = str((qs.get("stage") or ["all"])[0]).strip().lower()
+    if raw_stage in ("", "all"):
+        stage = None
+    else:
+        stage = _strict_int(raw_stage)
+        if stage is None or not 0 <= stage <= 9_223_372_036_854_775_807:
+            return h._fail("فیلتر مرحله نامعتبر است", 400)
+    flag_filter = str((qs.get("flag") or ["all"])[0]).strip().lower()
+    if flag_filter not in ("", "all", "flagged", "unflagged"):
+        return h._fail("فیلتر پرچم نامعتبر است", 400)
+    flagged = True if flag_filter == "flagged" else False if flag_filter == "unflagged" else None
+    total = state.count_scores(stage=stage, flagged=flagged)
+    page = _bounded_page(page, total, page_size)
+    rows = state.all_scores(page_size, (page - 1) * page_size, stage=stage, flagged=flagged)
     return h._json({"ok": True, "rows": rows, "total": total,
-                    "page": page, "page_size": page_size})
+                    "page": page, "page_size": page_size, "stages": state.score_stages()})
 
 
 def result_action(h) -> None:
@@ -643,6 +709,22 @@ def result_action(h) -> None:
     if score_id is None or not 1 <= score_id <= 9_223_372_036_854_775_807:
         return h._fail("شناسهٔ نتیجه نامعتبر است", 400)
     action = str(body.get("action") or "delete")
+    if action == "flag":
+        reason = _safe_str(body.get("reason"), 120)
+        detail = _safe_str(body.get("detail"), 300)
+        if len(reason) < 2:
+            return h._fail("دلیل پرچم را وارد کن", 400)
+        flag_id = state.add_flag(reason, detail, score_id=score_id)
+        if not flag_id:
+            return h._fail("نتیجه پیدا نشد", 404)
+        state.audit("admin", "result_flag", f"score_id={score_id}; reason={reason}")
+        return h._json({"ok": True, "flag_id": flag_id, "score_id": score_id})
+    if action == "unflag":
+        deleted = state.delete_score_flags(score_id)
+        if deleted is None:
+            return h._fail("نتیجه پیدا نشد", 404)
+        state.audit("admin", "result_unflag", f"score_id={score_id}; flags={deleted}")
+        return h._json({"ok": True, "deleted": deleted, "score_id": score_id})
     if action == "delete":
         deleted = state.delete_score(score_id)
         if not deleted:

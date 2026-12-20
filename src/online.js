@@ -31,14 +31,14 @@
   };
   window.PTG_ON = ON;
 
-  async function api(path, body, method = "POST") {
+  async function api(path, body, method = "POST", keepalive = false) {
     if (!API) throw new Error("offline");
     const r = await fetch(API + path, {
       method,
       headers: { "Content-Type": "application/json",
         ...(ON.playerToken ? { Authorization: `Bearer ${ON.playerToken}` } : {}) },
       body: body ? JSON.stringify(body) : undefined,
-      cache: "no-store",
+      cache: "no-store", keepalive: !!keepalive,
     });
     if (r.status === 401 && ON.playerToken && path !== "/api/login") {
       clearPlayer();
@@ -128,7 +128,7 @@
             <input id="su-user" autocomplete="username" placeholder="negar.a" dir="ltr" style="${inputCss}">
             <div style="font-size:.72em;color:var(--muted);text-align:right;margin-top:4px">۳ تا ۲۰ کاراکتر: حروف انگلیسی، عدد، نقطه، زیرخط</div></div>
           <div><label style="${labelCss}">شماره دانشجویی</label><input id="su-sid" inputmode="numeric" placeholder="۴۰۰۱۲۳۴۵" dir="ltr" style="${inputCss}"></div>
-          <div><label style="${labelCss}">شماره تلفن</label><input id="su-phone" inputmode="tel" autocomplete="tel" placeholder="۰۹۱۲۳۴۵۶۷۸۹" dir="ltr" style="${inputCss}"></div>
+          <div><label style="${labelCss}">شماره تلفن</label><input id="su-phone" inputmode="tel" autocomplete="tel" placeholder="۰۹۱۲۳۴۵۶۷۸۹ یا +۹۸۹۱۲۳۴۵۶۷۸۹" dir="ltr" style="${inputCss}"></div>
           <div style="grid-column:1/-1"><label style="${labelCss}">رشتهٔ تحصیلی</label>
             <select id="su-major" style="${inputCss};appearance:none;text-align-last:center">
               <option value="">— انتخاب رشته —</option>
@@ -198,11 +198,25 @@
 
   function fieldError(msg) { const e = document.getElementById("lg-err"); if (e) e.textContent = msg; }
 
+  function normalizeIranPhone(raw) {
+    let value = String(raw || "").trim()
+      .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+      .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+      .replace(/[\s().-]/g, "");
+    if (value.startsWith("+98")) value = value.slice(3);
+    else if (value.startsWith("0098")) value = value.slice(4);
+    else if (value.startsWith("98") && value.length === 12) value = value.slice(2);
+    if (value.startsWith("9") && value.length === 10) value = "0" + value;
+    return /^09\d{9}$/.test(value) ? value : "";
+  }
+
   function collectSignup() {
     const g = (id) => (document.getElementById(id)?.value || "").trim();
+    const rawPhone = g("su-phone");
     return {
       first_name: g("su-first"), last_name: g("su-last"), username: g("su-user"),
-      student_id: g("su-sid"), phone: g("su-phone"), major: g("su-major"), password: g("su-pass"),
+      student_id: g("su-sid"), phone: normalizeIranPhone(rawPhone) || rawPhone,
+      major: g("su-major"), password: g("su-pass"),
     };
   }
 
@@ -211,7 +225,7 @@
     if (d.last_name.length < 2) return "نام خانوادگی را کامل بنویس";
     if (!/^[A-Za-z0-9._]{3,20}$/.test(d.username)) return "نام کاربری: ۳ تا ۲۰ کاراکتر انگلیسی/عدد/نقطه/زیرخط";
     if (!/^[0-9۰-۹]{6,12}$/.test(d.student_id)) return "شماره دانشجویی ۶ تا ۱۲ رقم است";
-    if (!/^(0?9[0-9۰-۹]{9})$/.test(d.phone.replace(/[\s-]/g, ""))) return "شماره تلفن باید با ۰۹ شروع شود و ۱۱ رقم باشد";
+    if (!normalizeIranPhone(d.phone)) return "شماره تلفن را با ۰۹… یا +۹۸۹… وارد کن";
     if (!d.major) return "رشتهٔ تحصیلی را انتخاب کن";
     if (d.password.length < 8) return "رمز عبور حداقل ۸ کاراکتر باشد";
     if (/^\d+$/.test(d.password)) return "رمز عبور فقط عدد نباشد";
@@ -392,7 +406,7 @@
   async function beginRound() {
     if (!API) throw new Error("بازی فقط روی سرور در دسترس است");
     await ensurePlayer();
-    const d = await api("/api/begin-round", { player_token: ON.playerToken });
+    const d = await api("/api/begin-round", {});
     ON.roundToken = d.round_token;
     ON.roundId = d.round_id;
     ON.roundMode = d.mode;
@@ -400,10 +414,27 @@
     ON.roundGamesTotal = d.games_total || 1;
     ON.game = d.game || null;
     ON.total = d.line_count || 0;
-    ON.fixed = 0;
-    ON.mistakes = 0;
+    ON.fixed = Number(d.progress?.fixed || 0);
+    ON.mistakes = Number(d.progress?.mistakes || 0);
     ON.seq = [];
-    ON.startedAt = 0;
+    ON.startedAt = d.started ? Date.now() : 0;
+    return d;
+  }
+
+  async function resumeRound() {
+    if (!API || !ON.playerToken) return null;
+    const d = await api("/api/current-round", undefined, "GET");
+    if (!d?.active) return null;
+    ON.roundToken = d.round_token;
+    ON.roundId = d.round_id;
+    ON.roundMode = d.mode;
+    ON.roundGameIndex = d.game_index || 1;
+    ON.roundGamesTotal = d.games_total || 1;
+    ON.game = d.game || null;
+    ON.total = d.line_count || 0;
+    ON.fixed = Number(d.progress?.fixed || 0);
+    ON.mistakes = Number(d.progress?.mistakes || 0);
+    ON.startedAt = d.started ? Date.now() : 0;
     return d;
   }
 
@@ -415,14 +446,20 @@
     return d;
   }
 
-  async function progress(response, mistake = false) {
+  async function progress(response, uiState = undefined) {
     if (!API || !ON.roundToken) throw new Error("دور فعالی وجود ندارد");
-    const d = await api("/api/round-progress", {
-      round_token: ON.roundToken, response, mistake,
-    });
+    const payload = { round_token: ON.roundToken, response };
+    if (uiState !== undefined) payload.ui_state = uiState;
+    const d = await api("/api/round-progress", payload);
     ON.fixed = Number(d.correct_units || 0);
     ON.mistakes = Number(d.mistakes || 0);
     return d;
+  }
+
+  async function saveRoundState(uiState) {
+    if (!API || !ON.roundToken) throw new Error("دور فعالی وجود ندارد");
+    // A short same-origin fetch with keepalive survives an immediate page reload.
+    return api("/api/round-state", { round_token: ON.roundToken, ui_state: uiState }, "POST", true);
   }
 
   /* ---------------- هر کلیک legacy ---------------- */
@@ -1069,7 +1106,13 @@
       if (document.hidden) return;
       fetchActive().then((a) => { if (a) paintActiveCard(); });
     }, 20000);
-    if (window.PTG_QUIZ_V2) window.PTGQuizClient?.attach();
+    if (window.PTG_QUIZ_V2) {
+      window.PTGQuizClient?.attach();
+      if (ON.playerToken) {
+        const current = await window.PTG_API.resumeRound().catch(() => null);
+        if (current?.active) await window.PTGQuizClient?.resumeRound(current);
+      }
+    }
 
   }
   if (!bindEngine()) {
@@ -1078,7 +1121,7 @@
     boot2();
   }
 
-  window.PTG_API = { api, sectionPage, clearPlayer, ensurePlayer, beginRound, startRound, progress, click, finish, leaderboard, ON };
+  window.PTG_API = { api, sectionPage, clearPlayer, ensurePlayer, beginRound, resumeRound, startRound, progress, saveRoundState, click, finish, leaderboard, ON };
 })();
 
 /* ============================================================

@@ -89,6 +89,9 @@ let DASH_REQUEST_ID = 0;
 let PASSWORD_PLAYER_ID = null;
 let GAME_ORDER = [];
 let STAGE_SAVED_FORM = null;
+let STAGE_EDIT_VERSION = 0;
+let STAGE_REQUEST_ID = 0;
+const STAGE_TOUCHED_FIELDS = new Set();
 let SETTINGS_SAVED_FORM = null;
 let STAGE_COUNTDOWN_TIMER = null;
 let STAGE_RECHECKING = false;
@@ -328,20 +331,73 @@ function applyStageForm(stage) {
   paintStageNote(stage);
 }
 
+function markStageEdited(eventOrField) {
+  const target = eventOrField?.target;
+  const field = typeof eventOrField === 'string' ? eventOrField
+    : target?.closest?.('#f-games') ? 'f-games' : target?.id || '';
+  if (field) STAGE_TOUCHED_FIELDS.add(field);
+  STAGE_EDIT_VERSION++;
+  updateStageSaveStatus();
+}
+
+function captureStageDraft() {
+  const ids = ['f-title', 'f-stage', 'f-lang', 'f-level', 'f-time', 'f-shields', 'f-bonus', 'f-start', 'f-window'];
+  const values = Object.fromEntries(ids.map((id) => [id, $('#' + id)?.value ?? '']));
+  const picker = $('#f-games');
+  return {
+    touched: new Set(STAGE_TOUCHED_FIELDS), values, sched: SCHED,
+    games: $$('input[type="checkbox"]:checked', picker).map((input) => input.value),
+    gameOrder: [...GAME_ORDER],
+  };
+}
+
+function restoreStageDraft(draft) {
+  for (const field of draft.touched) {
+    if (field === 'schedule') {
+      SCHED = draft.sched;
+      $$('#sched-seg button').forEach((button) => button.classList.toggle('on', button.dataset.mode === SCHED));
+      $('#sched-auto').hidden = SCHED !== 'auto';
+    } else if (field === 'f-games') {
+      const selected = new Set(draft.games);
+      const picker = $('#f-games');
+      $$('input[type="checkbox"]', picker).forEach((input) => { input.checked = selected.has(input.value); });
+      GAME_ORDER = draft.gameOrder.filter((mode) => selected.has(mode));
+      paintGameOrder();
+    } else if (Object.prototype.hasOwnProperty.call(draft.values, field)) {
+      $('#' + field).value = draft.values[field];
+    }
+  }
+}
+
 async function loadStage() {
   if (STAGE_SAVED_FORM !== null && JSON.stringify(stageFormBody()) !== STAGE_SAVED_FORM) {
+    ++STAGE_REQUEST_ID; // invalidate any older response that might overwrite this draft
     updateStageSaveStatus();
     return; // keep an unsaved draft intact when the admin switches tabs
   }
+  const requestId = ++STAGE_REQUEST_ID;
+  const editVersion = STAGE_EDIT_VERSION;
   let d;
   try { d = await api('/api/admin/active'); }
   catch (e) {
+    if (requestId !== STAGE_REQUEST_ID) return;
     inlineSaveStatus('save-msg', 'error', `❌ بارگیری تنظیمات مرحله ناموفق بود: ${e.message}`);
     toast(e.message, 'err');
     return;
   }
+  if (requestId !== STAGE_REQUEST_ID) return;
   const s = d.stage;
-  const modes = OVERVIEW?.modes || (await api('/api/admin/overview')).modes || {};
+  let modes;
+  try { modes = OVERVIEW?.modes || (await api('/api/admin/overview')).modes || {}; }
+  catch (e) {
+    if (requestId === STAGE_REQUEST_ID) {
+      inlineSaveStatus('save-msg', 'error', `❌ دریافت فهرست بازی‌ها ناموفق بود: ${e.message}`);
+      toast(e.message, 'err');
+    }
+    return;
+  }
+  if (requestId !== STAGE_REQUEST_ID) return;
+  const draft = editVersion !== STAGE_EDIT_VERSION ? captureStageDraft() : null;
   const picker = $('#f-games');
   if (!picker.dataset.ready) {
     picker.innerHTML = Object.entries(modes).map(([k, v]) => `
@@ -358,7 +414,7 @@ async function loadStage() {
       if (input.checked && !GAME_ORDER.includes(input.value)) GAME_ORDER.push(input.value);
       if (!input.checked) GAME_ORDER = GAME_ORDER.filter((mode) => mode !== input.value);
       paintGameOrder();
-      updateStageSaveStatus();
+      markStageEdited('f-games');
     });
     picker.addEventListener('click', (event) => {
       const move = event.target.closest('[data-game-move]');
@@ -370,16 +426,23 @@ async function loadStage() {
       if (index < 0 || next < 0 || next >= GAME_ORDER.length) return;
       [GAME_ORDER[index], GAME_ORDER[next]] = [GAME_ORDER[next], GAME_ORDER[index]];
       paintGameOrder();
-      updateStageSaveStatus();
+      markStageEdited('f-games');
     });
     picker.dataset.ready = '1';
   }
   applyStageForm(s);
-  STAGE_SAVED_FORM = JSON.stringify(stageFormBody());
-  inlineSaveStatus('save-msg', 'success', '✓ تنظیمات مرحله از سرور بارگیری شد؛ همهٔ تغییرات ذخیره شده‌اند.');
+  if (draft) restoreStageDraft(draft);
+  STAGE_SAVED_FORM = JSON.stringify(stageBodyFromServer(s));
+  STAGE_TOUCHED_FIELDS.clear();
+  if (JSON.stringify(stageFormBody()) !== STAGE_SAVED_FORM) updateStageSaveStatus();
+  else inlineSaveStatus('save-msg', 'success', '✓ تنظیمات مرحله از سرور بارگیری شد؛ همهٔ تغییرات ذخیره شده‌اند.');
 }
 
 async function saveStage() {
+  if (STAGE_SAVED_FORM === null) {
+    inlineSaveStatus('save-msg', 'error', '❌ ابتدا باید تنظیمات مرحله از سرور بارگیری شوند.');
+    return toast('بارگیری تنظیمات مرحله هنوز کامل نشده است', 'err');
+  }
   const body = stageFormBody();
   if (!body.games.length) {
     inlineSaveStatus('save-msg', 'error', '❌ حداقل یک بازی انتخاب کن؛ تغییرات هنوز ذخیره نشده‌اند.');
@@ -389,6 +452,7 @@ async function saveStage() {
     inlineSaveStatus('save-msg', 'error', '❌ تاریخ و ساعت شروع را وارد کن؛ تغییرات هنوز ذخیره نشده‌اند.');
     return toast('تاریخ و ساعت شروع را وارد کن', 'err');
   }
+  ++STAGE_REQUEST_ID; // a pending GET must never replace the form while this save is in flight
   const button = $('#btn-save');
   const restingLabel = button.textContent;
   let savedLabel = false;
@@ -402,6 +466,7 @@ async function saveStage() {
     if (!canonicalStage) throw new Error('پاسخ معتبر مرحله از سرور دریافت نشد');
     const canonicalForm = stageBodyFromServer(canonicalStage);
     STAGE_SAVED_FORM = JSON.stringify(canonicalForm);
+    STAGE_TOUCHED_FIELDS.clear();
     if (JSON.stringify(stageFormBody()) === submittedForm) applyStageForm(canonicalStage);
     button.textContent = '✓ ذخیره شد';
     savedLabel = true;
@@ -428,6 +493,7 @@ async function stageAction(act) {
     toast('ابتدا تغییرات ذخیره‌نشدهٔ مرحله را ذخیره کن', 'err');
     return;
   }
+  ++STAGE_REQUEST_ID;
   inlineSaveStatus('save-msg', 'saving', '⏳ در حال به‌روزرسانی وضعیت مسابقه…');
   try {
     await api('/api/admin/' + act, {});
@@ -596,11 +662,27 @@ async function loadFeedback() {
 async function loadResults() {
   const requestId = ++RESULT_REQUEST_ID;
   const requestedPage = RESULT_PAGE;
-  const d = await api(`/api/admin/results?page=${requestedPage}&page_size=${PAGE_SIZE}`).catch((e) => {
+  const stageFilter = $('#res-stage-filter');
+  const flagFilter = $('#res-flag-filter');
+  const requestedStage = stageFilter?.value || 'all';
+  const requestedFlag = flagFilter?.value || 'all';
+  const params = new URLSearchParams({ page: String(requestedPage), page_size: String(PAGE_SIZE), flag: requestedFlag });
+  if (requestedStage !== 'all') params.set('stage', requestedStage);
+  const d = await api('/api/admin/results?' + params.toString()).catch((e) => {
     if (requestId === RESULT_REQUEST_ID) toast(e.message, 'err');
     return null;
   });
-  if (requestId !== RESULT_REQUEST_ID || requestedPage !== RESULT_PAGE || !d) return;
+  if (requestId !== RESULT_REQUEST_ID || requestedPage !== RESULT_PAGE
+      || requestedStage !== (stageFilter?.value || 'all')
+      || requestedFlag !== (flagFilter?.value || 'all') || !d) return;
+  const availableStages = Array.isArray(d.stages) ? d.stages.map(Number) : [];
+  if (stageFilter) {
+    const selectedStillExists = requestedStage === 'all' || availableStages.includes(Number(requestedStage));
+    stageFilter.replaceChildren(new Option('همهٔ مراحل', 'all'), ...availableStages.map((stage) =>
+      new Option(stage > 0 ? `مرحلهٔ ${fmt(stage)}` : 'داده‌های قدیمی / بدون مرحله', String(stage))));
+    stageFilter.value = selectedStillExists ? requestedStage : 'all';
+    if (!selectedStillExists) { RESULT_PAGE = 1; return loadResults(); }
+  }
   const tb = $('#res-table tbody');
   const pages = Math.max(1, Math.ceil((d.total || 0) / d.page_size));
   if (requestedPage > pages) { RESULT_PAGE = pages; return loadResults(); }
@@ -625,7 +707,7 @@ async function loadResults() {
       })()}</td>
       <td class="num" data-label="زمان باقی‌مانده">${num(r.time_left, ' ثانیه')}</td>
       <td data-label="پرچم">${r.flag ? `<span class="badge flag" title="${esc(r.flag)}">⚠ تقلب</span>` : '<span class="badge ok">سالم</span>'}</td>
-      <td class="ops"><button class="btn ghost sm" data-result-action="edit" data-result-id="${r.id}" data-result-score="${r.score}" data-result-win="${Number(r.win) ? 1 : 0}" data-result-outcome="${esc(r.outcome || (Number(r.win) ? 'win' : 'partial'))}" data-result-name="${esc(r.name)}">ویرایش نتیجه</button><button class="btn danger sm" data-result-action="delete" data-result-id="${r.id}">حذف</button></td>
+      <td class="ops"><button class="btn ghost sm" data-result-action="edit" data-result-id="${r.id}" data-result-score="${r.score}" data-result-win="${Number(r.win) ? 1 : 0}" data-result-outcome="${esc(r.outcome || (Number(r.win) ? 'win' : 'partial'))}" data-result-name="${esc(r.name)}">ویرایش نتیجه</button><button class="btn ghost sm" data-result-action="${r.flag ? 'unflag' : 'flag'}" data-result-id="${r.id}">${r.flag ? 'رفع پرچم' : 'پرچم‌گذاری'}</button><button class="btn danger sm" data-result-action="delete" data-result-id="${r.id}">حذف</button></td>
     </tr>`).join('');
 }
 
@@ -723,8 +805,8 @@ function bind() {
   $('#logout').onclick = logout;
   const stageTab = $('#tab-stage');
   if (!stageTab.dataset.saveStatusBound) {
-    stageTab.addEventListener('input', updateStageSaveStatus);
-    stageTab.addEventListener('change', updateStageSaveStatus);
+    stageTab.addEventListener('input', markStageEdited);
+    stageTab.addEventListener('change', markStageEdited);
     stageTab.dataset.saveStatusBound = '1';
   }
   const settingsTab = $('#tab-settings');
@@ -739,7 +821,7 @@ function bind() {
       SCHED = b.dataset.mode;
       $$('#sched-seg button').forEach((x) => x.classList.toggle('on', x === b));
       $('#sched-auto').hidden = SCHED !== 'auto';
-      updateStageSaveStatus();
+      markStageEdited('schedule');
     };
   });
   $('#btn-save').onclick = saveStage;
@@ -904,6 +986,8 @@ function bind() {
   $('#feedback-filter').onchange = () => { FEEDBACK_PAGE = 1; loadFeedback(); };
   $('#feedback-prev').onclick = () => { if (FEEDBACK_PAGE > 1) { FEEDBACK_PAGE--; loadFeedback(); } };
   $('#feedback-next').onclick = () => { FEEDBACK_PAGE++; loadFeedback(); };
+  $('#res-stage-filter').onchange = () => { RESULT_PAGE = 1; loadResults(); };
+  $('#res-flag-filter').onchange = () => { RESULT_PAGE = 1; loadResults(); };
   $('#res-prev').onclick = () => { if (RESULT_PAGE > 1) { RESULT_PAGE--; loadResults(); } };
   $('#res-next').onclick = () => { RESULT_PAGE++; loadResults(); };
   adminRoot().addEventListener('click', async (e) => {
@@ -965,7 +1049,29 @@ function bind() {
         $('#result-edit-score').focus();
         return;
       }
-      if (resultButton.dataset.resultAction !== 'delete' || !confirm('این نتیجه از رتبه‌بندی حذف شود؟ حساب بازیکن باقی می‌ماند و می‌تواند دوباره بازی کند.')) return;
+      const resultAction = resultButton.dataset.resultAction;
+      if (resultAction === 'flag') {
+        const reason = prompt('دلیل پرچم برای این نتیجه را وارد کن:', 'بررسی برگزارکننده');
+        if (reason === null || reason.trim().length < 2) return;
+        resultButton.disabled = true;
+        try {
+          await api('/api/admin/result', { action: 'flag', score_id: scoreId, reason: reason.trim() });
+          toast('پرچم به این نتیجه وصل شد', 'ok');
+          await Promise.all([loadResults(), loadDash()]);
+        } catch (err) { resultButton.disabled = false; toast(err.message, 'err'); }
+        return;
+      }
+      if (resultAction === 'unflag') {
+        if (!confirm('پرچم‌های این نتیجه برداشته شوند؟')) return;
+        resultButton.disabled = true;
+        try {
+          await api('/api/admin/result', { action: 'unflag', score_id: scoreId });
+          toast('پرچم‌های نتیجه برداشته شد', 'ok');
+          await Promise.all([loadResults(), loadDash()]);
+        } catch (err) { resultButton.disabled = false; toast(err.message, 'err'); }
+        return;
+      }
+      if (resultAction !== 'delete' || !confirm('این نتیجه از رتبه‌بندی حذف شود؟ حساب بازیکن باقی می‌ماند و می‌تواند دوباره بازی کند.')) return;
       resultButton.disabled = true;
       try {
         await api('/api/admin/result', { action: 'delete', score_id: scoreId });
