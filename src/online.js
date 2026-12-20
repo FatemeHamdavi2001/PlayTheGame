@@ -56,6 +56,7 @@
     "آمار", "مهندسی مکانیک", "مهندسی عمران", "سایر رشته‌ها",
   ];
   let SITE_INFO = null;
+  let LOGIN_FORM_STATE = { username: "", password: "" };
   const htmlEscape = (value) => String(value ?? "").replace(/[&<>\"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   function setOptions(select, values, selected = "") {
     if (!select) return;
@@ -114,9 +115,9 @@
         <!-- ورود -->
         <form id="pane-login" style="display:grid">
           <label for="in-user" style="${labelCss}">نام کاربری</label>
-          <input id="in-user" autocomplete="username" placeholder="نام کاربری" style="${inputCss}" dir="ltr">
+          <input id="in-user" name="username" autocomplete="username" placeholder="نام کاربری" style="${inputCss}" dir="ltr">
           <label for="in-pass" style="${labelCss}">رمز عبور</label>
-          <input id="in-pass" type="password" autocomplete="current-password" placeholder="••••••••" style="${inputCss}" dir="ltr">
+          <input id="in-pass" name="password" type="password" autocomplete="current-password" placeholder="••••••••" style="${inputCss}" dir="ltr">
           <button class="btn" type="submit" style="width:100%;margin-top:14px">ورود</button>
         </form>
 
@@ -179,6 +180,20 @@
     tabSignup.onclick = () => showTab("signup");
     const lastUser = localStorage.getItem("ptg.lastUsername");
     if (lastUser) { el.querySelector("#in-user").value = lastUser; }
+    const loginForm = el.querySelector("#pane-login");
+    const syncLoginFormState = () => {
+      const username = loginForm.querySelector("#in-user");
+      const password = loginForm.querySelector("#in-pass");
+      LOGIN_FORM_STATE = {
+        username: username ? String(username.value || "") : "",
+        password: password ? String(password.value || "") : "",
+      };
+    };
+    ["input", "change", "focusout", "animationstart"].forEach((eventName) => {
+      loginForm.addEventListener(eventName, syncLoginFormState, true);
+    });
+    requestAnimationFrame(syncLoginFormState);
+    window.setTimeout(syncLoginFormState, 0);
 
     // قدرت رمز
     const pw = el.querySelector("#su-pass");
@@ -233,18 +248,38 @@
   }
 
   function askLogin() {
+    LOGIN_FORM_STATE = { username: "", password: "" };
     return new Promise((resolve) => {
       const el = loginSheet();
-      const done = (d) => { el.remove(); resolve(d); };
+      const done = (d) => {
+        LOGIN_FORM_STATE = { username: "", password: "" };
+        el.remove(); resolve(d);
+      };
 
       const fail = (e) => { fieldError(e.message || "ثبت نشد"); };
 
       el.querySelector("#pane-login").onsubmit = async (ev) => {
         ev.preventDefault();
-        const username = el.querySelector("#in-user").value.trim();
-        const password = el.querySelector("#in-pass").value;
+        const form = ev.currentTarget;
+        const captureLoginValues = () => {
+          const values = new FormData(form);
+          const username = form.elements.namedItem("username");
+          const password = form.elements.namedItem("password");
+          LOGIN_FORM_STATE = {
+            username: String(username?.value ?? values.get("username") ?? ""),
+            password: String(password?.value ?? values.get("password") ?? ""),
+          };
+        };
+        captureLoginValues();
+        // Some password managers update autofilled controls without dispatching
+        // input/change. Re-read the actual form controls on the next paint.
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        if (!el.isConnected) return;
+        captureLoginValues();
+        const username = LOGIN_FORM_STATE.username.trim();
+        const password = LOGIN_FORM_STATE.password;
         if (!username || !password) return fieldError("نام کاربری و رمز را بنویس");
-        const btn = ev.target.querySelector('button[type="submit"]');
+        const btn = form.querySelector('button[type="submit"]');
         btn.disabled = true; btn.textContent = "…";
         try {
           const d = await api("/api/login", { username, password });
@@ -419,6 +454,26 @@
     ON.seq = [];
     ON.startedAt = d.started ? Date.now() : 0;
     return d;
+  }
+
+  async function freePlayGames() {
+    await ensurePlayer();
+    return api("/api/free-play/games", undefined, "GET");
+  }
+
+  async function freePlayStart({ mode, lang = "js", level = 2 } = {}) {
+    await ensurePlayer();
+    return api("/api/free-play/start", { mode, lang, level });
+  }
+
+  async function freePlayProgress(practiceToken, response) {
+    return api("/api/free-play/progress", { practice_token: practiceToken, response });
+  }
+
+  async function freePlayFinish(practiceToken, { response, forfeit, reason } = {}) {
+    return api("/api/free-play/finish", {
+      practice_token: practiceToken, response, forfeit: !!forfeit, reason,
+    });
   }
 
   async function resumeRound() {
@@ -739,6 +794,79 @@
   }
   let _serverSkew = 0;
 
+  function freePlayDialog() {
+    let dialog = document.getElementById("ptg-free-play-dialog");
+    if (dialog) return dialog;
+    dialog = document.createElement("dialog");
+    dialog.id = "ptg-free-play-dialog";
+    dialog.className = "ptg-free-play-dialog";
+    dialog.setAttribute("aria-labelledby", "ptg-free-play-title");
+    dialog.innerHTML = `
+      <div class="ptg-free-play-head">
+        <div><span class="ptg-free-play-kicker">FREE PLAY · PRACTICE</span><h2 id="ptg-free-play-title">بازی آزاد</h2></div>
+        <button id="ptg-free-play-close" type="button" class="ptg-free-play-close" aria-label="بستن">×</button>
+      </div>
+      <p class="ptg-free-play-copy">یک بازی را برای تمرین انتخاب کن. این دور زمان‌دار نیست و هیچ نتیجه یا امتیازی در مسابقه ثبت نمی‌کند.</p>
+      <label for="ptg-free-play-mode">نوع بازی</label><select id="ptg-free-play-mode" disabled><option>در حال دریافت فهرست بازی‌ها…</option></select>
+      <div class="ptg-free-play-options">
+        <div><label for="ptg-free-play-lang">زبان</label><select id="ptg-free-play-lang" disabled></select></div>
+        <div><label for="ptg-free-play-level">سطح</label><select id="ptg-free-play-level" disabled></select></div>
+      </div>
+      <p id="ptg-free-play-status" class="ptg-free-play-status" role="status" aria-live="polite"></p>
+      <div class="ptg-free-play-actions"><button id="ptg-free-play-start" type="button" disabled>شروع تمرین</button><button id="ptg-free-play-cancel" type="button">انصراف</button></div>`;
+    document.body.appendChild(dialog);
+    const close = () => dialog.close();
+    dialog.querySelector("#ptg-free-play-close").onclick = close;
+    dialog.querySelector("#ptg-free-play-cancel").onclick = close;
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) close();
+    });
+    dialog.querySelector("#ptg-free-play-start").onclick = async () => {
+      const start = dialog.querySelector("#ptg-free-play-start");
+      const status = dialog.querySelector("#ptg-free-play-status");
+      const mode = dialog.querySelector("#ptg-free-play-mode").value;
+      const lang = dialog.querySelector("#ptg-free-play-lang").value;
+      const level = Number(dialog.querySelector("#ptg-free-play-level").value);
+      start.disabled = true;
+      status.textContent = "در حال ساخت بازی تمرینی…";
+      try {
+        const payload = await freePlayStart({ mode, lang, level });
+        const opened = await window.PTGQuizClient?.startPractice(payload);
+        if (!opened) throw new Error("رابط بازی آزاد آماده نیست؛ صفحه را تازه‌سازی و دوباره تلاش کن.");
+        dialog.close();
+      } catch (error) {
+        status.textContent = error.message || "بازی آزاد شروع نشد.";
+        start.disabled = false;
+      }
+    };
+    return dialog;
+  }
+
+  async function openFreePlayDialog() {
+    const dialog = freePlayDialog();
+    const status = dialog.querySelector("#ptg-free-play-status");
+    const modeSelect = dialog.querySelector("#ptg-free-play-mode");
+    const langSelect = dialog.querySelector("#ptg-free-play-lang");
+    const levelSelect = dialog.querySelector("#ptg-free-play-level");
+    const start = dialog.querySelector("#ptg-free-play-start");
+    status.textContent = "در حال دریافت فهرست بازی‌ها…";
+    start.disabled = true;
+    if (!dialog.open) dialog.showModal();
+    try {
+      const catalog = await freePlayGames();
+      modeSelect.replaceChildren(...catalog.games.map((game) => new Option(game.name, game.mode)));
+      langSelect.replaceChildren(...catalog.languages.map((language) => new Option(language.name, language.code)));
+      levelSelect.replaceChildren(...catalog.levels.map((level) => new Option(level.name, String(level.value))));
+      modeSelect.disabled = langSelect.disabled = levelSelect.disabled = false;
+      start.disabled = !catalog.games.length;
+      status.textContent = catalog.games.length
+        ? `${catalog.games.length} بازی برای تمرین آماده است؛ انتخابت روی مسابقه و رتبه‌بندی اثر ندارد.`
+        : "فهرست بازی‌های تمرینی خالی است.";
+    } catch (error) {
+      status.textContent = error.message || "فهرست بازی‌ها دریافت نشد.";
+    }
+  }
+
   function buildLobby() {
     const setup = document.getElementById("scr-setup");
     if (!setup || document.getElementById("today-card")) return;
@@ -810,12 +938,19 @@
         <div class="learning-copy"><span class="learning-kicker">هر امتیاز، یک جایگاه در رقابت</span><h2 id="learning-title">فکر کن. حل کن. بدرخش.</h2>
           <p>مأموریت فعال را انتخاب کن، راه‌حل را با سرور ثبت کن و جایگاهت را در جدول افتخار بالا ببر.</p></div>
         <span class="learning-soon">LIVE · مسابقه</span>
+      </section>
+      <section class="learning-preview practice-preview" aria-labelledby="free-play-title-card">
+        <div class="learning-icon" aria-hidden="true">⌘</div>
+        <div class="learning-copy"><span class="learning-kicker">FREE PLAY · بدون رتبه</span><h2 id="free-play-title-card">بازی آزاد</h2>
+          <p>یکی از بازی‌های الگوریتمی را بدون زمان مسابقه و بدون ثبت نتیجه تمرین کن.</p></div>
+        <button id="btn-open-free-play" class="learning-soon practice-action" type="button">انتخاب بازی</button>
       </section>`;
     // Keep the engine's setup controls mounted, but out of the lobby.
     for (const child of setup.children) child.style.display = "none";
     setup.append(nav, main);
     applySiteSettings(SITE_INFO);
     main.querySelector("#btn-play-now").onclick = startTodayRound;
+    main.querySelector("#btn-open-free-play").onclick = openFreePlayDialog;
   }
 
   async function startTodayRound() {
@@ -1048,7 +1183,7 @@
       const b = e.target.closest && e.target.closest("#btn-start, #btn-go");
       if (!b) return;
       // «شروع» وسط دورِ فعال → دست نزن (فقط overlay را می‌بندد و تایمر را روشن می‌کند)
-      if (b.id === "btn-go" && ON.roundToken) return;
+      if (b.id === "btn-go" && (ON.roundToken || window.PTGQuizClient?.isPracticeActive?.())) return;
       e.preventDefault(); e.stopPropagation();
       if (!ON.online) return toast("بازی فقط آنلاین و با ثبت‌نام ممکن است", 2600);
       // مسیر واحد: newRound خودش ورود/ثبت‌نام را می‌پرسد و دور تازه می‌سازد
@@ -1121,7 +1256,11 @@
     boot2();
   }
 
-  window.PTG_API = { api, sectionPage, clearPlayer, ensurePlayer, beginRound, resumeRound, startRound, progress, saveRoundState, click, finish, leaderboard, ON };
+  window.PTG_API = {
+    api, sectionPage, clearPlayer, ensurePlayer, beginRound, resumeRound, startRound, progress,
+    saveRoundState, click, finish, freePlayGames, freePlayStart, freePlayProgress, freePlayFinish,
+    leaderboard, ON,
+  };
 })();
 
 /* ============================================================

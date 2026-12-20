@@ -136,6 +136,19 @@ class QuizBuilderTest(unittest.TestCase):
         malformed = {"odd": euler["odd"], "possible": str(euler["possible"]).lower()}
         self.assertFalse(quiz_games.grade("konigsberg", euler, malformed)["full"])
 
+    def test_sortlive_partial_progress_never_counts_as_a_win(self):
+        for level in (1, 2, 3):
+            _, private = quiz_games.build("sortlive", "js", level)
+            sorted_values = list(private["sorted"])
+            almost_sorted = sorted_values[:]
+            almost_sorted[-1], almost_sorted[-2] = almost_sorted[-2], almost_sorted[-1]
+            result = quiz_games.grade("sortlive", private, {"values": almost_sorted})
+            self.assertFalse(result["full"], level)
+            self.assertLess(result["correct_units"], result["total_units"], level)
+            complete = quiz_games.grade("sortlive", private, {"values": sorted_values})
+            self.assertTrue(complete["full"], level)
+            self.assertEqual(complete["correct_units"], complete["total_units"])
+
 
 class QuizApiTest(unittest.TestCase):
     def setUp(self):
@@ -356,6 +369,8 @@ class QuizApiTest(unittest.TestCase):
                 self.assertTrue(progress["full"], mode)
                 self.assertNotIn("explanation", progress)
                 self.assertEqual(progress["response_units"], progress["total_units"])
+                self.assertEqual(progress["score_preview"],
+                                 1000 + progress["remaining"] * 10 + round_data["line_count"] * 25)
                 result = self.api("finish-round", {"round_token": round_data["round_token"], "response": response,
                                                      "seconds_left": 999999, "duration_ms": 0}, self.player)
                 self.assertTrue(result["win"], mode)
@@ -364,6 +379,49 @@ class QuizApiTest(unittest.TestCase):
                 self.api("finish-round", {"round_token": round_data["round_token"], "response": response}, self.player, 409)
         profile = self.api("profile", token=self.player, method="GET")
         self.assertEqual((profile["rank"], profile["ranked_players"]), (1, 1))
+
+    def test_free_play_is_authenticated_unranked_and_does_not_create_contest_rows(self):
+        self.api("free-play/games", method="GET", status=401)
+        catalog = self.api("free-play/games", token=self.player, method="GET")
+        self.assertEqual(set(item["mode"] for item in catalog["games"]), set(quiz_games.MODE_KINDS))
+        self.assertEqual(len(catalog["games"]), 15)
+
+        second = self.api("register", {
+            "username": "practiceguest", "first_name": "تمرین", "last_name": "مهمان",
+            "student_id": "40123457", "phone": "09120000002", "major": "علوم کامپیوتر",
+            "password": secrets.token_urlsafe(15) + "bB2",
+        })["player_token"]
+        self.api("free-play/start", {"mode": "not-a-game", "lang": "js", "level": 2}, self.player, 400)
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            before = {table: con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                      for table in ("players", "scores", "rounds")}
+
+        practice = self.api("free-play/start", {"mode": "sort", "lang": "js", "level": 2}, self.player)
+        self.assertTrue(practice["practice"])
+        self.assertTrue(practice["practice_token"])
+        self.assertEqual(practice["seconds"], 0)
+        self.assertNotIn("private", practice["game"])
+        self.assertNotIn("answer", practice["game"])
+        self.api("free-play/progress", {
+            "practice_token": practice["practice_token"], "response": {"order": []},
+        }, second, 403)
+        partial = self.api("free-play/progress", {
+            "practice_token": practice["practice_token"], "response": {"order": []},
+        }, self.player)
+        self.assertFalse(partial["full"])
+        self.assertEqual(partial["score_preview"], 0)
+        finished = self.api("free-play/finish", {
+            "practice_token": practice["practice_token"], "response": {"order": []},
+            "forfeit": False, "reason": "finish",
+        }, self.player)
+        self.assertTrue(finished["practice"])
+        self.assertFalse(finished["win"])
+        self.assertEqual(finished["score"], 0)
+        self.api("free-play/finish", {"practice_token": practice["practice_token"]}, self.player, 410)
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            after = {table: con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                     for table in ("players", "scores", "rounds")}
+        self.assertEqual(after, before)
 
     def test_server_clock_ignores_client_time_and_rejects_a_late_win(self):
         self.set_stage("sort", 80, time=10, bonus=0)
@@ -432,15 +490,19 @@ class QuizApiTest(unittest.TestCase):
         game = self.api("begin-round", {}, self.player)
         self.api("round-start", {"round_token": game["round_token"]}, self.player)
         private = self.private_for(game["round_id"])["private"]
-        unsorted = list(reversed(private["sorted"]))
+        unsorted = list(private["sorted"])
+        unsorted[-1], unsorted[-2] = unsorted[-2], unsorted[-1]
         progress = self.api("round-progress", {
             "round_token": game["round_token"], "response": {"values": unsorted},
         }, self.player)
         self.assertFalse(progress["full"])
+        self.assertLess(progress["correct_units"], progress["total_units"])
+        self.assertEqual(progress["score_preview"], progress["correct_units"] * 20)
         result = self.api("finish-round", {
             "round_token": game["round_token"], "response": {"values": unsorted},
         }, self.player)
         self.assertFalse(result["win"])
+        self.assertEqual(result["score"], result["correct_lines"] * 20)
 
     def test_legacy_click_path_uses_server_clock_progress_and_shields(self):
         self.set_stage("sort", 78, time=10, shields=1, bonus=2)

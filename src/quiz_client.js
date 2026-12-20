@@ -8,8 +8,9 @@
   const Q = {
     payload: null, game: null, data: null, root: null, stage: null,
     running: false, busy: false, finishing: false, timeoutPending: false,
+    practice: false, practiceToken: "",
     remaining: 0, lastTick: 0, timer: 0, previewTimer: 0,
-    serverFixed: 0, responseUnits: 0, mistakes: 0, shields: 0, serverExhausted: false,
+    serverFixed: 0, serverScore: 0, responseUnits: 0, mistakes: 0, shields: 0, serverExhausted: false,
     eliminated: new Set(), choiceFeedback: null, answerText: "", currentResponse: null,
   };
 
@@ -107,18 +108,20 @@
     setText("hud-level", Q.game?.level_name || "—");
     setText("hud-progress-lbl", "پیشرفت تأییدشده");
     setText("hud-progress", `${fa(Q.serverFixed)}/${fa(Q.payload?.line_count || 0)}`);
-    setText("hud-shields", Q.shields ? `🛡 ${fa(Q.shields)}` : "—");
-    setText("hud-score", fa(Q.serverFixed * 50));
-    setText("hud-mult", "×1");
+    setText("hud-shields", Q.practice ? "تمرین" : (Q.shields ? `🛡 ${fa(Q.shields)}` : "—"));
+    const scoreLabel = $("hud-score")?.previousElementSibling;
+    if (scoreLabel) scoreLabel.textContent = Q.practice ? "حالت" : "برآورد امتیاز";
+    setText("hud-score", Q.practice ? "—" : fa(Q.serverScore));
+    setText("hud-mult", Q.practice ? "∞" : "×1");
     const legacyFill = $("hud-bar");
     if (legacyFill) legacyFill.style.width = `${Math.min(100, 100 * Q.serverFixed / Math.max(1, Q.payload?.line_count || 1))}%`;
     const legacyProg = document.querySelector(".prog");
     if (legacyProg) legacyProg.style.display = "none";
     const hudFill = $("hud-fill");
     if (hudFill) hudFill.style.display = "none";
-    setText("hud-clock", formatClock(Q.remaining));
+    setText("hud-clock", Q.practice ? "∞" : formatClock(Q.remaining));
     const clock = $("hud-clock");
-    if (clock) clock.classList.toggle("warn", Q.running && Q.remaining <= 6);
+    if (clock) clock.classList.toggle("warn", !Q.practice && Q.running && Q.remaining <= 6);
     const inner = Q.root.querySelector(".q-progress i");
     if (inner) inner.style.width = `${Math.min(100, 100 * Q.serverFixed / Math.max(1, Q.payload?.line_count || 1))}%`;
     const meta = Q.root.querySelector(".q-head .q-row");
@@ -164,12 +167,16 @@
     if (go) { go.textContent = "شروع و روشن‌شدن زمان ▸"; go.disabled = false; }
     const ready = $("ready-sub");
     if (ready) ready.setAttribute("aria-label", `${game.name || payload.mode_name}، ${game.level_name || ""}`);
-    setText("ready-kicker", `میدان مسابقه · مأموریت ${fa(payload.game_index || 1)} از ${fa(payload.games_total || 1)}`);
+    setText("ready-kicker", payload.practice
+      ? "بازی آزاد · بدون محدودیت زمان و بدون ثبت نتیجه در جدول"
+      : `میدان مسابقه · مأموریت ${fa(payload.game_index || 1)} از ${fa(payload.games_total || 1)}`);
   }
 
   function prepareRound(payload) {
     clearInterval(Q.timer); clearTimeout(Q.previewTimer);
     Q.payload = payload;
+    Q.practice = !!payload.practice;
+    Q.practiceToken = Q.practice ? String(payload.practice_token || "") : "";
     Q.game = payload.game;
     if (!Q.game || !Q.game.mode) throw new Error("اطلاعات دور از سرور کامل نیست");
     Q.data = null; // question/answer data is released only by the server's start endpoint
@@ -177,12 +184,13 @@
      "selectedBar", "knapsack", "konigsberg", "schedule"].forEach((key) => { delete Q[key]; });
     Q.flashDone = false;
     Q.running = false; Q.finishing = false; Q.timeoutPending = false;
-    Q.remaining = Number(payload.progress?.remaining ?? payload.seconds ?? 30);
+    Q.remaining = Q.practice ? 0 : Number(payload.progress?.remaining ?? payload.seconds ?? 30);
     Q.serverFixed = Number(payload.progress?.fixed || 0);
+    Q.serverScore = Number(payload.progress?.score_preview || 0);
     Q.responseUnits = Q.serverFixed;
     Q.mistakes = Number(payload.progress?.mistakes || 0);
     Q.serverExhausted = !!payload.progress?.exhausted;
-    Q.shields = Math.max(0, Number(payload.shields || 0) - Q.mistakes);
+    Q.shields = Q.practice ? 0 : Math.max(0, Number(payload.shields || 0) - Q.mistakes);
     Q.eliminated = new Set(); Q.choiceFeedback = null; Q.answerText = ""; Q.currentResponse = null;
     if (window.S) { window.S.mode = "ptg-online"; window.S.running = false; }
     prepareShell();
@@ -281,7 +289,7 @@
   }
 
   function persistUiState() {
-    if (!Q.running || !Q.payload || !window.PTG_API?.saveRoundState) return Promise.resolve();
+    if (Q.practice || !Q.running || !Q.payload || !window.PTG_API?.saveRoundState) return Promise.resolve();
     const snapshot = captureUiState();
     uiStateSaveChain = uiStateSaveChain.catch(() => {}).then(() => window.PTG_API.saveRoundState(snapshot));
     return uiStateSaveChain.catch((e) => { error(e.message || "وضعیت بازی ذخیره نشد؛ ارتباط را بررسی کن."); });
@@ -309,6 +317,28 @@
     }
   }
 
+  async function startPractice(payload) {
+    if (Q.busy || Q.finishing) return false;
+    if (!payload?.practice || !payload?.practice_token) {
+      toast("پاسخ بازی آزاد از سرور معتبر نیست", 3000);
+      return false;
+    }
+    Q.busy = true;
+    try {
+      prepareRound(payload);
+      setReadyScreen(payload);
+      window.show?.("scr-game");
+      window.ov?.("ov-ready", true);
+      window.ov?.("ov-win", false);
+      window.ov?.("ov-lose", false);
+      return true;
+    } catch (error) {
+      toast(error?.message || "بازی آزاد شروع نشد", 3000);
+      window.show?.("scr-setup");
+      return false;
+    } finally { Q.busy = false; }
+  }
+
   async function resumeRound(payload) {
     if (Q.busy || !payload?.active) return false;
     Q.busy = true;
@@ -332,6 +362,7 @@
 
   function startClock() {
     clearInterval(Q.timer);
+    if (Q.practice) return;
     Q.lastTick = performance.now();
     Q.timer = setInterval(() => {
       if (!Q.running) return;
@@ -353,25 +384,33 @@
     const go = $("btn-go");
     if (go) { go.disabled = true; go.textContent = "زمان در حال شروع…"; }
     try {
-      const started = await window.PTG_API.startRound();
+      const practicePreviewMs = Q.practice && Q.game?.mode === "flash"
+        ? Math.max(0, Number(Q.game.data?.preview_seconds || 5)) * 1000 : 0;
+      const started = Q.practice
+        ? { game: Q.game, fixed: Q.serverFixed, mistakes: 0, shields_left: 0, seconds_left: 0,
+            score_preview: 0, ui_state: {}, preview_remaining_ms: practicePreviewMs }
+        : await window.PTG_API.startRound();
       if (!started.game?.mode || !started.game?.data) throw new Error("دادهٔ بازی از سرور دریافت نشد");
       Q.game = started.game;
       Q.data = started.game.data;
       Q.serverFixed = Number(started.fixed ?? Q.payload.progress?.fixed ?? 0);
+      Q.serverScore = Number(started.score_preview ?? Q.payload.progress?.score_preview ?? Q.serverScore ?? 0);
       Q.responseUnits = Q.serverFixed;
       Q.mistakes = Number(started.mistakes ?? Q.payload.progress?.mistakes ?? 0);
-      Q.serverExhausted = Q.mistakes > Number(Q.payload.shields || 0);
-      Q.shields = Number(started.shields_left ?? Math.max(0, Number(Q.payload.shields || 0) - Q.mistakes));
+      Q.serverExhausted = !Q.practice && Q.mistakes > Number(Q.payload.shields || 0);
+      Q.shields = Q.practice ? 0 : Number(started.shields_left ?? Math.max(0, Number(Q.payload.shields || 0) - Q.mistakes));
       restoreUiState(started.ui_state || Q.payload.ui_state);
       Q.remaining = Number(started.seconds_left || 0);
-      Q.running = true; Q.timeoutPending = !!started.expired;
+      Q.running = true; Q.timeoutPending = !Q.practice && !!started.expired;
       Q.flashDone = Q.game.mode === "flash" && Number(started.preview_remaining_ms || 0) <= 0;
       Q.busy = false;
       window.ov?.("ov-ready", false);
       renderMode();
       updateHud();
       startClock();
-      status(`ادامهٔ دور: ${Q.game.name || "چالش"} · ${ROUND_TASKS[Q.game.mode]?.task || "چالش این دور"}؛ پیشرفت و شیلدها از سرور بازیابی شدند.`);
+      status(Q.practice
+        ? "بازی آزاد است؛ اشتباه‌ها فرصت تمرین‌اند و هیچ امتیازی در جدول مسابقه ثبت نمی‌شود."
+        : `ادامهٔ دور: ${Q.game.name || "چالش"} · ${ROUND_TASKS[Q.game.mode]?.task || "چالش این دور"}؛ پیشرفت و شیلدها از سرور بازیابی شدند.`);
       if (Q.game.mode === "flash" && Number(started.preview_remaining_ms || 0) > 0) {
         const previewMs = Number(started.preview_remaining_ms);
         status(`حافظه‌ات را آماده کن · ${fa(Math.ceil(previewMs / 1000))} ثانیه`);
@@ -383,7 +422,7 @@
           status("کد پنهان شد؛ حالا خروجی را از حافظه انتخاب کن.");
         }, previewMs);
       }
-      if (started.expired || Q.remaining <= 0) finishRound(null, true, "time");
+      if (!Q.practice && (started.expired || Q.remaining <= 0)) finishRound(null, true, "time");
     } catch (e) {
       Q.running = false;
       error(e.message || "شروع زمان ناموفق بود");
@@ -397,14 +436,17 @@
     Q.busy = true;
     Q.currentResponse = response;
     try {
-      const result = await window.PTG_API.progress(response, captureUiState());
+      const result = Q.practice
+        ? await window.PTG_API.freePlayProgress(Q.practiceToken, response)
+        : await window.PTG_API.progress(response, captureUiState());
       Q.serverFixed = Number(result.correct_units || 0);
+      Q.serverScore = Number(result.score_preview ?? Q.serverScore ?? 0);
       Q.responseUnits = Number(result.response_units ?? result.correct_units ?? 0);
       Q.mistakes = Number(result.mistakes || 0);
-      Q.serverExhausted = !!result.exhausted;
+      Q.serverExhausted = !Q.practice && !!result.exhausted;
       Q.remaining = Number(result.remaining || 0);
       Q.lastTick = performance.now();
-      Q.timeoutPending = Q.remaining <= 0;
+      Q.timeoutPending = !Q.practice && Q.remaining <= 0;
       updateHud();
       return result;
     } catch (e) {
@@ -427,6 +469,12 @@
     // The response was already graded and counted by the preceding server call.
     // Never send a second, client-labelled "mistake" request.
     if (Q.timeoutPending || !Q.running) return;
+    if (Q.practice) {
+      if (message) status(`${message} · حالت تمرین: می‌توانی دوباره تلاش کنی.`);
+      reset?.();
+      renderMode(); updateHud();
+      return;
+    }
     if (Q.serverExhausted || Q.shields <= 0) {
       await finishRound(response, true, "mistake");
       return;
@@ -452,12 +500,14 @@
       return finishRound(response, false, "win");
     }
     const timedOut = Q.timeoutPending;
-    const hasShield = Q.shields > 0 && !Q.serverExhausted;
+    const hasShield = Q.practice || (Q.shields > 0 && !Q.serverExhausted);
     Q.choiceFeedback = { id, correct: false, hold: timedOut || !hasShield };
     Q.eliminated.add(id);
     if (hasShield && !timedOut) {
-      Q.shields--;
-      status("این گزینه نادرست بود و قرمز شد؛ یک شیلد کم شد. گزینهٔ دیگری را امتحان کن.");
+      if (!Q.practice) Q.shields--;
+      status(Q.practice
+        ? "این گزینه نادرست بود و قرمز شد؛ در بازی آزاد گزینهٔ دیگری را امتحان کن."
+        : "این گزینه نادرست بود و قرمز شد؛ یک شیلد کم شد. گزینهٔ دیگری را امتحان کن.");
       await persistUiState();
       renderMode(); updateHud();
       return;
@@ -476,7 +526,9 @@
     Q.busy = true;
     clearInterval(Q.timer); clearTimeout(Q.previewTimer);
     updateHud();
-    const result = await window.PTG_API.finish({ response: response || undefined, forfeit, reason });
+    const result = Q.practice
+      ? await window.PTG_API.freePlayFinish(Q.practiceToken, { response: response || undefined, forfeit, reason })
+      : await window.PTG_API.finish({ response: response || undefined, forfeit, reason });
     Q.busy = false;
     if (!result?.ok) {
       if (result?.status === 409) {
@@ -495,13 +547,16 @@
     }
     Q.finishing = false;
     Q.running = false;
-    window.PTG_ON.roundToken = "";
-    const progress = await window.PTGSyncStageState?.().catch?.(() => null);
-    const nextLabel = progress?.next_mode
+    if (Q.practice) Q.practiceToken = "";
+    else window.PTG_ON.roundToken = "";
+    const progress = Q.practice ? null : await window.PTGSyncStageState?.().catch?.(() => null);
+    const nextLabel = Q.practice ? "بازگشت به خانه" : (progress?.next_mode
       ? `ادامهٔ مسابقه · بازی ${fa(progress.next_index)} از ${fa(progress.games_total)}`
-      : "بازگشت به مسابقه";
+      : "بازگشت به مسابقه");
     ["btn-next-vol", "btn-lose-next"].forEach((id) => { if ($(id)) $(id).textContent = nextLabel; });
-    const summary = `${window.PTG_ON.playerName || "بازیکن"} · امتیاز تأییدشده: ${fa(result.score)} · ${fa(result.correct_lines)}/${fa(result.total_lines)} واحد`;
+    const summary = Q.practice
+      ? `${window.PTG_ON.playerName || "بازیکن"} · بازی آزاد · ${fa(result.correct_lines)}/${fa(result.total_lines)} واحد · بدون امتیاز در جدول`
+      : `${window.PTG_ON.playerName || "بازیکن"} · امتیاز تأییدشده: ${fa(result.score)} · ${fa(result.correct_lines)}/${fa(result.total_lines)} واحد`;
     const totalSummary = progress
       ? ` · ${fa(progress.games_played)} از ${fa(progress.games_total)} بازی ثبت شد · مجموع مسابقه ${fa(progress.score)} امتیاز`
       : "";
@@ -536,6 +591,11 @@
 
   async function continueOrReturn(which = "win") {
     window.ov?.("ov-win", false); window.ov?.("ov-lose", false);
+    if (Q.practice) {
+      Q.practice = false; Q.practiceToken = "";
+      window.show?.("scr-setup");
+      return;
+    }
     const progress = window.PTG_ON.progress || await window.PTGSyncStageState?.();
     if (progress?.next_mode) {
       try {
@@ -547,19 +607,28 @@
   }
   function stopContest(which) {
     window.ov?.(`ov-${which}`, false);
+    if (Q.practice) {
+      Q.practice = false; Q.practiceToken = "";
+      window.show?.("scr-setup");
+      return;
+    }
     window.show?.("scr-setup");
     toast("نتایج ثبت‌شده محفوظ است؛ هر زمان خواستی می‌توانی ادامه بدهی.", 2600);
   }
   async function quitRound() {
     if (Q.busy || Q.finishing) return;
     if (!window.PTG_ON.roundToken) { window.show?.("scr-setup"); return; }
-    if (!confirm("از مسابقه خارج شوی؟ پیشرفت تأییدشده ثبت می‌شود و صفحهٔ نتیجه را می‌بینی.")) return;
+    if (!confirm(Q.practice
+      ? "از بازی آزاد خارج شوی؟ نتیجه‌ای در جدول مسابقه ثبت نمی‌شود."
+      : "از مسابقه خارج شوی؟ پیشرفت تأییدشده ثبت می‌شود و صفحهٔ نتیجه را می‌بینی.")) return;
     await finishRound(null, true, "quit");
   }
 
   async function finishByChoice() {
     if (Q.busy || Q.finishing || !Q.running) return;
-    if (!confirm("این دور با پیشرفت فعلی ثبت و تمام شود؟ این پایان، برد یا باخت محسوب نمی‌شود.")) return;
+    if (!confirm(Q.practice
+      ? "تمرین همین حالا تمام شود؟ نتیجه در جدول مسابقه ثبت نمی‌شود."
+      : "این دور با پیشرفت فعلی ثبت و تمام شود؟ این پایان، برد یا باخت محسوب نمی‌شود.")) return;
     await finishRound(Q.currentResponse || null, false, "finish");
   }
 
@@ -1208,7 +1277,10 @@
     if (window.S) window.S.mode = "ptg-online";
   }
 
-  window.PTGQuizClient = { attach, newRound, resumeRound };
+  window.PTGQuizClient = {
+    attach, newRound, resumeRound, startPractice,
+    isPracticeActive: () => Q.practice,
+  };
   window.newRound = newRound;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", attach, { once: true });
   else attach();
