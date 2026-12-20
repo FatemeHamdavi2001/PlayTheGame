@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,7 @@ from urllib.request import Request, urlopen
 class AccessTest(unittest.TestCase):
     def setUp(self):
         data = tempfile.TemporaryDirectory()
+        self.data = data
         self.addCleanup(data.cleanup)
         self.password = secrets.token_urlsafe(24)
         app = subprocess.Popen(
@@ -53,6 +55,11 @@ srv.serve_forever()
         raw, _ = self.request(path, body, token, status)
         return json.loads(raw)
 
+    def private_for(self, round_id):
+        with sqlite3.connect(Path(self.data.name) / 'ptg.sqlite3') as con:
+            raw = con.execute('SELECT game_data FROM rounds WHERE id=?', (round_id,)).fetchone()[0]
+        return json.loads(raw)['private']
+
     def test_shared_login_and_stage(self):
         for route in ('active', 'scores', 'profile', 'my-stage', 'topics', 'me'):
             self.api(route, status=401)
@@ -64,6 +71,12 @@ srv.serve_forever()
             self.assertIn(b'id="scr-setup"', page_html)
             self.assertIn(b'calendar: "persian"', page_html)
             self.assertIn(b'timeZone: "Asia/Tehran"', page_html)
+        with urlopen(app_url + 'organizer', timeout=5) as page:
+            self.assertEqual(page.status, 200)
+            organizer_html = page.read()
+            self.assertIn(b'id="admin-login"', organizer_html)
+            self.assertIn(b'id="panel"', organizer_html)
+            self.assertNotIn(b'id="scr-setup"', organizer_html)
         account = dict(username='Admin', first_name='سارا', last_name='آزمایشی',
                        student_id='40111111', phone='09120000000', major='علوم کامپیوتر',
                        password=secrets.token_hex(12) + 'aA1')
@@ -84,37 +97,40 @@ srv.serve_forever()
         account['username'] = 'student'
         player = self.api('register', account)['player_token']
         self.api('admin/active', {}, player, 403)
-        self.api('admin/active', dict(games=['predict', 'unknown'], stage=3), admin['token'], 400)
-        self.api('admin/active', dict(games=['predict', 'sort'], stage=3, lang='py', open=1), admin['token'])
+        self.api('admin/active', dict(games=['predict', 'sort'], stage=3, lang='py', open=1), admin['token'], 400)
+        self.api('admin/active', dict(games=['sort', 'predict', 'graph', 'flash'], stage=3), admin['token'], 400)
+        self.api('admin/active', dict(games=['sort', 'predict', 'flash', 'tree'], stage=3), admin['token'], 400)
+        games = ['sort', 'predict', 'flash', 'graph']
+        self.api('admin/active', dict(games=games, mode='sort', stage=3, lang='py', open=1), admin['token'])
         active = self.api('active', token=player)
-        self.assertEqual(active['games'], ['predict', 'sort'])
+        self.assertEqual(active['games'], games)
         game = self.api('begin-round', {}, player)
-        self.assertEqual((game['mode'], game['game_index'], game['games_total']), ('predict', 1, 2))
+        self.assertEqual((game['mode'], game['game_index'], game['games_total']), ('sort', 1, 4))
         self.assertNotIn('data', game['game'], 'question data must stay hidden until the server starts the round')
-        started = self.api('round-start', {'round_token': game['round_token']}, player)
-        choices = started['game']['data']['choices']
-        correct = next(option for option in choices if option['text'] == '[2, 4, 6]')
-        answer = dict(round_token=game['round_token'], response={'choice': correct['id']})
+        self.api('round-start', {'round_token': game['round_token']}, player)
+        private = self.private_for(game['round_id'])
+        answer = dict(round_token=game['round_token'], response={'order': private['order']})
         self.api('finish-round', answer, status=401)
         self.assertTrue(self.api('finish-round', answer, player)['win'])
         self.api('finish-round', answer, player, 409)
         progress = self.api('my-stage', token=player)
         self.assertFalse(progress['played'])
-        self.assertEqual((progress['games_played'], progress['next_mode']), (1, 'sort'))
+        self.assertEqual((progress['games_played'], progress['next_mode']), (1, 'predict'))
         board = self.api('scores', token=player)
-        self.assertEqual((board[0]['games_played'], board[0]['games_total']), (1, 2))
+        self.assertEqual((board[0]['games_played'], board[0]['games_total']), (1, 4))
 
         # Quitting the second game records its partial score but preserves game one.
         second = self.api('begin-round', {}, player)
-        self.assertEqual((second['mode'], second['game_index']), ('sort', 2))
+        self.assertEqual((second['mode'], second['game_index']), ('predict', 2))
         partial = self.api('finish-round', dict(round_token=second['round_token'], forfeit=True), player)
         self.assertTrue(partial['ok'])
         progress = self.api('my-stage', token=player)
-        self.assertTrue(progress['played'])
-        self.assertEqual((progress['games_played'], progress['games_total']), (2, 2))
-        self.api('begin-round', {}, player, 403)
+        self.assertFalse(progress['played'])
+        self.assertEqual((progress['games_played'], progress['games_total']), (2, 4))
+        third = self.api('begin-round', {}, player)
+        self.assertEqual((third['mode'], third['game_index']), ('flash', 3))
         board = self.api('scores', token=player)
-        self.assertEqual((len(board), board[0]['games_played'], board[0]['games_total']), (1, 2, 2))
+        self.assertEqual((len(board), board[0]['games_played'], board[0]['games_total']), (1, 2, 4))
         results = self.api('admin/results', token=admin['token'])
         self.assertEqual(len(results['rows']), 2)
         self.assertEqual([row['win'] for row in results['rows']], [1, 0])

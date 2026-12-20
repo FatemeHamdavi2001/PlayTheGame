@@ -470,3 +470,33 @@ html, body { scroll-behavior: auto !important; }
   box-shadow: none !important;
 }
 #ptg-admin-root :focus-visible { outline: 2px solid #5725af !important; outline-offset: 2px; }
+
+/* Standalone organizer sign-in and the expanded prize-management workspace. */
+#ptg-admin-root .admin-login{min-height:100dvh;display:grid;place-items:center;padding:24px;color:#eaf5ff}
+#ptg-admin-root .admin-login-card{width:min(460px,100%);padding:clamp(22px,5vw,40px);border:1px solid rgba(100,176,245,.3);border-radius:22px;background:linear-gradient(150deg,#10203e,#09162d);box-shadow:0 24px 70px rgba(0,0,0,.36)}
+#ptg-admin-root .admin-login-card .mark{margin:0 auto 16px;background:linear-gradient(135deg,#42dfff,#8f6fff);color:#081426}
+#ptg-admin-root .admin-kicker{margin:0 0 4px;color:#69ddff;font:700 .7rem var(--f-code);letter-spacing:.14em;text-align:center}
+#ptg-admin-root .admin-login-card h1{margin:0 0 8px;color:#f5f8ff;font:1.55rem var(--f-title);text-align:center}
+#ptg-admin-root .admin-login-card .hint{text-align:center;margin:0 0 20px}
+#ptg-admin-root .admin-login-card label{display:block;margin:12px 0 5px;color:#d4e5f8;font-size:.82rem}
+#ptg-admin-root .admin-login-card input{color:#eff7ff;background:#08152c;border:1px solid rgba(102,165,231,.34);border-radius:11px;box-shadow:none}
+#ptg-admin-root .admin-login-card #admin-login-status{min-height:1.4em;color:#ffb5c4;font-size:.8rem}
+#ptg-admin-root .admin-login-card .btn{width:100%;margin-top:8px}
+#ptg-admin-root .reward-picker-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0}
+#ptg-admin-root .reward-picker-actions>span{color:#b9d1eb;font-size:.78rem;font-weight:700}
+#ptg-admin-root .reward-player-picker{display:grid;gap:7px;max-height:320px;overflow:auto;padding:8px;border:1px solid rgba(101,162,224,.2);border-radius:13px;background:rgba(5,14,29,.52)}
+#ptg-admin-root .reward-player-option{display:grid;grid-template-columns:20px minmax(0,1fr) 22px;align-items:center;gap:10px;padding:9px 10px;border:1px solid rgba(101,162,224,.2);border-radius:11px;background:rgba(17,33,60,.78);color:#eaf5ff;cursor:pointer}
+#ptg-admin-root .reward-player-option:has(input:checked){border-color:#48ddff;background:rgba(25,62,91,.72)}
+#ptg-admin-root .reward-player-option input{width:18px;height:18px;min-height:18px;margin:0;accent-color:#48ddff}
+#ptg-admin-root .reward-player-option b,#ptg-admin-root .reward-player-option small{display:block;overflow-wrap:anywhere}
+#ptg-admin-root .reward-player-option small{margin-top:2px;color:#9bb6d5;font-size:.7rem;direction:auto}
+#ptg-admin-root .reward-player-check{display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:rgba(72,221,255,.12);color:#48ddff;font-weight:900;opacity:0}
+#ptg-admin-root .reward-player-option:has(input:checked) .reward-player-check{opacity:1}
+#ptg-admin-root .reward-rank-help{display:grid;gap:8px;margin:14px 0;padding:13px;border:1px solid rgba(101,162,224,.2);border-radius:14px;background:rgba(8,20,40,.55)}
+#ptg-admin-root .reward-rank-help p{margin:0;color:#dcecff;font-size:.86rem}
+#ptg-admin-root #admin-rewards-table td small{display:block;margin-top:3px;color:#99b5d5;font-size:.68rem}
+#ptg-admin-root .reward-value,#ptg-admin-root .reward-secret code{display:inline-block;max-width:34ch;padding:3px 6px;border:1px solid rgba(101,162,224,.2);border-radius:6px;background:rgba(4,11,24,.65);color:#bdefff;font: .72rem var(--f-code);white-space:pre-wrap;overflow-wrap:anywhere}
+#ptg-admin-root .reward-secret{margin:5px 0!important}
+#ptg-admin-root .reward-secret b{color:#b9d1eb;font-size:.7rem}
+#ptg-admin-root #results-reset-dialog .purge-warning{margin:12px 0;padding:12px;border-inline-start:4px solid #ff6784;border-radius:10px;background:rgba(100,26,48,.3);color:#ffd6df;font-weight:800}
+@media(max-width:520px){#ptg-admin-root .admin-login{padding:14px}#ptg-admin-root .admin-login-card{padding:22px 18px}#ptg-admin-root .reward-picker-actions{align-items:stretch}#ptg-admin-root .reward-picker-actions .btn{width:100%}}

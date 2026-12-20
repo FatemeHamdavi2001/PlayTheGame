@@ -481,67 +481,9 @@
   }
 
   async function openAdminPanel() {
-    const token = sessionStorage.getItem("ptg.admin");
-    if (!token) return false;
-    let root = document.getElementById("ptg-admin-root");
-    if (!root) {
-      root = document.createElement("div");
-      root.id = "ptg-admin-root";
-      document.body.appendChild(root);
-    }
-    let response;
-    try {
-      response = await fetch("/api/admin/panel", {
-        headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
-      });
-    } catch {
-      showAdminShellError(root, "ارتباط با سرور برقرار نشد. اتصال را بررسی کن و دوباره تلاش کن.");
-      document.body.classList.remove("auth-pending");
-      return true;
-    }
-    if (response.status === 401 || response.status === 403) {
-      sessionStorage.removeItem("ptg.admin");
-      root.remove();
-      return false;
-    }
-    if (!response.ok) {
-      showAdminShellError(root, `دریافت پنل با خطای ${response.status} روبه‌رو شد.`);
-      document.body.classList.remove("auth-pending");
-      return true;
-    }
-    let html;
-    try { html = await response.text(); }
-    catch {
-      showAdminShellError(root, "پاسخ پنل قابل خواندن نبود. اتصال را بررسی کن و دوباره تلاش کن.");
-      document.body.classList.remove("auth-pending");
-      return true;
-    }
-    // Start with a fresh mount host: a retry may follow a prior partial mount,
-    // whose dataset flags and delegated listeners belong to the old DOM tree.
-    const freshRoot = document.createElement("div");
-    freshRoot.id = "ptg-admin-root";
-    freshRoot.innerHTML = html;
-    root.replaceWith(freshRoot);
-    root = freshRoot;
-    if (!document.getElementById("ptg-admin-css")) {
-      const css = document.createElement("link");
-      css.rel = "stylesheet"; css.href = "/admin.css"; css.id = "ptg-admin-css";
-      document.head.appendChild(css);
-    }
-    document.body.classList.remove("auth-pending");
-    if (typeof window.PTGAdminMount === "function") {
-      window.PTGAdminMount();
-    } else {
-      document.getElementById("ptg-admin-js")?.remove();
-      const script = document.createElement("script");
-      script.src = "/admin.js"; script.id = "ptg-admin-js";
-      script.onload = () => {
-        if (typeof window.PTGAdminMount === "function") window.PTGAdminMount();
-        else showAdminShellError(root, "فایل پنل بارگذاری شد اما راه‌اندازی آن کامل نشد.");
-      };
-      script.onerror = () => showAdminShellError(root, "فایل پنل مدیریت دریافت نشد. دوباره تلاش کن یا به بازی برگرد.");
-      document.body.appendChild(script);
-    }
+    if (!sessionStorage.getItem("ptg.admin")) return false;
+    // Keep the organizer UI on its own route and document, never over the player lobby.
+    location.replace("/organizer");
     return true;
   }
 

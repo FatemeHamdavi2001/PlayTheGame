@@ -168,6 +168,9 @@ BUILDERS = {
     "konigsberg": _konigsberg, "schedule": _schedule,
 }
 
+# ترتیب رسمی مسابقه را تغییر نده؛ بازی‌های تمرینی آزاد می‌توانند حالت‌های دیگری داشته باشند.
+COMPETITION_GAMES = ("sort", "predict", "flash", "graph")
+
 MODE_NAMES = {
     "sort": "مرتب‌سازی کد", "predict": "حدس خروجی", "flash": "فینال حافظه‌ای",
     "graph": "مسیر گمشده", "tree": "ترتیب پیمایش درخت", "stack": "پشته و پرانتزها",

@@ -135,7 +135,7 @@
     if (legacyProg) legacyProg.style.display = "none";
     const hudFill = $("hud-fill");
     if (hudFill) hudFill.style.display = "none";
-    setText("hud-clock", Q.practice ? "∞" : formatClock(Q.remaining));
+    setText("hud-clock", Q.practice ? "بدون محدودیت زمان" : formatClock(Q.remaining));
     const clock = $("hud-clock");
     if (clock) clock.classList.toggle("warn", !Q.practice && Q.running && Q.remaining <= 6);
     const inner = Q.root.querySelector(".q-progress i");
@@ -407,6 +407,10 @@
         return true;
       }
       window.ov?.("ov-ready", false);
+      // The resume lock protects the asynchronous restore itself. Release it
+      // before rendering so restored interactive controls (including array
+      // buttons) are not left disabled after reload.
+      Q.busy = false;
       renderMode(); updateHud();
       status("تمرین قبلی با همان بازی و پیشرفت ذخیره‌شده بازیابی شد؛ این نتیجه در جدول مسابقه ثبت نمی‌شود.");
       const previewRemaining = Math.max(0, Number(payload.preview_remaining_ms || 0));
@@ -951,7 +955,11 @@
     if (Q.busy || !Q.running) return;
     Q.treeOrder.push(id);
     const response = { order: Q.treeOrder.slice() };
-    const result = await report(response);
+    const pendingCheck = report(response);
+    // report sets Q.busy before its first await. Re-render immediately so all
+    // remaining tree nodes visibly lock while the server checks the sequence.
+    renderMode();
+    const result = await pendingCheck;
     if (!result) {
       if (Q.treeOrder[Q.treeOrder.length - 1] === id) Q.treeOrder.pop();
       renderMode();

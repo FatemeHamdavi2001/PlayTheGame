@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 from src import antifraud
+from src.puzzles import COMPETITION_GAMES
 
 DATA_DIR = Path(os.environ.get("DATA_DIR") or (Path(__file__).resolve().parent.parent / "data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -294,6 +295,35 @@ def init() -> None:
                 con.execute(f"ALTER TABLE rounds ADD COLUMN {add[0]} {add[1]}")
         if "seen_at_ms" not in cols:
             con.execute("UPDATE rounds SET seen_at_ms=seen_at*1000 WHERE seen_at IS NOT NULL")
+        reward_cols = {r["name"] for r in con.execute("PRAGMA table_info(player_rewards)")}
+        for add in [
+            ("reward_type", "TEXT NOT NULL DEFAULT 'other'"),
+            ("value", "TEXT NOT NULL DEFAULT ''"),
+            ("status", "TEXT NOT NULL DEFAULT 'awarded'"),
+            ("delivery_status", "TEXT NOT NULL DEFAULT 'pending'"),
+            ("delivered_at", "INTEGER"),
+            ("updated_at", "INTEGER NOT NULL DEFAULT 0"),
+            ("award_stage", "INTEGER"),
+            ("award_rank", "INTEGER"),
+            ("source", "TEXT NOT NULL DEFAULT 'manual'"),
+        ]:
+            if add[0] not in reward_cols:
+                con.execute(f"ALTER TABLE player_rewards ADD COLUMN {add[0]} {add[1]}")
+        con.execute("UPDATE player_rewards SET updated_at=created_at WHERE updated_at=0")
+        con.execute("CREATE INDEX IF NOT EXISTS idx_player_rewards_type_status ON player_rewards(reward_type,status,delivery_status,created_at DESC)")
+        con.execute("CREATE INDEX IF NOT EXISTS idx_player_rewards_stage_rank ON player_rewards(award_stage,award_rank)")
+        active_row = con.execute("SELECT value FROM settings WHERE key='active'").fetchone()
+        if active_row:
+            try:
+                active = json.loads(active_row["value"])
+            except (TypeError, ValueError):
+                active = None
+            if isinstance(active, dict) and (active.get("games") != list(COMPETITION_GAMES)
+                                             or active.get("mode") != COMPETITION_GAMES[0]):
+                active["games"] = list(COMPETITION_GAMES)
+                active["mode"] = COMPETITION_GAMES[0]
+                con.execute("UPDATE settings SET value=?,updated_at=? WHERE key='active'",
+                            (json.dumps(active, ensure_ascii=False), int(time.time())))
     _ready["initialized"] = True
 
 
@@ -930,7 +960,7 @@ def top_scores(limit: int = 20):
 
 # ---------------- settings (مسابقهٔ فعال) ----------------
 ACTIVE_DEFAULT = {
-    "mode": "sort", "lang": "js", "level": 2,
+    "mode": COMPETITION_GAMES[0], "games": list(COMPETITION_GAMES), "lang": "js", "level": 2,
     "time": 30, "shields": 1, "bonus": 2, "stage": 1, "open": 0,
     "title": "مرحلهٔ ۱",
     "auto": 0, "start_at": 0, "end_at": 0,
@@ -1146,17 +1176,58 @@ def update_score(score_id: int, score: int, win: int, outcome: str | None = None
 
 
 def add_player_reward(player_id: int, kind: str, title: str, message: str = "",
-                      emoji: str = "🎁", created_by: str = "admin") -> int | None:
+                      emoji: str = "🎁", created_by: str = "admin", *,
+                      reward_type: str = "other", value: str = "", status: str = "awarded",
+                      delivery_status: str = "pending", award_stage: int | None = None,
+                      award_rank: int | None = None, source: str = "manual") -> int | None:
+    now = int(time.time())
     with connect() as con:
         con.execute("BEGIN IMMEDIATE")
-        if not con.execute("SELECT 1 FROM players WHERE id=?", (player_id,)).fetchone():
+        if not con.execute("SELECT 1 FROM players WHERE id=?", (int(player_id),)).fetchone():
             return None
         cur = con.execute(
-            "INSERT INTO player_rewards(player_id,kind,title,message,emoji,created_at,created_by) "
-            "VALUES (?,?,?,?,?,?,?)",
-            (player_id, kind, title, message, emoji, int(time.time()), created_by),
+            """INSERT INTO player_rewards
+               (player_id,kind,title,message,emoji,created_at,created_by,reward_type,value,status,
+                delivery_status,delivered_at,updated_at,award_stage,award_rank,source)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (int(player_id), kind, title, message, emoji, now, created_by, reward_type, value,
+             status, delivery_status, now if delivery_status == "delivered" else None,
+             now, award_stage, award_rank, source),
         )
         return int(cur.lastrowid)
+
+
+def bulk_add_player_rewards(player_ids: list[int], *, kind: str, reward_type: str,
+                            title: str, value: str, message: str, emoji: str,
+                            status: str, delivery_status: str, created_by: str = "admin",
+                            award_stage: int | None = None, award_rank: int | None = None,
+                            source: str = "bulk") -> list[int] | None:
+    """Atomically grant one identical reward to a verified set of players."""
+    ids = list(dict.fromkeys(int(pid) for pid in player_ids))
+    if not ids or len(ids) > 250:
+        return None
+    now = int(time.time())
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        marks = ",".join("?" for _ in ids)
+        present = {int(row[0]) for row in con.execute(
+            f"SELECT id FROM players WHERE id IN ({marks})", ids,
+        ).fetchall()}
+        if present != set(ids):
+            return None
+        reward_ids = []
+        for pid in ids:
+            cur = con.execute(
+                """INSERT INTO player_rewards
+                   (player_id,kind,title,message,emoji,created_at,created_by,reward_type,value,status,
+                    delivery_status,delivered_at,updated_at,award_stage,award_rank,source)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (pid, kind, title, message, emoji, now, created_by, reward_type, value, status,
+                 delivery_status, now if delivery_status == "delivered" else None,
+                 now, award_stage, award_rank, source),
+            )
+            reward_ids.append(int(cur.lastrowid))
+        return reward_ids
 
 
 def count_player_rewards(player_id: int) -> int:
@@ -1165,32 +1236,137 @@ def count_player_rewards(player_id: int) -> int:
     return int(row[0]) if row else 0
 
 
+_REWARD_SELECT = """SELECT pr.id, pr.player_id, COALESCE(p.name,'') AS player_name,
+    COALESCE(p.username,'') AS username, pr.kind, pr.reward_type, pr.title, pr.value,
+    pr.message, pr.emoji, pr.status, pr.delivery_status, pr.created_at, pr.delivered_at,
+    pr.updated_at, pr.award_stage, pr.award_rank, pr.source
+    FROM player_rewards pr LEFT JOIN players p ON p.id=pr.player_id"""
+
+
 def list_player_rewards(player_id: int, limit: int = 100, offset: int = 0) -> list[dict]:
     with connect() as con:
         rows = con.execute(
-            "SELECT id, player_id, kind, title, message, emoji, created_at "
-            "FROM player_rewards WHERE player_id=? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
-            (player_id, max(1, min(100, int(limit))), max(0, int(offset))),
+            _REWARD_SELECT + " WHERE pr.player_id=? ORDER BY pr.created_at DESC, pr.id DESC LIMIT ? OFFSET ?",
+            (int(player_id), max(1, min(100, int(limit))), max(0, int(offset))),
         ).fetchall()
     return [dict(row) for row in rows]
+
+
+def _reward_filter(search: str = "", status: str | None = None,
+                   delivery_status: str | None = None) -> tuple[str, tuple]:
+    clauses = []
+    args: list[object] = []
+    if search:
+        like = f"%{search[:100]}%"
+        clauses.append("(pr.title LIKE ? OR p.name LIKE ? OR p.username LIKE ? OR pr.value LIKE ?)")
+        args.extend((like, like, like, like))
+    if status:
+        clauses.append("pr.status=?")
+        args.append(status)
+    if delivery_status:
+        clauses.append("pr.delivery_status=?")
+        args.append(delivery_status)
+    return (" WHERE " + " AND ".join(clauses) if clauses else "", tuple(args))
+
+
+def list_rewards(search: str = "", status: str | None = None,
+                 delivery_status: str | None = None, limit: int = 50,
+                 offset: int = 0) -> list[dict]:
+    where, args = _reward_filter(search, status, delivery_status)
+    query = _REWARD_SELECT + where + " ORDER BY pr.created_at DESC,pr.id DESC LIMIT ? OFFSET ?"
+    with connect() as con:
+        rows = con.execute(query, (*args, max(1, min(100, int(limit))), max(0, int(offset)))).fetchall()
+    return [dict(row) for row in rows]
+
+
+def count_rewards(search: str = "", status: str | None = None,
+                  delivery_status: str | None = None) -> int:
+    where, args = _reward_filter(search, status, delivery_status)
+    query = "SELECT COUNT(*) FROM player_rewards pr LEFT JOIN players p ON p.id=pr.player_id"
+    with connect() as con:
+        return int(con.execute(query + where, args).fetchone()[0])
+
+
+def update_player_reward(reward_id: int, values: dict,
+                         player_id: int | None = None) -> dict | None:
+    allowed = {"kind", "reward_type", "title", "value", "message", "emoji",
+               "status", "delivery_status", "award_stage", "award_rank", "source"}
+    updates = {key: value for key, value in values.items() if key in allowed}
+    if not updates:
+        return None
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        query = "SELECT * FROM player_rewards WHERE id=?"
+        args: tuple = (int(reward_id),)
+        if player_id is not None:
+            query += " AND player_id=?"
+            args += (int(player_id),)
+        row = con.execute(query, args).fetchone()
+        if not row:
+            return None
+        merged = dict(row)
+        merged.update(updates)
+        now = int(time.time())
+        delivered_at = merged.get("delivered_at")
+        if merged.get("delivery_status") == "delivered":
+            delivered_at = delivered_at or now
+        else:
+            delivered_at = None
+        assignments = ",".join(f"{key}=?" for key in updates)
+        parameters = [updates[key] for key in updates]
+        con.execute(
+            f"UPDATE player_rewards SET {assignments},delivered_at=?,updated_at=? WHERE id=?",
+            (*parameters, delivered_at, now, int(reward_id)),
+        )
+        result = con.execute(
+            _REWARD_SELECT + " WHERE pr.id=?", (int(reward_id),),
+        ).fetchone()
+    return dict(result) if result else None
 
 
 def delete_player_reward(reward_id: int, player_id: int | None = None) -> dict | None:
     with connect() as con:
         con.execute("BEGIN IMMEDIATE")
         query = "SELECT id, player_id, title FROM player_rewards WHERE id=?"
-        args: tuple = (reward_id,)
+        args: tuple = (int(reward_id),)
         if player_id is not None:
             query += " AND player_id=?"
-            args += (player_id,)
+            args += (int(player_id),)
         row = con.execute(query, args).fetchone()
         if not row:
             return None
-        con.execute("DELETE FROM player_rewards WHERE id=?", (reward_id,))
+        con.execute("DELETE FROM player_rewards WHERE id=?", (int(reward_id),))
         return dict(row)
 
 
-def _score_filter(stage: int | None = None, flagged: bool | None = None) -> tuple[str, tuple]:
+def stage_rankings(stage: int, limit: int = 10) -> list[dict]:
+    """Aggregate one best/first result per player and game for a stage ranking."""
+    with connect() as con:
+        rows = con.execute("""WITH per_game AS (
+            SELECT s.id, s.player_id, s.name, s.score, s.win, s.created_at, s.mode,
+                   ROW_NUMBER() OVER (PARTITION BY s.player_id,s.mode ORDER BY s.id ASC) AS n
+            FROM scores s
+            WHERE COALESCE(s.stage,0)=? AND s.player_id IS NOT NULL
+        )
+        SELECT player_id, MAX(name) AS name, SUM(score) AS score, SUM(win) AS wins,
+               COUNT(*) AS games_played, MIN(created_at) AS first_at
+        FROM per_game WHERE n=1
+        GROUP BY player_id
+        ORDER BY score DESC,games_played DESC,first_at ASC,player_id ASC LIMIT ?""",
+            (int(stage), max(1, min(10, int(limit))))).fetchall()
+    return [dict(row) for row in rows]
+
+
+def stage_number_exists(stage: int) -> bool:
+    with connect() as con:
+        row = con.execute("""SELECT 1 FROM scores WHERE COALESCE(stage,0)=?
+            UNION ALL SELECT 1 FROM rounds WHERE COALESCE(stage,0)=? LIMIT 1""",
+            (int(stage), int(stage))).fetchone()
+    return bool(row)
+
+
+def _score_filter(stage: int | None = None, flagged: bool | None = None,
+                  search: str = "") -> tuple[str, tuple]:
     clauses = []
     args: list = []
     if stage is not None:
@@ -1204,13 +1380,17 @@ def _score_filter(stage: int | None = None, flagged: bool | None = None) -> tupl
         clauses.append(has_flag)
     elif flagged is False:
         clauses.append("NOT " + has_flag)
+    if search:
+        like = f"%{str(search)[:100]}%"
+        clauses.append("(s.name LIKE ? OR EXISTS (SELECT 1 FROM players sp WHERE sp.id=s.player_id AND sp.name LIKE ?))")
+        args.extend((like, like))
     return (" WHERE " + " AND ".join(clauses) if clauses else "", tuple(args))
 
 
 def all_scores(limit: int | None = 200, offset: int = 0, *, stage: int | None = None,
-               flagged: bool | None = None) -> list[dict]:
-    """Admin results with optional stage/flag filters; limit=None exports all rows."""
-    where, filter_args = _score_filter(stage, flagged)
+               flagged: bool | None = None, search: str = "") -> list[dict]:
+    """Admin results with optional stage/flag/name filters; limit=None exports all rows."""
+    where, filter_args = _score_filter(stage, flagged, search)
     query = """SELECT s.id, s.name, COALESCE(p.username,'') AS username,
                    COALESCE(p.student_id,'') AS student_id, COALESCE(p.major,'') AS major,
                    COALESCE(s.stage,0) AS stage, s.mode, s.lang, s.level, s.lines,
@@ -1229,10 +1409,16 @@ def all_scores(limit: int | None = 200, offset: int = 0, *, stage: int | None = 
     return [dict(r) for r in rows]
 
 
-def count_scores(stage: int | None = None, flagged: bool | None = None) -> int:
-    where, args = _score_filter(stage, flagged)
+def count_scores(stage: int | None = None, flagged: bool | None = None,
+                 search: str = "") -> int:
+    where, args = _score_filter(stage, flagged, search)
     with connect() as con:
         return int(con.execute("SELECT COUNT(*) FROM scores s" + where, args).fetchone()[0])
+
+
+def count_score_players() -> int:
+    with connect() as con:
+        return int(con.execute("SELECT COUNT(DISTINCT player_id) FROM scores WHERE player_id IS NOT NULL").fetchone()[0])
 
 
 def score_stages() -> list[int]:
@@ -1300,14 +1486,32 @@ def export_csv() -> str:
     return buf.getvalue()
 
 
-def delete_all_scores() -> int:
-    """Reset results and their round/progress state together; preserve accounts/settings."""
+def delete_all_scores(stage: int | None = None) -> int:
+    """Reset contest results atomically while preserving accounts and settings.
+
+    A stage-scoped reset removes only completed rounds in that stage; an active
+    round is left untouched so the organizer cannot accidentally interrupt play.
+    """
     with connect() as con:
         con.execute("BEGIN IMMEDIATE")
-        n = int(con.execute("SELECT COUNT(*) FROM scores").fetchone()[0])
-        con.execute("DELETE FROM flags")
-        con.execute("DELETE FROM rounds")
-        con.execute("DELETE FROM scores")
+        if stage is None:
+            n = int(con.execute("SELECT COUNT(*) FROM scores").fetchone()[0])
+            con.execute("DELETE FROM flags")
+            con.execute("DELETE FROM rounds")
+            con.execute("DELETE FROM scores")
+            return n
+
+        n = int(con.execute(
+            "SELECT COUNT(*) FROM scores WHERE COALESCE(stage,0)=?", (int(stage),),
+        ).fetchone()[0])
+        con.execute("""DELETE FROM flags
+            WHERE score_id IN (SELECT id FROM scores WHERE COALESCE(stage,0)=?)
+               OR round_id IN (SELECT id FROM rounds
+                               WHERE COALESCE(stage,0)=? AND status NOT IN ('issued','playing'))""",
+            (int(stage), int(stage)))
+        con.execute("DELETE FROM scores WHERE COALESCE(stage,0)=?", (int(stage),))
+        con.execute("DELETE FROM rounds WHERE COALESCE(stage,0)=? AND status NOT IN ('issued','playing')",
+                    (int(stage),))
     return n
 
 

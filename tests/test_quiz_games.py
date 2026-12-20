@@ -361,6 +361,56 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual(first["rewards"][0]["title"], "جایزه 124")
         self.assertEqual(third["rewards"][-1]["title"], "جایزه 0")
 
+    def test_admin_reward_lifecycle_supports_bulk_filters_status_and_stage_awards(self):
+        profile = self.api("profile", token=self.player, method="GET")
+        player_id = profile["id"]
+        created = self.api("admin/rewards", {
+            "action": "bulk_award", "player_ids": [player_id], "kind": "gift",
+            "reward_type": "recharge_code", "title": "Test recharge 2026", "value": "PTG-ABC-2026",
+            "message": "برای شما", "status": "awarded", "delivery_status": "pending",
+        }, self.admin)
+        self.assertEqual((created["count"], len(created["reward_ids"])), (1, 1))
+        reward_id = created["reward_ids"][0]
+        listed = self.api("admin/rewards?search=Test&status=awarded&delivery_status=pending",
+                          token=self.admin, method="GET")
+        self.assertEqual((listed["total"], listed["rewards"][0]["value"]), (1, "PTG-ABC-2026"))
+
+        updated = self.api("admin/rewards", {
+            "action": "update", "reward_id": reward_id, "kind": "occasion",
+            "reward_type": "educational_subscription", "title": "اشتراک آموزشی",
+            "value": "https://example.invalid/redeem", "message": "تحویل شد",
+            "status": "redeemed", "delivery_status": "delivered",
+        }, self.admin)
+        self.assertEqual(updated["reward"]["delivery_status"], "delivered")
+        self.assertIsNotNone(updated["reward"]["delivered_at"])
+        self.api("admin/rewards", {"action": "delete", "reward_id": reward_id}, self.admin)
+        self.assertEqual(self.api("admin/rewards", token=self.admin, method="GET")["total"], 0)
+        self.api("admin/rewards", {
+            "action": "bulk_award", "player_ids": [player_id, 999999], "kind": "gift",
+            "reward_type": "ebook", "title": "کتاب", "status": "awarded", "delivery_status": "pending",
+        }, self.admin, 404)
+        self.assertEqual(self.api("admin/rewards", token=self.admin, method="GET")["total"], 0)
+
+        stage = 121
+        self.set_stage("sort", stage)
+        game = self.api("begin-round", {}, self.player)
+        self.api("round-start", {"round_token": game["round_token"]}, self.player)
+        private = self.private_for(game["round_id"])["private"]
+        self.api("finish-round", {
+            "round_token": game["round_token"], "response": {"order": private["order"]},
+        }, self.player)
+        ranked = self.api("admin/rewards", {
+            "action": "rank_award", "target": "rank", "stage": stage, "rank": 1,
+            "kind": "win", "reward_type": "digital_certificate", "title": "گواهی رتبهٔ اول",
+            "status": "awarded", "delivery_status": "pending",
+        }, self.admin)
+        self.assertEqual((ranked["player_id"], ranked["rank"], ranked["stage"]), (player_id, 1, stage))
+        raffle = self.api("admin/rewards", {
+            "action": "raffle", "stage": stage, "kind": "gift", "reward_type": "ebook",
+            "title": "جایزهٔ قرعه‌کشی", "status": "awarded", "delivery_status": "pending",
+        }, self.admin)
+        self.assertEqual((raffle["player_id"], raffle["pool_size"], raffle["source"]), (player_id, 1, "raffle"))
+
     def test_profile_hides_unearned_badges_and_admin_can_manage_player_rewards(self):
         profile = self.api("profile", token=self.player, method="GET")
         self.assertEqual(profile["badges"], {})
@@ -414,10 +464,18 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual(self.api("topics", token=self.player, method="GET")["topics"], profile["badge_names"])
 
     def set_stage(self, mode, stage, **extra):
+        # These tests exercise individual puzzle modes; seed the disposable DB
+        # directly so the public admin API can enforce the official lineup.
         body = {"games": [mode], "mode": mode, "stage": stage, "lang": "js", "level": 2,
-                "time": 30, "shields": 2, "bonus": 1, "open": 1}
+                "time": 30, "shields": 2, "bonus": 1, "open": 1,
+                "title": f"مرحلهٔ {stage}", "auto": 0, "start_at": 0, "end_at": 0}
         body.update(extra)
-        self.api("admin/active", body, self.admin)
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            con.execute(
+                "INSERT INTO settings(key,value,updated_at) VALUES('active',?,?) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at",
+                (json.dumps(body, ensure_ascii=False), int(time.time())),
+            )
 
     def private_for(self, round_id):
         with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
@@ -1013,15 +1071,16 @@ class QuizApiTest(unittest.TestCase):
     def test_admin_saves_return_the_server_canonical_stage_and_settings(self):
         title = "مرحله" * 25
         self.api("admin/active", {
-            "title": title, "stage": 0, "games": ["sort"], "mode": "sort", "lang": "js",
+            "title": title, "stage": 0, "games": ["sort", "predict", "flash", "graph"], "mode": "sort", "lang": "js",
             "level": 3, "time": 120, "shields": 3, "bonus": 6, "open": 1,
         }, self.admin, status=400)
         stage = self.api("admin/active", {
-            "title": title, "stage": 0, "games": ["sort"], "mode": "sort", "lang": "js",
+            "title": title, "stage": 0, "games": ["sort", "predict", "flash", "graph"], "mode": "sort", "lang": "js",
             "level": 3, "time": 60, "shields": 3, "bonus": 6, "open": 1,
         }, self.admin)["stage"]
         self.assertEqual(stage["title"], title[:60])
         self.assertEqual(stage["stage"], 1)
+        self.assertEqual(stage["games"], ["sort", "predict", "flash", "graph"])
         self.assertEqual((stage["time"], stage["shields"], stage["bonus"]), (60, 3, 6))
 
         partial = self.api("admin/active", {"title": "ویرایش جزئی"}, self.admin)["stage"]
@@ -1136,6 +1195,54 @@ class QuizApiTest(unittest.TestCase):
                          (3, 1, 0, True))
         self.assertEqual((predict["speed_rank"], predict["precision_rank"], predict["fewest_mistakes"]),
                          (2, 2, 1))
+
+    def test_stage_scoped_result_reset_preserves_other_stages_and_active_rounds(self):
+        def finish_sort(stage):
+            self.set_stage("sort", stage)
+            game = self.api("begin-round", {}, self.player)
+            self.api("round-start", {"round_token": game["round_token"]}, self.player)
+            private = self.private_for(game["round_id"])["private"]
+            self.assertTrue(self.api("finish-round", {
+                "round_token": game["round_token"], "response": {"order": private["order"]},
+            }, self.player)["win"])
+
+        finish_sort(132)
+        finish_sort(133)
+        other = self.api("register", {
+            "username": "resetscope", "first_name": "مرحله", "last_name": "دوم",
+            "student_id": "40999132", "phone": "09120001332", "major": "علوم کامپیوتر",
+            "password": secrets.token_urlsafe(15) + "aA1",
+        })["player_token"]
+        active = self.api("begin-round", {}, other)
+        self.assertEqual(active["mode"], "sort")
+
+        metadata = self.api("admin/results?page=1&page_size=1", token=self.admin, method="GET")
+        self.assertEqual((metadata["reset_total"], metadata["all_total"]), (2, 2))
+        self.assertEqual(metadata["stages"], [133, 132])
+        filtered = self.api("admin/results?stage=132&search=not-a-player", token=self.admin, method="GET")
+        self.assertEqual((filtered["total"], filtered["reset_total"], filtered["all_total"]), (0, 1, 2))
+        self.api("admin/results/reset", {
+            "confirmation": "wrong", "stage": 132,
+        }, self.admin, status=400)
+        self.assertEqual(self.api("admin/results?stage=132", token=self.admin, method="GET")["total"], 1)
+
+        reset = self.api("admin/results/reset", {
+            "confirmation": "حذف نتایج", "stage": 132,
+        }, self.admin)
+        self.assertEqual(reset["deleted"], 1)
+        self.assertEqual(self.api("admin/results?stage=132", token=self.admin, method="GET")["total"], 0)
+        self.assertEqual(self.api("admin/results?stage=133", token=self.admin, method="GET")["total"], 1)
+
+        reset = self.api("admin/results/reset", {
+            "confirmation": "حذف نتایج", "stage": 133,
+        }, self.admin)
+        self.assertEqual(reset["deleted"], 1)
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            self.assertEqual(con.execute(
+                "SELECT COUNT(*) FROM rounds WHERE status IN ('issued','playing') AND player_id=?",
+                (self.api("profile", token=other, method="GET")["id"],),
+            ).fetchone()[0], 1)
+
 
     def test_reset_clears_results_rounds_and_contest_progress(self):
         self.set_stage("predict", 90)

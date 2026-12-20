@@ -539,6 +539,10 @@ class H(BaseHTTPRequestHandler):
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)
                 return admin_api.player_rewards(self, q)
+            if p == "/api/admin/rewards":
+                if not admin_ok(self.headers):
+                    return self._fail("دسترسی ادمین لازم است", 403)
+                return admin_api.rewards_list(self, q)
             if p == "/api/admin/feedback":
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)
@@ -580,11 +584,13 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, _asset("admin.css", ADMIN_CSS), "text/css; charset=utf-8")
             if p == "/admin.js":
                 return self._send(200, _asset("admin.js", ADMIN_JS), "application/javascript; charset=utf-8")
+            if p in ("/organizer", "/organizer/"):
+                return admin_api.admin_page(self)
             if p in ("/", "/index.html", "/play-the-game.html", "/admin", "/admin/", "/admin.html"):
                 try:
                     data = GAME_FILE.read_bytes()
                 except FileNotFoundError:
-                    return self._fail("public/play-the-game.html ساخته نشده — npm run build", 503)
+                    return self._fail("public/play-the-game.html ساخته نشده — python3 scripts/build.py", 503)
                 return self._send(200, data, "text/html; charset=utf-8")
             return self._fail("not found", 404)
         except Exception as e:
@@ -683,6 +689,10 @@ class H(BaseHTTPRequestHandler):
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)
                 return admin_api.player_reward_action(self)
+            if p == "/api/admin/rewards":
+                if not admin_ok(self.headers):
+                    return self._fail("دسترسی ادمین لازم است", 403)
+                return admin_api.rewards_action(self)
             if p == "/api/admin/feedback":
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)

@@ -11,6 +11,25 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PracticeSchemaMigrationTest(unittest.TestCase):
+    def test_legacy_active_stage_migrates_to_the_official_game_order(self):
+        import json
+        with tempfile.TemporaryDirectory() as data_dir:
+            database = Path(data_dir) / "ptg.sqlite3"
+            with sqlite3.connect(database) as con:
+                con.execute("CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT NOT NULL,updated_at INTEGER NOT NULL)")
+                con.execute("INSERT INTO settings VALUES('active',?,?)", (
+                    json.dumps({"mode": "graph", "games": ["graph", "sort"], "open": 1}), 1700000000,
+                ))
+            subprocess.run(
+                [sys.executable, "-c", "from src import state; state.init()"],
+                cwd=ROOT, env=dict(os.environ, DATA_DIR=data_dir), check=True, timeout=15,
+            )
+            with sqlite3.connect(database) as con:
+                active = json.loads(con.execute("SELECT value FROM settings WHERE key='active'").fetchone()[0])
+            self.assertEqual(active["games"], ["sort", "predict", "flash", "graph"])
+            self.assertEqual(active["mode"], "sort")
+            self.assertEqual(active["open"], 1)
+
     def test_practice_tables_are_added_without_removing_existing_accounts_or_results(self):
         with tempfile.TemporaryDirectory() as data_dir:
             database = Path(data_dir) / "ptg.sqlite3"
