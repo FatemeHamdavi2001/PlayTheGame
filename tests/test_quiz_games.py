@@ -1220,6 +1220,48 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual(accepted["games"], ["sort"])
         self.assertEqual(accepted["progress"]["results"], 2)
 
+    def test_code_sort_does_not_consume_shields_and_reload_keeps_them_unavailable(self):
+        configured = self.api("admin/active", {
+            "title": "مرتب‌سازی کد", "stage": 194, "games": ["sort"], "mode": "sort",
+            "lang": "js", "level": 2, "time": 30, "shields": 1, "bonus": 2,
+            "open": 1, "auto": 0,
+        }, self.admin)["stage"]
+        self.assertEqual((configured["games"], configured["shields"], configured["state"]),
+                         (["sort"], 1, "open"))
+
+        issued = self.api("begin-round", {}, self.player)
+        self.assertEqual(issued["mode"], "sort")
+        self.assertEqual(issued["shields"], 1)
+        self.assertFalse(issued["shields_applicable"])
+        self.api("round-start", {"round_token": issued["round_token"]}, self.player)
+        private = self.private_for(issued["round_id"])["private"]
+        wrong_order = list(reversed(private["order"]))
+        self.assertNotEqual(wrong_order, private["order"])
+
+        for expected_mistakes in (1, 2):
+            progress = self.api("round-progress", {
+                "round_token": issued["round_token"], "response": {"order": wrong_order},
+            }, self.player)
+            self.assertEqual(progress["mistakes"], expected_mistakes)
+            self.assertFalse(progress["exhausted"])
+
+        resumed = self.api("current-round", token=self.player, method="GET")
+        self.assertTrue(resumed["active"])
+        self.assertEqual(resumed["progress"]["mistakes"], 2)
+        self.assertFalse(resumed["shields_applicable"])
+        self.assertFalse(resumed["progress"]["exhausted"])
+        resumed_start = self.api("round-start", {"round_token": resumed["round_token"]}, self.player)
+        self.assertFalse(resumed_start["shields_applicable"])
+        self.assertEqual(resumed_start["shields_left"], 0)
+
+        result = self.api("finish-round", {
+            "round_token": resumed["round_token"], "response": correct_response("sort", private),
+        }, self.player)
+        self.assertTrue(result["win"])
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            saved_shields = con.execute("SELECT shields FROM rounds WHERE id=?", (issued["round_id"],)).fetchone()[0]
+        self.assertEqual(saved_shields, 1)
+
     def test_post_rate_limit_uses_player_token_from_json_body(self):
         first = self.api("profile", {"player_token": self.player, "bio": "اولین درخواست"})
         self.assertEqual(first["bio"], "اولین درخواست")

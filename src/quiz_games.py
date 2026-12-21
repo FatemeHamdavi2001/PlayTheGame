@@ -31,8 +31,9 @@ MODE_KINDS = {
     "trivia": "trivia-choice",
 }
 
-# These modes currently spend a shield when their browser interaction reports an
-# objectively wrong answer. The server applies the same limit independently.
+# These modes spend a shield when an interaction reports an objectively wrong
+# answer; the server applies the same limit independently. The reorder modes
+# (sort/sortlive) intentionally allow retries without consuming shields.
 SHIELDED_MODES = frozenset({
     "predict", "flash", "graph", "tree", "stack", "paging", "huffman",
     "dfa", "konigsberg", "math", "trivia",

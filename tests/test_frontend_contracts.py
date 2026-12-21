@@ -193,14 +193,19 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('"lang": v["lang"], "level": v["level"], "time": v["time"]', ADMIN_API)
         self.assertIn('"shields": v["shields"], "bonus": v["bonus"]', ADMIN_API)
 
-    def test_player_ready_screen_shows_the_server_issued_stage_settings(self):
+    def test_player_ready_screen_and_in_game_header_share_round_shield_applicability(self):
         for element in ("ready-time", "ready-shields", "ready-bonus"):
             self.assertIn(f'id="{element}"', BASE_HTML)
         self.assertIn("ready-limits ready-mode-hint", BASE_HTML)
+        self.assertIn('id="hud-shields">—', BASE_HTML)
+        self.assertIn("function shieldsApplyToRound(payload)", QUIZ_CLIENT)
+        self.assertIn("return payload?.shields_applicable === true", QUIZ_CLIENT)
+        self.assertIn("Q.shieldsApplicable = shieldsApplyToRound(payload)", QUIZ_CLIENT)
         self.assertIn('setText("ready-time", payload.practice', QUIZ_CLIENT)
         self.assertIn('setText("ready-shields", payload.practice', QUIZ_CLIENT)
-        self.assertIn('payload.shields_applicable === false', QUIZ_CLIENT)
-        self.assertIn('Q.payload?.shields_applicable === false', QUIZ_CLIENT)
+        self.assertIn('shieldsApplicable ? `${fa(visibleShields)} سپر` : "در این بازی کاربرد ندارد"', QUIZ_CLIENT)
+        self.assertIn('Q.shieldsApplicable ? `🛡 ${fa(Q.shields)}` : "کاربرد ندارد"', QUIZ_CLIENT)
+        self.assertIn('started.shields_applicable === "boolean"', QUIZ_CLIENT)
         self.assertIn('setText("ready-bonus", payload.practice', QUIZ_CLIENT)
         self.assertIn("const resumedSeconds = payload.resumed ? payload.progress?.remaining : null", QUIZ_CLIENT)
         self.assertIn("`${fa(payload.bonus || 0)} ثانیه برای هر پیشرفت تازه`", QUIZ_CLIENT)

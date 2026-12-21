@@ -9,7 +9,7 @@
   const Q = {
     payload: null, game: null, data: null, root: null, stage: null,
     running: false, busy: false, finishing: false, timeoutPending: false,
-    practice: false, practiceToken: "", recovered: false, finalized: false,
+    practice: false, practiceToken: "", recovered: false, finalized: false, shieldsApplicable: false,
     remaining: 0, lastTick: 0, timer: 0, previewTimer: 0,
     serverFixed: 0, serverScore: 0, responseUnits: 0, mistakes: 0, shields: 0, serverExhausted: false,
     eliminated: new Set(), choiceFeedback: null, answerText: "", currentResponse: null,
@@ -38,6 +38,9 @@
   }
   function isChoiceMode(mode) {
     return ["predict", "flash", "math", "trivia"].includes(mode) || isPracticeChoiceMode(mode);
+  }
+  function shieldsApplyToRound(payload) {
+    return payload?.shields_applicable === true;
   }
 
   function make(tag, cls = "", text = undefined) {
@@ -125,7 +128,7 @@
     setText("hud-progress-lbl", "پیشرفت تأییدشده");
     setText("hud-progress", `${fa(Q.serverFixed)}/${fa(Q.payload?.line_count || 0)}`);
     setText("hud-shields", Q.practice ? "تمرین"
-      : Q.payload?.shields_applicable === false ? "بدون سپر" : `🛡 ${fa(Q.shields)}`);
+      : Q.shieldsApplicable ? `🛡 ${fa(Q.shields)}` : "کاربرد ندارد");
     const scoreLabel = $("hud-score")?.previousElementSibling;
     if (scoreLabel) scoreLabel.textContent = Q.practice ? "امتیاز تمرین" : (Q.finalized ? "امتیاز نهایی" : "امتیاز سرور");
     setText("hud-score", fa(Q.serverScore));
@@ -180,9 +183,10 @@
     const resumedSeconds = payload.resumed ? payload.progress?.remaining : null;
     const visibleSeconds = resumedSeconds == null ? payload.seconds : resumedSeconds;
     const visibleShields = Math.max(0, Number(payload.shields || 0) - Number(payload.progress?.mistakes || 0));
+    const shieldsApplicable = shieldsApplyToRound(payload);
     setText("ready-time", payload.practice ? "بدون محدودیت" : `${fa(visibleSeconds)} ثانیه`);
     setText("ready-shields", payload.practice ? "تمرین"
-      : payload.shields_applicable === false ? "در این بازی مصرف نمی‌شود" : fa(visibleShields));
+      : shieldsApplicable ? `${fa(visibleShields)} سپر` : "در این بازی کاربرد ندارد");
     setText("ready-bonus", payload.practice ? "ندارد" : `${fa(payload.bonus || 0)} ثانیه برای هر پیشرفت تازه`);
     const readyHints = {
       sortlive: "میله‌ها را از چپ به راست بخوان؛ در هر گام، دو خانهٔ مجاور را جابه‌جا کن. خانه‌های راهنما، اولین جفتِ نامرتب را نشان می‌دهند.",
@@ -210,6 +214,7 @@
   function prepareRound(payload) {
     clearInterval(Q.timer); clearTimeout(Q.previewTimer);
     Q.payload = payload;
+    Q.shieldsApplicable = shieldsApplyToRound(payload);
     Q.practice = !!payload.practice;
     Q.practiceToken = Q.practice ? String(payload.practice_token || "") : "";
     Q.recovered = !Q.practice && !!payload.resumed;
@@ -495,13 +500,17 @@
         ? await window.PTG_API.freePlayRoundStart(Q.practiceToken)
         : await window.PTG_API.startRound();
       if (!started.game?.mode || !started.game?.data) throw new Error("دادهٔ بازی از سرور دریافت نشد");
+      if (typeof started.shields_applicable === "boolean") {
+        Q.payload = { ...Q.payload, shields_applicable: started.shields_applicable };
+        Q.shieldsApplicable = shieldsApplyToRound(Q.payload);
+      }
       Q.game = started.game;
       Q.data = started.game.data;
       Q.serverFixed = Number(started.fixed ?? Q.payload.progress?.fixed ?? 0);
       Q.serverScore = Number(started.score_preview ?? Q.payload.progress?.score_preview ?? Q.serverScore ?? 0);
       Q.responseUnits = Q.serverFixed;
       Q.mistakes = Number(started.mistakes ?? Q.payload.progress?.mistakes ?? 0);
-      Q.serverExhausted = !Q.practice && Q.payload.shields_applicable !== false
+      Q.serverExhausted = !Q.practice && Q.shieldsApplicable
         && Q.mistakes > Number(Q.payload.shields || 0);
       Q.shields = Q.practice ? 0 : Number(started.shields_left ?? Math.max(0, Number(Q.payload.shields || 0) - Q.mistakes));
       restoreUiState(started.ui_state || Q.payload.ui_state);
