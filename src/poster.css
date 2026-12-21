@@ -1694,7 +1694,9 @@ html body #graph-stage .gnode:not(#ptg-static-never-a):not(#ptg-static-never-b):
 html body #alt-stage .gnode:not(#ptg-static-never-a):not(#ptg-static-never-b):hover,
 html body #alt-stage .gnode:not(#ptg-static-never-a):not(#ptg-static-never-b):active,
 html body #alt-stage .dfa-node:not(#ptg-static-never-a):not(#ptg-static-never-b):hover,
-html body #alt-stage .dfa-node:not(#ptg-static-never-a):not(#ptg-static-never-b):active {
+html body #alt-stage .dfa-node:not(#ptg-static-never-a):not(#ptg-static-never-b):active,
+html body #ptg-quiz .q-tree-node:hover,
+html body #ptg-quiz .q-tree-node:active {
   transform: translate(-50%, -50%) !important;
 }
 html body :focus-visible { outline: 2px solid var(--gx-violet, #a855ff); outline-offset: 2px; }

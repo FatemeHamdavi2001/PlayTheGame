@@ -500,3 +500,17 @@ html, body { scroll-behavior: auto !important; }
 #ptg-admin-root .reward-secret b{color:#b9d1eb;font-size:.7rem}
 #ptg-admin-root #results-reset-dialog .purge-warning{margin:12px 0;padding:12px;border-inline-start:4px solid #ff6784;border-radius:10px;background:rgba(100,26,48,.3);color:#ffd6df;font-weight:800}
 @media(max-width:520px){#ptg-admin-root .admin-login{padding:14px}#ptg-admin-root .admin-login-card{padding:22px 18px}#ptg-admin-root .reward-picker-actions{align-items:stretch}#ptg-admin-root .reward-picker-actions .btn{width:100%}}
+
+/* Confirmations and prompts must also work on the standalone /organizer route. */
+.admin-confirm-dialog{width:min(500px,calc(100vw - 24px));max-width:none;max-height:min(88dvh,680px);margin:auto;padding:0;overflow:auto;border:1px solid rgba(102,165,231,.42);border-radius:18px;background:linear-gradient(150deg,#10203e,#09162d);color:#eaf5ff;box-shadow:0 24px 80px rgba(0,0,0,.58)}
+.admin-confirm-dialog::backdrop{background:rgba(4,9,20,.72);backdrop-filter:blur(4px)}
+.admin-confirm-card{padding:clamp(18px,4vw,28px)}
+.admin-confirm-kicker{color:#69ddff;font:700 .66rem var(--f-code);letter-spacing:.1em}
+.admin-confirm-card h2{margin:6px 0 10px;color:#f4f8ff;font:700 1.25rem var(--f-title)}
+.admin-confirm-card p{margin:0;color:#d6e8fa;line-height:1.9;overflow-wrap:anywhere;white-space:pre-wrap}
+.admin-confirm-input[hidden]{display:none}
+.admin-confirm-input{display:block;margin-top:14px;color:#eff7ff;background:#08152c;border:1px solid rgba(102,165,231,.4);border-radius:10px}
+.admin-confirm-buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.admin-confirm-buttons .btn{flex:1 1 150px;min-height:44px}
+.admin-confirm-dialog :is(button,input):focus-visible{outline:2px solid #50ddff;outline-offset:3px}
+@media(max-width:520px){.admin-confirm-buttons{display:grid;grid-template-columns:1fr}.admin-confirm-buttons .btn{width:100%}}

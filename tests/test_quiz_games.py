@@ -10,6 +10,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import sqlite3
 import subprocess
@@ -996,6 +997,63 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual(self.api("admin/feedback", token=self.admin, method="GET")["total"], 0)
         self.api("profile", token=fresh_token, method="GET", status=401)
 
+    def test_organizer_assets_are_versioned_from_content_and_serve_those_urls(self):
+        app_url = self.base.rsplit("/api/", 1)[0]
+        with urlopen(app_url + "/organizer", timeout=5) as response:
+            self.assertEqual(response.status, 200)
+            document = response.read().decode("utf-8")
+        for asset, tag in (("admin.css", "href"), ("admin.js", "src")):
+            match = re.search(rf'{tag}="/{re.escape(asset)}\?v=([0-9a-f]{{12}})"', document)
+            self.assertIsNotNone(match, f"/organizer must fingerprint {asset}")
+            version = match.group(1)
+            contents = (ROOT / "src" / asset).read_bytes()
+            self.assertEqual(version, hashlib.sha256(contents).hexdigest()[:12])
+            with urlopen(f"{app_url}/{asset}?v={version}", timeout=5) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.read(), contents)
+
+    def test_stage_save_rejects_numbers_used_by_results_or_saved_rounds(self):
+        official_games = ["sort", "predict", "flash", "graph"]
+
+        def save_stage(stage):
+            return self.api("admin/active", {
+                "games": official_games, "mode": "sort", "stage": stage,
+                "lang": "js", "level": 2, "time": 30, "shields": 1, "bonus": 1,
+                "title": f"مرحلهٔ {stage}", "open": 0, "auto": 0,
+            }, self.admin)
+
+        # A completed result prevents an organizer from reusing its stage number.
+        self.set_stage("sort", 180)
+        game = self.api("begin-round", {}, self.player)
+        self.api("round-start", {"round_token": game["round_token"]}, self.player)
+        private = self.private_for(game["round_id"])["private"]
+        self.api("finish-round", {
+            "round_token": game["round_token"], "response": correct_response("sort", private),
+        }, self.player)
+        self.assertEqual(save_stage(1)["stage"]["stage"], 1)
+        conflict = self.api("admin/active", {
+            "games": official_games, "mode": "sort", "stage": 180,
+            "lang": "js", "level": 2, "time": 30, "shields": 1, "bonus": 1,
+            "title": "مرحلهٔ تکراری", "open": 0, "auto": 0,
+        }, self.admin, status=409)
+        self.assertFalse(conflict["ok"])
+        self.assertIn("شمارهٔ مرحله", conflict["error"])
+        self.assertEqual(self.api("admin/active", token=self.admin, method="GET")["stage"]["stage"], 1)
+
+        # Even without a score, an issued round is durable stage history too.
+        self.set_stage("sort", 181)
+        pending = self.api("begin-round", {}, self.player)
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            self.assertEqual(con.execute("SELECT stage FROM rounds WHERE id=?", (pending["round_id"],)).fetchone()[0], 181)
+        self.assertEqual(save_stage(1)["stage"]["stage"], 1)
+        conflict = self.api("admin/active", {
+            "games": official_games, "mode": "sort", "stage": 181,
+            "lang": "js", "level": 2, "time": 30, "shields": 1, "bonus": 1,
+            "title": "مرحلهٔ دارای دور ذخیره‌شده", "open": 0, "auto": 0,
+        }, self.admin, status=409)
+        self.assertFalse(conflict["ok"])
+        self.assertEqual(self.api("admin/active", token=self.admin, method="GET")["stage"]["stage"], 1)
+
     def test_post_rate_limit_uses_player_token_from_json_body(self):
         first = self.api("profile", {"player_token": self.player, "bio": "اولین درخواست"})
         self.assertEqual(first["bio"], "اولین درخواست")
@@ -1326,6 +1384,42 @@ class QuizApiTest(unittest.TestCase):
         csv_lines = raw.decode("utf-8-sig").splitlines()
         self.assertEqual(len(csv_lines), 106)
         self.assertIn("outcome", csv_lines[0].split(","))
+
+    def test_admin_result_search_edit_and_audit_reason(self):
+        player_id = self.api("profile", token=self.player, method="GET")["id"]
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            cursor = con.execute(
+                """INSERT INTO scores(player_id,name,mode,lang,level,lines,score,win,outcome,created_at,stage)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                (player_id, "Searchable QA Result", "sort", "js", 2, "4/4", 420, 1,
+                 "win", int(time.time()), 91),
+            )
+            score_id = cursor.lastrowid
+
+        filtered = self.api("admin/results?search=Searchable%20QA%20Result&page=1&page_size=10",
+                            token=self.admin, method="GET")
+        self.assertEqual((filtered["total"], filtered["rows"][0]["id"], filtered["rows"][0]["name"]),
+                         (1, score_id, "Searchable QA Result"))
+        self.api("admin/result", {
+            "action": "update", "score_id": score_id, "score": 9876, "win": 0,
+            "outcome": "win", "reason": "مغایرت وضعیت پایان",
+        }, self.admin, status=400)
+        self.api("admin/result", {
+            "action": "update", "score_id": score_id, "score": 9876, "win": 0,
+            "outcome": "loss", "reason": "کوت",
+        }, self.admin, status=400)
+        changed = self.api("admin/result", {
+            "action": "update", "score_id": score_id, "score": 9876, "win": 0,
+            "outcome": "loss", "reason": "اصلاح با درخواست برگزارکننده",
+        }, self.admin)
+        self.assertEqual((changed["score"], changed["win"], changed["outcome"]),
+                         (9876, 0, "loss"))
+        audit = self.api("admin/overview", token=self.admin, method="GET")["audit"]
+        update = next(event for event in audit if event["action"] == "result_update")
+        self.assertIn("اصلاح با درخواست برگزارکننده", update["detail_summary"])
+        revised = self.api("admin/results?search=Searchable%20QA%20Result&page=1&page_size=10",
+                           token=self.admin, method="GET")["rows"][0]
+        self.assertEqual((revised["score"], revised["win"], revised["outcome"]), (9876, 0, "loss"))
 
 
 class SharedIpRateLimitTest(unittest.TestCase):

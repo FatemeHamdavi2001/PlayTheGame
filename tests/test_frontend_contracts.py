@@ -14,6 +14,7 @@ DIALOGS_CSS = (ROOT / "src/dialogs.css").read_text(encoding="utf-8")
 POSTER_CSS = (ROOT / "src/poster.css").read_text(encoding="utf-8")
 QUIZ_CSS = (ROOT / "src/quiz.css").read_text(encoding="utf-8")
 FREE_PLAY_CSS = (ROOT / "src/free_play.css").read_text(encoding="utf-8")
+ADMIN_JS = (ROOT / "src/admin.js").read_text(encoding="utf-8")
 
 
 class _Elements(HTMLParser):
@@ -82,11 +83,45 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("امتیاز، رتبه یا جدول مسابقه جمع نمی‌شوند", ONLINE)
         self.assertIn("در جدول مسابقه ثبت نمی‌شود", QUIZ_CLIENT)
 
+    def test_public_site_settings_and_contest_board_use_fresh_server_data(self):
+        self.assertIn('const site = await api("/api/site", null, "GET").catch(() => null);', ONLINE)
+        self.assertIn("applySiteSettings(site);", ONLINE)
+        self.assertIn("signupTab.hidden = site.registration_open === false", ONLINE)
+        self.assertIn('async function leaderboard()', ONLINE)
+        self.assertIn('async function refreshBoard()', ONLINE)
+        self.assertIn("const rows = await leaderboard();", ONLINE)
+        self.assertIn("board.onclick = refreshBoard;", ONLINE)
+        self.assertIn('cache: "no-store"', ONLINE)
+
+    def test_standalone_organizer_has_its_own_confirmation_and_prompt_fallback(self):
+        self.assertIn("function standaloneAdminDialog(kind, message, value = '', options = {})", ADMIN_JS)
+        self.assertIn("standaloneAdminDialog('confirm', message, '', options)", ADMIN_JS)
+        self.assertIn("standaloneAdminDialog('prompt', message, value, options)", ADMIN_JS)
+        self.assertIn("dialog.showModal()", ADMIN_JS)
+        admin_css = (ROOT / "src/admin.css").read_text(encoding="utf-8")
+        self.assertIn(".admin-confirm-dialog::backdrop", admin_css)
+        self.assertIn(".admin-confirm-input[hidden]{display:none}", admin_css)
+
+    def test_destructive_admin_confirmations_identify_the_affected_record(self):
+        self.assertIn("REWARD_PLAYER_NAME = String(playerName || 'بازیکن')", ADMIN_JS)
+        self.assertIn("جایزهٔ «${rewardTitle}» از پروفایل «${REWARD_PLAYER_NAME}»", ADMIN_JS)
+        self.assertIn("جایزهٔ «${reward.title}» برای «${reward.player_name || 'بازیکن'}»", ADMIN_JS)
+        self.assertIn("پیام بازخوردِ «${feedbackButton.dataset.feedbackName || 'ناشناس'}»", ADMIN_JS)
+        self.assertIn("نتیجهٔ #${fmt(scoreId)} برای «${resultButton.dataset.resultName || 'بازیکن'}»", ADMIN_JS)
+        self.assertIn("حساب «${playerName}» (#${fmt(pid)})", ADMIN_JS)
+        self.assertIn("title: 'حذف حساب بازیکن'", ADMIN_JS)
+
+    def test_each_result_edit_starts_with_a_fresh_audit_reason(self):
+        self.assertIn("$('#result-edit-reason').value = '';", ADMIN_JS)
+        self.assertIn("inlineSaveStatus('result-edit-status', 'idle', 'برای هر اصلاح، دلیل تازه‌ای ثبت کن.');", ADMIN_JS)
+
     def test_sortlive_direction_tree_connectors_and_responsive_rules_are_present(self):
         self.assertIn('bars.dir = "ltr"', QUIZ_CLIENT)
         self.assertIn("آرایه را از چپ به راست صعودی مرتب کن", QUIZ_CLIENT)
         self.assertIn('createElementNS("http://www.w3.org/2000/svg", "line")', QUIZ_CLIENT)
         self.assertIn('"q-node q-tree-node"', QUIZ_CLIENT)
+        self.assertIn("html body #ptg-quiz .q-tree-node:hover", POSTER_CSS)
+        self.assertIn("html body #ptg-quiz .q-tree-node:active", POSTER_CSS)
         self.assertIn("border-radius:50%", QUIZ_CSS)
         self.assertRegex(FREE_PLAY_CSS, r"@media\s*\(max-width:\s*520px\)")
         self.assertRegex(POSTER_CSS, r"@media\s*\(max-width:\s*700px\)")

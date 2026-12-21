@@ -40,10 +40,67 @@ function tehranInputToUnix(value) {
   const represented = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
   return Math.floor((target - (represented - target)) / 1000);
 }
+function standaloneAdminDialog(kind, message, value = '', options = {}) {
+  let dialog = document.getElementById('ptg-admin-action-dialog');
+  if (!dialog) {
+    dialog = document.createElement('dialog');
+    dialog.id = 'ptg-admin-action-dialog';
+    dialog.className = 'admin-confirm-dialog';
+    dialog.setAttribute('aria-labelledby', 'ptg-admin-action-title');
+    dialog.setAttribute('aria-describedby', 'ptg-admin-action-message');
+    dialog.innerHTML = `<form class="admin-confirm-card" novalidate>
+      <span class="admin-confirm-kicker">PLAY THE GAME · پنل برگزارکننده</span>
+      <h2 id="ptg-admin-action-title">تأیید عملیات</h2>
+      <p id="ptg-admin-action-message"></p>
+      <input id="ptg-admin-action-input" class="admin-confirm-input" type="text" autocomplete="off" hidden>
+      <div class="admin-confirm-buttons">
+        <button type="button" id="ptg-admin-action-cancel" class="btn ghost">انصراف</button>
+        <button type="submit" id="ptg-admin-action-accept" class="btn danger">تأیید</button>
+      </div>
+    </form>`;
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog && dialog.open) dialog.close('cancel');
+    });
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      if (dialog.open) dialog.close('cancel');
+    });
+    dialog.querySelector('form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (dialog.open) dialog.close('accept');
+    });
+    dialog.querySelector('#ptg-admin-action-cancel').addEventListener('click', () => {
+      if (dialog.open) dialog.close('cancel');
+    });
+    document.body.appendChild(dialog);
+  }
+  if (dialog.open) return Promise.resolve(kind === 'prompt' ? null : false);
+  const input = dialog.querySelector('#ptg-admin-action-input');
+  const accept = dialog.querySelector('#ptg-admin-action-accept');
+  dialog.querySelector('#ptg-admin-action-title').textContent = options.title ||
+    (kind === 'prompt' ? 'ورود اطلاعات' : 'تأیید عملیات');
+  dialog.querySelector('#ptg-admin-action-message').textContent = String(message || '');
+  input.hidden = kind !== 'prompt';
+  input.value = kind === 'prompt' ? String(value ?? '') : '';
+  input.setAttribute('aria-label', options.inputLabel || 'متن');
+  dialog.querySelector('#ptg-admin-action-cancel').textContent = options.cancelText || 'انصراف';
+  accept.textContent = options.acceptText || (kind === 'prompt' ? 'ثبت' : 'تأیید');
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => {
+      resolve(kind === 'prompt' ? (dialog.returnValue === 'accept' ? input.value : null)
+        : dialog.returnValue === 'accept');
+    }, { once: true });
+    dialog.showModal();
+    requestAnimationFrame(() => (kind === 'prompt' ? input : accept).focus());
+  });
+}
+
 const askConfirmation = (message, options) => window.PTGDialog?.confirm
-  ? window.PTGDialog.confirm(message, options) : Promise.resolve(false);
+  ? window.PTGDialog.confirm(message, options)
+  : standaloneAdminDialog('confirm', message, '', options);
 const askPrompt = (message, value, options) => window.PTGDialog?.prompt
-  ? window.PTGDialog.prompt(message, value, options) : Promise.resolve(null);
+  ? window.PTGDialog.prompt(message, value, options)
+  : standaloneAdminDialog('prompt', message, value, options);
 
 function inlineSaveStatus(id, state, message) {
   const el = $('#' + id);
@@ -114,6 +171,7 @@ let RESULTS_META = null;
 let RESULTS_RESET_REQUEST_ID = 0;
 let RESULT_EDIT_ID = null;
 let REWARD_PLAYER_ID = null;
+let REWARD_PLAYER_NAME = '';
 let REWARD_PAGE = 1;
 let REWARD_REQUEST_ID = 0;
 let ADMIN_REWARDS_PAGE = 1;
@@ -598,8 +656,8 @@ async function loadPlayers() {
         ${p.blocked
           ? `<button class="btn ghost sm" data-pact="unblock" data-pid="${p.id}">آزاد</button>`
           : `<button class="btn ghost sm" data-pact="block" data-pid="${p.id}">مسدود</button>`}
-        ${p.student_id ? `<button class="btn ghost sm" data-pact="release_sid" data-pid="${p.id}" title="اگر شماره اشتباه ثبت شده">آزادسازی شماره</button>` : ''}
-        <button class="btn danger sm" data-pact="delete" data-pid="${p.id}">حذف</button>
+        ${p.student_id ? `<button class="btn ghost sm" data-pact="release_sid" data-pid="${p.id}" data-pname="${esc(p.name)}" title="اگر شماره اشتباه ثبت شده">آزادسازی شماره</button>` : ''}
+        <button class="btn danger sm" data-pact="delete" data-pid="${p.id}" data-pname="${esc(p.name)}">حذف</button>
       </td>
     </tr>`).join('');
 }
@@ -646,6 +704,7 @@ async function loadPlayerRewards() {
 
 function openPlayerRewards(playerId, playerName) {
   REWARD_PLAYER_ID = Number(playerId);
+  REWARD_PLAYER_NAME = String(playerName || 'بازیکن');
   REWARD_PAGE = 1;
   ++REWARD_REQUEST_ID;
   $('#reward-player-id').value = String(REWARD_PLAYER_ID);
@@ -853,7 +912,7 @@ async function loadFeedback() {
     return `<article class="feedback-card ${esc(row.status)}">
       <header><div class="feedback-meta"><span class="badge ${row.kind === 'bug' ? 'flag' : row.kind === 'idea' ? 'ok' : 'neutral'}">${esc(kinds[row.kind] || 'پیام')}</span><b>${esc(row.sender_name || 'ناشناس')}</b><time>${esc(timestamp)}</time></div><span class="badge neutral">${esc(statuses[row.status] || row.status)}</span></header>
       <p class="feedback-message">${esc(row.message)}</p>
-      <footer>${actions}<button class="btn danger sm" data-feedback-action="delete" data-feedback-id="${row.id}">حذف</button></footer>
+      <footer>${actions}<button class="btn danger sm" data-feedback-action="delete" data-feedback-id="${row.id}" data-feedback-name="${esc(row.sender_name || 'ناشناس')}">حذف</button></footer>
     </article>`;
   }).join('');
 }
@@ -1427,7 +1486,10 @@ function bind() {
       const rewardId = Number(revokeReward.dataset.rewardDelete);
       const playerId = REWARD_PLAYER_ID;
       if (!Number.isInteger(rewardId) || !playerId) return;
-      if (!await askConfirmation('این جایزه از پروفایل بازیکن برداشته شود؟')) return;
+      const rewardTitle = revokeReward.closest('.admin-reward-row')?.querySelector('.admin-reward-copy b')?.textContent || 'جایزه';
+      if (!await askConfirmation(`جایزهٔ «${rewardTitle}» از پروفایل «${REWARD_PLAYER_NAME}» (#${fmt(playerId)}) برداشته شود؟`, {
+        title: 'حذف جایزه از پروفایل بازیکن', acceptText: 'حذف جایزه',
+      })) return;
       revokeReward.disabled = true;
       try {
         await api('/api/admin/player-reward', { action: 'delete', reward_id: rewardId, player_id: playerId });
@@ -1450,7 +1512,9 @@ function bind() {
       const rewardId = Number(adminRewardDelete.dataset.adminRewardDelete);
       const reward = ADMIN_REWARDS_BY_ID.get(rewardId);
       if (!reward || !Number.isInteger(rewardId)) return;
-      if (!await askConfirmation(`جایزهٔ «${reward.title}» از پروفایل این بازیکن حذف شود؟`)) return;
+      if (!await askConfirmation(`جایزهٔ «${reward.title}» برای «${reward.player_name || 'بازیکن'}» (#${fmt(reward.player_id)}) حذف شود؟`, {
+        title: 'حذف جایزه', acceptText: 'حذف جایزه',
+      })) return;
       adminRewardDelete.disabled = true;
       try {
         await api('/api/admin/rewards', { action: 'delete', reward_id: rewardId });
@@ -1467,7 +1531,9 @@ function bind() {
       const feedbackId = Number(feedbackButton.dataset.feedbackId);
       const action = feedbackButton.dataset.feedbackAction;
       if (!Number.isInteger(feedbackId) || feedbackId < 1) return;
-      if (action === 'delete' && !(await askConfirmation('این پیام بازخورد برای همیشه حذف شود؟'))) return;
+      if (action === 'delete' && !(await askConfirmation(`پیام بازخوردِ «${feedbackButton.dataset.feedbackName || 'ناشناس'}» (#${fmt(feedbackId)}) برای همیشه حذف شود؟`, {
+        title: 'حذف پیام بازخورد', acceptText: 'حذف پیام',
+      }))) return;
       feedbackButton.disabled = true;
       try {
         await api('/api/admin/feedback', {
@@ -1485,6 +1551,8 @@ function bind() {
       if (!Number.isInteger(scoreId)) return;
       if (resultButton.dataset.resultAction === 'edit') {
         RESULT_EDIT_ID = scoreId;
+        $('#result-edit-reason').value = '';
+        inlineSaveStatus('result-edit-status', 'idle', 'برای هر اصلاح، دلیل تازه‌ای ثبت کن.');
         $('#result-edit-player').textContent = `بازیکن: ${resultButton.dataset.resultName || '—'} · نتیجه #${fmt(scoreId)}`;
         $('#result-edit-score').value = resultButton.dataset.resultScore || '0';
         $('#result-edit-outcome').value = resultButton.dataset.resultOutcome || (resultButton.dataset.resultWin === '1' ? 'win' : 'partial');
@@ -1507,7 +1575,9 @@ function bind() {
         return;
       }
       if (resultAction === 'unflag') {
-        if (!(await askConfirmation('پرچم‌های این نتیجه برداشته شوند؟'))) return;
+        if (!(await askConfirmation(`همهٔ پرچم‌های نتیجهٔ #${fmt(scoreId)} برای «${resultButton.dataset.resultName || 'بازیکن'}» برداشته شوند؟`, {
+          title: 'برداشتن پرچم نتیجه', acceptText: 'برداشتن پرچم',
+        }))) return;
         resultButton.disabled = true;
         try {
           await api('/api/admin/result', { action: 'unflag', score_id: scoreId });
@@ -1516,7 +1586,9 @@ function bind() {
         } catch (err) { resultButton.disabled = false; toast(err.message, 'err'); }
         return;
       }
-      if (resultAction !== 'delete' || !(await askConfirmation('این نتیجه از رتبه‌بندی حذف شود؟ حساب بازیکن باقی می‌ماند و می‌تواند دوباره بازی کند.'))) return;
+      if (resultAction !== 'delete' || !(await askConfirmation(`نتیجهٔ #${fmt(scoreId)} برای «${resultButton.dataset.resultName || 'بازیکن'}» از رتبه‌بندی حذف شود؟ حساب بازیکن باقی می‌ماند و می‌تواند دوباره بازی کند.`, {
+        title: 'حذف نتیجهٔ مسابقه', acceptText: 'حذف نتیجه',
+      }))) return;
       resultButton.disabled = true;
       try {
         await api('/api/admin/result', { action: 'delete', score_id: scoreId });
@@ -1528,8 +1600,13 @@ function bind() {
     const b = e.target.closest('[data-pact]');
     if (!b) return;
     const pid = +b.dataset.pid, act = b.dataset.pact;
-    if (act === 'delete' && !(await askConfirmation('این بازیکن و همهٔ نتایجش حذف شود؟'))) return;
-    if (act === 'release_sid' && !(await askConfirmation('شمارهٔ دانشجویی آزاد شود؟ بازیکن برای ادامهٔ بازی باید شمارهٔ معتبر تازه‌ای را در پروفایل ثبت کند.'))) return;
+    const playerName = b.dataset.pname || 'بازیکن';
+    if (act === 'delete' && !(await askConfirmation(`حساب «${playerName}» (#${fmt(pid)}) و همهٔ نتایج، تمرین‌ها و جوایز وابسته حذف شوند؟`, {
+      title: 'حذف حساب بازیکن', acceptText: 'حذف حساب',
+    }))) return;
+    if (act === 'release_sid' && !(await askConfirmation(`شمارهٔ دانشجوییِ «${playerName}» آزاد شود؟ بازیکن برای ادامهٔ بازی باید شمارهٔ معتبر تازه‌ای را در پروفایل ثبت کند.`, {
+      title: 'آزادسازی شمارهٔ دانشجویی', acceptText: 'آزادسازی شماره',
+    }))) return;
     b.disabled = true;
     try {
       await api('/api/admin/player', { player_id: pid, action: act });

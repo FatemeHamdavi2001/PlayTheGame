@@ -21,6 +21,7 @@ import json
 import re
 import secrets
 import time
+from pathlib import Path
 from urllib.parse import parse_qs
 
 from src import antifraud, auth, state
@@ -379,10 +380,17 @@ ADMIN_HTML = r'''<!DOCTYPE html>
 </html>'''
 
 
+_ADMIN_ASSET_DIR = Path(__file__).resolve().parent
+_ADMIN_CSS_URL = "/admin.css?v=" + hashlib.sha256((_ADMIN_ASSET_DIR / "admin.css").read_bytes()).hexdigest()[:12]
+_ADMIN_JS_URL = "/admin.js?v=" + hashlib.sha256((_ADMIN_ASSET_DIR / "admin.js").read_bytes()).hexdigest()[:12]
+ADMIN_HTML = ADMIN_HTML.replace('href="/admin.css"', f'href="{_ADMIN_CSS_URL}"')
+ADMIN_HTML = ADMIN_HTML.replace('src="/admin.js"', f'src="{_ADMIN_JS_URL}"')
+
+
 def panel_fragment() -> str:
     """HTML پنل برای قراردادن در همان صفحهٔ سایت، نه یک سایت جداگانه."""
     start = ADMIN_HTML.index('<section id="panel"')
-    marker = '\n</section>\n</div>\n\n<script src="/admin.js"></script>'
+    marker = f'\n</section>\n</div>\n\n<script src="{_ADMIN_JS_URL}"></script>'
     end = ADMIN_HTML.index(marker, start) + len('\n</section>')
     return ADMIN_HTML[start:end]
 
