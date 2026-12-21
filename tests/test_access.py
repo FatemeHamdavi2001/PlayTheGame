@@ -61,7 +61,7 @@ srv.serve_forever()
         return json.loads(raw)['private']
 
     def test_shared_login_and_stage(self):
-        for route in ('active', 'scores', 'profile', 'my-stage', 'topics', 'me'):
+        for route in ('active', 'scores', 'profile', 'my-stage', 'topics', 'me', 'round-result?round_id=1'):
             self.api(route, status=401)
         self.api('begin-round', {}, status=401)
         app_url = self.base.rsplit('api/', 1)[0]
@@ -111,8 +111,11 @@ srv.serve_forever()
         private = self.private_for(game['round_id'])
         answer = dict(round_token=game['round_token'], response={'order': private['order']})
         self.api('finish-round', answer, status=401)
-        self.assertTrue(self.api('finish-round', answer, player)['win'])
-        self.api('finish-round', answer, player, 409)
+        saved = self.api('finish-round', answer, player)
+        self.assertTrue(saved['win'])
+        self.assertEqual(self.api('finish-round', answer, player), saved)
+        self.assertEqual(self.api(f'round-result?round_id={game["round_id"]}', token=player),
+                         {'ok': True, 'finished': True, 'result': saved})
         progress = self.api('my-stage', token=player)
         self.assertFalse(progress['played'])
         self.assertEqual((progress['games_played'], progress['next_mode']), (1, 'predict'))
@@ -144,11 +147,18 @@ srv.serve_forever()
         results = self.api('admin/results', token=admin['token'])
         self.assertEqual(len(results['rows']), 1)
         self.assertEqual(self.api('scores', token=player)[0]['games_played'], 1)
-        reset = self.api('admin/results/reset', {}, admin['token'])
+        self.api('admin/results/reset', {}, admin['token'], 400)
+        reset = self.api('admin/results/reset', {'confirmation': 'حذف نتایج'}, admin['token'])
         self.assertEqual(reset['deleted'], 1)
         self.assertEqual(self.api('admin/results', token=admin['token'])['total'], 0)
         self.assertEqual(self.api('admin/players', token=admin['token'])['total'], 1)
 
+        retained = self.api('current-round', token=player)
+        self.assertTrue(retained['active'])
+        self.assertEqual(retained['mode'], 'flash')
+        self.api('finish-round', {
+            'round_token': retained['round_token'], 'forfeit': True, 'reason': 'quit',
+        }, player)
         self.api('admin/active', dict(mode='sort', stage=4, open=1), admin['token'])
         self.assertEqual(self.api('scores', token=player), [])
         self.assertEqual(self.api('begin-round', {}, player)['mode'], 'sort')

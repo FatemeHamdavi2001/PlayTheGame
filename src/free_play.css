@@ -33,6 +33,9 @@
 .ptg-free-play-actions button{min-height:46px;padding:9px 16px;border:1px solid transparent;border-radius:10px;font:800 .84rem var(--f-body);cursor:pointer}
 #ptg-free-play-start{background:linear-gradient(110deg,#47ddff,#6ab4ff);color:#04101d}
 #ptg-free-play-start:disabled{opacity:.48;cursor:not-allowed}
+#ptg-free-play-retry{border-color:rgba(255,192,93,.48);background:rgba(255,184,74,.12);color:#ffe0a8}
+#ptg-free-play-retry[hidden]{display:none!important}
+#ptg-free-play-retry:disabled{opacity:.55;cursor:wait}
 #ptg-free-play-cancel{border-color:rgba(125,178,227,.3);background:rgba(255,255,255,.05);color:#d5e6f8}
 @media(max-width:520px){
   #ptg-free-play-dialog{border-radius:16px}

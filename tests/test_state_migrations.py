@@ -100,6 +100,9 @@ class PracticeSchemaMigrationTest(unittest.TestCase):
                 self.assertEqual(
                     con.execute("SELECT outcome FROM scores WHERE id=1").fetchone()[0], "win",
                 )
+                self.assertEqual(
+                    con.execute("SELECT timed_out FROM scores WHERE id=1").fetchone()[0], 0,
+                )
 
 
 if __name__ == "__main__":

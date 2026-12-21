@@ -623,32 +623,8 @@
     await finishRound(response, true, timedOut ? "time" : "mistake");
   }
 
-  async function finishRound(response = null, forfeit = false, reason = "") {
-    if (Q.finishing || Q.busy || !Q.payload || !window.PTG_API) return;
-    Q.finishing = true;
-    Q.running = false;
-    Q.busy = true;
-    clearInterval(Q.timer); clearTimeout(Q.previewTimer);
-    updateHud();
-    const result = Q.practice
-      ? await window.PTG_API.freePlayFinish(Q.practiceToken, { response: response || undefined, forfeit, reason })
-      : await window.PTG_API.finish({ response: response || undefined, forfeit, reason });
+  async function presentFinishedResult(result, reason = "") {
     Q.busy = false;
-    if (!result?.ok) {
-      if (result?.status === 409) {
-        window.PTG_ON.roundToken = "";
-        Q.finishing = false;
-        toast("این دور قبلاً بسته شده؛ وضعیت مسابقه تازه‌سازی شد.", 2600);
-        const progress = await window.PTGSyncStageState?.();
-        if (progress) window.show?.("scr-setup");
-        return;
-      }
-      Q.finishing = false;
-      error(result?.error || "ثبت نتیجه انجام نشد؛ اتصال را بررسی کن.");
-      toast(result?.error || "ثبت نتیجه انجام نشد", 3000);
-      if (Q.remaining > 0) { Q.running = true; Q.lastTick = performance.now(); startClock(); }
-      return;
-    }
     Q.finishing = false;
     Q.running = false;
     Q.finalized = true;
@@ -700,6 +676,177 @@
       window.ov?.("ov-lose", false); window.ov?.("ov-win", true);
     } else {
       window.ov?.("ov-win", false); window.ov?.("ov-lose", true);
+    }
+    return true;
+  }
+
+  async function resumeFinishedResult(recovery) {
+    if (!recovery?.ok || !recovery.result?.ok) return false;
+    const context = recovery.context || {};
+    const practice = recovery.kind === "practice" || !!context.practice;
+    const result = recovery.result;
+    const fallbackGame = context.game || { mode: result.mode || "sort", name: "بازی" };
+    const payload = context.payload?.game?.mode ? context.payload : {
+      active: false, practice, practice_token: recovery.token || "", lang: context.lang || "js",
+      level: context.level || 1, line_count: result.total_lines || 1, seconds: result.time_left || 0,
+      game_index: context.game_index || result.game_index || 1,
+      games_total: context.games_total || result.games_total || 1, game: fallbackGame,
+    };
+    try {
+      prepareRound(payload);
+      Q.practice = practice;
+      Q.practiceToken = "";
+      Q.game = context.game || Q.game || fallbackGame;
+      Q.data = context.data || Q.game?.data || null;
+      Q.recovered = !practice;
+      Q.serverFixed = Math.max(0, Number(result.correct_lines) || 0);
+      Q.serverScore = Math.max(0, Number(result.score) || 0);
+      Q.responseUnits = Q.serverFixed;
+      Q.remaining = Math.max(0, Number(result.time_left) || 0);
+      Q.running = false;
+      Q.busy = true;
+      Q.finalized = false;
+      if (context.uiState) restoreUiState(context.uiState);
+      window.PTG_ON.roundToken = "";
+      window.show?.("scr-game");
+      if (Q.data) renderMode();
+      updateHud();
+      await presentFinishedResult(result, context.reason || "");
+      await window.PTG_API?.acknowledgeFinish?.();
+      return true;
+    } catch (error) {
+      Q.busy = false;
+      Q.finishing = false;
+      errorMessage(error?.message || "نتیجهٔ ذخیره‌شده نمایش داده نشد؛ برای بازیابی دوباره تلاش کن.");
+      return false;
+    }
+  }
+
+  function errorMessage(message) {
+    error(message);
+    toast(message, 3200);
+  }
+
+  function finishRecoveryDialog() {
+    let dialog = $("ptg-finish-recovery-dialog");
+    if (dialog) return dialog;
+    dialog = document.createElement("dialog");
+    dialog.id = "ptg-finish-recovery-dialog";
+    dialog.setAttribute("aria-labelledby", "ptg-finish-recovery-title");
+    dialog.innerHTML = `<form class="ptg-finish-recovery-card" novalidate>
+      <span class="ptg-free-play-kicker">RESULT RECOVERY · بازیابی امن</span>
+      <h2 id="ptg-finish-recovery-title">نتیجه هنوز تأیید نشده است</h2>
+      <p id="ptg-finish-recovery-status" role="status" aria-live="polite"></p>
+      <button id="ptg-finish-recovery-retry" type="button">تلاش دوباره برای ثبت/بازیابی نتیجه</button>
+      <button id="ptg-finish-recovery-switch" class="ptg-finish-recovery-switch" type="button" hidden>ورود با حساب مرتبط</button>
+    </form>`;
+    dialog.addEventListener("cancel", (event) => event.preventDefault());
+    dialog.addEventListener("click", (event) => { if (event.target === dialog) event.preventDefault(); });
+    dialog.querySelector("#ptg-finish-recovery-switch").addEventListener("click", () => {
+      if (dialog.dataset.pending === "1") return;
+      window.PTG_API?.clearPlayer?.({ preserveRecoverableGame: true });
+      dialog.close();
+      location.replace("/");
+    });
+    dialog.querySelector("#ptg-finish-recovery-retry").addEventListener("click", async () => {
+      if (dialog.dataset.pending === "1") return;
+      dialog.dataset.pending = "1";
+      const button = dialog.querySelector("#ptg-finish-recovery-retry");
+      const status = dialog.querySelector("#ptg-finish-recovery-status");
+      button.disabled = true;
+      status.textContent = "در حال بررسی نتیجهٔ ذخیره‌شده با سرور…";
+      const recovery = await window.PTG_API?.recoverPendingFinish?.().catch((cause) => ({
+        pending: true, ok: false, recoverable: true, error: cause?.message || "اتصال برقرار نشد.",
+      }));
+      if (recovery?.ok) {
+        dialog.close();
+        const shown = await resumeFinishedResult(recovery);
+        if (!shown) showPendingFinishRecovery({ pending: true,
+          error: "نتیجه ذخیره شده است؛ برای نمایش آن دوباره تلاش کن." });
+      } else if (recovery?.pending) {
+        status.textContent = `${recovery.error || "ارتباط برقرار نشد."} نتیجه حذف نشده؛ با اتصال دوباره تلاش کن.`;
+        dialog.querySelector("#ptg-finish-recovery-switch").hidden = !recovery.needsAccountSwitch;
+        button.disabled = false;
+      } else {
+        dialog.close();
+        const current = await window.PTG_API?.resumeRound?.().catch(() => null);
+        if (current?.active) await resumeRound(current);
+        else {
+          const practiceSession = await window.PTG_API?.freePlayResume?.().catch(() => null);
+          if (practiceSession?.active) await resumePractice(practiceSession);
+          else window.show?.("scr-setup");
+        }
+        toast(recovery?.error || "درخواست بازیابی منقضی شده بود؛ وضعیت بازی تازه‌سازی شد.", 3200);
+      }
+      delete dialog.dataset.pending;
+    });
+    document.body.appendChild(dialog);
+    return dialog;
+  }
+
+  function showPendingFinishRecovery(state) {
+    const dialog = finishRecoveryDialog();
+    const status = dialog.querySelector("#ptg-finish-recovery-status");
+    const retry = dialog.querySelector("#ptg-finish-recovery-retry");
+    const accountSwitch = dialog.querySelector("#ptg-finish-recovery-switch");
+    status.textContent = `${state?.error || "پاسخ پایان دور دریافت نشد."} نتیجه محفوظ است؛ برای بازیابی به سرور وصل شو و دوباره تلاش کن.`;
+    accountSwitch.hidden = !state?.needsAccountSwitch;
+    retry.disabled = false;
+    if (!dialog.open) dialog.showModal();
+  }
+
+  async function finishRound(response = null, forfeit = false, reason = "") {
+    if (Q.finishing || Q.busy || !Q.payload || !window.PTG_API) return;
+    Q.finishing = true;
+    Q.running = false;
+    Q.busy = true;
+    clearInterval(Q.timer); clearTimeout(Q.previewTimer);
+    updateHud();
+    const recoveryContext = {
+      payload: Q.payload, game: Q.game, data: Q.data, uiState: captureUiState(),
+      recovered: Q.recovered, practice: Q.practice, reason,
+    };
+    let result;
+    try {
+      result = Q.practice
+        ? await window.PTG_API.freePlayFinish(Q.practiceToken, {
+          response: response || undefined, forfeit, reason, recoveryContext,
+        })
+        : await window.PTG_API.finish({ response: response || undefined, forfeit, reason,
+          recoveryContext, secondsLeft: Q.remaining, clientScore: Q.serverScore });
+    } catch (cause) {
+      result = { ok: false, error: cause?.message || "ارتباط پایان دور قطع شد.", recoverable: true };
+    }
+    Q.busy = false;
+    if (!result?.ok) {
+      if (result?.status === 409) {
+        window.PTG_ON.roundToken = "";
+        Q.finishing = false;
+        await window.PTG_API.acknowledgeFinish?.();
+        toast("این دور قبلاً بسته شده؛ وضعیت مسابقه تازه‌سازی شد.", 2600);
+        const progress = await window.PTGSyncStageState?.();
+        if (progress) window.show?.("scr-setup");
+        return;
+      }
+      Q.finishing = false;
+      error(result?.error || "ثبت نتیجه انجام نشد؛ اتصال را بررسی کن.");
+      if (result?.recoverable) {
+        showPendingFinishRecovery(result);
+        return;
+      }
+      toast(result?.error || "ثبت نتیجه انجام نشد", 3000);
+      if (Q.remaining > 0) { Q.running = true; Q.lastTick = performance.now(); startClock(); }
+      return;
+    }
+    window.PTG_ON.roundToken = "";
+    if (Q.practice) Q.practiceToken = "";
+    try {
+      await presentFinishedResult(result, reason);
+      await window.PTG_API.acknowledgeFinish?.();
+    } catch (cause) {
+      Q.finishing = false;
+      Q.busy = false;
+      showPendingFinishRecovery({ pending: true, error: cause?.message || "نتیجه ذخیره شد اما نمایش آن کامل نشد." });
     }
   }
 
@@ -1505,6 +1652,7 @@
 
   window.PTGQuizClient = {
     attach, newRound, resumeRound, startPractice, resumePractice,
+    resumeFinishedResult, showPendingFinishRecovery,
     isPracticeActive: () => Q.practice,
   };
   window.newRound = newRound;

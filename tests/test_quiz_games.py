@@ -1,7 +1,9 @@
 """Coverage for all independent quiz mechanics and their HTTP contract."""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from itertools import combinations
+from threading import Barrier
 import base64
 import hashlib
 import csv
@@ -459,6 +461,10 @@ class QuizApiTest(unittest.TestCase):
                 }, self.player)
                 self.assertEqual(result["outcome"], expected)
                 self.assertEqual(bool(result["win"]), expected == "win")
+                replay = self.api("finish-round", {"round_token": game["round_token"]}, self.player)
+                self.assertEqual(replay, result)
+                if expected == "timeout":
+                    self.assertFalse(result["timed_out"], "an explicit timeout reason should replay the saved timer flag")
         profile = self.api("profile", token=self.player, method="GET")
         self.assertEqual(set(profile["badges"]), {"predict"})
         self.assertEqual(profile["badge_names"], {"predict": "حدس خروجی"})
@@ -509,9 +515,51 @@ class QuizApiTest(unittest.TestCase):
                 self.assertTrue(result["win"], mode)
                 self.assertTrue(result["server_trusted"])
                 self.assertEqual(result["score"], 1000 + result["time_left"] * 10 + round_data["line_count"] * 25)
-                self.api("finish-round", {"round_token": round_data["round_token"], "response": response}, self.player, 409)
+                replay = self.api("finish-round", {
+                    "round_token": round_data["round_token"], "response": response,
+                }, self.player)
+                self.assertEqual(replay, result)
         profile = self.api("profile", token=self.player, method="GET")
         self.assertEqual((profile["rank"], profile["ranked_players"]), (1, 1))
+
+    def test_finish_round_is_idempotent_for_concurrent_and_changed_retries(self):
+        self.set_stage("predict", 96)
+        game = self.api("begin-round", {}, self.player)
+        self.api("round-start", {"round_token": game["round_token"]}, self.player)
+        private = self.private_for(game["round_id"])["private"]
+        payload = {
+            "round_token": game["round_token"],
+            "response": correct_response("predict", private),
+        }
+        barrier = Barrier(2)
+
+        def submit_finish():
+            barrier.wait(timeout=3)
+            return self.api("finish-round", payload, self.player)
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = [future.result(timeout=10) for future in (
+                pool.submit(submit_finish), pool.submit(submit_finish),
+            )]
+        self.assertEqual(results[0], results[1])
+        self.assertTrue(results[0]["win"])
+        changed_retry = self.api("finish-round", {
+            "round_token": game["round_token"], "forfeit": True, "reason": "quit",
+        }, self.player)
+        self.assertEqual(changed_retry, results[0])
+        durable_result = self.api(
+            f"round-result?round_id={game['round_id']}", token=self.player, method="GET",
+        )
+        self.assertEqual(durable_result, {"ok": True, "finished": True, "result": results[0]})
+        not_found = self.api("round-result?round_id=999999", token=self.player, method="GET")
+        self.assertEqual(not_found, {"ok": True, "finished": False})
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            self.assertEqual(con.execute(
+                "SELECT COUNT(*) FROM scores WHERE round_id=?", (game["round_id"],),
+            ).fetchone()[0], 1)
+            self.assertEqual(con.execute(
+                "SELECT status FROM rounds WHERE id=?", (game["round_id"],),
+            ).fetchone()[0], "done")
 
     def test_free_play_is_authenticated_unranked_and_does_not_create_contest_rows(self):
         self.api("free-play/games", method="GET", status=401)
@@ -707,6 +755,46 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual(profile["ranked_players"], len(board))
         self.assertEqual(board[profile["rank"] - 1]["name"], profile["name"])
         self.assertEqual(profile["best"], 9999)
+
+    def test_profile_better_than_counts_players_below_rank_seven_of_eight(self):
+        self.set_stage("sort", 95)
+        mine = self.api("profile", token=self.player, method="GET")
+        other_players = []
+        for index in range(7):
+            account = self.api("register", {
+                "username": f"ahead{index + 1:02d}",
+                "first_name": "رتبه", "last_name": f"بازیکن {index + 1}",
+                "student_id": f"409995{index + 1:02d}",
+                "phone": f"091200003{index + 1:02d}",
+                "major": "علوم کامپیوتر",
+                "password": secrets.token_urlsafe(15) + "R7a",
+            })
+            other_players.append(self.api("profile", token=account["player_token"], method="GET"))
+
+        current_rows = [(mine["id"], mine["name"], 20)] + [
+            (player["id"], player["name"], score)
+            for player, score in zip(other_players, (100, 90, 80, 70, 60, 50, 10))
+        ]
+        timestamp = int(time.time())
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            for index, (player_id, name, score) in enumerate(current_rows):
+                round_row = con.execute(
+                    """INSERT INTO rounds(player_id,puzzle_key,mode,lang,level,lines,issued_at,stage,stage_key)
+                       VALUES (?,?,?,?,?,?,?,?,?)""",
+                    (player_id, f"better-than-{index}", "sort", "js", 2, 1,
+                     timestamp, 95, "95:0"),
+                )
+                con.execute(
+                    """INSERT INTO scores(player_id,name,mode,lang,level,lines,score,win,outcome,created_at,round_id)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                    (player_id, name, "sort", "js", 2, "1/1", score, 1, "win",
+                     timestamp + index, round_row.lastrowid),
+                )
+
+        profile = self.api("profile", token=self.player, method="GET")
+        self.assertEqual(profile["rank"], 7)
+        self.assertEqual(profile["ranked_players"], 8)
+        self.assertEqual(profile["better_than"], 1)
 
     def test_server_clock_ignores_client_time_and_rejects_a_late_win(self):
         self.set_stage("sort", 80, time=10, bonus=0)
@@ -1279,6 +1367,7 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual(metadata["stages"], [133, 132])
         filtered = self.api("admin/results?stage=132&search=not-a-player", token=self.admin, method="GET")
         self.assertEqual((filtered["total"], filtered["reset_total"], filtered["all_total"]), (0, 1, 2))
+        self.api("admin/results/reset", {"stage": 132}, self.admin, status=400)
         self.api("admin/results/reset", {
             "confirmation": "wrong", "stage": 132,
         }, self.admin, status=400)
@@ -1310,12 +1399,23 @@ class QuizApiTest(unittest.TestCase):
         self.api("finish-round", {"round_token": round_data["round_token"], "response": response}, self.player)
         before = self.api("my-stage", token=self.player, method="GET")
         self.assertEqual(before["games_played"], 1)
-        reset = self.api("scores/reset", {}, self.admin)
+        active_token = self.api("register", {
+            "username": "resetactive", "first_name": "فعال", "last_name": "آزمایش",
+            "student_id": "40999090", "phone": "09120000990", "major": "علوم کامپیوتر",
+            "password": secrets.token_urlsafe(15) + "aA1",
+        })["player_token"]
+        active_round = self.api("begin-round", {}, active_token)
+        self.api("scores/reset", {}, self.admin, status=400)
+        reset = self.api("scores/reset", {"confirmation": "حذف نتایج"}, self.admin)
         self.assertGreaterEqual(reset["deleted"], 1)
         after = self.api("my-stage", token=self.player, method="GET")
         self.assertEqual(after["games_played"], 0)
+        resumed = self.api("current-round", token=active_token, method="GET")
+        self.assertTrue(resumed["active"])
+        self.assertEqual(resumed["round_id"], active_round["round_id"])
         with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
-            self.assertEqual(con.execute("SELECT COUNT(*) FROM rounds").fetchone()[0], 0)
+            self.assertEqual(con.execute("SELECT COUNT(*) FROM rounds").fetchone()[0], 1)
+            self.assertEqual(con.execute("SELECT status FROM rounds").fetchone()[0], "issued")
             self.assertEqual(con.execute("SELECT COUNT(*) FROM scores").fetchone()[0], 0)
 
     def test_participant_reset_is_confirmed_atomic_and_preserves_admin_settings(self):
@@ -1367,8 +1467,11 @@ class QuizApiTest(unittest.TestCase):
         with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
             player_ids = []
             for index in range(105):
-                cursor = con.execute("INSERT INTO players(name,recover_token,created_at) VALUES (?,?,?)",
-                                     (f"Seed {index}", secrets.token_urlsafe(18), now))
+                cursor = con.execute(
+                    "INSERT INTO players(name,username,student_id,recover_token,created_at) VALUES (?,?,?,?,?)",
+                    (f"Seed {index}", f"seed{index:03d}", f"409990{index:03d}",
+                     secrets.token_urlsafe(18), now),
+                )
                 player_ids.append(cursor.lastrowid)
                 con.execute("""INSERT INTO scores(player_id,name,mode,lang,level,lines,score,win,time_left,created_at)
                                 VALUES (?,?,?,?,?,?,?,?,?,?)""",
@@ -1379,6 +1482,11 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual((second["page"], len(second["players"])), (2, 50))
         rows = self.api("admin/results?page=3&page_size=50", token=self.admin, method="GET")
         self.assertEqual((rows["total"], rows["page"], len(rows["rows"])), (105, 3, 5))
+        by_username = self.api("admin/results?search=seed104", token=self.admin, method="GET")
+        self.assertEqual((by_username["total"], by_username["rows"][0]["username"]), (1, "seed104"))
+        by_student_id = self.api("admin/results?search=409990104", token=self.admin, method="GET")
+        self.assertEqual((by_student_id["total"], by_student_id["rows"][0]["student_id"]),
+                         (1, "409990104"))
         raw, ctype = self.request("admin/export.csv", token=self.admin, method="GET")
         self.assertIn("text/csv", ctype)
         csv_lines = raw.decode("utf-8-sig").splitlines()
@@ -1389,10 +1497,10 @@ class QuizApiTest(unittest.TestCase):
         player_id = self.api("profile", token=self.player, method="GET")["id"]
         with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
             cursor = con.execute(
-                """INSERT INTO scores(player_id,name,mode,lang,level,lines,score,win,outcome,created_at,stage)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
-                (player_id, "Searchable QA Result", "sort", "js", 2, "4/4", 420, 1,
-                 "win", int(time.time()), 91),
+                """INSERT INTO scores(player_id,name,student_id,mode,lang,level,lines,score,win,outcome,created_at,stage)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (player_id, "Searchable QA Result", "QA-SNAPSHOT-409", "sort", "js", 2,
+                 "4/4", 420, 1, "win", int(time.time()), 91),
             )
             score_id = cursor.lastrowid
 
@@ -1400,6 +1508,8 @@ class QuizApiTest(unittest.TestCase):
                             token=self.admin, method="GET")
         self.assertEqual((filtered["total"], filtered["rows"][0]["id"], filtered["rows"][0]["name"]),
                          (1, score_id, "Searchable QA Result"))
+        snapshot_search = self.api("admin/results?search=QA-SNAPSHOT-409", token=self.admin, method="GET")
+        self.assertEqual((snapshot_search["total"], snapshot_search["rows"][0]["id"]), (1, score_id))
         self.api("admin/result", {
             "action": "update", "score_id": score_id, "score": 9876, "win": 0,
             "outcome": "win", "reason": "مغایرت وضعیت پایان",

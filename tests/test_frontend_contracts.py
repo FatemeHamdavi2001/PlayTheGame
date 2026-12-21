@@ -15,6 +15,10 @@ POSTER_CSS = (ROOT / "src/poster.css").read_text(encoding="utf-8")
 QUIZ_CSS = (ROOT / "src/quiz.css").read_text(encoding="utf-8")
 FREE_PLAY_CSS = (ROOT / "src/free_play.css").read_text(encoding="utf-8")
 ADMIN_JS = (ROOT / "src/admin.js").read_text(encoding="utf-8")
+ADMIN_API = (ROOT / "src/admin_api.py").read_text(encoding="utf-8")
+SERVER = (ROOT / "src/server.py").read_text(encoding="utf-8")
+BUILD = (ROOT / "scripts/build.py").read_text(encoding="utf-8")
+README = (ROOT / "README.md").read_text(encoding="utf-8").strip()
 
 
 class _Elements(HTMLParser):
@@ -126,6 +130,47 @@ class FrontendContractTest(unittest.TestCase):
         self.assertRegex(FREE_PLAY_CSS, r"@media\s*\(max-width:\s*520px\)")
         self.assertRegex(POSTER_CSS, r"@media\s*\(max-width:\s*700px\)")
         self.assertIn("pf-practice-record-list{grid-template-columns:1fr", POSTER_CSS)
+
+    def test_finish_result_is_recoverable_after_reload_and_lost_response(self):
+        self.assertIn('PENDING_FINISH_KEY = "ptg.finishPending"', ONLINE)
+        self.assertIn('writePendingFinish({ kind: "contest"', ONLINE)
+        self.assertIn('writePendingFinish({ kind: "practice"', ONLINE)
+        self.assertIn("async function recoverPendingFinish()", ONLINE)
+        self.assertIn("function acknowledgeFinish()", ONLINE)
+        self.assertIn("/api/round-result?round_id=", ONLINE)
+        self.assertIn("preserveRecoverableGame: true", ONLINE)
+        self.assertIn("needsAccountSwitch", ONLINE)
+        self.assertIn("recoverPendingFinish()", ONLINE[ONLINE.index("async function boot2()"):])
+        self.assertIn("resumeFinishedResult", QUIZ_CLIENT)
+        self.assertIn("showPendingFinishRecovery", QUIZ_CLIENT)
+        self.assertIn("await window.PTG_API.acknowledgeFinish?.()", QUIZ_CLIENT)
+        self.assertIn("result?.recoverable", QUIZ_CLIENT)
+
+    def test_free_play_catalog_has_explicit_retry_and_request_race_guard(self):
+        self.assertIn("async function loadFreePlayCatalog(dialog)", ONLINE)
+        self.assertIn('id="ptg-free-play-retry"', ONLINE)
+        self.assertIn('dialog.querySelector("#ptg-free-play-retry").onclick', ONLINE)
+        self.assertIn("requestId !== dialog._ptgCatalogRequestId", ONLINE)
+        self.assertIn("attempt < 2", ONLINE)
+        self.assertIn("#ptg-free-play-retry[hidden]{display:none!important}", FREE_PLAY_CSS)
+
+    def test_tree_clicks_lock_until_the_server_grades_each_step(self):
+        start = QUIZ_CLIENT.index("async function chooseTreeNode(id)")
+        end = QUIZ_CLIENT.index("/* ---------- بازی ۶: شبیه‌سازی پشته ---------- */", start)
+        handler = QUIZ_CLIENT[start:end]
+        self.assertIn("if (Q.busy || !Q.running) return;", handler)
+        self.assertLess(handler.index("const pendingCheck = report(response);"), handler.index("renderMode();"))
+        self.assertLess(handler.index("renderMode();"), handler.index("const result = await pendingCheck;"))
+
+    def test_entry_and_admin_assets_have_cache_protection(self):
+        self.assertIn("_ADMIN_CSS_URL = \"/admin.css?v=\" + hashlib.sha256", ADMIN_API)
+        self.assertIn("_ADMIN_JS_URL = \"/admin.js?v=\" + hashlib.sha256", ADMIN_API)
+        self.assertIn('self.send_header("Cache-Control", "public, max-age=120" if cacheable else "no-store")', SERVER)
+        self.assertIn("html = html.replace(\"<body>\", '<body class=\"auth-pending\">', 1)", BUILD)
+        self.assertIn('document.body.classList.remove("auth-pending")', ONLINE)
+
+    def test_readme_contains_only_the_centered_poster(self):
+        self.assertEqual(README, '<p align="center"><img src="poster.jpg" alt="PLAY THE GAME poster" width="640"></p>')
 
 
 if __name__ == "__main__":

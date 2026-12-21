@@ -246,7 +246,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
           <button class="btn ghost sm" id="btn-backup" title="دانلود کل دیتابیس — برای پشتیبان‌گیری">💾 بکاپ</button>
         </div>
         <div class="results-filters" aria-label="فیلتر نتایج">
-          <label for="res-search">جست‌وجوی بازیکن<input id="res-search" type="search" autocomplete="off" placeholder="نام بازیکن"></label>
+          <label for="res-search">جست‌وجوی بازیکن<input id="res-search" type="search" autocomplete="off" placeholder="نام، نام کاربری یا شمارهٔ دانشجویی"></label>
           <label for="res-stage-filter">مرحله
             <select id="res-stage-filter"><option value="all">همهٔ مراحل</option></select>
           </label>
@@ -1141,9 +1141,7 @@ def result_action(h) -> None:
 def results_reset(h) -> None:
     body = _json_body(h)
     confirmation = body.get("confirmation")
-    # Current UI sends the typed phrase; omission remains accepted for existing
-    # authenticated admin clients, which already require an explicit confirm.
-    if confirmation not in (None, "", "حذف نتایج"):
+    if confirmation != "حذف نتایج":
         return h._fail("برای تأیید، عبارت «حذف نتایج» را وارد کن", 400)
     raw_stage = body.get("stage")
     stage = None if raw_stage in (None, "", "all") else _strict_int(raw_stage)

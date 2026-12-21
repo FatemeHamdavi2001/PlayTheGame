@@ -10,8 +10,9 @@ PLAY THE GAME — سرور (فقط پایتون استاندارد)
                                   → {round_token, round_id, shuffled_lines, output, seconds, ...}
   POST /api/finish-round      {round_token, seq, shields_used, seconds_left}
                                   → {ok, win, score, correct_lines, ...}   ← امتیاز سمت سرور
+  GET  /api/round-result      بازیابی نتیجهٔ ثبت‌شده برای مالک دور
   GET  /api/scores            جدول
-  POST /api/scores/reset      پاک‌سازی (X-Admin-Token)
+  POST /api/scores/reset      پاک‌سازی تأییدشدهٔ نتایج (ادمین)
   GET  /api/me (Bearer)  اطلاعات شرکت‌کننده
 
 ⛔ هیچ‌جای این فایل، خط‌های «درستِ» پازل قبل از پایان دور به کلاینت نمی‌رود.
@@ -424,7 +425,8 @@ class H(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "time": int(time.time()), "flags": state.flag_count(),
                                    "version": os.getenv("PTG_REVISION", "local")})
             if p in {"/api/scores", "/api/active", "/api/me", "/api/profile", "/api/my-stage",
-                     "/api/current-round", "/api/topics", "/api/majors", "/api/free-play/games"}:
+                     "/api/current-round", "/api/round-result", "/api/topics", "/api/majors",
+                     "/api/free-play/games"}:
                 row = self._player()
                 if not row:
                     return self._fail("اول وارد حساب کاربری شو", 401)
@@ -454,6 +456,18 @@ class H(BaseHTTPRequestHandler):
                 if not current:
                     return self._json({"ok": True, "active": False})
                 return self._json(self._round_descriptor(current, resumed=True))
+            if p == "/api/round-result":
+                try:
+                    round_id = int((q.get("round_id") or [""])[0])
+                except (TypeError, ValueError):
+                    return self._fail("شناسهٔ دور نامعتبر است", 400)
+                if round_id <= 0 or round_id > 2**63 - 1:
+                    return self._fail("شناسهٔ دور نامعتبر است", 400)
+                result = state.round_result(round_id, int(row["id"]))
+                if not result:
+                    return self._json({"ok": True, "finished": False})
+                return self._json({"ok": True, "finished": True,
+                                   "result": self._finish_result_payload(result)})
             if p == "/api/my-stage":
                 cfg = state.get_active()
                 key = f"{int(cfg.get('stage') or 0)}:{int(cfg.get('start_at') or 0)}"
@@ -1565,12 +1579,47 @@ class H(BaseHTTPRequestHandler):
             return self._fail("شیلدهای این دور تمام شده‌اند", 409)
         return self._json({"ok": True, **progress})
 
+    def _finish_result_payload(self, result_row):
+        """Build the stable API response from the persisted result, not retry input."""
+        try:
+            fixed, total = (int(part) for part in str(result_row.get("score_lines") or "0/1").split("/", 1))
+        except (TypeError, ValueError):
+            fixed, total = 0, 1
+        fixed = max(0, fixed)
+        total = max(1, total)
+        _public, private = self._game_payload({"game_data": result_row.get("round_game_data") or "{}"})
+        explanation = str(private.get("explanation") or "")[:500] if isinstance(private, dict) else ""
+        outcome = str(result_row.get("outcome") or "partial")
+        return {
+            "ok": True,
+            "win": bool(result_row.get("win")),
+            "outcome": outcome,
+            "score": int(result_row.get("score") or 0),
+            "correct_lines": fixed,
+            "total_lines": total,
+            "mistakes": max(0, int(result_row.get("mistakes") or 0)),
+            "time_left": max(0, int(result_row.get("time_left") or 0)),
+            "timed_out": bool(result_row.get("timed_out")),
+            "explanation": explanation,
+            "round_id": int(result_row.get("round_id") or 0),
+            "mode": str(result_row.get("mode") or ""),
+            "lang": str(result_row.get("lang") or ""),
+            "level": int(result_row.get("level") or 0),
+            "stage": int(result_row.get("stage") or 0),
+            "game_index": int(result_row.get("game_index") or 1),
+            "games_total": int(result_row.get("games_total") or 1),
+            "server_trusted": True,
+        }
+
     def finish_round(self):
         body = self._body()
         token, round_row = self._round_for_request(body)
         if round_row is None:
             return
         if round_row["status"] not in ("issued", "playing"):
+            persisted = state.round_result(int(round_row["id"]), int(token["pid"]))
+            if persisted:
+                return self._json(self._finish_result_payload(persisted))
             return self._fail("این دور قبلاً ثبت شده یا منقضی است", 409)
 
         if not round_row.get("seen_at"):
@@ -1639,7 +1688,6 @@ class H(BaseHTTPRequestHandler):
                 fixed = min(fixed, total - 1)
             win = bool(not forfeit and not timed_out and (saved >= total or graded["full"]) and fixed >= total)
             time_left = max(0, duration - elapsed)
-            explanation = str(graded.get("explanation") or "")[:500]
         else:
             # Legacy rounds remain finishable after an upgrade; their clock and
             # verified click progress are server-owned, not client assertions.
@@ -1685,7 +1733,6 @@ class H(BaseHTTPRequestHandler):
                 fixed = min(fixed, total - 1)
             win = fixed == total and not forfeit and not timed_out and not shield_exhausted
             time_left = max(0, duration - elapsed)
-            explanation = ""
 
         if win:
             outcome = "win"
@@ -1705,29 +1752,18 @@ class H(BaseHTTPRequestHandler):
             stage=round_row["stage"], student_id=score_sid, major=score_major,
             mode=mode, lang=lang, level=level, lines=f"{fixed}/{total}",
             score=score, client_score=client_score, win=int(win), outcome=outcome, time_left=time_left,
-            duration_ms=elapsed_ms, created_at=now, ip=self._ip(), round_id=int(round_row["id"]),
+            duration_ms=elapsed_ms, timed_out=int(timed_out), created_at=now, ip=self._ip(),
+            round_id=int(round_row["id"]),
         )
-        if not score_id:
-            return self._fail("این نتیجه قبلاً ثبت شده است", 409)
-        persisted = state.score_result(score_id) or {}
-        try:
-            saved_fixed, saved_total = (int(part) for part in str(persisted.get("lines", f"{fixed}/{total}")).split("/", 1))
-        except (TypeError, ValueError):
-            saved_fixed, saved_total = fixed, total
-        fixed = max(0, saved_fixed)
-        total = max(1, saved_total)
-        score = int(persisted.get("score", score))
-        win = bool(persisted.get("win", win))
-        outcome = str(persisted.get("outcome", outcome))
-        time_left = int(persisted.get("time_left", time_left) or 0)
-        mistakes = int(persisted.get("mistakes", round_row.get("mistakes") or 0))
-        return self._json({
-            "ok": True, "win": win, "outcome": outcome, "score": score,
-            "correct_lines": fixed, "total_lines": total,
-            "mistakes": mistakes,
-            "time_left": time_left, "timed_out": bool(timed_out),
-            "explanation": explanation, "server_trusted": True,
-        })
+        persisted = state.round_result(int(round_row["id"]), int(token["pid"]))
+        if not persisted:
+            if not score_id:
+                # Another request may have won the atomic close; in that case
+                # the saved row is returned above. No row means this was a
+                # competing/stale attempt with no recoverable result.
+                return self._fail("این نتیجه قبلاً ثبت شده است", 409)
+            return self._fail("نتیجه ثبت شد اما بازخوانی آن ممکن نشد", 500)
+        return self._json(self._finish_result_payload(persisted))
 
     def admin_active(self):
         """منسوخ — به admin_api منتقل شد."""
@@ -1736,7 +1772,11 @@ class H(BaseHTTPRequestHandler):
     def reset_scores(self):
         if not admin_ok(self.headers):
             return self._fail("دسترسی ادمین لازم است", 403)
-        return self._json({"ok": True, "deleted": state.delete_all_scores()})
+        if self._body().get("confirmation") != "حذف نتایج":
+            return self._fail("برای تأیید، عبارت «حذف نتایج» را وارد کن", 400)
+        deleted = state.delete_all_scores()
+        state.audit("admin", "results_reset", f"scores={deleted}; stage=all; source=legacy")
+        return self._json({"ok": True, "deleted": deleted})
 
 
 state.init()

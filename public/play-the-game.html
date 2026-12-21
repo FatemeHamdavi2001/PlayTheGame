@@ -6137,6 +6137,9 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
 .ptg-free-play-actions button{min-height:46px;padding:9px 16px;border:1px solid transparent;border-radius:10px;font:800 .84rem var(--f-body);cursor:pointer}
 #ptg-free-play-start{background:linear-gradient(110deg,#47ddff,#6ab4ff);color:#04101d}
 #ptg-free-play-start:disabled{opacity:.48;cursor:not-allowed}
+#ptg-free-play-retry{border-color:rgba(255,192,93,.48);background:rgba(255,184,74,.12);color:#ffe0a8}
+#ptg-free-play-retry[hidden]{display:none!important}
+#ptg-free-play-retry:disabled{opacity:.55;cursor:wait}
 #ptg-free-play-cancel{border-color:rgba(125,178,227,.3);background:rgba(255,255,255,.05);color:#d5e6f8}
 @media(max-width:520px){
   #ptg-free-play-dialog{border-radius:16px}
@@ -6182,6 +6185,23 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
 #ptg-action-dialog .ptg-action-button.ghost{border-color:rgba(126,176,225,.31);background:rgba(255,255,255,.045);color:#d8e9fb}
 #ptg-action-dialog .ptg-action-button[hidden]{display:none}
 @media(max-width:520px){#ptg-action-dialog{border-radius:16px}#ptg-action-dialog .ptg-action-buttons .ptg-action-button{flex:1}}
+#ptg-finish-recovery-dialog{
+  width:min(460px,calc(100vw - 28px));max-height:min(88dvh,680px);padding:0;overflow:auto;
+  border:1px solid rgba(98,190,255,.44);border-radius:20px;
+  background:radial-gradient(ellipse at 50% -20%,rgba(53,160,255,.22),transparent 58%),linear-gradient(155deg,#14213d,#0b142b 70%,#101a35);
+  color:#eaf5ff;box-shadow:0 28px 90px rgba(0,0,0,.68),0 0 34px rgba(39,194,255,.12)
+}
+#ptg-finish-recovery-dialog::backdrop{background:rgba(2,5,15,.76);backdrop-filter:blur(6px)}
+#ptg-finish-recovery-dialog .ptg-finish-recovery-card{margin:0;padding:clamp(20px,4vw,30px);border:0;background:transparent;color:inherit}
+#ptg-finish-recovery-dialog h2{margin:12px 0 6px;color:#f5faff;font:400 clamp(23px,4vw,30px)/1.45 var(--f-title)}
+#ptg-finish-recovery-dialog p{margin:0;color:#afc3dc;font-size:.9rem;line-height:1.9;white-space:pre-wrap}
+#ptg-finish-recovery-retry{min-height:46px;margin-top:22px;padding:9px 16px;border:1px solid transparent;border-radius:11px;background:linear-gradient(110deg,#49dcff,#72b5ff);color:#04101e;font:800 .86rem var(--f-body);cursor:pointer}
+#ptg-finish-recovery-retry:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#ptg-finish-recovery-retry:disabled{opacity:.55;cursor:wait}
+#ptg-finish-recovery-switch{min-height:42px;margin:12px 0 0;padding:8px 14px;border:1px solid rgba(126,176,225,.34);border-radius:10px;background:rgba(255,255,255,.05);color:#d8e9fb;font:700 .82rem var(--f-body);cursor:pointer}
+#ptg-finish-recovery-switch[hidden]{display:none!important}
+#ptg-finish-recovery-switch:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:520px){#ptg-action-dialog,#ptg-finish-recovery-dialog{border-radius:16px}#ptg-action-dialog .ptg-action-buttons .ptg-action-button,#ptg-finish-recovery-retry,#ptg-finish-recovery-switch{width:100%}}
 @media(prefers-reduced-motion:reduce){#ptg-action-dialog .ptg-action-button{transition:none}}
 
 </style>
@@ -6822,32 +6842,8 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     await finishRound(response, true, timedOut ? "time" : "mistake");
   }
 
-  async function finishRound(response = null, forfeit = false, reason = "") {
-    if (Q.finishing || Q.busy || !Q.payload || !window.PTG_API) return;
-    Q.finishing = true;
-    Q.running = false;
-    Q.busy = true;
-    clearInterval(Q.timer); clearTimeout(Q.previewTimer);
-    updateHud();
-    const result = Q.practice
-      ? await window.PTG_API.freePlayFinish(Q.practiceToken, { response: response || undefined, forfeit, reason })
-      : await window.PTG_API.finish({ response: response || undefined, forfeit, reason });
+  async function presentFinishedResult(result, reason = "") {
     Q.busy = false;
-    if (!result?.ok) {
-      if (result?.status === 409) {
-        window.PTG_ON.roundToken = "";
-        Q.finishing = false;
-        toast("این دور قبلاً بسته شده؛ وضعیت مسابقه تازه‌سازی شد.", 2600);
-        const progress = await window.PTGSyncStageState?.();
-        if (progress) window.show?.("scr-setup");
-        return;
-      }
-      Q.finishing = false;
-      error(result?.error || "ثبت نتیجه انجام نشد؛ اتصال را بررسی کن.");
-      toast(result?.error || "ثبت نتیجه انجام نشد", 3000);
-      if (Q.remaining > 0) { Q.running = true; Q.lastTick = performance.now(); startClock(); }
-      return;
-    }
     Q.finishing = false;
     Q.running = false;
     Q.finalized = true;
@@ -6899,6 +6895,177 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
       window.ov?.("ov-lose", false); window.ov?.("ov-win", true);
     } else {
       window.ov?.("ov-win", false); window.ov?.("ov-lose", true);
+    }
+    return true;
+  }
+
+  async function resumeFinishedResult(recovery) {
+    if (!recovery?.ok || !recovery.result?.ok) return false;
+    const context = recovery.context || {};
+    const practice = recovery.kind === "practice" || !!context.practice;
+    const result = recovery.result;
+    const fallbackGame = context.game || { mode: result.mode || "sort", name: "بازی" };
+    const payload = context.payload?.game?.mode ? context.payload : {
+      active: false, practice, practice_token: recovery.token || "", lang: context.lang || "js",
+      level: context.level || 1, line_count: result.total_lines || 1, seconds: result.time_left || 0,
+      game_index: context.game_index || result.game_index || 1,
+      games_total: context.games_total || result.games_total || 1, game: fallbackGame,
+    };
+    try {
+      prepareRound(payload);
+      Q.practice = practice;
+      Q.practiceToken = "";
+      Q.game = context.game || Q.game || fallbackGame;
+      Q.data = context.data || Q.game?.data || null;
+      Q.recovered = !practice;
+      Q.serverFixed = Math.max(0, Number(result.correct_lines) || 0);
+      Q.serverScore = Math.max(0, Number(result.score) || 0);
+      Q.responseUnits = Q.serverFixed;
+      Q.remaining = Math.max(0, Number(result.time_left) || 0);
+      Q.running = false;
+      Q.busy = true;
+      Q.finalized = false;
+      if (context.uiState) restoreUiState(context.uiState);
+      window.PTG_ON.roundToken = "";
+      window.show?.("scr-game");
+      if (Q.data) renderMode();
+      updateHud();
+      await presentFinishedResult(result, context.reason || "");
+      await window.PTG_API?.acknowledgeFinish?.();
+      return true;
+    } catch (error) {
+      Q.busy = false;
+      Q.finishing = false;
+      errorMessage(error?.message || "نتیجهٔ ذخیره‌شده نمایش داده نشد؛ برای بازیابی دوباره تلاش کن.");
+      return false;
+    }
+  }
+
+  function errorMessage(message) {
+    error(message);
+    toast(message, 3200);
+  }
+
+  function finishRecoveryDialog() {
+    let dialog = $("ptg-finish-recovery-dialog");
+    if (dialog) return dialog;
+    dialog = document.createElement("dialog");
+    dialog.id = "ptg-finish-recovery-dialog";
+    dialog.setAttribute("aria-labelledby", "ptg-finish-recovery-title");
+    dialog.innerHTML = `<form class="ptg-finish-recovery-card" novalidate>
+      <span class="ptg-free-play-kicker">RESULT RECOVERY · بازیابی امن</span>
+      <h2 id="ptg-finish-recovery-title">نتیجه هنوز تأیید نشده است</h2>
+      <p id="ptg-finish-recovery-status" role="status" aria-live="polite"></p>
+      <button id="ptg-finish-recovery-retry" type="button">تلاش دوباره برای ثبت/بازیابی نتیجه</button>
+      <button id="ptg-finish-recovery-switch" class="ptg-finish-recovery-switch" type="button" hidden>ورود با حساب مرتبط</button>
+    </form>`;
+    dialog.addEventListener("cancel", (event) => event.preventDefault());
+    dialog.addEventListener("click", (event) => { if (event.target === dialog) event.preventDefault(); });
+    dialog.querySelector("#ptg-finish-recovery-switch").addEventListener("click", () => {
+      if (dialog.dataset.pending === "1") return;
+      window.PTG_API?.clearPlayer?.({ preserveRecoverableGame: true });
+      dialog.close();
+      location.replace("/");
+    });
+    dialog.querySelector("#ptg-finish-recovery-retry").addEventListener("click", async () => {
+      if (dialog.dataset.pending === "1") return;
+      dialog.dataset.pending = "1";
+      const button = dialog.querySelector("#ptg-finish-recovery-retry");
+      const status = dialog.querySelector("#ptg-finish-recovery-status");
+      button.disabled = true;
+      status.textContent = "در حال بررسی نتیجهٔ ذخیره‌شده با سرور…";
+      const recovery = await window.PTG_API?.recoverPendingFinish?.().catch((cause) => ({
+        pending: true, ok: false, recoverable: true, error: cause?.message || "اتصال برقرار نشد.",
+      }));
+      if (recovery?.ok) {
+        dialog.close();
+        const shown = await resumeFinishedResult(recovery);
+        if (!shown) showPendingFinishRecovery({ pending: true,
+          error: "نتیجه ذخیره شده است؛ برای نمایش آن دوباره تلاش کن." });
+      } else if (recovery?.pending) {
+        status.textContent = `${recovery.error || "ارتباط برقرار نشد."} نتیجه حذف نشده؛ با اتصال دوباره تلاش کن.`;
+        dialog.querySelector("#ptg-finish-recovery-switch").hidden = !recovery.needsAccountSwitch;
+        button.disabled = false;
+      } else {
+        dialog.close();
+        const current = await window.PTG_API?.resumeRound?.().catch(() => null);
+        if (current?.active) await resumeRound(current);
+        else {
+          const practiceSession = await window.PTG_API?.freePlayResume?.().catch(() => null);
+          if (practiceSession?.active) await resumePractice(practiceSession);
+          else window.show?.("scr-setup");
+        }
+        toast(recovery?.error || "درخواست بازیابی منقضی شده بود؛ وضعیت بازی تازه‌سازی شد.", 3200);
+      }
+      delete dialog.dataset.pending;
+    });
+    document.body.appendChild(dialog);
+    return dialog;
+  }
+
+  function showPendingFinishRecovery(state) {
+    const dialog = finishRecoveryDialog();
+    const status = dialog.querySelector("#ptg-finish-recovery-status");
+    const retry = dialog.querySelector("#ptg-finish-recovery-retry");
+    const accountSwitch = dialog.querySelector("#ptg-finish-recovery-switch");
+    status.textContent = `${state?.error || "پاسخ پایان دور دریافت نشد."} نتیجه محفوظ است؛ برای بازیابی به سرور وصل شو و دوباره تلاش کن.`;
+    accountSwitch.hidden = !state?.needsAccountSwitch;
+    retry.disabled = false;
+    if (!dialog.open) dialog.showModal();
+  }
+
+  async function finishRound(response = null, forfeit = false, reason = "") {
+    if (Q.finishing || Q.busy || !Q.payload || !window.PTG_API) return;
+    Q.finishing = true;
+    Q.running = false;
+    Q.busy = true;
+    clearInterval(Q.timer); clearTimeout(Q.previewTimer);
+    updateHud();
+    const recoveryContext = {
+      payload: Q.payload, game: Q.game, data: Q.data, uiState: captureUiState(),
+      recovered: Q.recovered, practice: Q.practice, reason,
+    };
+    let result;
+    try {
+      result = Q.practice
+        ? await window.PTG_API.freePlayFinish(Q.practiceToken, {
+          response: response || undefined, forfeit, reason, recoveryContext,
+        })
+        : await window.PTG_API.finish({ response: response || undefined, forfeit, reason,
+          recoveryContext, secondsLeft: Q.remaining, clientScore: Q.serverScore });
+    } catch (cause) {
+      result = { ok: false, error: cause?.message || "ارتباط پایان دور قطع شد.", recoverable: true };
+    }
+    Q.busy = false;
+    if (!result?.ok) {
+      if (result?.status === 409) {
+        window.PTG_ON.roundToken = "";
+        Q.finishing = false;
+        await window.PTG_API.acknowledgeFinish?.();
+        toast("این دور قبلاً بسته شده؛ وضعیت مسابقه تازه‌سازی شد.", 2600);
+        const progress = await window.PTGSyncStageState?.();
+        if (progress) window.show?.("scr-setup");
+        return;
+      }
+      Q.finishing = false;
+      error(result?.error || "ثبت نتیجه انجام نشد؛ اتصال را بررسی کن.");
+      if (result?.recoverable) {
+        showPendingFinishRecovery(result);
+        return;
+      }
+      toast(result?.error || "ثبت نتیجه انجام نشد", 3000);
+      if (Q.remaining > 0) { Q.running = true; Q.lastTick = performance.now(); startClock(); }
+      return;
+    }
+    window.PTG_ON.roundToken = "";
+    if (Q.practice) Q.practiceToken = "";
+    try {
+      await presentFinishedResult(result, reason);
+      await window.PTG_API.acknowledgeFinish?.();
+    } catch (cause) {
+      Q.finishing = false;
+      Q.busy = false;
+      showPendingFinishRecovery({ pending: true, error: cause?.message || "نتیجه ذخیره شد اما نمایش آن کامل نشد." });
     }
   }
 
@@ -7704,6 +7871,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
 
   window.PTGQuizClient = {
     attach, newRound, resumeRound, startPractice, resumePractice,
+    resumeFinishedResult, showPendingFinishRecovery,
     isPracticeActive: () => Q.practice,
   };
   window.newRound = newRound;
@@ -7719,8 +7887,8 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
    ────────────────────────────────────────────────────────────
    • هر کلیک را سرور تأیید می‌کند (کلاینت خطِ بعدی را نمی‌داند)
    • امتیاز سمت سرور حساب می‌شود
-   • اگر شبکه قطع شود، بازی همچنان ادامه دارد ولی رکورد ثبت نمی‌شود
-     و به کاربر گفته می‌شود (بدون ادعای بردِ قلابی)
+   • درخواست پایان دور تا تأیید سرور امن نگه داشته و پس از reload بازیابی می‌شود
+   • خطای اتصال هرگز به‌عنوان برد ثبت‌شدهٔ قلابی نمایش داده نمی‌شود
    ============================================================ */
 (() => {
   "use strict";
@@ -7728,6 +7896,12 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
   const API = (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "";
   const PLAYER_SESSION_KEYS = ["player", "name", "sid", "un", "major"];
   const PRACTICE_TOKEN_KEY = "ptg.practiceToken";
+  const PENDING_FINISH_KEY = "ptg.finishPending";
+  const PLAYER_AUTH_ERRORS = new Set([
+    "اول وارد حساب کاربری شو", "اول وارد شو", "ورود مجدد لازم است", "شرکت‌کننده نامعتبر",
+  ]);
+  const isPlayerAuthFailure = (error) => error?.status === 401
+    && PLAYER_AUTH_ERRORS.has(String(error?.data?.error || ""));
   const isPlayerRemembered = () => localStorage.getItem("ptg.remember") === "1";
   const readPracticeToken = () => localStorage.getItem(PRACTICE_TOKEN_KEY) || sessionStorage.getItem(PRACTICE_TOKEN_KEY) || "";
   function savePracticeToken(token) {
@@ -7765,6 +7939,56 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     lastError: "",
   };
   window.PTG_ON = ON;
+
+  let finishRecoveryPromise = null;
+  function finishStores() {
+    return ON.remember ? [localStorage, sessionStorage] : [sessionStorage, localStorage];
+  }
+  function writePendingFinish(record) {
+    const stores = finishStores();
+    let serialized;
+    try {
+      serialized = JSON.stringify({
+        ...record, owner: record.owner || ON.username || "", saved_at: Date.now(),
+      });
+    } catch { return false; }
+    for (const target of stores) {
+      try {
+        target.setItem(PENDING_FINISH_KEY, serialized);
+        for (const store of stores) {
+          if (store !== target) { try { store.removeItem(PENDING_FINISH_KEY); } catch {} }
+        }
+        return true;
+      } catch {}
+    }
+    return false;
+  }
+  function readPendingFinish() {
+    for (const store of finishStores()) {
+      let raw = "";
+      try { raw = store.getItem(PENDING_FINISH_KEY) || ""; } catch { continue; }
+      if (!raw) continue;
+      try {
+        const record = JSON.parse(raw);
+        if (["contest", "practice"].includes(record?.kind)
+            && typeof record.token === "string" && record.token.length >= 32
+            && record.body && typeof record.body === "object" && !Array.isArray(record.body)) return record;
+      } catch {}
+      try { store.removeItem(PENDING_FINISH_KEY); } catch {}
+    }
+    return null;
+  }
+  function clearPendingFinish(token = "") {
+    for (const store of [localStorage, sessionStorage]) {
+      let raw = "";
+      try { raw = store.getItem(PENDING_FINISH_KEY) || ""; } catch { continue; }
+      if (!raw) continue;
+      if (!token) { try { store.removeItem(PENDING_FINISH_KEY); } catch {} continue; }
+      try {
+        if (JSON.parse(raw)?.token === String(token)) store.removeItem(PENDING_FINISH_KEY);
+      } catch { try { store.removeItem(PENDING_FINISH_KEY); } catch {} }
+    }
+  }
 
   function createActionDialog() {
     const create = () => {
@@ -7849,11 +8073,12 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
       body: body ? JSON.stringify(body) : undefined,
       cache: "no-store", keepalive: !!keepalive,
     });
-    if (r.status === 401 && ON.playerToken && path !== "/api/login") {
-      clearPlayer();
+    const data = await r.json().catch(() => ({}));
+    const authError = r.status === 401 && PLAYER_AUTH_ERRORS.has(String(data.error || ""));
+    if (authError && ON.playerToken && path !== "/api/login") {
+      clearPlayer({ preserveRecoverableGame: true });
       location.replace("/");
     }
-    const data = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(data.error || "HTTP " + r.status), { status: r.status, data });
     return data;
   }
@@ -8220,7 +8445,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     else localStorage.removeItem("ptg.remember");
   }
 
-  function clearPlayer() {
+  function clearPlayer({ preserveRecoverableGame = false } = {}) {
     ON.playerToken = ""; ON.playerName = ""; ON.playerId = null;
     ON.username = ""; ON.studentId = ""; ON.major = ""; ON.remember = false;
     for (const key of PLAYER_SESSION_KEYS) {
@@ -8228,8 +8453,11 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
       localStorage.removeItem(`ptg.${key}`);
     }
     localStorage.removeItem("ptg.remember");
-    sessionStorage.removeItem(PRACTICE_TOKEN_KEY);
-    localStorage.removeItem(PRACTICE_TOKEN_KEY);
+    if (!preserveRecoverableGame) {
+      sessionStorage.removeItem(PRACTICE_TOKEN_KEY);
+      localStorage.removeItem(PRACTICE_TOKEN_KEY);
+      clearPendingFinish();
+    }
     document.querySelectorAll('input[type="password"]').forEach((input) => { input.value = ""; });
   }
 
@@ -8274,7 +8502,17 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
 
   async function freePlayGames() {
     await ensurePlayer();
-    return api("/api/free-play/games", undefined, "GET");
+    let lastError;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try { return await api("/api/free-play/games", undefined, "GET"); }
+      catch (error) {
+        lastError = error;
+        const retryable = !error.status || error.status === 429 || error.status >= 500;
+        if (!retryable || attempt === 1) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 350));
+      }
+    }
+    throw lastError || new Error("فهرست بازی‌ها دریافت نشد");
   }
 
   async function freePlayStart({ mode, lang = "js", level = 2 } = {}) {
@@ -8319,12 +8557,23 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     }
   }
 
-  async function freePlayFinish(practiceToken, { response, forfeit, reason } = {}) {
-    const result = await api("/api/free-play/finish", {
-      practice_token: practiceToken, response, forfeit: !!forfeit, reason,
-    });
-    if (result?.ok) clearPracticeTokenIfCurrent(practiceToken);
-    return result;
+  async function freePlayFinish(practiceToken, { response, forfeit, reason, recoveryContext } = {}) {
+    const body = { practice_token: String(practiceToken || ""), response, forfeit: !!forfeit, reason };
+    writePendingFinish({ kind: "practice", token: body.practice_token, body, context: recoveryContext || null });
+    try {
+      const result = await api("/api/free-play/finish", body);
+      if (result?.ok) clearPracticeTokenIfCurrent(practiceToken);
+      return result;
+    } catch (error) {
+      const authFailure = isPlayerAuthFailure(error);
+      const needsAccountSwitch = error.status === 403;
+      if (error.status && error.status !== 429 && error.status < 500 && !authFailure && !needsAccountSwitch) {
+        clearPendingFinish(practiceToken);
+      }
+      ON.lastError = String(error.message || error);
+      return { ok: false, error: ON.lastError, status: error.status, needsAccountSwitch,
+        recoverable: authFailure || needsAccountSwitch || !error.status || error.status === 429 || error.status >= 500 };
+    }
   }
 
   async function resumeRound() {
@@ -8389,19 +8638,84 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
   }
 
   /* ---------------- پایان دور ---------------- */
-  async function finish({ response, secondsLeft, clientScore, choice, forfeit, reason } = {}) {
+  async function finish({ response, secondsLeft, clientScore, choice, forfeit, reason, recoveryContext } = {}) {
     if (!API || !ON.roundToken) return null;
-    try {
-      const d = await api("/api/finish-round", {
-        round_token: ON.roundToken, response, choice, forfeit: !!forfeit, reason,
-        client_score: clientScore,
-        seconds_left: Math.max(0, Math.round(Number(secondsLeft) || 0)),
-      });
-      return d;
-    } catch (e) {
-      ON.lastError = String(e.message || e);
-      return { ok: false, error: ON.lastError, status: e.status };
+    const roundToken = String(ON.roundToken);
+    const body = {
+      round_token: roundToken, response, choice, forfeit: !!forfeit, reason,
+      client_score: clientScore,
+      seconds_left: Math.max(0, Math.round(Number(secondsLeft) || 0)),
+    };
+    writePendingFinish({ kind: "contest", token: roundToken, body, context: recoveryContext || null });
+    try { return await api("/api/finish-round", body); }
+    catch (error) {
+      const authFailure = isPlayerAuthFailure(error);
+      const needsAccountSwitch = error.status === 403;
+      if (error.status && error.status !== 429 && error.status < 500 && !authFailure && !needsAccountSwitch) {
+        clearPendingFinish(roundToken);
+      }
+      ON.lastError = String(error.message || error);
+      return { ok: false, error: ON.lastError, status: error.status, needsAccountSwitch,
+        recoverable: authFailure || needsAccountSwitch || !error.status || error.status === 429 || error.status >= 500 };
     }
+  }
+
+  async function recoverPendingFinish() {
+    if (finishRecoveryPromise) return finishRecoveryPromise;
+    const pending = readPendingFinish();
+    if (!pending) return null;
+    if (!ON.playerToken) return { pending: true, ok: false, recoverable: true, error: "برای بازیابی نتیجه، دوباره وارد حساب شو." };
+    if (pending.owner && ON.username && pending.owner !== ON.username) {
+      return { pending: true, ok: false, recoverable: true, needsAccountSwitch: true,
+        error: `این نتیجه متعلق به حساب «${pending.owner}» است؛ با همان حساب وارد شو.` };
+    }
+    finishRecoveryPromise = (async () => {
+      const practice = pending.kind === "practice";
+      const context = pending.context || null;
+      const recovered = (result) => ({ pending: true, ok: true, kind: pending.kind,
+        token: pending.token, context, result });
+      if (!practice) {
+        const roundId = Number(context?.payload?.round_id);
+        if (Number.isSafeInteger(roundId) && roundId > 0) {
+          try {
+            const saved = await api(`/api/round-result?round_id=${encodeURIComponent(roundId)}`, undefined, "GET");
+            if (saved?.finished && saved.result?.ok) return recovered(saved.result);
+          } catch (error) {
+            if (isPlayerAuthFailure(error)) return { pending: true, ok: false, recoverable: true,
+              error: String(error.message || error), status: error.status };
+            if (error.status === 403) return { pending: true, ok: false, recoverable: true,
+              needsAccountSwitch: true, error: String(error.message || error), status: error.status };
+            // A transient lookup failure must not prevent an idempotent finish retry.
+          }
+        }
+      }
+      const path = practice ? "/api/free-play/finish" : "/api/finish-round";
+      const tokenField = practice ? "practice_token" : "round_token";
+      const body = { ...pending.body, [tokenField]: pending.token };
+      try {
+        const result = await api(path, body);
+        if (result?.ok) return recovered(result);
+        return { pending: true, ok: false, recoverable: true, error: "سرور هنوز نتیجه را تأیید نکرده است." };
+      } catch (error) {
+        const authFailure = isPlayerAuthFailure(error);
+        const needsAccountSwitch = error.status === 403;
+        const retryable = !error.status || error.status === 429 || error.status >= 500;
+        const keepPending = retryable || authFailure || needsAccountSwitch;
+        if (!keepPending) clearPendingFinish(pending.token);
+        return { pending: keepPending, ok: false, recoverable: keepPending,
+          needsAccountSwitch, error: String(error.message || error), status: error.status };
+      }
+    })();
+    try { return await finishRecoveryPromise; }
+    finally { finishRecoveryPromise = null; }
+  }
+
+  function acknowledgeFinish() {
+    const pending = readPendingFinish();
+    if (!pending) return false;
+    clearPendingFinish(pending.token);
+    if (pending.kind === "practice") clearPracticeTokenIfCurrent(pending.token);
+    return true;
   }
 
   async function leaderboard() {
@@ -8665,11 +8979,13 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
         <div><label for="ptg-free-play-level">سطح</label><select id="ptg-free-play-level" disabled></select></div>
       </div>
       <p id="ptg-free-play-status" class="ptg-free-play-status" role="status" aria-live="polite"></p>
-      <div class="ptg-free-play-actions"><button id="ptg-free-play-start" type="button" disabled>شروع تمرین</button><button id="ptg-free-play-cancel" type="button">انصراف</button></div>`;
+      <div class="ptg-free-play-actions"><button id="ptg-free-play-retry" class="ptg-free-play-retry" type="button" hidden>تلاش دوباره برای دریافت فهرست</button><button id="ptg-free-play-start" type="button" disabled>شروع تمرین</button><button id="ptg-free-play-cancel" type="button">انصراف</button></div>`;
     document.body.appendChild(dialog);
     const close = () => dialog.close();
     dialog.querySelector("#ptg-free-play-close").onclick = close;
     dialog.querySelector("#ptg-free-play-cancel").onclick = close;
+    dialog.querySelector("#ptg-free-play-retry").onclick = () => { void loadFreePlayCatalog(dialog); };
+    dialog.addEventListener("close", () => { dialog._ptgCatalogRequestId = (dialog._ptgCatalogRequestId || 0) + 1; });
     const modeSelect = dialog.querySelector("#ptg-free-play-mode");
     const languageWrap = dialog.querySelector("#ptg-free-play-lang-wrap");
     const description = dialog.querySelector("#ptg-free-play-description");
@@ -8705,21 +9021,29 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     return dialog;
   }
 
-  async function openFreePlayDialog() {
-    const dialog = freePlayDialog();
+  async function loadFreePlayCatalog(dialog) {
+    const requestId = (dialog._ptgCatalogRequestId || 0) + 1;
+    dialog._ptgCatalogRequestId = requestId;
     const status = dialog.querySelector("#ptg-free-play-status");
     const modeSelect = dialog.querySelector("#ptg-free-play-mode");
     const langSelect = dialog.querySelector("#ptg-free-play-lang");
     const levelSelect = dialog.querySelector("#ptg-free-play-level");
     const start = dialog.querySelector("#ptg-free-play-start");
+    const retry = dialog.querySelector("#ptg-free-play-retry");
     status.textContent = "در حال دریافت فهرست بازی‌ها…";
+    modeSelect.disabled = langSelect.disabled = levelSelect.disabled = true;
     start.disabled = true;
-    if (!dialog.open) dialog.showModal();
+    retry.hidden = true;
+    retry.disabled = true;
     try {
       const catalog = await freePlayGames();
-      dialog._ptgGames = catalog.games || [];
+      if (!dialog.isConnected || !dialog.open || requestId !== dialog._ptgCatalogRequestId) return;
+      if (!Array.isArray(catalog?.games) || !Array.isArray(catalog?.languages) || !Array.isArray(catalog?.levels)) {
+        throw new Error("پاسخ فهرست بازی‌ها کامل نیست؛ دوباره تلاش کن.");
+      }
+      dialog._ptgGames = catalog.games;
       const groups = new Map();
-      (catalog.games || []).forEach((game) => {
+      catalog.games.forEach((game) => {
         const category = game.category || "بازی‌های آزاد";
         if (!groups.has(category)) {
           const group = document.createElement("optgroup");
@@ -8738,8 +9062,17 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
         ? `${catalog.games.length} بازی در دو دسته آماده است؛ امتیاز تمرین از جدول مسابقه جداست.`
         : "فهرست بازی‌های تمرینی خالی است.";
     } catch (error) {
+      if (!dialog.isConnected || !dialog.open || requestId !== dialog._ptgCatalogRequestId) return;
       status.textContent = error.message || "فهرست بازی‌ها دریافت نشد.";
+      retry.hidden = false;
+      retry.disabled = false;
     }
+  }
+
+  async function openFreePlayDialog() {
+    const dialog = freePlayDialog();
+    if (!dialog.open) dialog.showModal();
+    await loadFreePlayCatalog(dialog);
   }
 
   function buildLobby() {
@@ -9087,7 +9420,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
         const me = await api("/api/me", null, "GET");
         ON.playerName = me.name;
         persistPlayerSession();
-      } catch { clearPlayer(); }
+      } catch { clearPlayer({ preserveRecoverableGame: true }); }
     }
     if (!ON.playerToken) await askLogin();
     if (sessionStorage.getItem("ptg.admin")) {
@@ -9126,11 +9459,23 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     if (window.PTG_QUIZ_V2) {
       window.PTGQuizClient?.attach();
       if (ON.playerToken) {
-        const current = await window.PTG_API.resumeRound().catch(() => null);
-        if (current?.active) await window.PTGQuizClient?.resumeRound(current);
-        else {
-          const practice = await window.PTG_API.freePlayResume().catch(() => null);
-          if (practice?.active) await window.PTGQuizClient?.resumePractice(practice);
+        const finishRecovery = await window.PTG_API.recoverPendingFinish().catch((error) => ({
+          pending: true, ok: false, recoverable: true, error: error?.message || "اتصال برقرار نشد.",
+        }));
+        if (finishRecovery?.ok) {
+          const shown = await window.PTGQuizClient?.resumeFinishedResult(finishRecovery);
+          if (!shown) window.PTGQuizClient?.showPendingFinishRecovery({
+            pending: true, error: "نتیجه ذخیره شده است؛ برای نمایش آن دوباره تلاش کن.",
+          });
+        } else if (finishRecovery?.pending) {
+          window.PTGQuizClient?.showPendingFinishRecovery(finishRecovery);
+        } else {
+          const current = await window.PTG_API.resumeRound().catch(() => null);
+          if (current?.active) await window.PTGQuizClient?.resumeRound(current);
+          else {
+            const practice = await window.PTG_API.freePlayResume().catch(() => null);
+            if (practice?.active) await window.PTGQuizClient?.resumePractice(practice);
+          }
         }
       }
     }
@@ -9144,7 +9489,8 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
 
   window.PTG_API = {
     api, sectionPage, clearPlayer, persistPlayerSession, ensurePlayer, beginRound, resumeRound, startRound, progress,
-    saveRoundState, click, finish, freePlayGames, freePlayStart, freePlayResume, freePlayRoundStart,
+    saveRoundState, click, finish, recoverPendingFinish, acknowledgeFinish,
+    freePlayGames, freePlayStart, freePlayResume, freePlayRoundStart,
     freePlaySaveState, freePlayProgress, freePlayAbandon, freePlayFinish,
     leaderboard, ON,
   };

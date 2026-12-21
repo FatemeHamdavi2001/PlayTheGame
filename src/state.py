@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS scores (
     outcome TEXT NOT NULL DEFAULT 'partial',
     time_left INTEGER,
     duration_ms INTEGER,
+    timed_out INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL,
     ip TEXT,
     round_id INTEGER
@@ -274,6 +275,11 @@ def init() -> None:
         if "outcome" not in scols2:
             con.execute("ALTER TABLE scores ADD COLUMN outcome TEXT NOT NULL DEFAULT 'partial'")
             con.execute("UPDATE scores SET outcome=CASE WHEN win=1 THEN 'win' ELSE 'partial' END")
+        if "timed_out" not in scols2:
+            con.execute("ALTER TABLE scores ADD COLUMN timed_out INTEGER NOT NULL DEFAULT 0")
+            con.execute("UPDATE scores SET timed_out=1 WHERE outcome='timeout'")
+        if "round_id" in scols2:
+            con.execute("CREATE INDEX IF NOT EXISTS idx_scores_round ON scores(round_id)")
         for add in [
             ("puzzle_title", "TEXT NOT NULL DEFAULT ''"),
             ("correct_order", "TEXT NOT NULL DEFAULT ''"),
@@ -896,12 +902,17 @@ def add_score(*, enforce_shields: bool = False, **row) -> int:
         return int(cur.lastrowid)
 
 
-def score_result(score_id: int) -> dict | None:
+def round_result(round_id: int, player_id: int) -> dict | None:
+    """Return a player's persisted result for one completed round, if present."""
     with connect() as con:
         row = con.execute(
-            "SELECT s.score, s.win, s.outcome, s.lines, s.time_left, r.mistakes "
-            "FROM scores s LEFT JOIN rounds r ON r.id=s.round_id WHERE s.id=?",
-            (score_id,),
+            "SELECT s.score, s.win, s.outcome, s.lines AS score_lines, s.time_left, "
+            "s.timed_out, r.mistakes, r.game_data AS round_game_data, r.id AS round_id, "
+            "r.mode, r.lang, r.level, r.stage, r.game_index, r.games_total "
+            "FROM rounds r JOIN scores s ON s.round_id=r.id "
+            "WHERE r.id=? AND r.player_id=? AND r.status='done' "
+            "ORDER BY s.id DESC LIMIT 1",
+            (int(round_id), int(player_id)),
         ).fetchone()
     return dict(row) if row else None
 
@@ -1382,8 +1393,11 @@ def _score_filter(stage: int | None = None, flagged: bool | None = None,
         clauses.append("NOT " + has_flag)
     if search:
         like = f"%{str(search)[:100]}%"
-        clauses.append("(s.name LIKE ? OR EXISTS (SELECT 1 FROM players sp WHERE sp.id=s.player_id AND sp.name LIKE ?))")
-        args.extend((like, like))
+        clauses.append("""(s.name LIKE ? OR COALESCE(s.student_id,'') LIKE ? OR EXISTS (
+            SELECT 1 FROM players sp WHERE sp.id=s.player_id
+              AND (sp.name LIKE ? OR sp.username LIKE ? OR sp.student_id LIKE ?)
+        ))""")
+        args.extend((like, like, like, like, like))
     return (" WHERE " + " AND ".join(clauses) if clauses else "", tuple(args))
 
 
@@ -1489,16 +1503,18 @@ def export_csv() -> str:
 def delete_all_scores(stage: int | None = None) -> int:
     """Reset contest results atomically while preserving accounts and settings.
 
-    A stage-scoped reset removes only completed rounds in that stage; an active
-    round is left untouched so the organizer cannot accidentally interrupt play.
+    A reset removes scores and completed rounds in the requested scope. Active
+    rounds are left untouched so the organizer cannot interrupt play.
     """
     with connect() as con:
         con.execute("BEGIN IMMEDIATE")
         if stage is None:
             n = int(con.execute("SELECT COUNT(*) FROM scores").fetchone()[0])
-            con.execute("DELETE FROM flags")
-            con.execute("DELETE FROM rounds")
+            con.execute("""DELETE FROM flags
+                WHERE score_id IN (SELECT id FROM scores)
+                   OR round_id IN (SELECT id FROM rounds WHERE status NOT IN ('issued','playing'))""")
             con.execute("DELETE FROM scores")
+            con.execute("DELETE FROM rounds WHERE status NOT IN ('issued','playing')")
             return n
 
         n = int(con.execute(
@@ -1845,7 +1861,7 @@ def player_profile(pid: int) -> dict | None:
         "best": int(agg["best"] or 0),
         "rank": rank_value,
         "ranked_players": ranked_players,
-        "better_than": max(0, rank_value - 1) if rank_value is not None else 0,
+        "better_than": max(0, ranked_players - rank_value) if rank_value is not None else 0,
         "practice": practice,
         "badges": badges,
         "rewards": rewards,
