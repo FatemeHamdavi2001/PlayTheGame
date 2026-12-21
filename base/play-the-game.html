@@ -5,7 +5,9 @@
 <meta name="description" content="PLAY THE GAME — an online university challenge by the Computer Science Association, Malayer University." />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>PLAY THE GAME — Computer Science Association, Malayer University</title>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" href="/fonts/Lalezar-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Orbitron-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Vazirmatn-var.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   :root{
     --bg:#11081a;
@@ -298,13 +300,15 @@
   .bitstr{font-family:"Vazir Code","VC Local",ui-monospace,monospace; font-size:clamp(14px,1.8vw,28px); letter-spacing:.12em; direction:ltr;
     text-align:center; padding:clamp(6px,1vw,16px); color:#d7c8e8}
   .bitstr .done{color:var(--green)} .bitstr .cur{background:var(--amber); color:#220902; border-radius:4px}
-  .bars{display:flex; align-items:flex-end; gap:clamp(4px,.7vw,12px); justify-content:center;
+  .bars{display:flex; flex-direction:row; direction:ltr; align-items:flex-end; gap:clamp(4px,.7vw,12px); justify-content:center;
     height:100%; min-height:240px; padding:clamp(8px,1.5vw,26px)}
   .bar{width:clamp(24px,4.2vw,64px); border-radius:8px 8px 3px 3px; background:linear-gradient(180deg,#a75aff,#730cdb);
     color:#11061c; font-weight:900; display:flex; align-items:flex-start; justify-content:center;
     font-family:"Vazir Code","VC Local",ui-monospace,monospace; font-size:clamp(11px,1.1vw,16px); cursor:pointer; transition:.18s;
     border:2px solid transparent}
   .bar.sel{border-color:var(--amber); box-shadow:0 0 26px -6px #ff7247}
+  .bar.guide{outline:2px solid var(--cyan); outline-offset:2px; box-shadow:0 0 18px #00f0ff55}
+  .ghint.sortlive-guide{width:100%;min-height:44px;padding:9px 12px;border:1px solid #60418b;border-radius:12px;background:#100c1fe8;color:#e7dbff;line-height:1.8;font-weight:700}
   .bar.ok{background:linear-gradient(180deg,#fa31b0,#aa046d); color:#190110}
   .knap{display:flex; gap:clamp(8px,1.1vw,16px); flex-wrap:wrap; justify-content:center; padding:clamp(8px,1.2vw,18px);
     max-width:min(1100px,94%); margin:0 auto}
@@ -561,8 +565,6 @@ p,.hint2,.bl{text-wrap:pretty}
 </style>
 </head>
 <body>
-<canvas id="gx-sky" aria-hidden="true"></canvas>
-<div class="gx-neb a"></div><div class="gx-neb b"></div>
 <div class="wrap">
 
   <!-- ============ SETUP ============ -->
@@ -572,7 +574,7 @@ p,.hint2,.bl{text-wrap:pretty}
         <div class="mark">?</div>
         <div>
           <h1 class="ptg">PLAY <span>THE GAME</span></h1>
-          <div class="sub">بازی مرتب‌سازی کد — انجمن علمی علوم کامپیوتر، دانشگاه ملایر</div>
+          <div class="sub">بازی مرتب‌سازی کد از انجمن علمی علوم کامپیوتر دانشگاه ملایر</div>
         </div>
       </div>
       <div class="foot" style="gap:8px">
@@ -657,7 +659,7 @@ p,.hint2,.bl{text-wrap:pretty}
       <div class="pill">زبان <b class="v" id="hud-lang">JS</b></div>
       <div class="pill">سطح <b class="v" id="hud-level">متوسط</b></div>
       <div class="pill"><span id="hud-progress-lbl">خط‌های درست</span> <b class="v" id="hud-progress">0/0</b></div>
-      <div class="pill">شیلد <b class="v" id="hud-shields">🛡 1</b></div>
+      <div class="pill">شیلد <b class="v" id="hud-shields">—</b></div>
       <div class="counter"><span class="lbl">امتیاز</span><span class="scr" id="hud-score">0</span>
         <span class="lbl">ضریب</span><span class="mult" id="hud-mult">×1</span></div>
       <div class="prog"><i id="hud-bar"></i></div>
@@ -666,6 +668,7 @@ p,.hint2,.bl{text-wrap:pretty}
       <button class="btn ghost small" id="btn-output">🧾 خروجی</button>
       <button class="btn ghost small" id="btn-pause">⏸ مکث</button>
       <button class="btn ghost small" id="btn-skip">⤼ کد بعدی</button>
+      <button class="btn ghost small" id="btn-end-round">⏹ ثبت و پایان دور</button>
       <button class="btn ghost small" id="btn-quit">✕ خروج</button>
     </div>
     <div class="boardwrap">
@@ -706,7 +709,7 @@ p,.hint2,.bl{text-wrap:pretty}
     <div class="hdr">
       <div class="logo">
         <div class="mark">🏆</div>
-        <div><h1>جدول افتخار</h1><div class="sub">نتایج همین دستگاه ذخیره می‌شود</div></div>
+        <div><h1>جدول افتخار</h1><div class="sub">رتبه‌ها و نتایج مسابقهٔ آنلاین</div></div>
       </div>
       <div class="foot">
         <button class="btn ghost small" id="btn-clear-board">پاک کردن جدول</button>
@@ -715,11 +718,11 @@ p,.hint2,.bl{text-wrap:pretty}
     </div>
     <div class="card" style="padding:clamp(10px,1.4vw,26px); overflow:auto; flex:1">
       <table id="board-table"><thead>
-        <tr><th>#</th><th>داوطلب</th><th>زبان</th><th>سطح</th><th>خط‌ها</th><th>امتیاز</th><th>زمان</th><th>وضعیت</th></tr>
+        <tr><th>#</th><th>بازیکن</th><th>زبان</th><th>سطح</th><th>واحدها</th><th>امتیاز</th><th>زمان</th><th>وضعیت</th></tr>
       </thead><tbody></tbody></table>
       <p style="color:var(--muted); font-size:13px; margin-top:16px" id="board-empty">هنوز نتیجه‌ای ثبت نشده است.</p>
       <div class="lb-online">
-        <b>آنلاین:</b> <span class="lb-status" id="lb-status">ثبت‌های این صفحه فقط روی همین دستگاه ذخیره می‌شوند.</span>
+        <b>وضعیت سرور:</b> <span class="lb-status" id="lb-status">برای دریافت رتبه‌ها به سرور مسابقه وصل می‌شویم.</span>
         <div id="lb-server-list" style="margin-top:8px"></div>
       </div>
     </div>
@@ -730,52 +733,62 @@ p,.hint2,.bl{text-wrap:pretty}
 <!-- ============ OVERLAYS ============ -->
 
 
-<div class="overlay" id="ov-ready">
-  <div class="sheet" style="width:min(1100px,96vw)">
+<div class="overlay" id="ov-ready" role="dialog" aria-modal="true" aria-labelledby="ready-title" aria-describedby="ready-sub ready-limits ready-mode-hint">
+  <div class="sheet result-sheet ready-sheet" style="width:min(1100px,96vw)">
     <div class="center">
-      <h3 style="margin-bottom:.1em">داوطلب بعدی، آماده‌ای؟</h3>
-      <p id="ready-sub" style="margin-bottom:.2em">بازی: <b id="ready-mode"></b> · زبان: <b id="ready-lang"></b> · سطح: <b id="ready-level"></b> · خط‌ها: <b id="ready-count"></b></p>
+      <span class="result-kicker" id="ready-kicker">ورود به میدان رقابت</span>
+      <h3 id="ready-title" style="margin-bottom:.1em">برای شروع مسابقه آماده‌ای؟</h3>
+      <p id="ready-sub" style="margin-bottom:.2em">بازی: <b id="ready-mode"></b> · زبان: <b id="ready-lang"></b> · سطح: <b id="ready-level"></b> · واحدها: <b id="ready-count"></b></p>
+      <p id="ready-limits" style="margin-bottom:.6em; font-size:.9em">زمان: <b id="ready-time"></b> · سپر: <b id="ready-shields"></b> · پاداش پیشرفت: <b id="ready-bonus"></b></p>
       <p id="ready-mode-hint" style="margin-bottom:.6em; font-size:.95em"></p>
     </div>
     <div id="ready-output-block">
-    <div class="outlabel">🧾 خروجی مورد انتظار — داوطلب باید کد را طوری بچیند که این خروجی به دست بیاید
+    <div class="outlabel">🧾 خروجی هدف — ترتیب کد را طوری تنظیم کن که این خروجی به دست بیاید
       <span class="tagl">OUTPUT</span></div>
       <div class="outbox big" id="ready-output"></div>
     </div>
-    <p class="center" style="margin-top:.9em">همین حالا سالن می‌بیند برنامه باید چه چیزی چاپ کند؛ حالا نوبت چیدن خط‌هاست.</p>
-    <div class="row"><button class="btn" id="btn-go">شروع ▸</button></div>
+    <p class="center" style="margin-top:.9em">برای شروع هر دور آنلاین روی «شروع» بزن؛ زمان از همان لحظه محاسبه می‌شود.</p>
+    <div class="row ready-actions">
+      <button class="btn ghost" id="btn-ready-back" type="button">بازگشت به مسابقه</button>
+      <button class="btn" id="btn-go" type="button">شروع ▸</button>
+    </div>
     <p class="center" style="margin-top:.4em; font-size:.8em"><span class="kb">Space</span> شروع می‌کند</p>
   </div>
 </div>
 
 <div class="overlay" id="ov-win">
-  <div class="sheet">
+  <div class="sheet result-sheet" data-outcome="win">
     <div class="center">
+      <div class="result-emblem" id="result-emblem-win" aria-hidden="true">🏆</div>
       <div class="big" style="color:var(--green)" id="win-title">🎉 مرتب شد!</div>
       <p id="win-sub">همهٔ <b id="win-count"></b> خط به ترتیب درست چیده شد. این کدِ کامل:</p>
     </div>
     <div class="pre" id="win-code-wrap"><div class="pre" id="win-code"></div></div>
-    <div class="outlabel" id="acc-output-label">🧾 خروجی — همان چیزی که سالن انتظار داشت <span class="tagl">MATCHED</span></div>
+    <div class="outlabel" id="acc-output-label">🧾 خروجی برنامه <span class="tagl">MATCHED</span></div>
     <div class="outbox" id="win-output"></div>
     <div class="row">
-      <button class="btn" id="btn-next-vol">داوطلب بعدی ▸</button>
-      <button class="btn ghost" id="btn-to-board">پایان مراسم / جدول افتخار</button>
+      <button class="btn" id="btn-next-vol">بازی بعدی ▸</button>
+      <button class="btn ghost" id="btn-to-board">جدول امتیاز مسابقه</button>
+      <button class="btn ghost" id="btn-stop-contest-win">فعلاً ادامه نمی‌دهم · نتیجه ثبت است</button>
     </div>
   </div>
 </div>
 
 <div class="overlay" id="ov-lose">
-  <div class="sheet center">
+  <div class="sheet result-sheet center" data-outcome="partial">
+    <div class="result-emblem" id="result-emblem-lose" aria-hidden="true">✨</div>
     <div class="big" style="color:var(--red)" id="lose-title">زمان تمام شد!</div>
-    <p id="lose-sub">داوطلب بعدی شانسش را امتحان کند.</p>
+    <p id="lose-sub">این دور تمام شد؛ پیشرفت تأییدشده‌ات ثبت می‌شود.</p>
+    <div class="result-solution"><span>پاسخ و نکتهٔ این دور</span><p id="lose-output"></p></div>
     <div class="row">
       <button class="btn ghost" id="btn-lose-show">👁 نمایش کدِ صحیح</button>
     </div>
     <div class="pre" id="lose-code" style="display:none; max-height:36vh"></div>
     <div class="row">
-      <button class="btn" id="btn-lose-next">داوطلب بعدی ▸</button>
-      <button class="btn ghost" id="btn-lose-same">همین داوطلب، تلاش دوباره</button>
-      <button class="btn ghost" id="btn-lose-board">جدول افتخار</button>
+      <button class="btn" id="btn-lose-next">بازی بعدی ▸</button>
+      <button class="btn ghost" id="btn-lose-same">دوباره بازی کن</button>
+      <button class="btn ghost" id="btn-lose-board">جدول امتیاز مسابقه</button>
+      <button class="btn ghost" id="btn-stop-contest-lose">فعلاً ادامه نمی‌دهم · نتیجه ثبت است</button>
     </div>
   </div>
 </div>
@@ -783,7 +796,7 @@ p,.hint2,.bl{text-wrap:pretty}
 <div class="overlay" id="ov-output">
   <div class="sheet" style="width:min(900px,96vw)">
     <h3>🧾 خروجی مورد انتظار <span style="font-size:.6em;color:var(--muted)">— <span id="ov-output-title"></span></span></h3>
-    <p>داوطلب باید خط‌ها را طوری بچیند که برنامه این خروجی را بدهد.</p>
+    <p>خط‌های کد را طوری مرتب کن که برنامه به خروجی مورد انتظار برسد.</p>
     <div class="outbox big" id="ov-output-code"></div>
     <div class="row"><button class="btn" id="btn-close-output">بستن</button></div>
   </div>
@@ -791,8 +804,8 @@ p,.hint2,.bl{text-wrap:pretty}
 
 <div class="overlay" id="ov-name">
   <div class="sheet center" style="max-width:520px">
-    <h3>نام داوطلب</h3>
-    <p>برای ثبت در جدول افتخار (خالی بگذارید تا بی‌نام ثبت شود).</p>
+    <h3>نام بازیکن</h3>
+    <p>برای ثبت نتیجه در جدول افتخار (خالی بگذار تا بی‌نام ثبت شود).</p>
     <input id="name-input" placeholder="مثلاً: سارا" style="width:100%;margin:12px 0;padding:.8em 1em;border-radius:12px;border:1px solid #3e1c61;background:#160a22;color:var(--txt);font-family:inherit;font-size:clamp(14px,1.4vw,20px);text-align:center" />
     <div class="row"><button class="btn" id="btn-name-ok">ثبت و ادامه</button></div>
   </div>
@@ -801,14 +814,13 @@ p,.hint2,.bl{text-wrap:pretty}
 <div class="overlay" id="ov-help">
   <div class="sheet" style="width:min(1150px,96vw)">
     <h3>📖 راهنمای بازی‌ها — هر بازی مربوط به کدام درس است؟</h3>
-    <p>۱۳ بازی، ۷ درس. همه با یک قانون مشترک: <b>داوطلب می‌گوید، مجری کلیک می‌کند</b> و یک اشتباه، دور را از نو می‌کند (مگر شیلد داشته باشد).</p>
+    <p>۱۵ بازی در برنامه‌نویسی، گراف، درخت، ریاضی و دانش عمومی علمی. هر دور آنلاین با چالش‌های تازه و نتیجهٔ تأییدشدهٔ سرور پیش می‌رود.</p>
     <div class="helpgrid" id="help-grid"></div>
     <div class="row"><button class="btn" id="btn-close-help">فهمیدم</button></div>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
-<div class="conf" id="conf"></div>
 
 <script>
 /* ============================================================
@@ -1371,20 +1383,20 @@ const MODES = {
     name: 'مرتب‌سازی کد', icon: '🧩', tag: 'بازی اصلی', course: 'برنامه‌نویسی',
     blurb: 'کد به‌هم‌ریخته را خط‌به‌خط مرتب کن تا خروجی درست به دست بیاید.',
     rules: [
-      'قبل از شروع، خروجی مورد انتظار برنامه روی پرده می‌آید.',
-      'داوطلب می‌گوید «خط بعدی کدام است»، مجری همان خط را کلیک می‌کند.',
-      'خط درست سبز می‌شود و جایزهٔ زمانی می‌گیرد؛ خطا = همهٔ خط‌ها دوباره به‌هم می‌ریزند.',
-      'رسیدن به خط آخر = برندهٔ دور.',
+      'پیش از شروع، خروجی هدف برنامه نمایش داده می‌شود.',
+      'خط‌های کد را در صفحه به ترتیب درست انتخاب کن؛ هر انتخاب فوراً بررسی می‌شود.',
+      'خط درست سبز می‌شود و زمان جایزه می‌گیرد؛ پاسخ نادرست ممکن است از شیلد کم کند.',
+      'با تکمیل ترتیب کد، دور را می‌بری.',
     ],
   },
   predict: {
     name: 'حدس خروجی', icon: '🔮', tag: 'برعکسِ بازی', course: 'برنامه‌نویسی',
     blurb: 'کدِ کامل و درست را می‌بینی؛ بگو برنامه چه چاپ می‌کند.',
     rules: [
-      'کدِ درست و کامل روی پرده است؛ چهار گزینهٔ خروجی پایین صفحه.',
-      'داوطلب می‌گوید کدام گزینه، مجری کلیک می‌کند (یا کلید ۱ تا ۴).',
-      'گزینهٔ غلط با شیلد = یک گزینه حذف می‌شود؛ بدون شیلد = پایان دور.',
-      'گزینه‌های انحرافی با اجرای واقعیِ نسخه‌های تغییر‌یافتهٔ کد ساخته شده‌اند.',
+      'کدِ کامل را بخوان و گزینه‌های خروجی را با هم مقایسه کن.',
+      'پاسخ را در همین صفحه انتخاب کن؛ میان‌برهای صفحه‌کلید هم در دسترس‌اند.',
+      'پاسخ نادرست ممکن است یک شیلد مصرف کند یا دور را تمام کند.',
+      'گزینه‌های انحرافی بر پایهٔ تغییرات واقعی کد ساخته شده‌اند.',
     ],
   },
   flash: {
@@ -1393,7 +1405,7 @@ const MODES = {
     rules: [
       'اول کدِ مرتب با شمارهٔ خط‌ها نمایش داده می‌شود و شمارش معکوس شروع می‌شود.',
       'بعد کد محو و به‌هم‌ریخته می‌شود (زمان نمایش قابل تنظیم: ۳ تا ۲۰ ثانیه).',
-      'داوطلب از حافظه خط‌ها را می‌چیند؛ خطا = شروع از نو.',
+      'بعد از محو شدن کد، ترتیب خط‌ها را از حافظه بازسازی کن.',
     ],
   },
   graph: {
@@ -1408,11 +1420,11 @@ const MODES = {
   },
   tree: {
     name: 'ترتیبِ پیمایش درخت', icon: '🌳', tag: 'ساختمان داده', course: 'ساختمان داده',
-    blurb: 'درخت جست‌وجوی دودویی روی پرده است؛ گره‌ها را به ترتیبِ پیمایش درست بزن.',
+    blurb: 'درخت جست‌وجوی دودویی روی صفحه است؛ گره‌ها را به ترتیب پیمایش درست انتخاب کن.',
     rules: [
       'بالای صفحه می‌گوید کدام پیمایش خواسته شده: inorder / preorder / postorder.',
-      'داوطلب می‌گوید «گرهٔ بعدی کدام است»، مجری همان گره را کلیک می‌کند.',
-      'گرهٔ اشتباه = ترتیب از نو (همان قانون سخت‌گیرانهٔ بازی).',
+      'درخت را بررسی کن و گره‌ها را به ترتیب خواسته‌شده انتخاب کن.',
+      'انتخاب اشتباه ترتیب را از نو شروع می‌کند.',
       'همهٔ گره‌ها به ترتیب درست = برد.',
     ],
   },
@@ -1421,7 +1433,7 @@ const MODES = {
     blurb: 'دنبالهٔ push/pop را ببین و بگو عناصر به چه ترتیبی بیرون می‌آیند.',
     rules: [
       'ردیف عمل‌ها بالای صفحه است (push عدد / pop).',
-      'داوطلب می‌گوید «خروجیِ بعدی چه عددی است»، مجری همان مهره را کلیک می‌کند.',
+      'خروجی عملیات را محاسبه کن و عدد بعدی را انتخاب کن.',
       'در سطح سخت ساختار «صف» است: اولین ورودی، اولین خروجی (FIFO) — برعکسِ پشته.',
       'مهرهٔ اشتباه = از اول.',
     ],
@@ -1431,7 +1443,7 @@ const MODES = {
     blurb: 'قاب‌های حافظه را مدیریت کن: کدام صفحه بیرون بیفتد؟',
     rules: [
       'یک رشته ارجاع به صفحه‌ها و چند قاب حافظه داری؛ سیاست FIFO یا LRU بالای صفحه نوشته شده.',
-      'داوطلب می‌گوید «کدام قاب بیرون بیفتد» یا «در حافظه هست»، مجری کلیک می‌کند.',
+      'با توجه به سیاست جایگزینی، قابِ قربانی را انتخاب کن یا مشخص کن صفحه از قبل در حافظه است.',
       'تصمیم غلط = رشته از ابتدا.',
       'رشته کامل شود = برد (تعداد خطای صفحه هم شمرده می‌شود).',
     ],
@@ -1440,8 +1452,8 @@ const MODES = {
     name: 'رمزگشایی هافمن', icon: '🔐', tag: 'فشرده‌سازی', course: 'طراحی الگوریتم',
     blurb: 'با جدول کدِ هافمن، رشتهٔ بیتی را به متن برگردان.',
     rules: [
-      'جدول کد (a=0، b=10، …) و یک رشتهٔ بیتی روی پرده است.',
-      'داوطلب می‌گوید «کاراکتر بعدی چیست»، مجری کلیک می‌کند و نشانگر جلو می‌رود.',
+      'جدول کد (a=0، b=10، …) و یک رشتهٔ بیتی روی صفحه است.',
+      'رشته را رمزگشایی کن و کاراکتر بعدی را انتخاب کن تا نشانگر جلو برود.',
       'کاراکتر غلط = رشته از ابتدا.',
       'رسیدن نشانگر به آخر رشته = برد.',
     ],
@@ -1451,19 +1463,19 @@ const MODES = {
     blurb: 'با DFA رشته را بخوان: با هر کاراکتر، از یالِ درست برو تا رشته پذیرفته شود.',
     rules: [
       'حالت شروع و حالت پایانی مشخص است؛ هر حالت دو یال با برچسب 0 و 1 دارد.',
-      'داوطلب می‌گوید «با این کاراکتر از کدام یال»، مجری کلیک می‌کند.',
+      'با هر کاراکتر، یال درست را برای رفتن به حالت بعدی انتخاب کن.',
       'یال غلط = نشانگر به حالت شروع و رشته از اول.',
       'اگر در پایان رشته روی حالت پایانی باشی، رشته پذیرفته شده = برد.',
     ],
   },
   sortlive: {
     name: 'مرتب‌سازیِ زنده', icon: '📊', tag: 'الگوریتم‌ها', course: 'الگوریتم‌ها',
-    blurb: 'میله‌ها را همان‌طور جابه‌جا کن که الگوریتمِ مرتب‌سازی می‌گوید.',
+    blurb: 'خانه‌های آرایه را از چپ به راست بخوان و در هر گام جفتِ مشخص‌شدهٔ الگوریتم را جابه‌جا کن.',
     rules: [
-      'بالای صفحه نام الگوریتم (انتخابی / درجی / حبابی) نوشته شده.',
-      'داوطلب می‌گوید «این دو میله باید جابه‌جا شوند»، مجری هر دو را کلیک می‌کند.',
-      'جفتِ اشتباه = آرایه به چیدمان اول برمی‌گردد.',
-      'آرایه مرتب شود = برد (تعداد جابه‌جایی‌ها شمرده می‌شود).',
+      'نام الگوریتم و جفتِ خانهٔ بعدی بالای صفحه مشخص می‌شود؛ دو خانه با کادر فیروزه‌ای هم راهنمایت می‌کنند.',
+      'همان دو خانه را انتخاب کن؛ ترتیب انتخابشان مهم نیست و ممکن است کنار هم نباشند.',
+      'جفتِ اشتباه، آرایه را به چیدمان نخست برمی‌گرداند؛ برای ادامه، گام فعلی را دوباره بخوان.',
+      'همهٔ جابه‌جایی‌های الگوریتم را انجام بده تا آرایه مرتب شود و دور را ببری.',
     ],
   },
   knapsack: {
@@ -1471,7 +1483,7 @@ const MODES = {
     blurb: 'آیتم‌ها را طوری بچین که ارزش کوله بیشینه شود، بدون گذشتن از ظرفیت.',
     rules: [
       'هر آیتم وزن و ارزش دارد؛ ظرفیت کوله محدود است.',
-      'داوطلب می‌گوید کدام آیتم‌ها را برداریم، مجری کلیک می‌کند (کلیک دوباره = برداشتن).',
+      'آیتم‌های مناسب را انتخاب کن؛ انتخاب دوباره، آن آیتم را از کوله خارج می‌کند.',
       'گذشتن از ظرفیت = کوله خالی می‌شود.',
       'اگر ارزش کوله به «بهترین ارزش ممکن» برسد = برد.',
     ],
@@ -1481,7 +1493,7 @@ const MODES = {
     blurb: 'مسیر اویلری پیدا کن: از هر پل دقیقاً یک بار بگذر.',
     rules: [
       'پل‌ها شماره دارند؛ هر پل فقط یک بار قابل عبور است.',
-      'داوطلب می‌گوید «پلِ بعدی کدام است»، مجری همان پل را کلیک می‌کند.',
+      'پل‌ها را به ترتیب انتخاب کن؛ هر پل فقط یک بار قابل عبور است.',
       'پلی که به گرهِ فعلی وصل نباشد یا قبلاً رد شده باشد = مسیر از نو.',
       'همهٔ پل‌ها یک بار رد شوند = برد.',
     ],
@@ -1491,7 +1503,7 @@ const MODES = {
     blurb: 'پردازش‌ها را طوری پشت سر هم بچین که میانگین زمان انتظار کمینه شود.',
     rules: [
       'هر پردازش زمان رسیدن و زمان اجرا دارد؛ ترتیب اجرا را انتخاب می‌کنی.',
-      'داوطلب می‌گوید «بعدی کدام پردازش»، مجری کلیک می‌کند.',
+      'پردازش‌ها را طوری انتخاب کن که میانگین زمان انتظار کمینه شود.',
       'اگر میانگین زمان انتظار از بهترین حالت بدتر شود = از اول.',
       'رسیدن به بهترین میانگین = برد.',
     ],
@@ -1506,9 +1518,10 @@ const LEVELS = {
   3: { name: 'سخت',    tag: 'فینال',          seconds: 22, shields: 0, bonus: 2, hintAfter: 0,
        desc: ['۱۲ تا ۱۵ خط', 'بازگشتی/جستجو', 'بدون شیلد'] },
 };
-/* ظرفیت‌های تنظیم دستی مجری */
+/* ظرفیت‌های تنظیم دستی بازی */
+const MAX_CLIENT_ROUND_SECONDS = 60;
 const LIMITS = {
-  time:    { min: 10, max: 180, step: 5 },
+  time:    { min: 10, max: MAX_CLIENT_ROUND_SECONDS, step: 5 },
   shields: { min: 0,  max: 6,   step: 1 },
   bonus:   { min: 0,  max: 6,   step: 1 },
   flash:   { min: 3,  max: 20,  step: 1 },
@@ -1529,7 +1542,7 @@ const S = {
   roundKey: 0,       // برای پاک کردن کارت‌های باقی‌مانده
   lang: 'js',
   level: 2,
-  timeMax: 30,       // تنظیم دستی مجری
+  timeMax: 30,       // زمان پایهٔ بازی
   shieldMax: 1,
   bonus: 2,
   combo: 0,          // خط‌های پشت‌سرهم
@@ -1538,14 +1551,15 @@ const S = {
   item: null,
   lines: [],        // خطوط کاملِ کد (رشته)، به ترتیب درست
   perm: [],         // perm[pos] = شمارهٔ خطِ درست که در این جای تخته نشسته
-  order: {},        // order[orig] = شماره‌ای که داوطلب داده (یا null)
+  order: {},        // order[orig] = شماره‌ای که بازیکن داده (یا null)
   fixed: 0,         // چند خط از ابتدا درست چیده شده
   shields: 1,
   timeLeft: 30,
   running: false,
   paused: false,
   lastTs: 0,
-  rafId: null,
+  timerId: null,
+  clockSecond: null,
   usedIdx: {},      // برای تکرارنشدن کد در هر زبان/سطح
   hintTimer: null,
   muted: false,
@@ -1586,15 +1600,21 @@ function ov(id, on) { $(id).classList.toggle('on', on); }
 /* ============================================================
    صفحهٔ تنظیمات
    ============================================================ */
+const MODE_HUES = [262, 272, 282, 292, 302, 312, 322, 332, 342, 350, 356, 4, 10];
 function renderSetup() {
+  // Keep the old per-game accent colors as static values—no observer or canvas loop.
+  const modes = Object.entries(MODES);
+  const selectedIndex = Math.max(0, modes.findIndex(([key]) => key === S.mode));
+  document.body.style.setProperty('--acc-h', MODE_HUES[selectedIndex % MODE_HUES.length]);
   // --- کارت‌های نوع بازی ---
   const mbox = $('modes'); mbox.innerHTML = '';
-  Object.entries(MODES).forEach(([key, M]) => {
+  modes.forEach(([key, M], index) => {
     const b = el('button', 'mode' + (S.mode === key ? ' on' : ''));
+    b.style.setProperty('--h', MODE_HUES[index % MODE_HUES.length]);
     b.innerHTML = `<div class="hd"><span class="ico">${M.icon}</span><span class="nm">${M.name}</span></div>
       <div class="bl">${M.blurb}</div>
       <div class="chips"><span class="tg">${M.tag}</span><span class="course">${M.course}</span></div>`;
-    b.onclick = () => { S.mode = key; renderSetup(); beep(560, .05); };
+    b.onclick = () => { S.mode = key; renderSetup(); };
     mbox.appendChild(b);
   });
   const codeGame = ['sort', 'predict', 'flash'].includes(S.mode);
@@ -1608,7 +1628,7 @@ function renderSetup() {
   Object.entries(LANGS).forEach(([key, L]) => {
     const b = el('button', 'lang' + (S.lang === key ? ' on' : ''));
     b.innerHTML = `<div class="nm">${L.name}</div><div class="ex">${L.ex.replace(/</g, '&lt;')}</div>`;
-    b.onclick = () => { S.lang = key; renderSetup(); beep(520, .05); };
+    b.onclick = () => { S.lang = key; renderSetup(); };
     langs.appendChild(b);
   });
   const levels = $('levels'); levels.innerHTML = '';
@@ -1621,7 +1641,7 @@ function renderSetup() {
       S.level = Number(k);
       S.timeMax = L.seconds; S.shieldMax = L.shields; S.bonus = L.bonus;
       S.minHops = { 1: 4, 2: 6, 3: 8 }[S.level];
-      renderSetup(); beep(460, .05);
+      renderSetup();
     };
     levels.appendChild(b);
   });
@@ -1638,7 +1658,6 @@ function renderSetup() {
       const lim = LIMITS[btn.dataset.step];
       const dir = Number(btn.dataset.dir);
       S[key] = Math.min(lim.max, Math.max(lim.min, S[key] + dir * lim.step));
-      beep(dir > 0 ? 620 : 430, .05);
       renderSetup();
     };
   });
@@ -1738,13 +1757,13 @@ function newRound(keepSameVolunteer) {
   } else if (S.mode === 'predict') {
     S.options = buildOptions();
     outBlock.style.display = 'none';
-    $('ready-mode-hint').textContent = 'کدِ کامل را می‌بینید؛ داوطلب باید بگوید برنامه چه چاپ می‌کند و گزینهٔ درست را انتخاب کند.';
+    $('ready-mode-hint').textContent = 'کد را بررسی کن و خروجی درست را از میان گزینه‌ها انتخاب کن.';
   } else {
     outBlock.style.display = '';
     $('ready-output').textContent = S.item.output || '(بدون خروجی)';
     $('ready-mode-hint').textContent = S.mode === 'flash'
-      ? `کد ${S.flashSecs} ثانیه نشان داده می‌شود، بعد محو می‌شود و داوطلب باید از حافظه مرتبش کند.`
-      : 'داوطلب باید خط‌ها را طوری بچیند که برنامه همین خروجی را بدهد.';
+      ? `کد ${S.flashSecs} ثانیه نمایش داده می‌شود؛ بعد از محو شدن، ترتیب خط‌ها را از حافظه بازسازی کن.`
+      : 'با مرتب‌کردن خط‌های کد، خروجی مورد انتظار را بساز.';
   }
   applyModeLayout();
   show('scr-game');
@@ -1789,6 +1808,9 @@ function gameStage() { return $('alt-stage'); }
 function beginAltGame(cfg) {
   // cfg: { hud: [{id,label,init}], hint: '...' , render: fn }
   S.alt = { ...cfg, over: false };
+  const hint = $('alt-hint');
+  hint.classList.remove('sortlive-guide');
+  hint.removeAttribute('role'); hint.removeAttribute('aria-live');
   $('alt-hud').innerHTML = cfg.hud.map((h) =>
     `<div class="gpill" id="alt-pill-${h.id}">${h.label} <b id="alt-${h.id}">${h.init}</b></div>`).join('');
   $('alt-stage').innerHTML = '';
@@ -1802,6 +1824,14 @@ function altPill(id, value) {
 function altHint(text) {
   const n = $('alt-hint');
   if (n) n.textContent = text;
+}
+
+function sortLiveGuideText() {
+  const L = S.sl;
+  const move = L && L.moves[L.at];
+  if (!move) return 'آرایه از چپ به راست مرتب شد؛ همهٔ گام‌های الگوریتم انجام شده‌اند.';
+  const fa = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+  return `گام ${fa(L.at + 1)} از ${fa(L.moves.length)} · از چپ به راست، خانه‌های ${fa(move[0] + 1)} و ${fa(move[1] + 1)} را انتخاب کن.`;
 }
 
 /* ---- رندر مشترک گراف‌های کوچک داخل SVG (درخت، DFA، پل‌ها) ---- */
@@ -2364,7 +2394,7 @@ function buildSortLiveRound() {
   S.sl = { init: arr.slice(), cur: arr.slice(), moves, at: 0, sel: [] };
   beginAltGame({ hud: [{ id: 'algo', label: 'الگوریتم', init: names[algo] }, { id: 'prog', label: 'جابه‌جایی', init: '0/' + moves.length }] });
   renderSortLive();
-  altHint('دو میله‌ای که باید جابه‌جا شوند را به ترتیب کلیک کن');
+  altHint(sortLiveGuideText());
 }
 
 function renderSortLive() {
@@ -2373,16 +2403,27 @@ function renderSortLive() {
   stage.innerHTML = '';
   const wrap = document.createElement('div');
   wrap.className = 'bars';
+  wrap.dir = 'ltr';
+  wrap.setAttribute('role', 'group');
+  wrap.setAttribute('aria-label', 'آرایه از خانهٔ چپ به راست');
   const max = Math.max(...L.cur);
+  const move = L.moves[L.at];
   L.cur.forEach((v, i) => {
+    const guided = move && (i === move[0] || i === move[1]);
     const b = document.createElement('button');
-    b.className = 'bar' + (L.sel.includes(i) ? ' sel' : '') + (L.at >= L.moves.length ? ' ok' : '');
+    b.className = 'bar' + (L.sel.includes(i) ? ' sel' : '') + (L.at >= L.moves.length ? ' ok' : '') + (guided ? ' guide' : '');
     b.style.height = (18 + (v / max) * 76) + '%';
     b.textContent = v;
+    b.setAttribute('aria-label', `خانهٔ ${fa(i + 1)} از چپ، مقدار ${fa(v)}`);
     b.onclick = () => sortLiveClick(i);
     wrap.appendChild(b);
   });
   stage.appendChild(wrap);
+  const hint = $('alt-hint');
+  hint.classList.add('sortlive-guide');
+  hint.setAttribute('role', 'status');
+  hint.setAttribute('aria-live', 'polite');
+  altHint(sortLiveGuideText());
 }
 
 function sortLiveClick(i) {
@@ -2691,7 +2732,7 @@ function wrongMove(msg, resetFn) {
 /* ============================================================
    حالت «مسیرِ گمشده» (گراف)
    ============================================================ */
-const CITY_NAMES = ['کتابخانه', 'آزمایشگاه', 'سلف', 'خوابگاه', 'دانشکده', 'سالن', 'بوفه', 'ورزشگاه',
+const CITY_NAMES = ['کتابخانه', 'آزمایشگاه', 'سلف', 'خوابگاه', 'دانشکده', 'پارک', 'بوفه', 'ورزشگاه',
   'پارکینگ', 'دربِ شمالی', 'دربِ جنوبی', 'کلاس ۱۰۱', 'کلاس ۲۰۲', 'آزمایشگاه شبکه', 'انبار', 'چاپخانه'];
 
 function graphCfg(level) {
@@ -3123,7 +3164,7 @@ function answerPredict(i) {
    ============================================================ */
 function startFlash() {
   if (S.mode !== 'flash') return;
-  // فاز ۱: کدِ مرتب و درست نشان داده می‌شود تا داوطلب حفظ کند
+  // فاز ۱: کدِ مرتب و درست نشان داده می‌شود تا بازیکن حفظ کند
   S.flashPhase = 'show';
   S.flashLeft = S.flashSecs;
   S.perm = S.lines.map((_, i) => i);      // ترتیب درست
@@ -3270,37 +3311,51 @@ function drawClock() {
   const mm = String(Math.floor(t / 60)).padStart(2, '0');
   const ss = String(t % 60).padStart(2, '0');
   const c = $('hud-clock');
-  c.textContent = mm + ':' + ss;
-  c.classList.toggle('warn', t <= 6 && S.running);
+  const display = mm + ':' + ss;
+  if (c.textContent !== display) c.textContent = display;
+  const warn = t <= 6 && S.running;
+  if (c.classList.contains('warn') !== warn) c.classList.toggle('warn', warn);
+  S.clockSecond = t;
 }
 
 /* ============================================================
    حلقهٔ تایمر
    ============================================================ */
-function loop(ts) {
+function loop() {
   if (!S.running) return;
-  if (!S.paused) {
-    if (!S.lastTs) S.lastTs = ts;
-    const dt = (ts - S.lastTs) / 1000;
-    S.lastTs = ts;
-    S.timeLeft -= dt;
-    if (S.timeLeft <= 0) { S.timeLeft = 0; drawClock(); return endRound('time'); }
+  const now = performance.now();
+  if (S.paused) { S.lastTs = now; return; }
+  if (!S.lastTs) S.lastTs = now;
+  S.timeLeft -= Math.max(0, (now - S.lastTs) / 1000);
+  S.lastTs = now;
+  if (S.timeLeft <= 0) {
+    S.timeLeft = 0;
     drawClock();
-  } else { S.lastTs = ts; }
-  S.rafId = requestAnimationFrame(loop);
+    endRound('time');
+    return;
+  }
+  if (Math.ceil(S.timeLeft) !== S.clockSecond) drawClock();
 }
 function startTimer() {
-  S.running = true; S.paused = false; S.lastTs = 0;
-  cancelAnimationFrame(S.rafId);
-  S.rafId = requestAnimationFrame(loop);
+  S.running = true; S.paused = false; S.lastTs = performance.now();
+  clearInterval(S.timerId);
+  S.timerId = setInterval(loop, 250);
   $('btn-pause').textContent = '⏸ مکث';
   scheduleHint();
 }
 function pauseTimer(force) {
   if (!S.running) return;
   S.paused = force === undefined ? !S.paused : force;
+  S.lastTs = performance.now();
   $('btn-pause').textContent = S.paused ? '▶ ادامه' : '⏸ مکث';
-  if (S.paused) clearTimeout(S.hintTimer); else scheduleHint();
+  if (S.paused) {
+    clearInterval(S.timerId);
+    S.timerId = null;
+    clearTimeout(S.hintTimer);
+  } else {
+    if (!S.timerId) S.timerId = setInterval(loop, 250);
+    scheduleHint();
+  }
 }
 
 /* کمک سطح آسان: بعد از بی‌حرکتی، خط درست را نورانی می‌کند */
@@ -3380,8 +3435,10 @@ function pick(pos) {
 function stopTimers() {
   S.running = false;
   clearInterval(S.flashTimer);
-  cancelAnimationFrame(S.rafId);
+  clearInterval(S.timerId);
+  S.timerId = null;
   clearTimeout(S.hintTimer);
+  drawClock();
 }
 
 const ALT_SUMMARY = {
@@ -3410,7 +3467,6 @@ function win() {
   stopTimers();
   stopFlash();
   chord([523, 659, 784, 1046], 0.5);
-  confetti();
   const scoreFinal = S.score + 1000 + Math.round(S.timeLeft) * 10 + S.lines.length * 25;
   S.lastResult = { lineCount: S.lines.length, timeLeft: Math.round(S.timeLeft), win: true, score: scoreFinal };
   if (S.mode === 'graph') {
@@ -3454,29 +3510,14 @@ function endRound(reason) {
   S.lastResult = { lineCount: S.fixed, timeLeft: Math.round(S.timeLeft), win: false, score: S.score };
   $('lose-title').textContent = reason === 'time' ? '⏱ زمان تمام شد!' : '💥 خطا — نوبت نفر بعد';
   $('lose-sub').textContent = reason === 'time'
-    ? `داوطلب تا خط ${S.fixed} از ${S.lines.length} رسید.`
-    : `خط اشتباه بود و شیلدی نمانده. داوطلب تا خط ${S.fixed} از ${S.lines.length} رسید.`;
+    ? `بازیکن تا خط ${S.fixed} از ${S.lines.length} پیش رفت.`
+    : `خط اشتباه بود و شیلدی نمانده؛ تا خط ${S.fixed} از ${S.lines.length} پیش رفتی.`;
   beep(140, 0.5, 'sine', 0.2);
   ov('ov-lose', true);
 }
 
-function confetti() {
-  const box = $('conf'); box.innerHTML = '';
-  const colors = ['#f90ca2', '#a75aff', '#ff7247', '#ff7a86', '#a67cff', '#ffffff'];
-  for (let i = 0; i < 90; i++) {
-    const p = document.createElement('i');
-    p.style.left = Math.random() * 100 + 'vw';
-    p.style.top = '-30px';
-    p.style.background = colors[Math.floor(Math.random() * colors.length)];
-    p.style.animationDuration = (1.6 + Math.random() * 1.7) + 's';
-    p.style.animationDelay = (Math.random() * 0.5) + 's';
-    box.appendChild(p);
-  }
-  setTimeout(() => { box.innerHTML = ''; }, 4200);
-}
-
 /* ============================================================
-   ثبت نتیجه (با نام داوطلب)
+   ثبت نتیجه (با نام بازیکن)
    ============================================================ */
 const LS_KEY = 'codeRelay.leaderboard.v1';
 
@@ -3512,7 +3553,7 @@ async function pushScore(entry) {
 }
 async function syncServerBoard() {
   const st = $('lb-status'); if (!st) return;
-  if (!API_BASE) { st.textContent = 'ثبت‌های این صفحه فقط روی همین دستگاه ذخیره می‌شوند.'; return; }
+  if (!API_BASE) { st.textContent = 'این نسخه به سرور مسابقه متصل نیست؛ نتایج ذخیره‌شده در همین مرورگر نمایش داده می‌شوند.'; return; }
   st.textContent = 'در حال گرفتن جدول از سرور…';
   const list = await fetchServerBoard();
   if (!list) { st.textContent = 'سرور جواب نداد — جدول محلی نمایش داده می‌شود.'; return; }
@@ -3593,6 +3634,8 @@ function renderLeaderboard() {
 /* ============================================================
    رویدادها
    ============================================================ */
+const ptgConfirm = (message, options) => window.PTGDialog?.confirm
+  ? window.PTGDialog.confirm(message, options) : Promise.resolve(false);
 $('btn-start').onclick = () => { newRound(false); };
 $('btn-go').onclick = () => {
   ov('ov-ready', false);
@@ -3613,8 +3656,8 @@ $('btn-output').onclick = () => {
 $('btn-close-output').onclick = () => { ov('ov-output', false); if (S.running) pauseTimer(false); };
 
 $('btn-skip').onclick = () => { stopTimers(); newRound(true); };
-$('btn-quit').onclick = () => {
-  if (!confirm('از دور فعلی خارج می‌شوید؟ (نتیجه‌ای ثبت نمی‌شود)')) return;
+$('btn-quit').onclick = async () => {
+  if (!(await ptgConfirm('از دور فعلی خارج می‌شوید؟ (نتیجه‌ای ثبت نمی‌شود)'))) return;
   stopTimers(); stopFlash(); ov('ov-ready', false); ov('ov-win', false); ov('ov-lose', false); show('scr-setup');
 };
 
@@ -3654,14 +3697,23 @@ $('btn-lose-board').onclick = () => {
 
 $('btn-board-top').onclick = () => { renderLeaderboard(); show('scr-board'); syncServerBoard(); };
 $('btn-back-setup').onclick = () => { show('scr-setup'); };
-$('btn-clear-board').onclick = () => {
-  if (!confirm('همهٔ نتایج پاک شود؟')) return;
+$('btn-clear-board').onclick = async () => {
+  if (!(await ptgConfirm('همهٔ نتایج پاک شود؟'))) return;
   saveBoard([]); renderLeaderboard(); toast('جدول پاک شد');
 };
 function renderHelp() {
   const grid = $('help-grid');
   grid.innerHTML = '';
   Object.values(MODES).forEach((M) => {
+    const card = el('div', 'helpcard');
+    card.innerHTML = `<div class="h">${M.icon} ${M.name} <span class="cc">${M.course}</span></div>
+      <ul>${M.rules.map((r) => `<li>${r}</li>`).join('')}</ul>`;
+    grid.appendChild(card);
+  });
+  [
+    { icon: '∑', name: 'اتاق ریاضی و منطق', course: 'ریاضی گسسته و تحلیل الگوریتم', rules: ['چالش‌های مبنا، شمارش و پیچیدگی را در زمان محدود حل کن.', 'گزینهٔ درست را انتخاب کن؛ پاسخ و توضیح فقط پس از پایان آشکار می‌شود.'] },
+    { icon: '🧠', name: 'دانش عمومی علمی', course: 'علوم رایانه و دانش علمی', rules: ['از DNS و الگوریتم‌ها تا فضا و دانستنی‌های علمی رقابت کن.', 'محتوای هر دور از سرور می‌آید و نتیجهٔ انتخابت همان‌جا بررسی می‌شود.'] },
+  ].forEach((M) => {
     const card = el('div', 'helpcard');
     card.innerHTML = `<div class="h">${M.icon} ${M.name} <span class="cc">${M.course}</span></div>
       <ul>${M.rules.map((r) => `<li>${r}</li>`).join('')}</ul>`;
@@ -3675,17 +3727,18 @@ $('btn-full').onclick = () => {
   else document.exitFullscreen();
 };
 
-document.addEventListener('keydown', (e) => {
+document.addEventListener('keydown', async (e) => {
   const tag = (e.target.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea') return;
   const k = e.key.toLowerCase();
 
   if (e.key === 'Escape') {
+    if ($('ov-ready').classList.contains('on')) { e.preventDefault(); $('btn-ready-back').click(); return; }
     if ($('ov-help').classList.contains('on')) return ov('ov-help', false);
     if ($('ov-output').classList.contains('on')) return ov('ov-output', false);
     if ($('ov-name').classList.contains('on')) return ov('ov-name', false);
     if ($('ov-win').classList.contains('on') || $('ov-lose').classList.contains('on')) return;
-    if ($('scr-game').classList.contains('on') && confirm('بازگشت به تنظیمات؟')) { stopTimers(); ov('ov-ready', false); show('scr-setup'); }
+    if ($('scr-game').classList.contains('on') && await ptgConfirm('بازگشت به تنظیمات؟')) { stopTimers(); ov('ov-ready', false); show('scr-setup'); }
     return;
   }
   if (k === ' ' || e.code === 'Space') {
@@ -3711,8 +3764,14 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (k === 'm') { S.muted = !S.muted; toast(S.muted ? '🔇 صدا خاموش' : '🔊 صدا روشن'); }
-  if ((k === '+' || k === '=') && $('scr-game').classList.contains('on')) { S.timeLeft = Math.min(S.timeMax + 20, S.timeLeft + 5); drawClock(); toast('+۵ ثانیه'); }
-  if ((k === '-' || k === '_') && $('scr-game').classList.contains('on')) { S.timeLeft = Math.max(0.2, S.timeLeft - 5); drawClock(); toast('−۵ ثانیه'); }
+  if (S.mode !== 'ptg-online' && (k === '+' || k === '=') && $('scr-game').classList.contains('on')) {
+    const before = S.timeLeft; S.timeLeft = Math.min(MAX_CLIENT_ROUND_SECONDS, S.timeLeft + 5);
+    if (S.timeLeft !== before) { drawClock(); toast('+۵ ثانیه'); }
+  }
+  if (S.mode !== 'ptg-online' && (k === '-' || k === '_') && $('scr-game').classList.contains('on')) {
+    const before = S.timeLeft; S.timeLeft = Math.max(0.2, S.timeLeft - 5);
+    if (S.timeLeft !== before) { drawClock(); toast('−۵ ثانیه'); }
+  }
   if (k === 'h') { const pos = S.perm.indexOf(S.fixed); const nodes = document.querySelectorAll('#board .line'); if (nodes[pos]) nodes[pos].classList.add('hint'); }
 });
 
@@ -3722,124 +3781,6 @@ document.addEventListener('keydown', (e) => {
 renderSetup();
 renderLeaderboard();
 </script>
-<script id="galaxy-fx">
-/* ===== تنظیمات کهکشان — اینجا را عوض کن ===== */
-const GALAXY = {
-  stars: 170,       // تعداد ستاره‌ها
-  shooting: true,   // شهاب‌سنگ
-  // رنگ (hue) هر مسابقه به‌ترتیب کارت‌ها: ۲۶۲ بنفش ... ۳۲۲ سرخابی ... ۱۰ گلبهی
-  hues: [262,272,282,292,302,312,322,332,342,350,356,4,10]
-};
-(() => {
-  const cv = document.getElementById('gx-sky'); if (!cv) return;
-  const cx = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const cols = ['#f3e8ff', '#ff9ad5', '#b794ff'];
-  let W, H, D, st = [], sh = null, hue = 300, f = 0, next = 120;
-  function size() {
-    D = Math.min(devicePixelRatio || 1, 2); W = cv.width = innerWidth * D; H = cv.height = innerHeight * D;
-    st = Array.from({ length: GALAXY.stars }, () => ({ x: Math.random() * W, y: Math.random() * H,
-      r: (Math.random() * 1.4 + .3) * D, p: Math.random() * 6.3, s: Math.random() * .03 + .01,
-      c: cols[Math.random() * 3 | 0], b: Math.random() > .93 }));
-  }
-  let sp = [], gl = [], spW = 0, tx = 0, ty = 0, ox = 0, oy = 0;
-  function mk() {
-    spW = W; sp = [];
-    for (let i = 0; i < 460; i++) { const r = Math.pow(Math.random(), .6); sp.push({ r, a: (i % 3) * 2.094 + r * 5.2 + (Math.random() - .5) * .5, z: Math.random() }); }
-    gl = Array.from({ length: 20 }, () => ({ x: Math.random() * W, y: Math.random() * H, v: (.15 + Math.random() * .35) * D,
-      t: ['{ }', '</>', '=>', '01', '( )', '[ ]', ';', '&&', '#'][Math.random() * 9 | 0], z: (12 + Math.random() * 14) * D, p: Math.random() * 6.3, c: Math.random() }));
-  }
-  function spiral() {   // کهکشان مارپیچ که آرام می‌چرخد
-    if (spW !== W) mk();
-    const X = W * .8 - ox * 30 * D, Y = H * .28 - oy * 20 * D, R = Math.min(W, H) * .55, t = f * .0007, tl = -.5;
-    for (const p of sp) {
-      const a = p.a + t, x0 = Math.cos(a) * p.r * R, y0 = Math.sin(a) * p.r * R * .4;
-      cx.fillStyle = `hsl(${hue + (1 - p.r) * 60} 100% ${60 + p.z * 25}% / ${.12 + .35 * (1 - p.r)})`;
-      cx.fillRect(X + x0 * Math.cos(tl) - y0 * Math.sin(tl), Y + x0 * Math.sin(tl) + y0 * Math.cos(tl), (1 + p.z * 1.5) * D, (1 + p.z * 1.5) * D);
-    }
-  }
-  function glyphs() {   // نمادهای کد که به‌آرامی بالا می‌روند
-    cx.textAlign = 'center';
-    for (const g of gl) {
-      g.y -= g.v; g.p += .01; if (g.y < -40) g.y = H + 40;
-      cx.globalAlpha = .1 + .12 * Math.abs(Math.sin(g.p)); cx.fillStyle = g.c > .5 ? '#ff9ad5' : '#b794ff';
-      cx.font = `700 ${g.z}px "Vazir Code","VC Local",ui-monospace,monospace`;
-      cx.fillText(g.t, g.x + Math.sin(g.p) * 14 * D, g.y);
-    }
-    cx.globalAlpha = 1;
-  }
-  function draw() {
-    f++; ox += (tx - ox) * .04; oy += (ty - oy) * .04; cx.clearRect(0, 0, W, H);
-    if (f % 20 === 1) hue = parseFloat(getComputedStyle(document.body).getPropertyValue('--acc-h')) || 300;
-    spiral();
-    if (f % 20 === 1) hue = parseFloat(getComputedStyle(document.body).getPropertyValue('--acc-h')) || 300;
-    for (const s of st) {
-      s.p += s.s; s.x -= s.r * .09; if (s.x < 0) s.x = W;
-      cx.globalAlpha = still ? .7 : .3 + .7 * Math.abs(Math.sin(s.p)); cx.fillStyle = s.c;
-      cx.shadowColor = s.c; cx.shadowBlur = s.b ? 10 * D : 0;
-      cx.beginPath(); cx.arc(s.x - ox * s.r * 7, s.y - oy * s.r * 7, s.r, 0, 6.283); cx.fill();
-    }
-    cx.shadowBlur = 0; cx.globalAlpha = 1; glyphs();
-    if (GALAXY.shooting && !still) {
-      if (!sh && f > next) sh = { x: W * (.4 + Math.random() * .6), y: -20, v: (9 + Math.random() * 6) * D };
-      if (sh) {
-        const dx = -sh.v, dy = sh.v * .55; sh.x += dx; sh.y += dy;
-        const g = cx.createLinearGradient(sh.x, sh.y, sh.x - dx * 9, sh.y - dy * 9);
-        g.addColorStop(0, `hsl(${hue} 100% 85%)`); g.addColorStop(1, 'transparent');
-        cx.strokeStyle = g; cx.lineWidth = 2 * D; cx.beginPath();
-        cx.moveTo(sh.x, sh.y); cx.lineTo(sh.x - dx * 9, sh.y - dy * 9); cx.stroke();
-        if (sh.x < -200 || sh.y > H + 50) { sh = null; next = f + 240 + Math.random() * 360; }
-      }
-    }
-    if (!still) requestAnimationFrame(draw);
-  }
-  size(); draw();
-  addEventListener('resize', () => { size(); if (still) draw(); });
 
-  // رنگ مخصوص هر مسابقه + تغییر رنگ کل آسمان با انتخاب مسابقه
-  const box = document.getElementById('modes');
-  function tint() {
-    let on = null;
-    box.querySelectorAll('.mode').forEach((b, i) => {
-      const h = GALAXY.hues[i % GALAXY.hues.length]; b.style.setProperty('--h', h);
-      if (b.classList.contains('on')) on = h;
-    });
-    if (on !== null) document.body.style.setProperty('--acc-h', on);
-  }
-  new MutationObserver(tint).observe(box, { childList: true }); tint();
-
-  // ✨ موس: درخشش دنبال‌کننده، دنبالهٔ ستاره‌ای، انفجار موقع کلیک، و پارالکس کهکشان
-  if (!still) {
-    const fx = document.createElement('canvas'); fx.id = 'gx-fx'; document.body.appendChild(fx);
-    const fc = fx.getContext('2d'), glow = document.createElement('div'); glow.className = 'gx-cursor'; document.body.appendChild(glow);
-    let parts = [], run = false, lx = null, ly = null;
-    const fsize = () => { fx.width = innerWidth; fx.height = innerHeight; }; fsize(); addEventListener('resize', fsize);
-    function tick() {
-      fc.clearRect(0, 0, fx.width, fx.height); fc.globalCompositeOperation = 'lighter';
-      parts = parts.filter((p) => p.l > 0);
-      for (const p of parts) {
-        p.x += p.vx; p.y += p.vy; p.vx *= .97; p.vy *= .97; p.l -= p.d;
-        fc.fillStyle = `hsl(${p.h} 100% 70% / ${Math.max(p.l, 0) * .9})`;
-        fc.beginPath(); fc.arc(p.x, p.y, p.r * p.l + .3, 0, 6.283); fc.fill();
-      }
-      if (parts.length) requestAnimationFrame(tick); else run = false;
-    }
-    function spawn(x, y, n, burst) {
-      for (let i = 0; i < n; i++) {
-        const a = Math.random() * 6.283, v = burst ? 2 + Math.random() * 4 : Math.random() * 1.2;
-        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v + (burst ? 0 : .3), l: 1, d: .014 + Math.random() * .02, r: 1 + Math.random() * 2.4, h: hue + Math.random() * 70 - 20 });
-      }
-      if (!run) { run = true; requestAnimationFrame(tick); }
-    }
-    addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      glow.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; glow.style.opacity = 1;
-      tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1;
-      if (lx === null || Math.hypot(e.clientX - lx, e.clientY - ly) > 6) { if (lx !== null) spawn(e.clientX, e.clientY, 2); lx = e.clientX; ly = e.clientY; }
-    });
-    addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') spawn(e.clientX, e.clientY, 22, true); });
-    document.documentElement.addEventListener('mouseleave', () => { glow.style.opacity = 0; });
-  }
-})();
-</script>
 </body>
 </html>

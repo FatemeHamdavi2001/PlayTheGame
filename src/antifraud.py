@@ -90,20 +90,29 @@ BANK = {
 
 # سطح → تنظیمات مجاز (کلاینت نمی‌تواند بیشتر از این‌ها ببرد)
 LEVEL_RULES = {
-    1: {"max_level": 3, "max_shields": 3, "max_time": 60, "base_seconds": 40},
-    2: {"max_level": 3, "max_shields": 1, "max_time": 60, "base_seconds": 30},
-    3: {"max_level": 3, "max_shields": 0, "max_time": 45, "base_seconds": 22},
+    1: {"max_level": 3, "max_shields": 3, "max_time": 120, "base_seconds": 40},
+    2: {"max_level": 3, "max_shields": 3, "max_time": 120, "base_seconds": 30},
+    3: {"max_level": 3, "max_shields": 3, "max_time": 120, "base_seconds": 22},
 }
 BONUS_PER_LINE = 2          # طبق نسخه‌ی فعلی بازی
 SCORE_PER_LINE = 100
 SCORE_WIN_BONUS = 1000
 SCORE_PER_SECOND = 10
-MAX_DURATION_GRACE_S = 90   # بافر شبکه/مکث مجری
+MAX_ROUND_DURATION_S = 60  # زمان کل یک دور، حتی با جایزهٔ پیشرفت، از یک دقیقه بیشتر نمی‌شود.
+MAX_DURATION_GRACE_S = 5    # بافر کوتاه برای تأخیر شبکه؛ زمان بازی از سرور محاسبه می‌شود
+
+
+def round_duration_seconds(seconds: int, bonus: int, bonus_awarded: int) -> int:
+    """The server-owned round deadline, including earned time but capped at one minute."""
+    base = max(0, int(seconds))
+    earned = max(0, int(bonus)) * max(0, int(bonus_awarded))
+    return min(MAX_ROUND_DURATION_S, base + earned)
+
 
 from src.puzzles import MODE_NAMES  # noqa: E402
 
 MODES = {"sort", "predict", "flash", "graph", "tree", "stack", "paging",
-         "huffman", "dfa", "sortlive", "knapsack", "konigsberg", "schedule"}
+         "huffman", "dfa", "sortlive", "knapsack", "konigsberg", "schedule", "math", "trivia"}
 
 
 @dataclass
@@ -120,7 +129,7 @@ class Round:
 
 
 def pick_puzzle(lang: str, level: int, mode: str, rng: random.Random | None = None) -> dict:
-    """پازلِ همان بازیِ خواسته‌شده — از بانک ۱۳ بازی."""
+    """پازلِ همان بازیِ خواسته‌شده — از بانک ۱۵ بازی."""
     from src import puzzles
     return puzzles.get(mode, lang, int(level), rng)
 
@@ -149,9 +158,12 @@ def make_round(lang: str, level: int, mode: str, time_req: int, shields_req: int
     shields = max(0, min(int(shields_req), rules["max_shields"]))
     bonus = max(0, min(int(bonus_req), 6))
 
-    puzzle = pick_puzzle(lang, level, mode)
+    # Never derive game randomness from wall-clock time or puzzle metadata.
+    # This legacy builder is kept for compatibility even though new rounds use
+    # quiz_games.build; both selection and presentation order use OS entropy.
+    rng = random.SystemRandom()
+    puzzle = pick_puzzle(lang, level, mode, rng)
     lines = [_latin_digits(l) for l in puzzle["code"].split("\n") if l.strip()]
-    rng = random.Random(hashlib.sha256(f"{puzzle['title']}|{time.time()}".encode()).hexdigest())
     order = list(range(len(lines)))
     shuffled = order[:]
     while len(lines) > 1 and shuffled == order:

@@ -1,0 +1,45 @@
+/* Authenticated, unranked practice chooser. */
+#scr-setup.lobby-active .practice-action{
+  min-height:44px;padding:8px 13px;border:1px solid rgba(83,213,255,.42);border-radius:10px;
+  background:linear-gradient(120deg,rgba(34,211,255,.15),rgba(47,123,255,.17));
+  color:#b7edff;font:800 .78rem var(--f-body);cursor:pointer;white-space:nowrap;
+  transition:transform .16s ease,border-color .16s ease,background .16s ease
+}
+#scr-setup.lobby-active .practice-action:hover{transform:translateY(-2px);border-color:#48dfff;background:rgba(34,211,255,.23)}
+#scr-setup.lobby-active .practice-action:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#ptg-free-play-dialog{
+  width:min(560px,calc(100vw - 28px));max-height:min(90dvh,760px);overflow:auto;
+  padding:clamp(18px,4vw,30px);border:1px solid rgba(89,202,255,.5);border-radius:22px;
+  background:radial-gradient(ellipse at 50% -15%,rgba(44,150,255,.2),transparent 56%),linear-gradient(155deg,#101d38,#081228 72%,#0d1631);
+  color:#e9f5ff;box-shadow:0 28px 90px rgba(0,0,0,.62),0 0 38px rgba(34,211,255,.14)
+}
+#ptg-free-play-dialog::backdrop{background:rgba(2,5,15,.72);backdrop-filter:blur(6px)}
+.ptg-free-play-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.ptg-free-play-kicker{color:#63dcff;font:400 .65rem "PTG Game",monospace;letter-spacing:.08em}
+.ptg-free-play-head h2{margin:3px 0 0;color:#f3faff;font:400 clamp(26px,5vw,38px)/1.35 var(--f-title)}
+.ptg-free-play-close{width:42px;height:42px;flex:none;border:1px solid rgba(125,178,227,.28);border-radius:10px;background:rgba(255,255,255,.05);color:#dcedff;font-size:26px;cursor:pointer}
+.ptg-free-play-copy{margin:9px 0 18px;color:#9fb6d2;font-size:.84rem;line-height:1.9}
+#ptg-free-play-dialog label{display:block;margin:10px 0 6px;color:#c9def4;font-size:.78rem;font-weight:800}
+#ptg-free-play-dialog select{width:100%;min-height:46px;padding:8px 11px;border:1px solid rgba(120,176,232,.3);border-radius:10px;background:#0a1730;color:#eff8ff;font:inherit}
+#ptg-free-play-dialog select:focus-visible{outline:2px solid #54dfff;outline-offset:2px}
+#ptg-free-play-dialog select:disabled{opacity:.55}
+#ptg-free-play-dialog optgroup{color:#80dfff;font-weight:900}
+#ptg-free-play-dialog option{background:#0a1730;color:#eff8ff}
+#ptg-free-play-dialog #ptg-free-play-lang-wrap[hidden]{display:none!important}
+.ptg-free-play-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ptg-free-play-description{min-height:2.8em;margin:7px 0 10px;padding:9px 11px;border:1px solid rgba(103,183,238,.16);border-radius:10px;background:rgba(255,255,255,.035);color:#b5c9e1;font-size:.76rem;line-height:1.85}
+.ptg-free-play-status{min-height:1.5em;margin:11px 0;color:#9fb6d2;font-size:.76rem;line-height:1.8}
+.ptg-free-play-actions{display:flex;flex-wrap:wrap;gap:9px;justify-content:flex-start;margin-top:8px}
+.ptg-free-play-actions button{min-height:46px;padding:9px 16px;border:1px solid transparent;border-radius:10px;font:800 .84rem var(--f-body);cursor:pointer}
+#ptg-free-play-start{background:linear-gradient(110deg,#47ddff,#6ab4ff);color:#04101d}
+#ptg-free-play-start:disabled{opacity:.48;cursor:not-allowed}
+#ptg-free-play-retry{border-color:rgba(255,192,93,.48);background:rgba(255,184,74,.12);color:#ffe0a8}
+#ptg-free-play-retry[hidden]{display:none!important}
+#ptg-free-play-retry:disabled{opacity:.55;cursor:wait}
+#ptg-free-play-cancel{border-color:rgba(125,178,227,.3);background:rgba(255,255,255,.05);color:#d5e6f8}
+@media(max-width:520px){
+  #ptg-free-play-dialog{border-radius:16px}
+  .ptg-free-play-options{grid-template-columns:1fr;gap:0}
+  .ptg-free-play-actions button{flex:1}
+}
+@media(prefers-reduced-motion:reduce){#scr-setup.lobby-active .practice-action{transition:none}}

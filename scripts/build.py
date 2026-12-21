@@ -29,8 +29,12 @@ def find_base() -> Path:
 def patch(html: str) -> str:
     """قلاب‌های ONLINE — هر کدام دقیقاً یک نقطه‌ی مشخص در موتور بازی."""
     online = (SRC / "online.js").read_text(encoding="utf-8")
+    quiz_client = (SRC / "quiz_client.js").read_text(encoding="utf-8")
+    quiz_css = (SRC / "quiz.css").read_text(encoding="utf-8")
     galaxy_css = (SRC / "galaxy.css").read_text(encoding="utf-8")
     poster_css = (SRC / "poster.css").read_text(encoding="utf-8")
+    free_play_css = (SRC / "free_play.css").read_text(encoding="utf-8")
+    dialogs_css = (SRC / "dialogs.css").read_text(encoding="utf-8")
     galaxy_js = (SRC / "galaxy.js").read_text(encoding="utf-8")
 
     # 2) جایگزینی تابع‌های محلی با نسخهٔ سروری
@@ -47,9 +51,25 @@ def patch(html: str) -> str:
 /* ================= PTG POSTER STYLE ================= */
 {poster_css}
 </style>
+<style id="ptg-quiz-style">
+/* ================= PTG QUIZ ENGINE ================= */
+{quiz_css}
+</style>
+<style id="ptg-free-play-style">
+/* ================= PTG FREE PLAY ================= */
+{free_play_css}
+</style>
+<style id="ptg-dialogs-style">
+/* ================= PTG ACTION DIALOGS ================= */
+{dialogs_css}
+</style>
 <script>
 /* ================= PTG GALAXY ================= */
 {galaxy_js}
+</script>
+<script>
+/* ================= PTG QUIZ ENGINE ================= */
+{quiz_client}
 </script>
 <script>
 /* ================= PTG ONLINE PATCH ================= */
@@ -66,6 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 </script>
 """
+    html = html.replace("<body>", '<body class="auth-pending">', 1)
     html = html.replace("</body>", bridge + injected + "\n</body>", 1)
     return html
 

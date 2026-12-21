@@ -18,16 +18,17 @@ import os
 import time
 from typing import Any
 
-_SECRET = os.environ.get("SECRET_KEY", "")
-if not _SECRET:
-    # در محیط واقعی حتماً SECRET_KEY را در Environment Variables بگذار.
-    # اگر نباشد، یک کلید موقت می‌سازیم (با هر ری‌استارت عوض می‌شود و
-    # یعنی نشست‌های قبلی باطل می‌شوند — برای توسعه کافی است).
-    _SECRET = base64.urlsafe_b64encode(os.urandom(32)).decode()
-    try:
-        print("[ptg] WARNING: SECRET_KEY not set — using ephemeral key", flush=True)
-    except Exception:
-        print("[ptg] WARNING: SECRET_KEY not set", flush=True)
+def _load_secret() -> str:
+    """Load the operator-managed signing key; never generate or persist a fallback."""
+    value = (os.environ.get("SECRET_KEY") or "").strip()
+    if value.casefold() in {"local-dev-secret-change-me", "ptg-local-secret-change-me", "change-me"}:
+        raise RuntimeError("SECRET_KEY is a known placeholder; configure a private random value")
+    if len(value.encode("utf-8")) < 32:
+        raise RuntimeError("SECRET_KEY is required and must contain at least 32 bytes of high-entropy data")
+    return value
+
+
+_SECRET = _load_secret()
 
 
 def _b64e(b: bytes) -> str:

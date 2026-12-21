@@ -1,0 +1,52 @@
+/* Shared accessible confirmation, prompt, and notice dialog. */
+#ov-login .ptg-remember-row{display:flex;align-items:center;justify-content:flex-start;gap:9px;width:max-content;max-width:100%;margin:10px 0 0!important;color:#645b7e!important;font-size:.84em!important;line-height:1.5;cursor:pointer}
+#ov-login .access-form #pane-login .ptg-remember-row input[type=checkbox]{appearance:auto;flex:0 0 18px;width:18px!important;height:18px!important;min-height:18px!important;margin:0!important;padding:0!important;border:0!important;border-radius:4px!important;background:transparent!important;box-shadow:none!important;accent-color:#5627ae;cursor:pointer}
+#ov-login .access-form input:-webkit-autofill,#ov-login .access-form input:-webkit-autofill:hover,#ov-login .access-form input:-webkit-autofill:focus,#ov-login .access-form input:-webkit-autofill:active{ -webkit-text-fill-color:#281942!important;-webkit-box-shadow:0 0 0 1000px #faf9ff inset!important;box-shadow:0 0 0 1000px #faf9ff inset!important;caret-color:#281942!important }
+#ov-login .access-form input:autofill{background:#faf9ff!important;color:#281942!important;box-shadow:0 0 0 1000px #faf9ff inset!important}
+#ov-login .pw-strength{height:5px;margin-top:6px;overflow:hidden;border-radius:999px;background:#e7def4}
+#ov-login .pw-strength[hidden],#ov-profile #pf-other-major-wrap[hidden]{display:none!important}
+#ov-login .pw-strength #pw-bar{width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ff3d7f,#b04cff,#30f0ff);transition:width .25s}
+#ptg-action-dialog{
+  width:min(460px,calc(100vw - 28px));max-height:min(88dvh,680px);overflow:auto;
+  padding:0;border:1px solid rgba(98,190,255,.44);border-radius:20px;
+  background:radial-gradient(ellipse at 50% -20%,rgba(53,160,255,.22),transparent 58%),linear-gradient(155deg,#14213d,#0b142b 70%,#101a35);
+  color:#eaf5ff;box-shadow:0 28px 90px rgba(0,0,0,.68),0 0 34px rgba(39,194,255,.12)
+}
+#ptg-action-dialog::backdrop{background:rgba(2,5,15,.76);backdrop-filter:blur(6px)}
+#ptg-action-dialog .ptg-action-card{margin:0;padding:clamp(20px,4vw,30px);border:0;background:transparent;color:inherit}
+#ptg-action-dialog .ptg-action-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#ptg-action-dialog .ptg-action-kicker{color:#67dfff;font:400 .62rem "PTG Game",monospace;letter-spacing:.08em}
+#ptg-action-dialog .ptg-action-icon{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(87,209,255,.34);border-radius:11px;background:rgba(50,192,255,.1);color:#75e4ff;font:900 1rem var(--f-body)}
+#ptg-action-dialog[data-tone="danger"] .ptg-action-icon{border-color:rgba(255,109,143,.38);background:rgba(255,82,123,.1);color:#ff9eb4}
+#ptg-action-dialog h2{margin:12px 0 6px;color:#f5faff;font:400 clamp(23px,4vw,30px)/1.45 var(--f-title)}
+#ptg-action-dialog p{margin:0;color:#afc3dc;font-size:.9rem;line-height:1.9;white-space:pre-wrap}
+#ptg-action-dialog .ptg-action-input{display:block;width:100%;min-height:46px;margin-top:14px;padding:9px 12px;border:1px solid rgba(127,183,234,.34);border-radius:10px;background:#09162e;color:#f1f8ff;font:inherit;direction:ltr}
+#ptg-action-dialog .ptg-action-input[hidden]{display:none}
+#ptg-action-dialog .ptg-action-input:focus-visible{outline:2px solid #54ddff;outline-offset:2px}
+#ptg-action-dialog .ptg-action-buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+#ptg-action-dialog .ptg-action-button{min-height:46px;padding:9px 16px;border:1px solid transparent;border-radius:11px;font:800 .86rem var(--f-body);cursor:pointer;transition:transform .16s ease,border-color .16s ease,filter .16s ease}
+#ptg-action-dialog .ptg-action-button:hover{transform:translateY(-1px);filter:brightness(1.08)}
+#ptg-action-dialog .ptg-action-button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#ptg-action-dialog .ptg-action-button.primary{background:linear-gradient(110deg,#49dcff,#72b5ff);color:#04101e}
+#ptg-action-dialog[data-tone="danger"] .ptg-action-button.primary{background:linear-gradient(110deg,#ff9aa9,#ff6b8f);color:#26040c}
+#ptg-action-dialog .ptg-action-button.ghost{border-color:rgba(126,176,225,.31);background:rgba(255,255,255,.045);color:#d8e9fb}
+#ptg-action-dialog .ptg-action-button[hidden]{display:none}
+@media(max-width:520px){#ptg-action-dialog{border-radius:16px}#ptg-action-dialog .ptg-action-buttons .ptg-action-button{flex:1}}
+#ptg-finish-recovery-dialog{
+  width:min(460px,calc(100vw - 28px));max-height:min(88dvh,680px);padding:0;overflow:auto;
+  border:1px solid rgba(98,190,255,.44);border-radius:20px;
+  background:radial-gradient(ellipse at 50% -20%,rgba(53,160,255,.22),transparent 58%),linear-gradient(155deg,#14213d,#0b142b 70%,#101a35);
+  color:#eaf5ff;box-shadow:0 28px 90px rgba(0,0,0,.68),0 0 34px rgba(39,194,255,.12)
+}
+#ptg-finish-recovery-dialog::backdrop{background:rgba(2,5,15,.76);backdrop-filter:blur(6px)}
+#ptg-finish-recovery-dialog .ptg-finish-recovery-card{margin:0;padding:clamp(20px,4vw,30px);border:0;background:transparent;color:inherit}
+#ptg-finish-recovery-dialog h2{margin:12px 0 6px;color:#f5faff;font:400 clamp(23px,4vw,30px)/1.45 var(--f-title)}
+#ptg-finish-recovery-dialog p{margin:0;color:#afc3dc;font-size:.9rem;line-height:1.9;white-space:pre-wrap}
+#ptg-finish-recovery-retry{min-height:46px;margin-top:22px;padding:9px 16px;border:1px solid transparent;border-radius:11px;background:linear-gradient(110deg,#49dcff,#72b5ff);color:#04101e;font:800 .86rem var(--f-body);cursor:pointer}
+#ptg-finish-recovery-retry:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#ptg-finish-recovery-retry:disabled{opacity:.55;cursor:wait}
+#ptg-finish-recovery-switch{min-height:42px;margin:12px 0 0;padding:8px 14px;border:1px solid rgba(126,176,225,.34);border-radius:10px;background:rgba(255,255,255,.05);color:#d8e9fb;font:700 .82rem var(--f-body);cursor:pointer}
+#ptg-finish-recovery-switch[hidden]{display:none!important}
+#ptg-finish-recovery-switch:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:520px){#ptg-action-dialog,#ptg-finish-recovery-dialog{border-radius:16px}#ptg-action-dialog .ptg-action-buttons .ptg-action-button,#ptg-finish-recovery-retry,#ptg-finish-recovery-switch{width:100%}}
+@media(prefers-reduced-motion:reduce){#ptg-action-dialog .ptg-action-button{transition:none}}

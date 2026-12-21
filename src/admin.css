@@ -1,175 +1,24 @@
-
-/* ============================================================
-   ADMIN — POSTER SKIN (هم‌خانوادهٔ پوستر مسابقه)
-   ============================================================ */
-:root {
-  --bg: #01030f; --bg2: #030a22;
-  --surface: #040d24; --surface2: #071535;
-  --line: rgba(80,170,255,.28); --line2: rgba(80,170,255,.16);
-  --txt: #eaf6ff; --muted: #8fb2dd; --muted2: #5b7cab;
-  --cyan: #22d3ff; --violet: #7b5bff; --pink: #ff35c8;
-  --green: #3ce8a0; --gold: #ffc63d;
-  --ember: linear-gradient(92deg, #ff2fa0, #b63bff 52%, #2f7bff);
-  --cut: 12px;
-}
-[hidden] { display: none !important; }
-
-body {
-  background:
-    radial-gradient(900px 520px at 82% -8%, rgba(47,123,255,.30), transparent 62%),
-    radial-gradient(760px 480px at 4% 104%, rgba(34,211,255,.14), transparent 62%),
-    linear-gradient(180deg, #01030d 0%, #030a22 45%, #04102e 100%) fixed !important;
-  color: var(--txt);
-}
-body::before {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
-  background: repeating-linear-gradient(180deg, rgba(80,170,255,.045) 0 1px, transparent 1px 3px);
-  mask-image: linear-gradient(180deg, #000, rgba(0,0,0,.3) 60%, #000);
-}
-
-/* ---------- پنل‌های بریده ---------- */
-/* گوشهٔ بریده با گرادیان مرزی (بدون clip-path → محتوا بریده نمی‌شود) */
-.card, .stat, .login-card, .table-wrap {
-  border: 0 !important;
-  border-radius: 0 !important;
-  position: relative;
-  background-color: #030b20 !important;
-}
-
-/* گرادیان مرزی نئون + گوشهٔ بریده — جایگزین clip-path */
-.card, .stat, .login-card {
-  background-image:
-    linear-gradient(180deg, rgba(9,26,64,.94), rgba(4,13,36,.97)) !important;
-  border: none !important;
-}
-/* قاب نئون واقعی با ::before */
-.card::before, .stat::before, .login-card::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  border: 1.5px solid rgba(70,160,255,.42);
-  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)),
-                     calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
-  box-shadow: 0 0 24px rgba(20,90,220,.22) inset;
-}
-.card {
-  background: linear-gradient(180deg, rgba(9,26,64,.97) 0%, rgba(4,13,36,.99) 100%) !important;
-  border: 1px solid rgba(70,160,255,.38) !important;
-  box-shadow: 0 0 0 1px rgba(34,211,255,.10) inset, 0 0 26px rgba(20,90,220,.22) !important;
-  position: relative;
-}
-.card::after {
-  content: "^>  </>  #01";
-  position: absolute; top: 6px; left: 12px;
-  font-family: var(--f-code); font-size: 10px; letter-spacing: .18em;
-  color: rgba(34,211,255,.38); pointer-events: none;
-}
-.stat {
-  background: linear-gradient(180deg, rgba(8,26,66,.97), rgba(3,11,32,.99)) !important;
-  border: 1px solid rgba(70,160,255,.3) !important;
-  box-shadow: inset 0 0 22px rgba(34,211,255,.07) !important;
-}
-.stat b { color: var(--cyan) !important; text-shadow: 0 0 18px rgba(34,211,255,.5); }
-.stat span { color: var(--muted); }
-
-/* ---------- تاپ‌بار ---------- */
-.topbar {
-  background: linear-gradient(180deg, rgba(3,11,32,.96), rgba(2,7,22,.92)) !important;
-  border-bottom: 1px solid rgba(34,211,255,.28) !important;
-  backdrop-filter: blur(10px);
-}
-.brand b { font-family: "Orbitron", sans-serif; letter-spacing: .12em; color: #fff; }
-.brand span { color: var(--muted2); }
-.mark {
-  border-radius: 0 !important;
-  background: linear-gradient(160deg, rgba(34,211,255,.2), rgba(47,123,255,.1)) !important;
-  border: 1.5px solid var(--cyan) !important;
-  clip-path: polygon(24% 0, 100% 0, 100% 76%, 76% 100%, 0 100%, 0 24%);
-  box-shadow: 0 0 18px rgba(34,211,255,.45) !important;
-  color: #fff !important;
-}
-
-/* ---------- تب‌ها ---------- */
-.tabs button { border-radius: 0 !important; clip-path: polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px); }
-.tabs button.on {
-  background: var(--ember) !important;
-  color: #fff !important;
-  box-shadow: 0 0 24px rgba(255,47,160,.4), 0 0 48px rgba(47,123,255,.25) !important;
-}
-
-/* ---------- دکمه‌ها ---------- */
-.btn, .seg button {
-  border-radius: 0 !important;
-  clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
-  font-family: var(--f-title) !important;
-}
-.btn.primary {
-  background: var(--ember) !important; color: #fff !important;
-  border: 1px solid rgba(255,255,255,.35) !important;
-  box-shadow: 0 0 26px rgba(255,47,160,.4), 0 0 52px rgba(47,123,255,.24) !important;
-}
-.btn.ghost { background: rgba(6,18,44,.7) !important; border: 1px solid rgba(90,170,255,.34) !important; color: var(--muted) !important; }
-.btn.ghost:hover { color: #fff !important; border-color: var(--cyan) !important; }
-.btn.danger { background: rgba(255,61,138,.16) !important; border: 1px solid rgba(255,61,138,.5) !important; color: #ffd7e6 !important; }
-
-/* ---------- ورودی‌ها ---------- */
-input, select, textarea {
-  background: rgba(3,10,28,.9) !important;
-  border: 1px solid rgba(70,160,255,.35) !important;
-  border-radius: 0 !important;
-  color: #fff !important;
-}
-input:focus, select:focus, textarea:focus {
-  border-color: var(--cyan) !important;
-  box-shadow: 0 0 0 3px rgba(34,211,255,.14) !important;
-}
-
-/* ---------- جدول ---------- */
-table th { background: rgba(8,26,66,.9) !important; color: var(--cyan) !important; }
-table td { border-color: rgba(70,160,255,.16) !important; }
-table tr:hover td { background: rgba(34,211,255,.05) !important; }
-.pill { border-radius: 0 !important; clip-path: polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px); }
-.pill.on { background: rgba(60,232,160,.16) !important; border-color: rgba(60,232,160,.5) !important; color: #b8ffe0 !important; }
-.badge { border-radius: 0 !important; }
-.badge.flag { background: rgba(255,93,108,.16) !important; color: #ffb3bb !important; border: 1px solid rgba(255,93,108,.4); }
-.badge.ok { background: rgba(60,232,160,.14) !important; color: #b8ffe0 !important; border: 1px solid rgba(60,232,160,.4); }
-
-/* ---------- صفحهٔ ورود ---------- */
-.login-shell {
-  background:
-    radial-gradient(1100px 600px at 50% -6%, rgba(47,123,255,.34), transparent 62%),
-    radial-gradient(800px 500px at 50% 108%, rgba(255,47,160,.12), transparent 66%) !important;
-}
-.login-card {
-  border: 1px solid rgba(34,211,255,.5) !important;
-  box-shadow: 0 0 0 1px rgba(34,211,255,.14) inset, 0 0 60px rgba(34,150,255,.28) !important;
-}
-.login-card h1 { font-family: var(--f-title) !important; color: #fff; text-shadow: 0 0 24px rgba(34,211,255,.5); }
-
-/* ---------- هشدار/راهنما ---------- */
-.hint, .muted { color: var(--muted2) !important; }
-.toast { border-radius: 0 !important; clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
-
-/* ============================================================
-   پنل مدیریت PLAY THE GAME — هم‌ظاهر با سایت (کهکشان بنفش نسخهٔ ۵)
-   ============================================================ */
+@font-face{font-family:Vazirmatn; src:url('/fonts/Vazirmatn-var.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:"PTG Game";src:url('/fonts/Orbitron-var.woff2') format('woff2');font-weight:400 900;font-display:swap;unicode-range:U+0000-024F,U+2000-206F,U+20A0-20CF,U+2100-214F,U+2190-21FF}
+@font-face{font-family:"PTG Game";src:url('/fonts/Vazirmatn-var.woff2') format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"Vazir Code";src:url('/fonts/Vazir-Code.woff2') format('woff2');font-display:swap}
+@font-face{font-family:Lalezar;src:url('/fonts/Lalezar-arabic.woff2') format('woff2');font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Lilita; src:url('/fonts/LilitaOne.woff2') format('woff2');font-display:swap}
+[hidden]{display:none!important}
 :root{
-  --bg:#0B0514; --bg2:#120A1E; --surface:#170C25; --surface2:#1E1130;
-  --line:#38215A; --line2:#2A1843;
-  --txt:#F3ECFF; --muted:#A995C9; --muted2:#806C9F;
-  --pink:#FF3D8A; --violet:#A64DFF; --cyan:#38F0FF; --green:#4ADE80;
-  --ember:linear-gradient(135deg,#FF3D8A,#A64DFF 60%,#38F0FF);
+  --surface:white; --surface2:white; --line:#ded7ec; --line2:#e5e0ef;
+  --txt:#271c42; --muted:#55466e; --muted2:#665b7d;
+  --violet:#5725af; --cyan:#5425a9; --green:#077052; --ember:#5627ae;
   --f-title:'Lalezar','Vazirmatn',sans-serif;
-  --f-body:'Vazirmatn',Tahoma,sans-serif;
+  --f-body:'PTG Game','Vazirmatn',Tahoma,sans-serif;
   --f-code:'Vazir Code',ui-monospace,monospace;
   --r:16px;
 }
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{
+body.admin-page{
   min-height:100dvh;color:var(--txt);font-family:var(--f-body);font-size:15px;line-height:1.7;
-  background:
-    radial-gradient(1000px 500px at 80% -5%, #2A0B52 0%, transparent 60%),
-    radial-gradient(800px 400px at 0% 10%, #1C0630 0%, transparent 55%),
-    var(--bg);
+  background:#f7f6fb;
   -webkit-font-smoothing:antialiased;
 }
 button,input,select,textarea{font:inherit;color:inherit}
@@ -178,7 +27,7 @@ a{color:var(--cyan);text-decoration:none}
 ::selection{background:rgba(166,77,255,.35)}
 input,select,textarea{
   width:100%;min-height:46px;padding:10px 14px;border-radius:12px;
-  background:#0E0718;border:1px solid var(--line);color:var(--txt);outline:none;
+  background:#faf9ff;border:1px solid var(--line);color:var(--txt);outline:none;
   transition:border-color .2s, box-shadow .2s;
 }
 input:focus,select:focus,textarea:focus{border-color:var(--violet);box-shadow:0 0 0 3px rgba(166,77,255,.18)}
@@ -191,11 +40,11 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
   border-radius:12px;font-weight:700;font-size:.92rem;transition:transform .12s,filter .2s,opacity .2s;white-space:nowrap}
 .btn:active{transform:scale(.97)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
-.btn.primary{background:var(--ember);color:#16061F;box-shadow:0 8px 24px -10px rgba(166,77,255,.8)}
+.btn.primary{background:var(--ember);color:white;box-shadow:0 8px 24px -10px rgba(166,77,255,.8)}
 .btn.primary:hover{filter:brightness(1.08)}
 .btn.ghost{background:rgba(166,77,255,.08);border:1px solid var(--line);color:var(--txt)}
 .btn.ghost:hover{background:rgba(166,77,255,.16)}
-.btn.danger{background:rgba(255,61,138,.12);border:1px solid rgba(255,61,138,.35);color:#FF8FBC}
+.btn.danger{background:rgba(255,61,138,.12);border:1px solid rgba(255,61,138,.35);color:#a91b50}
 .btn.danger:hover{background:rgba(255,61,138,.22)}
 .btn.sm{min-height:36px;padding:0 14px;font-size:.8rem;border-radius:10px}
 .card{background:linear-gradient(160deg,var(--surface2),var(--surface));border:1px solid var(--line);
@@ -205,38 +54,28 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 hr{border:0;border-top:1px solid var(--line2);margin:20px 0}
 .muted{color:var(--muted)}
+.save-status{display:block;width:fit-content;max-width:100%;margin:10px 0 0;padding:7px 10px;border:1px solid rgba(34,211,255,.25);border-inline-start:3px solid var(--cyan);background:rgba(34,211,255,.06);color:#245c79;font-size:.78rem;font-weight:700;line-height:1.7;overflow-wrap:anywhere}
+.card-head .save-status{margin:0;flex:1 1 260px}
+.save-status[data-state="dirty"]{border-color:rgba(217,145,22,.3);border-inline-start-color:#d99116;background:#fff8e8;color:#815308}
+.save-status[data-state="saving"]{border-color:rgba(34,211,255,.34);border-inline-start-color:#197da0;background:#eefaff;color:#12546f}
+.save-status[data-state="success"]{border-color:rgba(7,112,82,.24);border-inline-start-color:#07866a;background:#edf9f4;color:#086347}
+.save-status[data-state="error"]{border-color:rgba(196,42,85,.28);border-inline-start-color:#c42a55;background:#fff0f4;color:#8c193c}
+.save-status[data-state="idle"]{border-inline-start-color:#8d82a3;background:#f6f4f9;color:#665b7d}
 .err{color:#FF8FB0;font-size:.85rem;min-height:1.4em;text-align:center}
 .hint{color:var(--muted2);font-size:.78rem;line-height:1.9}
 .pill{padding:4px 12px;border-radius:999px;font-size:.72rem;font-weight:700;
   background:rgba(74,222,128,.14);color:var(--green);border:1px solid rgba(74,222,128,.35)}
-.pill.off{background:rgba(255,61,138,.12);color:#FF8FBC;border-color:rgba(255,61,138,.35)}
+.pill.off{background:rgba(255,61,138,.12);color:#a91b50;border-color:rgba(255,61,138,.35)}
 .pill.soon{background:rgba(56,240,255,.12);color:var(--cyan);border-color:rgba(56,240,255,.35)}
 .mark{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;
-  background:var(--ember);color:#16061F;font-family:var(--f-code);font-weight:700;font-size:17px;
+  background:var(--ember);color:white;font-family:var(--f-code);font-weight:700;font-size:17px;
   box-shadow:0 0 26px rgba(166,77,255,.55)}
 .mark.sm{width:38px;height:38px;border-radius:12px;font-size:13px;flex:none}
-
-/* ---------- ورود ---------- */
-.login-shell{min-height:100dvh;display:grid;place-items:center;padding:24px}
-.login-card{width:min(400px,100%);background:linear-gradient(160deg,var(--surface2),var(--surface));
-  border:1px solid var(--line);border-radius:20px;padding:30px;text-align:center;
-  box-shadow:0 0 60px rgba(120,40,220,.22)}
-.login-card .mark{margin:0 auto 14px}
-.login-card h1{margin:0;font-family:var(--f-title);font-size:1.6rem;font-weight:400}
-.login-card .sub{color:var(--muted);font-size:.8rem;margin:2px 0 20px}
-.login-card form{text-align:right}
-.login-card label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:6px}
-.pw-wrap{position:relative;margin-bottom:14px}
-.pw-wrap input{padding-left:46px}
-.pw-wrap button{position:absolute;left:6px;top:50%;transform:translateY(-50%);
-  width:34px;height:34px;border-radius:9px;font-size:1rem;color:var(--muted2)}
-.pw-wrap button:hover{background:rgba(166,77,255,.14);color:var(--cyan)}
-.login-card .btn{width:100%}
 
 /* ---------- پنل ---------- */
 .panel{min-height:100dvh}
 .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
-  padding:10px 20px;background:rgba(11,5,20,.86);backdrop-filter:blur(16px);
+  padding:10px 20px;background:white;backdrop-filter:blur(16px);
   border-bottom:1px solid var(--line2)}
 .brand{display:flex;align-items:center;gap:10px}
 .brand b{display:block;font-size:.78rem;letter-spacing:.14em}
@@ -244,35 +83,41 @@ hr{border:0;border-top:1px solid var(--line2);margin:20px 0}
 .tabs{display:flex;gap:2px;flex-wrap:wrap;flex:1}
 .tabs button{padding:9px 14px;border-radius:10px;font-size:.85rem;color:var(--muted);font-weight:600;transition:.2s}
 .tabs button:hover{background:rgba(166,77,255,.08);color:var(--txt)}
-.tabs button.on{background:var(--ember);color:#16061F;box-shadow:0 6px 18px -8px rgba(166,77,255,.8)}
+.tabs button.on{background:var(--ember);color:white;box-shadow:0 6px 18px -8px rgba(166,77,255,.8)}
 .acts{display:flex;gap:6px}
 main{padding:22px clamp(12px,3vw,32px) 60px;max-width:1200px;margin-inline:auto}
 .tab{display:none;animation:fade .3s ease both}
 .tab.on{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .stat{background:linear-gradient(160deg,var(--surface2),var(--surface));border:1px solid var(--line);
   border-radius:14px;padding:14px 16px}
 .stat b{display:block;font-family:var(--f-body);font-variant-numeric:tabular-nums;font-size:1.7rem;font-weight:800;color:var(--cyan);line-height:1.3}
 .stat span{font-size:.72rem;color:var(--muted2)}
 .grid2{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
-#tab-stage .card{max-width:880px}
+#tab-stage .card{max-width:880px;margin:auto}
+.brand b {font:24px Lilita,sans-serif;color:var(--cyan);letter-spacing:0}
+.brand .mark {display:none}
+.field {min-width:0}
+@media(max-width:520px){#tab-stage .form-cols {grid-template-columns:1fr} .field select,.field input {font-size:16px}}
 .form-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 .field{margin-bottom:12px}
 .field label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:5px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;justify-content:flex-start}
-.seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#0E0718;border:1px solid var(--line);margin:6px 0 12px}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#faf9ff;border:1px solid var(--line);margin:6px 0 12px}
 .seg button{padding:8px 14px;border-radius:9px;font-size:.82rem;color:var(--muted);font-weight:600}
-.seg button.on{background:var(--ember);color:#16061F}
+.seg button.on{background:var(--ember);color:white}
 .check{display:flex;align-items:center;gap:9px;font-size:.88rem;margin:8px 0 14px;cursor:pointer}
 .check input{width:18px;height:18px;min-height:0;accent-color:var(--violet)}
-.audit{display:grid;gap:6px;max-height:340px;overflow:auto}
-.audit-item{display:flex;gap:8px;align-items:baseline;font-size:.78rem;padding:7px 10px;
-  background:rgba(4,14,38,.85);border-radius:0;
+.audit{display:grid;gap:6px;max-height:340px;max-width:100%;min-width:0;overflow-x:hidden;overflow-y:auto}
+.audit-item{display:grid;grid-template-columns:max-content max-content minmax(0,1fr);gap:6px 8px;align-items:start;
+  min-width:0;width:100%;font-size:.78rem;padding:7px 10px;
+  background:#f7f6fb;border-radius:0;
   border:1px solid rgba(70,160,255,.22);border-inline-start:2px solid rgba(34,211,255,.4)}
-.audit-item .t{color:var(--muted2);font-family:var(--f-body);font-variant-numeric:tabular-nums;font-size:.72rem;flex:none}
-.audit-item .a{color:var(--cyan);font-weight:700;flex:none}
-.audit-item .d{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.audit-item .t,.audit-item .a,.audit-item .d{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+.audit-item .t{color:var(--muted2);font-family:var(--f-body);font-variant-numeric:tabular-nums;font-size:.72rem}
+.audit-item .a{color:var(--cyan);font-weight:700}
+.audit-item .d{color:var(--muted)}
 .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{width:100%;border-collapse:collapse;font-size:.84rem;min-width:640px}
 th{font-size:.7rem;color:var(--muted2);text-align:right;padding:8px;border-bottom:1px solid var(--line2);font-weight:600}
@@ -283,13 +128,13 @@ td.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .num{font-family:var(--f-code);font-variant-numeric:tabular-nums}
 .search{width:min(240px,100%);min-height:38px}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.68rem;font-weight:700}
-.badge.flag{background:rgba(255,61,138,.14);color:#FF8FBC}
+.badge.flag{background:rgba(255,61,138,.14);color:#a91b50}
 .badge.ok{background:rgba(74,222,128,.14);color:var(--green)}
 
 /* توست */
 #toasts{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:90;display:grid;gap:8px;
   width:min(420px,calc(100% - 24px))}
-.toast{padding:11px 16px;border-radius:12px;background:rgba(23,12,37,.96);border:1px solid var(--line);
+.toast{padding:11px 16px;border-radius:12px;background:#301858;color:white;border:1px solid var(--line);
   font-size:.84rem;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:slide .3s ease both}
 .toast.ok{border-color:rgba(74,222,128,.5)}
 .toast.err{border-color:rgba(255,61,138,.5)}
@@ -325,44 +170,6 @@ td.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 }
 
 
-/* ---------- اصلاح: اعداد آمار و ردیف‌های فعالیت ---------- */
-.stat b {
-  font-size: 1.85rem !important; line-height: 1.25 !important;
-  color: var(--cyan) !important; text-shadow: 0 0 18px rgba(34,211,255,.55) !important;
-  font-family: var(--f-body) !important;
-}
-.stat b:empty::after { content: "۰"; opacity: .35; }
-.audit-item .a { color: var(--cyan) !important; }
-.audit-item .t { color: var(--muted2) !important; }
-.pill {
-  background: rgba(4,14,38,.8) !important;
-  border: 1px solid rgba(70,160,255,.34) !important;
-}
-#state-pill.on, .pill:not(.off):not(.soon) { color: #b8ffe0 !important; }
-
-
-/* ---------- تضمین خوانایی اعداد و برچسب‌ها ---------- */
-.stat { padding: 16px 18px !important; }
-.stat b {
-  display: block !important;
-  color: #38f0ff !important;             /* همان فیروزه‌ای پایه */
-  font-size: 1.9rem !important;
-  font-weight: 800 !important;
-  line-height: 1.2 !important;
-  text-shadow: 0 0 20px rgba(56,240,255,.55) !important;
-  opacity: 1 !important; visibility: visible !important;
-  font-family: var(--f-body) !important;
-}
-.stat span { color: #8fb2dd !important; font-size: .74rem !important; }
-
-/* ---------- هیچ ::after تزئینی روی کاشی‌های آمار نباشد ---------- */
-.stat::after, .stat::before { content: none !important; }
-.stat > * { position: relative; z-index: 2; }
-
-/* اعداد آمار: درشت‌تر و راست‌چین، مثل کاشی‌های پوستر */
-.stat { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 88px; }
-.stat b { font-size: 2.15rem !important; }
-
 /* ============================================================
    جدول‌های ادمین در موبایل — کارت‌های عمودی به‌جای اسکرول افقی
    ============================================================ */
@@ -374,7 +181,7 @@ td.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
   tbody { display: grid !important; gap: 10px; }
   tbody tr {
     border: 1px solid rgba(70,160,255,.28) !important;
-    background: linear-gradient(180deg, rgba(8,26,66,.9), rgba(3,11,32,.94)) !important;
+    background: #faf9ff;
     padding: 6px 10px 10px !important;
   }
   tbody tr td {
@@ -409,3 +216,325 @@ td.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .card-head { display: flex !important; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .card-head .pill { margin: 0 !important; flex: none; }
 .card-head h2, .card-head h3 { margin: 0 !important; }
+
+/* پنل درون‌صفحه‌ای و انتخاب چند بازی */
+#ptg-admin-root{position:fixed;inset:0;z-index:9990;overflow:auto;background:#f7f6fb}
+#ptg-admin-root #panel{min-height:100dvh}
+.game-picker{grid-column:1/-1;border:0;padding:0;margin:4px 0 18px}
+.game-picker legend{font-size:.9rem;font-weight:800;color:var(--txt);margin-bottom:9px}
+.game-picker legend .hint{font-weight:400;margin-inline-start:6px}
+.game-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px}
+.game-option{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;min-height:48px;color:var(--txt)!important}
+.game-option:has(input:checked){border-color:var(--violet);background:#f4efff;box-shadow:0 0 0 2px rgba(86,39,174,.08)}
+.game-choice{display:flex;align-items:center;gap:9px;flex:1;min-width:0;cursor:pointer;padding:4px 2px}
+.game-choice span{overflow-wrap:anywhere}
+.game-choice input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--violet)}
+.game-order-controls{display:flex;align-items:center;gap:4px;flex:none}
+.game-order-number{min-width:27px;text-align:center;font-size:.72rem;font-weight:800;color:var(--muted)}
+.game-move{width:32px;height:32px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--txt);font-weight:900;touch-action:manipulation}
+.game-move:disabled{opacity:.35;cursor:not-allowed}
+.game-option.not-selected .game-order-number{opacity:.55}
+@media(max-width:520px){.game-checks{grid-template-columns:1fr 1fr;gap:6px}.game-option{font-size:.82rem;padding:7px;min-height:46px}.game-move{width:30px;height:30px}}
+
+/* Keep the embedded organizer panel legible above the competition's neon theme. */
+#ptg-admin-root{
+  --surface:#fff;--surface2:#fff;--line:#ded7ec;--line2:#e5e0ef;
+  --txt:#271c42;--muted:#55466e;--muted2:#665b7d;
+  --violet:#5725af;--cyan:#5425a9;--green:#077052;--ember:#5627ae;
+  --f-title:'Lalezar','PTG Game','Vazirmatn',sans-serif;--f-body:'PTG Game','Vazirmatn',Tahoma,sans-serif;
+  color:#271c42!important;background:#f7f6fb!important;font-family:var(--f-body)!important;
+}
+#ptg-admin-root #panel .card,#ptg-admin-root #panel .stat{
+  color:#271c42!important;background:#fff!important;border:1px solid #ded7ec!important;
+  border-radius:16px!important;clip-path:none!important;box-shadow:0 4px 20px rgba(37,20,75,.06)!important
+}
+#ptg-admin-root #panel .card::before,#ptg-admin-root #panel .card::after,
+#ptg-admin-root #panel .stat::before,#ptg-admin-root #panel .stat::after{display:none!important}
+#ptg-admin-root #panel .topbar{color:#271c42!important;background:rgba(255,255,255,.97)!important;border-color:#e5e0ef!important}
+#ptg-admin-root #panel .tabs button{
+  color:#55466e!important;background:transparent!important;border:0!important;
+  box-shadow:none!important;text-shadow:none!important;clip-path:none!important;font-family:var(--f-body)!important
+}
+#ptg-admin-root #panel .tabs button.on{color:#fff!important;background:#5627ae!important;box-shadow:0 6px 18px -8px rgba(86,39,174,.8)!important}
+#ptg-admin-root #panel .btn{
+  color:#fff!important;background:#5627ae!important;border:1px solid #5627ae!important;
+  box-shadow:none!important;text-shadow:none!important;clip-path:none!important;
+  border-radius:10px!important;font-family:var(--f-body)!important
+}
+#ptg-admin-root #panel .btn.ghost{color:#5627ae!important;background:#f0ebfc!important;border-color:#ded7ec!important}
+#ptg-admin-root #panel .btn.danger{color:#a91b50!important;background:#fff2f5!important;border-color:#f1bfd0!important}
+#ptg-admin-root #panel input:not([type=checkbox]),#ptg-admin-root #panel select,#ptg-admin-root #panel textarea{
+  color:#281942!important;background:#faf9ff!important;border:1px solid #d4cce7!important;
+  border-radius:10px!important;box-shadow:none!important;clip-path:none!important;font:16px var(--f-body)!important
+}
+#ptg-admin-root #panel input::placeholder,#ptg-admin-root #panel textarea::placeholder{color:#8e84a8!important}
+#ptg-admin-root #panel .field label,#ptg-admin-root #panel .game-picker legend,
+#ptg-admin-root #panel .game-option{color:#493966!important}
+#ptg-admin-root #panel .game-option{
+  background:#fff!important;border:1px solid #ded7ec!important;border-radius:12px!important;
+  clip-path:none!important;text-shadow:none!important;box-shadow:none!important
+}
+#ptg-admin-root #panel .game-option:has(input:checked){background:#f4efff!important;border-color:#5725af!important}
+#ptg-admin-root #panel .game-option input[type=checkbox]{accent-color:#5725af!important;min-height:0!important;box-shadow:none!important}
+#ptg-admin-root #panel .game-choice{color:#493966!important}
+#ptg-admin-root #panel .game-move{color:#493966!important;background:#fff!important;border-color:#d4cce7!important}
+#ptg-admin-root #panel .game-move:disabled{opacity:.35!important}
+#ptg-admin-root #panel .badge.neutral{background:#eeeaf5!important;color:#55466e!important}
+#ptg-admin-root #panel .result-editor{
+  width:min(440px,calc(100vw - 28px));max-width:none;max-height:calc(100dvh - 32px);margin:auto;
+  padding:0;border:1px solid #d4cce7;border-radius:18px;background:#fff;color:#271c42;
+  box-shadow:0 24px 70px rgba(34,20,57,.25)
+}
+#ptg-admin-root #panel .result-editor::backdrop{background:rgba(25,15,42,.55);backdrop-filter:blur(2px)}
+#ptg-admin-root #panel .result-editor form{padding:22px}
+#ptg-admin-root #panel .result-editor h2{margin:0 0 6px;font-size:1.1rem}
+#ptg-admin-root #panel .result-editor .row{justify-content:flex-start;margin-top:18px}
+#ptg-admin-root #panel .result-editor .row .btn{flex:1}
+#ptg-admin-root #panel .muted,#ptg-admin-root #panel .hint,#ptg-admin-root #panel td,
+#ptg-admin-root #panel th,#ptg-admin-root #panel .audit-item{color:#55466e!important}
+#ptg-admin-root #panel table{border-color:#e5e0ef!important}
+#ptg-admin-root #panel th{background:#f7f4fc!important;color:#4f2e84!important}
+#ptg-admin-root #panel td{border-color:#eee9f5!important}
+#ptg-admin-root #panel .audit-item{background:#f7f6fb!important;border-color:#e5e0ef!important}
+.results-filters{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;color:var(--muted);font-size:.82rem}
+.results-filters label{display:flex;align-items:center;gap:8px}
+.results-filters select{min-width:150px;min-height:38px}
+@media(max-width:520px){.results-filters label{flex:1}.results-filters select{flex:1;min-width:0}}
+.pager{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;color:var(--muted);font-size:.82rem;flex-wrap:wrap}
+.pager button{min-width:78px}
+.pager button:disabled{opacity:.45;cursor:not-allowed}
+.feedback-list{display:grid;gap:12px}
+.feedback-card{padding:14px 16px;border:1px solid var(--line);border-inline-start:4px solid #a790c8;border-radius:14px;background:#fff}
+.feedback-card.new{border-inline-start-color:#e4a500}
+.feedback-card.done{opacity:.82}
+.feedback-card header,.feedback-meta,.feedback-card footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.feedback-card header{justify-content:space-between}
+.feedback-meta time{color:var(--muted2);font-size:.72rem}
+.feedback-card p.feedback-message{margin:12px 0;color:var(--txt);line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
+.feedback-card footer{justify-content:flex-start;margin-top:10px}
+@media(max-width:520px){.pager{justify-content:space-between}.pager span{flex:1;text-align:center}.pager button{min-width:68px}.feedback-card{padding:12px}.feedback-card footer .btn{flex:1}}
+
+/* Player account tools: grants, revocation history and admin-assisted password reset. */
+#ptg-admin-root #panel .manage-editor{
+  width:min(720px,calc(100vw - 24px));max-width:none;max-height:min(90dvh,820px);margin:auto;
+  padding:clamp(16px,3vw,26px);overflow:auto;border:1px solid #d4cce7;border-radius:20px;
+  background:linear-gradient(155deg,#fff,#faf8ff);color:#271c42;
+  box-shadow:0 28px 90px rgba(34,20,57,.32)
+}
+#ptg-admin-root #panel .manage-editor::backdrop{background:rgba(19,11,34,.62);backdrop-filter:blur(5px)}
+#ptg-admin-root #panel .manage-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#ptg-admin-root #panel .manage-head h2{margin:2px 0 0;font:700 1.35rem var(--f-title)}
+#ptg-admin-root #panel .manage-head .kicker{color:#7d64a8;font:700 .62rem var(--f-code);letter-spacing:.12em}
+#ptg-admin-root #panel .manage-close{width:40px;height:40px;flex:none;border:0;border-radius:12px;background:#f0ebfc;color:#5627ae;font-size:26px;line-height:1;cursor:pointer}
+#ptg-admin-root #panel .manage-editor .row{justify-content:flex-start;margin-top:12px}
+#ptg-admin-root #panel .manage-editor .row .btn{flex:1}
+#ptg-admin-root #panel .admin-rewards-list{display:grid;gap:9px;max-height:35vh;overflow:auto}
+#ptg-admin-root #panel .admin-reward-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px;border:1px solid #e4ddef;border-radius:13px;background:#fff}
+#ptg-admin-root #panel .admin-reward-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:linear-gradient(145deg,#f1eaff,#fff4d2);font-size:22px}
+#ptg-admin-root #panel .admin-reward-copy{min-width:0}
+#ptg-admin-root #panel .admin-reward-copy b{display:block;color:#34204f;overflow-wrap:anywhere}
+#ptg-admin-root #panel .admin-reward-copy p{margin:3px 0;color:#6d607f;font-size:.8rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+#ptg-admin-root #panel .admin-reward-copy small{color:#887b98;font-size:.68rem}
+@media(max-width:520px){#ptg-admin-root #panel .admin-reward-row{grid-template-columns:34px minmax(0,1fr);gap:8px}#ptg-admin-root #panel .admin-reward-icon{width:34px;height:34px}#ptg-admin-root #panel .admin-reward-row>.btn{grid-column:2;justify-self:start}}
+
+/* Organizer control room: unmistakable arena styling, with high-contrast save feedback. */
+#ptg-admin-root{
+  --surface:#0c1830;--surface2:#10203e;--line:rgba(93,161,246,.27);--line2:rgba(93,161,246,.2);
+  --txt:#eaf5ff;--muted:#acc3df;--muted2:#8aa8cc;--violet:#b49cff;--cyan:#48ddff;
+  --green:#5ef0b5;--ember:#7657ff;--f-title:'Lalezar','PTG Fa','Vazirmatn',sans-serif;
+  --f-body:'PTG Game','Vazirmatn',Tahoma,sans-serif;--f-code:'PTG Code','Vazir Code',ui-monospace,monospace;
+  color:#eaf5ff!important;background:
+    radial-gradient(ellipse at 88% -10%,rgba(105,76,222,.24),transparent 36%),
+    radial-gradient(ellipse at 6% 92%,rgba(25,164,216,.13),transparent 34%),
+    linear-gradient(145deg,#050a18,#08142a 58%,#0a1023)!important;
+  font-family:var(--f-body)!important
+}
+#ptg-admin-root #panel{color:#eaf5ff!important}
+#ptg-admin-root #panel .topbar{
+  color:#eff8ff!important;background:rgba(3,8,21,.92)!important;
+  border-color:rgba(72,221,255,.25)!important;box-shadow:0 12px 36px rgba(0,0,0,.24)!important
+}
+#ptg-admin-root #panel .brand b{font:700 1.02rem 'PTG Game',sans-serif!important;color:#f3f8ff!important;letter-spacing:.08em!important;text-shadow:0 0 20px rgba(72,221,255,.3)}
+#ptg-admin-root #panel .brand span{color:#91afd1!important}
+#ptg-admin-root #panel .card,#ptg-admin-root #panel .stat{
+  color:#eaf5ff!important;background:linear-gradient(150deg,rgba(15,30,58,.96),rgba(8,18,38,.98))!important;
+  border:1px solid rgba(93,161,246,.25)!important;border-radius:18px!important;
+  box-shadow:0 16px 44px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.035)!important
+}
+#ptg-admin-root #panel .card h2,#ptg-admin-root #panel .card h3{color:#f2f7ff!important}
+#ptg-admin-root #panel .hint,#ptg-admin-root #panel .muted{color:#a3bbd8!important}
+#ptg-admin-root #panel .tabs button{color:#a7bfdd!important}
+#ptg-admin-root #panel .tabs button:hover{color:#fff!important;background:rgba(74,139,255,.12)!important}
+#ptg-admin-root #panel .tabs button.on{color:#061326!important;background:linear-gradient(110deg,#4cddff,#9374ff)!important;box-shadow:0 0 22px rgba(91,163,255,.25)!important}
+#ptg-admin-root #panel .btn{min-height:44px;border-radius:11px!important;font-family:var(--f-body)!important;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease!important}
+#ptg-admin-root #panel .btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+#ptg-admin-root #panel .btn.primary{color:#071426!important;background:linear-gradient(110deg,#49e0ff,#9c7bff)!important;border-color:rgba(145,205,255,.65)!important;box-shadow:0 7px 20px rgba(54,163,255,.18)!important}
+#ptg-admin-root #panel .btn.ghost{color:#c8e6ff!important;background:rgba(32,60,102,.46)!important;border-color:rgba(103,172,242,.34)!important}
+#ptg-admin-root #panel .btn.danger{color:#ffd9e0!important;background:rgba(124,29,58,.38)!important;border-color:rgba(255,102,133,.46)!important}
+#ptg-admin-root #panel input:not([type=checkbox]),#ptg-admin-root #panel select,#ptg-admin-root #panel textarea{
+  color:#eff7ff!important;background:#08152c!important;border:1px solid rgba(102,165,231,.34)!important;
+  border-radius:11px!important;box-shadow:inset 0 1px 8px rgba(0,0,0,.16)!important;font:16px var(--f-body)!important
+}
+#ptg-admin-root #panel input::placeholder,#ptg-admin-root #panel textarea::placeholder{color:#7895b8!important}
+#ptg-admin-root #panel input:focus,#ptg-admin-root #panel select:focus,#ptg-admin-root #panel textarea:focus{border-color:#49ddff!important;box-shadow:0 0 0 3px rgba(73,221,255,.13)!important}
+#ptg-admin-root #panel .field label,#ptg-admin-root #panel .game-picker legend{color:#d4e5f8!important}
+#ptg-admin-root #panel .game-option{color:#dcecff!important;background:linear-gradient(145deg,#101f3b,#0a1730)!important;border-color:rgba(101,162,224,.24)!important;border-radius:13px!important}
+#ptg-admin-root #panel .game-option:has(input:checked),#ptg-admin-root #panel .game-option:focus-within{color:#fff!important;background:linear-gradient(145deg,rgba(49,63,115,.72),rgba(10,35,62,.96))!important;border-color:#48ddff!important;box-shadow:0 0 0 1px rgba(72,221,255,.16),0 8px 24px rgba(25,105,173,.1)!important}
+#ptg-admin-root #panel .game-option input[type=checkbox]{accent-color:#48ddff!important}
+#ptg-admin-root #panel .game-choice{color:#e0efff!important}
+#ptg-admin-root #panel .game-move{color:#c9e7ff!important;background:#142748!important;border-color:rgba(112,178,242,.4)!important;border-radius:9px!important}
+#ptg-admin-root #panel .game-move:hover:not(:disabled){background:#20406b!important;border-color:#48ddff!important}
+#ptg-admin-root #panel .game-move:disabled{opacity:.35!important}
+#ptg-admin-root #panel .save-status{
+  display:flex!important;align-items:center;gap:9px;width:100%;min-height:48px;margin:12px 0;padding:11px 14px;
+  border:1px solid rgba(92,175,255,.28)!important;border-inline-start:4px solid #48ddff!important;
+  border-radius:13px!important;background:rgba(13,34,62,.92)!important;color:#cce7ff!important;
+  font-size:.85rem!important;font-weight:800!important;line-height:1.75!important;box-shadow:inset 0 1px rgba(255,255,255,.04)!important
+}
+#ptg-admin-root #panel .save-status[hidden]{display:none!important}
+#ptg-admin-root #panel .save-status[data-state="success"]{border-color:rgba(77,232,176,.48)!important;border-inline-start-color:#4de8b0!important;background:rgba(8,55,48,.72)!important;color:#a8ffdd!important;box-shadow:0 0 22px rgba(77,232,176,.08)!important}
+#ptg-admin-root #panel .save-status[data-state="dirty"]{border-color:rgba(255,200,91,.5)!important;border-inline-start-color:#ffc85b!important;background:rgba(63,43,16,.68)!important;color:#ffe1a0!important}
+#ptg-admin-root #panel .save-status[data-state="saving"]{border-color:rgba(72,221,255,.52)!important;border-inline-start-color:#48ddff!important;background:rgba(8,44,67,.76)!important;color:#a8f1ff!important}
+#ptg-admin-root #panel .save-status[data-state="error"]{border-color:rgba(255,103,132,.52)!important;border-inline-start-color:#ff6784!important;background:rgba(63,18,34,.8)!important;color:#ffc4ce!important}
+#ptg-admin-root #panel .save-status[data-state="idle"]{border-color:rgba(131,157,195,.3)!important;border-inline-start-color:#91a7c4!important;background:rgba(17,29,49,.8)!important;color:#b0c4df!important}
+#ptg-admin-root #panel .stat b{color:#53ddff!important;text-shadow:0 0 18px rgba(72,221,255,.17)}
+#ptg-admin-root #panel .pill{color:#83ffd1!important;background:rgba(40,190,134,.12)!important;border-color:rgba(82,239,184,.35)!important}
+#ptg-admin-root #panel .pill.off{color:#ffacbd!important;background:rgba(190,47,84,.14)!important;border-color:rgba(255,105,137,.34)!important}
+#ptg-admin-root #panel .pill.soon{color:#8eeaff!important;background:rgba(54,181,230,.13)!important;border-color:rgba(72,221,255,.36)!important}
+#ptg-admin-root #panel .audit-item{color:#c6dbf4!important;background:rgba(9,24,47,.85)!important;border-color:rgba(89,151,222,.2)!important}
+#ptg-admin-root #panel .audit-item .t{color:#84a5cb!important}
+#ptg-admin-root #panel .audit-item .a{color:#53ddff!important}
+#ptg-admin-root #panel table{color:#dcecff!important}
+#ptg-admin-root #panel th{color:#c3dafa!important;background:#122442!important;border-color:rgba(109,164,225,.25)!important}
+#ptg-admin-root #panel td{color:#d7e8fb!important;border-color:rgba(100,150,205,.18)!important}
+#ptg-admin-root #panel tbody tr{background:rgba(10,24,46,.88)!important;border-color:rgba(99,160,226,.22)!important}
+#ptg-admin-root #panel .badge.neutral{color:#d5e4f5!important;background:#20314c!important}
+#ptg-admin-root #panel .feedback-card{color:#eaf5ff!important;background:linear-gradient(145deg,#10203c,#0a1730)!important;border-color:rgba(98,166,231,.25)!important}
+#ptg-admin-root #panel .feedback-card p.feedback-message{color:#dcecff!important}
+#ptg-admin-root #panel .feedback-meta time{color:#94afd0!important}
+#ptg-admin-root #panel .manage-editor,#ptg-admin-root #panel .result-editor{
+  color:#eaf5ff!important;background:linear-gradient(150deg,#111f3a,#09152b)!important;
+  border-color:rgba(94,174,245,.42)!important;box-shadow:0 24px 70px rgba(0,0,0,.62)!important
+}
+#ptg-admin-root #panel .manage-head .kicker{color:#63ddff!important}
+#ptg-admin-root #panel .manage-close{color:#d9edff!important;background:#1c3154!important}
+#ptg-admin-root #panel .admin-reward-row{background:#101f3a!important;border-color:rgba(105,169,230,.25)!important}
+#ptg-admin-root #panel .admin-reward-copy b{color:#f2f7ff!important}
+#ptg-admin-root #panel .admin-reward-copy p{color:#b8cde5!important}
+#ptg-admin-root #panel .admin-reward-copy small{color:#8da9c9!important}
+#ptg-admin-root #panel hr{border-top-color:rgba(103,157,216,.25)!important}
+#ptg-admin-root #panel :is(button,input,select,textarea,summary):focus-visible{outline:2px solid #50ddff!important;outline-offset:3px!important}
+#ptg-admin-root #panel .purge-warning{margin:16px 0;padding:12px;border:1px solid rgba(255,102,133,.36);border-inline-start:4px solid #ff6784;border-radius:10px;background:rgba(124,29,58,.18);color:#ffd4dc;font-weight:800}
+#ptg-admin-root #panel .purge-items{margin:8px 0 14px;padding-inline-start:24px;line-height:2}
+#ptg-admin-root #panel #player-purge-submit:disabled{opacity:.38!important;cursor:not-allowed;filter:grayscale(.35)}
+#ptg-admin-root .toast{color:#eff8ff!important;background:#142547!important;border-color:rgba(99,177,247,.5)!important;box-shadow:0 12px 36px rgba(0,0,0,.55)!important}
+#ptg-admin-root .toast.ok{border-color:rgba(76,235,174,.65)!important}
+#ptg-admin-root .toast.err{border-color:rgba(255,97,132,.65)!important}
+#ptg-admin-root #panel .admin-section-title h2{margin:2px 0 0!important;font:700 clamp(1.05rem,2vw,1.35rem) var(--f-title)!important}
+#ptg-admin-root #panel .admin-kicker{color:#55ddff;font:700 .64rem var(--f-code);letter-spacing:.08em}
+#ptg-admin-root #panel .topbar .tabs button{font-family:var(--f-body)!important}
+@media(max-width:720px){
+  #ptg-admin-root #panel tbody tr{padding:8px 11px 12px!important}
+  #ptg-admin-root #panel tbody tr td::before{color:#86a5cb!important}
+}
+.admin-mount-error{min-height:100dvh;display:grid;place-items:center;padding:20px;color:#eaf5ff;background:radial-gradient(ellipse at 50% 0%,#19335a,#070d1c 68%)}
+.admin-mount-error-card{width:min(520px,100%);padding:clamp(22px,5vw,38px);border:1px solid rgba(101,177,242,.28);border-radius:20px;background:linear-gradient(145deg,#122444,#0b1730);box-shadow:0 24px 70px rgba(0,0,0,.35);text-align:center}
+.admin-mount-error-card h1{margin:0 0 10px;color:#f4f8ff;font:700 clamp(1.25rem,4vw,1.7rem) var(--f-title)}
+.admin-mount-error-card p{margin:0;color:#b2c7e2;line-height:1.8;overflow-wrap:anywhere}
+.admin-mount-error-card .row{justify-content:center;gap:10px;margin-top:20px}
+.admin-mount-error-card .btn{min-height:46px;padding:8px 16px;border:1px solid rgba(111,186,247,.3);border-radius:11px;font:700 .9rem var(--f-body);cursor:pointer}
+.admin-mount-error-card .btn.primary{color:#071426;background:linear-gradient(110deg,#49e0ff,#9c7bff)}
+.admin-mount-error-card .btn.ghost{color:#d5e8ff;background:rgba(32,60,102,.46)}
+
+/* Lightweight admin view: same information and typography, no animated or blurred effects. */
+html, body { scroll-behavior: auto !important; }
+#ptg-admin-root *:not(#ptg-admin-static-a):not(#ptg-admin-static-b),
+#ptg-admin-root *:not(#ptg-admin-static-a):not(#ptg-admin-static-b)::before,
+#ptg-admin-root *:not(#ptg-admin-static-a):not(#ptg-admin-static-b)::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  will-change: auto !important;
+}
+#ptg-admin-root #panel .result-editor:not(#ptg-admin-static-a):not(#ptg-admin-static-b)::backdrop,
+#ptg-admin-root #panel .manage-editor:not(#ptg-admin-static-a):not(#ptg-admin-static-b)::backdrop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#ptg-admin-root button:hover, #ptg-admin-root button:active,
+#ptg-admin-root a:hover, #ptg-admin-root a:active {
+  transform: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+#ptg-admin-root :focus-visible { outline: 2px solid #5725af !important; outline-offset: 2px; }
+
+/* Standalone organizer sign-in and the expanded prize-management workspace. */
+#ptg-admin-root .admin-login{min-height:100dvh;display:grid;place-items:center;padding:24px;color:#eaf5ff}
+#ptg-admin-root .admin-login-card{width:min(460px,100%);padding:clamp(22px,5vw,40px);border:1px solid rgba(100,176,245,.3);border-radius:22px;background:linear-gradient(150deg,#10203e,#09162d);box-shadow:0 24px 70px rgba(0,0,0,.36)}
+#ptg-admin-root .admin-login-card .mark{margin:0 auto 16px;background:linear-gradient(135deg,#42dfff,#8f6fff);color:#081426}
+#ptg-admin-root .admin-kicker{margin:0 0 4px;color:#69ddff;font:700 .7rem var(--f-code);letter-spacing:.14em;text-align:center}
+#ptg-admin-root .admin-login-card h1{margin:0 0 8px;color:#f5f8ff;font:1.55rem var(--f-title);text-align:center}
+#ptg-admin-root .admin-login-card .hint{text-align:center;margin:0 0 20px}
+#ptg-admin-root .admin-login-card label{display:block;margin:12px 0 5px;color:#d4e5f8;font-size:.82rem}
+#ptg-admin-root .admin-login-card input{color:#eff7ff;background:#08152c;border:1px solid rgba(102,165,231,.34);border-radius:11px;box-shadow:none}
+#ptg-admin-root .admin-login-card #admin-login-status{min-height:1.4em;color:#ffb5c4;font-size:.8rem}
+#ptg-admin-root .admin-login-card .btn{width:100%;margin-top:8px}
+#ptg-admin-root .reward-picker-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0}
+#ptg-admin-root .reward-picker-actions>span{color:#b9d1eb;font-size:.78rem;font-weight:700}
+#ptg-admin-root .reward-player-picker{display:grid;gap:7px;max-height:320px;overflow:auto;padding:8px;border:1px solid rgba(101,162,224,.2);border-radius:13px;background:rgba(5,14,29,.52)}
+#ptg-admin-root .reward-player-option{display:grid;grid-template-columns:20px minmax(0,1fr) 22px;align-items:center;gap:10px;padding:9px 10px;border:1px solid rgba(101,162,224,.2);border-radius:11px;background:rgba(17,33,60,.78);color:#eaf5ff;cursor:pointer}
+#ptg-admin-root .reward-player-option:has(input:checked){border-color:#48ddff;background:rgba(25,62,91,.72)}
+#ptg-admin-root .reward-player-option input{width:18px;height:18px;min-height:18px;margin:0;accent-color:#48ddff}
+#ptg-admin-root .reward-player-option b,#ptg-admin-root .reward-player-option small{display:block;overflow-wrap:anywhere}
+#ptg-admin-root .reward-player-option small{margin-top:2px;color:#9bb6d5;font-size:.7rem;direction:auto}
+#ptg-admin-root .reward-player-check{display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:rgba(72,221,255,.12);color:#48ddff;font-weight:900;opacity:0}
+#ptg-admin-root .reward-player-option:has(input:checked) .reward-player-check{opacity:1}
+#ptg-admin-root .reward-rank-help{display:grid;gap:8px;margin:14px 0;padding:13px;border:1px solid rgba(101,162,224,.2);border-radius:14px;background:rgba(8,20,40,.55)}
+#ptg-admin-root .reward-rank-help p{margin:0;color:#dcecff;font-size:.86rem}
+#ptg-admin-root #admin-rewards-table td small{display:block;margin-top:3px;color:#99b5d5;font-size:.68rem}
+#ptg-admin-root .reward-value,#ptg-admin-root .reward-secret code{display:inline-block;max-width:34ch;padding:3px 6px;border:1px solid rgba(101,162,224,.2);border-radius:6px;background:rgba(4,11,24,.65);color:#bdefff;font: .72rem var(--f-code);white-space:pre-wrap;overflow-wrap:anywhere}
+#ptg-admin-root .reward-secret{margin:5px 0!important}
+#ptg-admin-root .reward-secret b{color:#b9d1eb;font-size:.7rem}
+#ptg-admin-root #results-reset-dialog .purge-warning{margin:12px 0;padding:12px;border-inline-start:4px solid #ff6784;border-radius:10px;background:rgba(100,26,48,.3);color:#ffd6df;font-weight:800}
+@media(max-width:520px){#ptg-admin-root .admin-login{padding:14px}#ptg-admin-root .admin-login-card{padding:22px 18px}#ptg-admin-root .reward-picker-actions{align-items:stretch}#ptg-admin-root .reward-picker-actions .btn{width:100%}}
+
+/* Confirmations and prompts must also work on the standalone /organizer route. */
+.admin-confirm-dialog{width:min(500px,calc(100vw - 24px));max-width:none;max-height:min(88dvh,680px);margin:auto;padding:0;overflow:auto;border:1px solid rgba(102,165,231,.42);border-radius:18px;background:linear-gradient(150deg,#10203e,#09162d);color:#eaf5ff;box-shadow:0 24px 80px rgba(0,0,0,.58)}
+.admin-confirm-dialog::backdrop{background:rgba(4,9,20,.72);backdrop-filter:blur(4px)}
+.admin-confirm-card{padding:clamp(18px,4vw,28px)}
+.admin-confirm-kicker{color:#69ddff;font:700 .66rem var(--f-code);letter-spacing:.1em}
+.admin-confirm-card h2{margin:6px 0 10px;color:#f4f8ff;font:700 1.25rem var(--f-title)}
+.admin-confirm-card p{margin:0;color:#d6e8fa;line-height:1.9;overflow-wrap:anywhere;white-space:pre-wrap}
+.admin-confirm-input[hidden]{display:none}
+.admin-confirm-input{display:block;margin-top:14px;color:#eff7ff;background:#08152c;border:1px solid rgba(102,165,231,.4);border-radius:10px}
+.admin-confirm-buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.admin-confirm-buttons .btn{flex:1 1 150px;min-height:44px}
+.admin-confirm-dialog :is(button,input):focus-visible{outline:2px solid #50ddff;outline-offset:3px}
+@media(max-width:520px){
+  .admin-confirm-buttons{display:grid;grid-template-columns:1fr}.admin-confirm-buttons .btn{width:100%}
+  #ptg-admin-root #panel .audit-item{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px}
+  #ptg-admin-root #panel .audit-item .d{grid-column:1/-1}
+  #ptg-admin-root #panel .game-checks{grid-template-columns:1fr}
+}
+
+/* Readable neutral cancel controls on dark admin confirmation surfaces. */
+#ptg-admin-root #panel :is(.manage-editor,.result-editor) .btn.ghost{
+  color:#102b4b!important;background:#dcecff!important;border:1px solid #a8c6e6!important
+}
+#ptg-admin-root #panel :is(.manage-editor,.result-editor) .btn.ghost:hover{
+  color:#071a31!important;background:#c6def8!important;border-color:#83b3e3!important
+}
+.admin-confirm-dialog .btn.ghost{
+  color:#102b4b!important;background:#dcecff!important;border:1px solid #a8c6e6!important
+}
+.admin-confirm-dialog .btn.ghost:hover{color:#071a31!important;background:#c6def8!important;border-color:#83b3e3!important}
+#ptg-admin-root #panel .stat b{
+  min-height:1.3em;color:#7ceaff!important;font-family:'Vazir Code','PTG Game','Vazirmatn',monospace!important;
+  font-variant-numeric:tabular-nums;unicode-bidi:isolate
+}

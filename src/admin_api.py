@@ -3,24 +3,43 @@
 API و صفحهٔ پنل ادمین — همهٔ مدیریت سایت از اینجا.
 
 قابلیت‌ها:
-  • انتخاب بازی/زبان/سطح/زمان/شیلد/جایزه/مرحله (همان چیزهایی که نسخهٔ ۵ داشت)
+  • انتخاب یک یا چند بازی به ترتیب، همراه زبان/سطح/زمان/شیلد/جایزه/مرحله
   • زمان‌بندی خودکار مرحله (روز و ساعت شروع + مدت باز بودن)
   • باز/بسته‌کردن دستی + شمارش معکوس واقعی روی صفحهٔ اول
   • مدیریت بازیکن‌ها: مسدود/آزاد، آزادکردن شمارهٔ دانشجویی، بازنشانی رمز، حذف
-  • نتایج و خروجی CSV + پرچم‌های ضدتقلب
+  • کنترل رتبه: اصلاح امتیاز/برد، حذف نتیجهٔ تکی، پاک‌کردن همهٔ نتایج، CSV و بکاپ
+  • دریافت و رسیدگی به پیشنهادها و گزارش باگ‌ها در پنل مدیریت
   • تنظیمات : عنوان سایت، باز/بستهٔ ثبت‌نام، رشته‌های تحصیلی، رمز ادمین
   • گزارش عملیات (audit)
 """
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
+import re
+import secrets
 import time
+from pathlib import Path
 from urllib.parse import parse_qs
 
-from src import auth, state
+from src import antifraud, auth, state
 from src.passwords import hash_password, password_problem, verify_password
+
+REWARD_TYPES = {
+    "recharge_code": "کد شارژ",
+    "educational_subscription": "اشتراک آموزشی",
+    "ebook": "کتاب الکترونیکی",
+    "digital_certificate": "گواهی دیجیتال",
+    "special_badge": "نشان ویژه",
+    "mentoring_session": "جلسهٔ منتورینگ",
+    "discount_code": "کد تخفیف",
+    "other": "سایر",
+}
+REWARD_STATUSES = {"awarded", "redeemed", "expired", "cancelled"}
+DELIVERY_STATUSES = {"pending", "delivered"}
+REWARD_KINDS = {"win", "occasion", "gift", "other"}
 
 # ---------------------------------------------------------------- صفحهٔ پنل
 ADMIN_HTML = r'''<!DOCTYPE html>
@@ -32,25 +51,20 @@ ADMIN_HTML = r'''<!DOCTYPE html>
 <title>پنل مدیریت — PLAY THE GAME</title>
 <link rel="stylesheet" href="/admin.css">
 </head>
-<body>
-<section id="login" class="login-shell">
-  <div class="login-card">
-    <div class="mark">{};</div>
-    <h1>پنل مدیریت</h1>
-    <p class="sub">PLAY THE GAME — برگزارکننده</p>
-    <form id="login-form">
-      <label for="pw">رمز ادمین</label>
-      <div class="pw-wrap">
-        <input id="pw" type="password" autocomplete="current-password" placeholder="رمز ادمین" dir="ltr" required>
-        <button type="button" id="toggle-pw" aria-label="نمایش">👁</button>
-      </div>
-      <button class="btn primary" type="submit">ورود</button>
-    </form>
-    <div id="login-err" class="err"></div>
-    <p class="hint">اگر رمز را فراموش کردی، پنجرهٔ سرور را ببند و <b>reset-admin-password.bat</b> را اجرا کن.</p>
-  </div>
+<body class="admin-page">
+<div id="ptg-admin-root">
+<section id="admin-login" class="admin-login" aria-labelledby="admin-login-title" hidden>
+  <form id="admin-login-form" class="admin-login-card" autocomplete="on">
+    <div class="mark sm" aria-hidden="true">{};</div>
+    <p class="admin-kicker">ADMIN ACCESS</p>
+    <h1 id="admin-login-title">ورود برگزارکننده</h1>
+    <p class="hint">این درگاه فقط برای مدیریت مسابقه است؛ صفحهٔ بازیکنان جدا می‌ماند.</p>
+    <label for="admin-login-password">رمز عبور ادمین</label>
+    <input id="admin-login-password" name="password" type="password" autocomplete="current-password" dir="ltr" required>
+    <p id="admin-login-status" role="status" aria-live="polite"></p>
+    <button class="btn primary" type="submit">ورود به پنل مدیریت</button>
+  </form>
 </section>
-
 <section id="panel" class="panel" hidden>
   <header class="topbar">
     <div class="brand">
@@ -59,14 +73,15 @@ ADMIN_HTML = r'''<!DOCTYPE html>
     </div>
     <nav class="tabs">
       <button data-tab="dash" class="on">داشبورد</button>
-      <button data-tab="stage">مرحله</button>
+      <button data-tab="stage">مدیریت بازی‌ها</button>
       <button data-tab="players">بازیکن‌ها</button>
+      <button data-tab="rewards">جایزه‌ها</button>
+      <button data-tab="feedback">بازخوردها</button>
       <button data-tab="results">نتایج</button>
       <button data-tab="settings">تنظیمات</button>
     </nav>
     <div class="acts">
-      <a href="/" target="_blank" class="btn ghost sm">▸ دیدن سایت</a>
-      <button id="logout" class="btn danger sm">خروج</button>
+      <button id="logout" class="btn danger sm" title="بازگشت به صفحهٔ ورود">خروج از مدیریت</button>
     </div>
   </header>
 
@@ -89,11 +104,18 @@ ADMIN_HTML = r'''<!DOCTYPE html>
     <!-- مرحله -->
     <div class="tab" id="tab-stage">
       <div class="card">
-        <div class="card-head"><h2>تنظیم مرحله</h2><span id="save-msg" class="muted"></span></div>
+        <div class="card-head"><div class="admin-section-title"><span class="admin-kicker">ROUND CONTROL · مسابقهٔ زنده</span><h2>مدیریت بازی‌ها و مسابقه</h2></div></div>
+        <div id="save-msg" class="save-status" role="status" aria-live="polite" aria-atomic="true" data-state="idle">در حال دریافت تنظیمات مرحله…</div>
+        <div id="stage-editor" hidden>
+        <p class="hint">بازی‌های این مرحله را انتخاب کن و با دکمه‌های بالا/پایین ترتیب اجرا را مشخص کن. زبان، سطح، زمان، شیلد و جایزه هم از همین‌جا تنظیم می‌شوند.</p>
         <div class="form-cols">
-          <div class="field"><label>عنوان مرحله</label><input id="f-title" placeholder="مرحلهٔ ۱ — مرتب‌سازی"></div>
+          <div class="field"><label>عنوان مرحله</label><input id="f-title" maxlength="60" placeholder="مرحلهٔ ۱ — مرتب‌سازی"></div>
           <div class="field"><label>شمارهٔ مرحله</label><input id="f-stage" type="number" min="1" value="1"></div>
-          <div class="field"><label>بازی</label><select id="f-mode"></select></div>
+          <fieldset class="field game-picker">
+            <legend>بازی‌های مرحله و ترتیب اجرا</legend>
+            <div id="f-games" class="game-checks" aria-label="انتخاب و ترتیب بازی‌های مرحله"></div>
+            <p class="hint">هر بازی را لازم داری انتخاب کن؛ ترتیب انتخابی دقیقاً ترتیب اجرای بازیکن‌هاست. برای تغییر ترکیب، دست‌کم یک بازی نگه دار.</p>
+          </fieldset>
           <div class="field"><label>زبان کد</label><select id="f-lang">
             <option value="js">JavaScript</option><option value="py">Python</option>
             <option value="cpp">C++</option><option value="java">Java</option>
@@ -101,9 +123,9 @@ ADMIN_HTML = r'''<!DOCTYPE html>
           <div class="field"><label>سطح</label><select id="f-level">
             <option value="1">آسان</option><option value="2" selected>متوسط</option><option value="3">سخت</option>
           </select></div>
-          <div class="field"><label>مدت شمارش معکوس (ثانیه)</label><input id="f-time" type="number" min="10" max="120" value="30"></div>
-          <div class="field"><label>تعداد شیلد</label><input id="f-shields" type="number" min="0" max="3" value="1"></div>
-          <div class="field"><label>جایزهٔ هر خط (ثانیه)</label><input id="f-bonus" type="number" min="0" max="6" value="2"></div>
+          <div class="field"><label>مدت شمارش معکوس (ثانیه)</label><input id="f-time" type="number" min="10" max="60" value="30"></div>
+          <div class="field"><label>تعداد شیلد / خطای مجاز</label><input id="f-shields" type="number" min="0" max="3" value="1"><small class="hint">در بازی‌هایی که پاسخ نادرست را جریمه می‌کنند اعمال می‌شود؛ بعضی بازی‌ها امکان تلاش دوباره دارند و شیلد مصرف نمی‌کنند.</small></div>
+          <div class="field"><label>پاداش زمان برای پیشرفت تازه (ثانیه)</label><input id="f-bonus" type="number" min="0" max="6" value="2"><small class="hint">به ازای هر پیشرفت تازه‌ای که سرور تأیید کند؛ زمان کل هر دور حداکثر ۶۰ ثانیه است.</small></div>
         </div>
 
         <hr>
@@ -122,6 +144,8 @@ ADMIN_HTML = r'''<!DOCTYPE html>
           <button class="btn ghost" id="btn-open">▶ باز کردن الان</button>
           <button class="btn danger" id="btn-close">■ بستن</button>
         </div>
+        <p class="hint">برای مسابقهٔ جدید، شمارهٔ مرحله را افزایش بده. در حالت دستی ابتدا ذخیره کن و سپس «باز کردن الان» را بزن.</p>
+        </div>
         <p id="stage-note" class="hint"></p>
       </div>
     </div>
@@ -131,14 +155,87 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <div class="card">
         <div class="card-head">
           <h2>بازیکن‌ها</h2>
+          <button type="button" id="btn-purge-participants" class="btn danger sm" title="پاک‌سازی حساب‌ها و داده‌های شرکت‌کنندگان؛ تنظیمات و حساب ادمین باقی می‌مانند" disabled>پاک‌سازی کاربران…</button>
           <input id="pl-search" class="search" placeholder="جست‌وجو…">
         </div>
+        <p class="hint">برای آماده‌سازی مسابقه، حساب‌ها و داده‌های وابسته را یک‌جا پاک کن؛ جزئیات و تأیید نهایی در پنجرهٔ بعدی نمایش داده می‌شود.</p>
+        <p id="participant-purge-access" class="hint" role="status" aria-live="polite">در حال بررسی وضعیت مرحله؛ پاک‌سازی تا تأیید سرور غیرفعال است.</p>
         <div class="table-wrap">
           <table id="pl-table">
-            <thead><tr><th>#</th><th>نام</th><th>کاربری</th><th>دانشجویی</th><th>رشته</th><th>مسابقه</th><th>بهترین</th><th>عملیات</th></tr></thead>
+            <thead><tr><th>#</th><th>نام</th><th>کاربری</th><th>دانشجویی</th><th>رشته</th><th>مسابقه</th><th>بهترین</th><th>جوایز</th><th>عملیات</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
+        <div class="pager" id="players-pager"><button type="button" id="pl-prev" class="btn ghost sm">قبلی</button><span id="pl-pageinfo"></span><button type="button" id="pl-next" class="btn ghost sm">بعدی</button></div>
+      </div>
+    </div>
+
+    <!-- جایزه‌ها -->
+    <div class="tab" id="tab-rewards">
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><h2>اهدا و تخصیص جایزه</h2></div>
+          <p class="hint">به بازیکن‌های انتخاب‌شده، رتبه‌های اول تا سوم، یا برندهٔ قرعه‌کشی بین ۱۰ نفر اول جایزه بده.</p>
+          <form id="reward-award-form">
+            <div class="field"><label for="reward-target">روش تخصیص</label>
+              <select id="reward-target"><option value="players">بازیکن‌های انتخاب‌شده</option><option value="rank">رتبهٔ مشخص (۱ تا ۳)</option><option value="raffle">قرعه‌کشی از ۱۰ نفر اول</option></select>
+            </div>
+            <div class="field" id="reward-stage-wrap" hidden><label for="reward-stage">مرحلهٔ رتبه‌بندی</label><select id="reward-stage"></select></div>
+            <div class="field" id="reward-rank-wrap" hidden><label for="reward-rank">رتبه</label>
+              <select id="reward-rank"><option value="1">رتبهٔ اول</option><option value="2">رتبهٔ دوم</option><option value="3">رتبهٔ سوم</option></select>
+            </div>
+            <div id="reward-player-picker-wrap">
+              <div class="field"><label for="reward-player-search">جست‌وجوی بازیکن برای اهدا</label><input id="reward-player-search" type="search" autocomplete="off" placeholder="نام، نام کاربری یا شمارهٔ دانشجویی"></div>
+              <div class="reward-picker-actions"><button type="button" id="reward-player-select-page" class="btn ghost sm">انتخاب بازیکن‌های این صفحه</button><span id="reward-selected-count" aria-live="polite">۰ بازیکن انتخاب شده</span></div>
+              <div id="reward-player-picker" class="reward-player-picker" role="group" aria-label="انتخاب بازیکنان برای دریافت جایزه"><p class="hint">در حال دریافت بازیکن‌ها…</p></div>
+              <div class="pager" id="reward-candidates-pager"><button type="button" id="reward-candidates-prev" class="btn ghost sm">قبلی</button><span id="reward-candidates-pageinfo"></span><button type="button" id="reward-candidates-next" class="btn ghost sm">بعدی</button></div>
+            </div>
+            <div class="form-cols">
+              <div class="field"><label for="reward-award-kind">مناسبت</label><select id="reward-award-kind"><option value="win">برد مسابقه</option><option value="occasion">مناسبت</option><option value="gift" selected>هدیه</option><option value="other">سایر</option></select></div>
+              <div class="field"><label for="reward-award-type">نوع جایزه</label><select id="reward-award-type">
+                <option value="recharge_code">کد شارژ</option><option value="educational_subscription">اشتراک آموزشی</option><option value="ebook">کتاب الکترونیکی</option><option value="digital_certificate">گواهی دیجیتال</option><option value="special_badge">نشان ویژه</option><option value="mentoring_session">جلسهٔ منتورینگ</option><option value="discount_code">کد تخفیف</option><option value="other">سایر</option>
+              </select></div>
+              <div class="field"><label for="reward-award-title">عنوان جایزه</label><input id="reward-award-title" maxlength="80" required placeholder="مثلاً اشتراک یک‌ماهه"></div>
+              <div class="field"><label for="reward-award-value">ارزش، کد یا لینک امن</label><input id="reward-award-value" maxlength="1000" autocomplete="off" placeholder="اختیاری؛ فقط به دریافت‌کننده نمایش داده می‌شود"></div>
+              <div class="field"><label for="reward-award-message">پیام همراه</label><textarea id="reward-award-message" maxlength="500" rows="3" placeholder="توضیح کوتاه برای دریافت‌کننده"></textarea></div>
+              <div class="field"><label for="reward-award-status">وضعیت جایزه</label><select id="reward-award-status"><option value="awarded">اهداشده</option><option value="redeemed">استفاده‌شده</option><option value="expired">منقضی‌شده</option><option value="cancelled">لغوشده</option></select></div>
+              <div class="field"><label for="reward-award-delivery">وضعیت تحویل</label><select id="reward-award-delivery"><option value="pending">در انتظار تحویل</option><option value="delivered">تحویل‌شده</option></select></div>
+            </div>
+            <p id="reward-award-feedback" class="save-status" role="status" aria-live="polite"></p>
+            <button type="submit" id="reward-award-submit" class="btn primary">ثبت جایزه</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>تعریف رتبه و قرعه‌کشی</h2></div>
+          <p class="hint">رتبه‌ها از مجموع نتایج همان مرحله به‌دست می‌آیند. قرعه‌کشی با انتخاب تصادفی امن از میان حداکثر ۱۰ بازیکن برتر انجام می‌شود.</p>
+          <div class="reward-rank-help"><p>🥇 رتبهٔ اول</p><p>🥈 رتبهٔ دوم</p><p>🥉 رتبهٔ سوم</p><p>🎲 قرعه‌کشی یک برنده از ۱۰ نفر اول</p></div>
+          <p class="hint">روش را از فهرست «روش تخصیص» انتخاب کن؛ سپس مرحله و در صورت نیاز رتبه را مشخص و مشخصات جایزه را ثبت کن.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>فهرست جوایز</h2></div>
+        <div class="results-filters" aria-label="جست‌وجو و فیلتر جوایز">
+          <label for="admin-rewards-search">جست‌وجو<input id="admin-rewards-search" type="search" autocomplete="off" placeholder="جایزه یا بازیکن"></label>
+          <label for="admin-rewards-status-filter">وضعیت جایزه<select id="admin-rewards-status-filter"><option value="">همه</option><option value="awarded">اهداشده</option><option value="redeemed">استفاده‌شده</option><option value="expired">منقضی‌شده</option><option value="cancelled">لغوشده</option></select></label>
+          <label for="admin-rewards-delivery-filter">وضعیت تحویل<select id="admin-rewards-delivery-filter"><option value="">همه</option><option value="pending">در انتظار تحویل</option><option value="delivered">تحویل‌شده</option></select></label>
+        </div>
+        <div class="table-wrap"><table id="admin-rewards-table"><thead><tr><th>بازیکن</th><th>جایزه / نوع</th><th>ارزش</th><th>وضعیت</th><th>تحویل</th><th>تاریخ اهدا</th><th>عملیات</th></tr></thead><tbody></tbody></table></div>
+        <div class="pager" id="admin-rewards-pager"><button type="button" id="admin-rewards-prev" class="btn ghost sm">قبلی</button><span id="admin-rewards-pageinfo"></span><button type="button" id="admin-rewards-next" class="btn ghost sm">بعدی</button></div>
+      </div>
+    </div>
+
+    <!-- بازخوردها -->
+    <div class="tab" id="tab-feedback">
+      <div class="card">
+        <div class="card-head">
+          <div><h2>انتقادها و پیشنهادها</h2><p class="hint">پیام‌های کاربران اینجا مستقیم به برگزارکننده می‌رسند.</p></div>
+          <select id="feedback-filter" aria-label="فیلتر وضعیت پیام‌ها">
+            <option value="">همهٔ پیام‌ها</option><option value="new">جدید</option>
+            <option value="read">خوانده‌شده</option><option value="done">رسیدگی‌شده</option>
+          </select>
+        </div>
+        <div id="feedback-list" class="feedback-list"><p class="hint">در حال دریافت پیام‌ها…</p></div>
+        <div class="pager" id="feedback-pager"><button type="button" id="feedback-prev" class="btn ghost sm">قبلی</button><span id="feedback-pageinfo"></span><button type="button" id="feedback-next" class="btn ghost sm">بعدی</button></div>
       </div>
     </div>
 
@@ -147,14 +244,28 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <div class="card">
         <div class="card-head">
           <h2>نتایج</h2>
+          <button class="btn danger sm" id="btn-clear-results">پاک‌کردن همهٔ نتایج</button>
           <button class="btn ghost sm" id="btn-csv">⬇ CSV</button>
+          <button class="btn ghost sm" id="btn-backup" title="دانلود کل دیتابیس — برای پشتیبان‌گیری">💾 بکاپ</button>
+        </div>
+        <div class="results-filters" aria-label="فیلتر نتایج">
+          <label for="res-search">جست‌وجوی بازیکن<input id="res-search" type="search" autocomplete="off" placeholder="نام، نام کاربری یا شمارهٔ دانشجویی"></label>
+          <label for="res-stage-filter">مرحله
+            <select id="res-stage-filter"><option value="all">همهٔ مراحل</option></select>
+          </label>
+          <label for="res-flag-filter">پرچم
+            <select id="res-flag-filter"><option value="all">همهٔ نتایج</option>
+              <option value="flagged">پرچم‌دار</option><option value="unflagged">بدون پرچم</option>
+            </select>
+          </label>
         </div>
         <div class="table-wrap">
           <table id="res-table">
-            <thead><tr><th>#</th><th>نام</th><th>کاربری</th><th>رشته</th><th>خط‌ها</th><th>امتیاز</th><th>زمان</th><th>پرچم</th></tr></thead>
+            <thead><tr><th>شناسه</th><th>نام</th><th>کاربری</th><th>رشته</th><th>مرحله / بازی</th><th>خط‌ها</th><th>امتیاز</th><th>وضعیت</th><th>زمان باقی‌مانده</th><th>مدت بازی</th><th>پرچم</th><th>عملیات</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
+        <div class="pager" id="results-pager"><button type="button" id="res-prev" class="btn ghost sm">قبلی</button><span id="res-pageinfo"></span><button type="button" id="res-next" class="btn ghost sm">بعدی</button></div>
       </div>
     </div>
 
@@ -163,11 +274,12 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <div class="grid2">
         <div class="card">
           <h2>تنظیمات سایت</h2>
-          <div class="field"><label>عنوان سایت</label><input id="s-title"></div>
-          <div class="field"><label>زیرعنوان</label><input id="s-sub"></div>
+          <div class="field"><label>عنوان سایت</label><input id="s-title" maxlength="80"></div>
+          <div class="field"><label>زیرعنوان</label><input id="s-sub" maxlength="160"></div>
           <label class="check"><input id="s-reg" type="checkbox"> ثبت‌نام باز باشد</label>
           <div class="field"><label>رشته‌های تحصیلی (هر خط یکی)</label><textarea id="s-majors" rows="7"></textarea></div>
           <button class="btn primary" id="btn-save-settings">💾 ذخیرهٔ تنظیمات</button>
+          <p id="settings-save-status" class="save-status" role="status" aria-live="polite" aria-atomic="true" data-state="idle">پس از دریافت تنظیمات، وضعیت ذخیره اینجا نمایش داده می‌شود.</p>
         </div>
         <div class="card">
           <h2>رمز ادمین</h2>
@@ -177,25 +289,132 @@ ADMIN_HTML = r'''<!DOCTYPE html>
             <div class="field"><label>تکرار رمز جدید</label><input id="pw-new2" type="password" dir="ltr"></div>
             <button class="btn primary" type="submit">تغییر رمز</button>
           </form>
-          <p class="hint">اگر دسترسی به رمز فعلی نداری، از <b>reset-admin-password.bat</b> استفاده کن.</p>
+          <p class="hint">اگر رمز فعلی را نداری، `ADMIN_PASSWORD` را در تنظیمات استقرار عوض کن و سرویس را راه‌اندازی مجدد کن؛ یا اسکریپت بازیابی را روی همان سرور اجرا کن. رمز تازه در فایل خصوصی `admin-password.txt` کنار دیتابیس ذخیره می‌شود؛ پس از تغییر موفق رمز، فایل خودکار حذف می‌شود. دیتابیس پایدار را حذف نکن.</p>
         </div>
       </div>
     </div>
   </main>
+
+  <dialog id="result-editor" class="result-editor" aria-labelledby="result-edit-title">
+    <form id="result-edit-form">
+      <h2 id="result-edit-title">اصلاح نتیجه و رتبه</h2>
+      <p id="result-edit-player" class="hint"></p>
+      <div class="field"><label for="result-edit-score">امتیاز (۰ تا ۱٬۰۰۰٬۰۰۰)</label><input id="result-edit-score" type="number" min="0" max="1000000" step="1" inputmode="numeric" dir="ltr" required></div>
+      <div class="field"><label for="result-edit-outcome">نوع پایان دور</label><select id="result-edit-outcome"><option value="win">برد</option><option value="loss">باخت</option><option value="timeout">اتمام زمان</option><option value="quit">خروج بازیکن</option><option value="partial">پایان بدون برد/باخت</option></select></div>
+      <div class="field"><label for="result-edit-reason">دلیل اصلاح (اجباری)</label><textarea id="result-edit-reason" maxlength="300" rows="3" required placeholder="دلیل قابل‌فهم برای سابقهٔ حسابرسی"></textarea></div>
+      <p id="result-edit-status" class="save-status" role="status" aria-live="polite"></p>
+      <div class="row"><button type="button" id="result-edit-cancel" class="btn ghost">انصراف</button><button type="submit" class="btn primary">ذخیرهٔ رتبه</button></div>
+    </form>
+  </dialog>
+  <dialog id="results-reset-dialog" class="manage-editor purge-editor" aria-labelledby="results-reset-title">
+    <div class="manage-head"><div><span class="kicker">RESULT RESET · عملیات برگشت‌ناپذیر</span><h2 id="results-reset-title">پاک‌کردن نتایج مسابقه</h2></div><button type="button" class="manage-close" id="results-reset-close" aria-label="بستن">×</button></div>
+    <p id="results-reset-summary" class="purge-warning" role="status"></p>
+    <p class="hint">حساب بازیکن‌ها باقی می‌ماند. دورهای پایان‌یافته و پرچم‌های مربوط به نتایج همین محدوده حذف می‌شوند؛ دور فعال دست‌نخورده می‌ماند.</p>
+    <form id="results-reset-form">
+      <div class="field"><label for="results-reset-stage">محدودهٔ پاک‌سازی</label><select id="results-reset-stage"><option value="all">همهٔ مراحل</option></select></div>
+      <div class="field"><label for="results-reset-confirm">برای تأیید، دقیقاً عبارت <b dir="ltr">حذف نتایج</b> را وارد کن</label><input id="results-reset-confirm" type="text" autocomplete="off" spellcheck="false" required></div>
+      <p id="results-reset-status" class="save-status" role="status" aria-live="polite"></p>
+      <div class="row"><button type="button" id="results-reset-cancel" class="btn ghost">انصراف</button><button type="submit" id="results-reset-submit" class="btn danger" disabled>پاک‌کردن نتایج</button></div>
+    </form>
+  </dialog>
+  <dialog id="reward-edit-dialog" class="manage-editor" aria-labelledby="reward-edit-title">
+    <div class="manage-head"><div><span class="kicker">REWARD DETAILS</span><h2 id="reward-edit-title">ویرایش جایزه</h2></div><button type="button" class="manage-close" id="reward-edit-close" aria-label="بستن">×</button></div>
+    <p id="reward-edit-recipient" class="hint"></p>
+    <form id="reward-edit-form">
+      <input id="reward-edit-id" type="hidden">
+      <div class="form-cols">
+        <div class="field"><label for="reward-edit-kind">مناسبت</label><select id="reward-edit-kind"><option value="win">برد مسابقه</option><option value="occasion">مناسبت</option><option value="gift">هدیه</option><option value="other">سایر</option></select></div>
+        <div class="field"><label for="reward-edit-type">نوع جایزه</label><select id="reward-edit-type"><option value="recharge_code">کد شارژ</option><option value="educational_subscription">اشتراک آموزشی</option><option value="ebook">کتاب الکترونیکی</option><option value="digital_certificate">گواهی دیجیتال</option><option value="special_badge">نشان ویژه</option><option value="mentoring_session">جلسهٔ منتورینگ</option><option value="discount_code">کد تخفیف</option><option value="other">سایر</option></select></div>
+        <div class="field"><label for="reward-edit-title-input">عنوان</label><input id="reward-edit-title-input" maxlength="80" required></div>
+        <div class="field"><label for="reward-edit-value">ارزش، کد یا لینک</label><input id="reward-edit-value" maxlength="1000" autocomplete="off"></div>
+        <div class="field"><label for="reward-edit-message">پیام</label><textarea id="reward-edit-message" maxlength="500" rows="3"></textarea></div>
+        <div class="field"><label for="reward-edit-status">وضعیت جایزه</label><select id="reward-edit-status"><option value="awarded">اهداشده</option><option value="redeemed">استفاده‌شده</option><option value="expired">منقضی‌شده</option><option value="cancelled">لغوشده</option></select></div>
+        <div class="field"><label for="reward-edit-delivery">وضعیت تحویل</label><select id="reward-edit-delivery"><option value="pending">در انتظار تحویل</option><option value="delivered">تحویل‌شده</option></select></div>
+      </div>
+      <p id="reward-edit-feedback" class="save-status" role="status" aria-live="polite"></p>
+      <div class="row"><button type="button" id="reward-edit-cancel" class="btn ghost">انصراف</button><button type="submit" class="btn primary">ذخیرهٔ تغییرات</button></div>
+    </form>
+  </dialog>
+  <dialog id="player-rewards-editor" class="manage-editor" aria-labelledby="reward-editor-title">
+    <div class="manage-head"><div><span class="kicker">PLAYER REWARDS</span><h2 id="reward-editor-title">هدیه و جایزهٔ بازیکن</h2></div><button type="button" class="manage-close" id="reward-editor-close" aria-label="بستن">×</button></div>
+    <p id="reward-editor-player" class="hint"></p>
+    <form id="player-reward-form">
+      <input id="reward-player-id" type="hidden">
+      <div class="form-cols">
+        <div class="field"><label for="reward-kind">مناسبت</label><select id="reward-kind"><option value="win">برد مسابقه</option><option value="occasion">مناسبت</option><option value="gift" selected>هدیه</option><option value="other">سایر</option></select></div>
+        <div class="field"><label for="reward-emoji">نشان هدیه</label><select id="reward-emoji"><option value="🎁">🎁 جعبهٔ هدیه</option><option value="🏆">🏆 جام</option><option value="✨">✨ درخشش</option><option value="🎯">🎯 هدف</option><option value="🎂">🎂 تولد</option><option value="🌟">🌟 ستاره</option><option value="💎">💎 الماس</option><option value="🎮">🎮 گیمینگ</option></select></div>
+        <div class="field"><label for="reward-title">عنوان</label><input id="reward-title" maxlength="60" required placeholder="مثلاً قهرمان مرحلهٔ الگوریتم"></div>
+        <div class="field"><label for="reward-message">پیام همراه</label><textarea id="reward-message" maxlength="320" rows="3" placeholder="پیام تبریک یا توضیح هدیه"></textarea></div>
+      </div>
+      <p id="reward-form-status" class="save-status" role="status" aria-live="polite"></p>
+      <div class="row"><button type="button" class="btn ghost" id="reward-form-cancel">بستن</button><button type="submit" class="btn primary">ثبت جایزه</button></div>
+    </form>
+    <hr><h3>جوایز ثبت‌شده</h3><div id="player-rewards-list" class="admin-rewards-list"><p class="hint">در حال بارگیری…</p></div>
+    <div class="pager" id="player-rewards-pager" hidden><button type="button" id="player-rewards-prev" class="btn ghost sm">قبلی</button><span id="player-rewards-pageinfo"></span><button type="button" id="player-rewards-next" class="btn ghost sm">بعدی</button></div>
+  </dialog>
+  <dialog id="player-password-editor" class="manage-editor" aria-labelledby="player-password-title">
+    <div class="manage-head"><div><span class="kicker">ACCOUNT ACCESS</span><h2 id="player-password-title">تنظیم رمز تازه</h2></div><button type="button" class="manage-close" id="player-password-close" aria-label="بستن">×</button></div>
+    <p id="player-password-name" class="hint"></p>
+    <form id="player-password-form">
+      <input id="player-password-id" type="hidden">
+      <div class="field"><label for="player-password-new">رمز عبور تازه</label><input id="player-password-new" type="password" autocomplete="new-password" dir="ltr" minlength="8" required></div>
+      <div class="field"><label for="player-password-confirm">تکرار رمز تازه</label><input id="player-password-confirm" type="password" autocomplete="new-password" dir="ltr" minlength="8" required></div>
+      <p id="player-password-status" class="save-status" role="status" aria-live="polite"></p>
+      <div class="row"><button type="button" class="btn ghost" id="player-password-cancel">انصراف</button><button type="submit" class="btn primary">ذخیرهٔ رمز</button></div>
+    </form>
+  </dialog>
+  <dialog id="player-purge-dialog" class="manage-editor purge-editor" aria-labelledby="player-purge-title">
+    <div class="manage-head"><div><span class="kicker">CONTEST RESET · عملیات برگشت‌ناپذیر</span><h2 id="player-purge-title">پاک‌سازی همهٔ اطلاعات شرکت‌کنندگان</h2></div><button type="button" class="manage-close" id="player-purge-close" aria-label="بستن">×</button></div>
+    <p class="purge-warning" role="note">این عملیات اطلاعات را از دیتابیس فعال حذف می‌کند؛ فایل دیتابیس را پاک یا جایگزین نمی‌کند.</p>
+    <p>موارد زیر برای همهٔ شرکت‌کنندگان پاک می‌شوند:</p>
+    <ul class="purge-items"><li>حساب‌ها و اطلاعات پروفایل</li><li>نتایج، دورهای بازی و پرچم‌های ضدتقلب</li><li>هدایا و جوایز</li><li>همهٔ پیام‌های بازخورد</li></ul>
+    <p class="hint">تنظیمات سایت و مرحله، رمز ادمین و گزارش فعالیت ادمین باقی می‌مانند. برای محافظت از مسابقه، ابتدا مرحلهٔ فعال را ببند و پیش از پاک‌سازی از بکاپ بگیر.</p>
+    <p id="player-purge-stage-status" class="save-status" role="status" aria-live="polite" hidden></p>
+    <form id="player-purge-form">
+      <div class="field"><label for="player-purge-confirm">برای تأیید، عبارت <b dir="ltr">حذف همه</b> را وارد کن</label><input id="player-purge-confirm" type="text" autocomplete="off" spellcheck="false" required></div>
+      <p id="player-purge-status" class="save-status" role="status" aria-live="polite">تا پیش از تأیید نهایی هیچ داده‌ای تغییر نمی‌کند.</p>
+      <div class="row"><button type="button" id="player-purge-cancel" class="btn ghost">انصراف</button><button type="submit" id="player-purge-submit" class="btn danger" disabled>پاک‌سازی اطلاعات</button></div>
+    </form>
+  </dialog>
 </section>
+</div>
 
 <script src="/admin.js"></script>
 </body>
 </html>'''
 
 
+_ADMIN_ASSET_DIR = Path(__file__).resolve().parent
+_ADMIN_CSS_URL = "/admin.css?v=" + hashlib.sha256((_ADMIN_ASSET_DIR / "admin.css").read_bytes()).hexdigest()[:12]
+_ADMIN_JS_URL = "/admin.js?v=" + hashlib.sha256((_ADMIN_ASSET_DIR / "admin.js").read_bytes()).hexdigest()[:12]
+ADMIN_HTML = ADMIN_HTML.replace('href="/admin.css"', f'href="{_ADMIN_CSS_URL}"')
+ADMIN_HTML = ADMIN_HTML.replace('src="/admin.js"', f'src="{_ADMIN_JS_URL}"')
+
+
+def panel_fragment() -> str:
+    """HTML پنل برای قراردادن در همان صفحهٔ سایت، نه یک سایت جداگانه."""
+    start = ADMIN_HTML.index('<section id="panel"')
+    marker = f'\n</section>\n</div>\n\n<script src="{_ADMIN_JS_URL}"></script>'
+    end = ADMIN_HTML.index(marker, start) + len('\n</section>')
+    return ADMIN_HTML[start:end]
+
+
 # ---------------------------------------------------------------- API
 def _ip(h) -> str:
-    fwd = h.headers.get("X-Forwarded-For", "")
-    return (fwd.split(",")[0].strip() if fwd else h.client_address[0]) or "?"
+    # Keep audit log identities consistent with the server's trusted-proxy policy.
+    getter = getattr(h, "_ip", None)
+    if callable(getter):
+        return getter() or "?"
+    return (h.client_address[0] if getattr(h, "client_address", None) else "?")
 
 
 def _json_body(h) -> dict:
+    # H caches the request body so rate-limit identity checks and the route
+    # handler consume exactly the same bytes. Keep a fallback for test doubles.
+    reader = getattr(h, "_body", None)
+    if callable(reader):
+        value = reader()
+        return value if isinstance(value, dict) else {}
     try:
         n = int(h.headers.get("Content-Length") or 0)
         if n <= 0 or n > 64_000:
@@ -211,23 +430,60 @@ def _safe_str(v, n=120) -> str:
     return s[:n]
 
 
+def _strict_int(value) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        digits = text[1:] if text[:1] in ("+", "-") else text
+        if 0 < len(text) <= 20 and digits.isdecimal():
+            return int(text)
+    return None
+
+
+def _bounded_page(page: int, total: int, page_size: int) -> int:
+    """Clamp stale or malicious page numbers to a representable real offset."""
+    size = max(1, int(page_size))
+    pages = max(1, (max(0, int(total)) + size - 1) // size)
+    return max(1, min(int(page), pages))
+
+
 # ---------------- وضعیت مرحله ----------------
-def stage_view() -> dict:
+def configured_games(cfg: dict | None = None) -> list[str]:
+    cfg = cfg or state.get_active()
+    known = _mode_list()
+    raw = cfg.get("games")
+    if not isinstance(raw, list) or not raw:
+        raw = [cfg.get("mode") or "sort"]
+    games = list(dict.fromkeys(str(mode) for mode in raw if str(mode) in known))
+    return games or ["sort"]
+
+
+def stage_view(*, include_progress: bool = False) -> dict:
     cfg = state.get_active()
-    return {
-        "mode": cfg.get("mode", "sort"), "lang": cfg.get("lang", "js"),
-        "level": int(cfg.get("level") or 2), "time": int(cfg.get("time") or 30),
-        "shields": int(cfg.get("shields") or 1), "bonus": int(cfg.get("bonus") or 2),
-        "stage": int(cfg.get("stage") or 1), "title": cfg.get("title", ""),
+    games = configured_games(cfg)
+    stage_number = max(1, int(cfg.get("stage") or 1))
+    view = {
+        "mode": games[0], "games": games, "lang": cfg.get("lang", "js"),
+        "level": max(1, min(3, int(cfg.get("level") or 2))),
+        "time": max(10, min(antifraud.MAX_ROUND_DURATION_S, int(cfg.get("time") or 30))),
+        "shields": max(0, min(3, int(cfg.get("shields", 1)))),
+        "bonus": max(0, min(6, int(cfg.get("bonus", 2)))),
+        "stage": stage_number, "title": cfg.get("title", ""),
         "open": int(cfg.get("open") or 0),
         "start_at": int(cfg.get("start_at") or 0),
         "end_at": int(cfg.get("end_at") or 0),
         "auto": int(cfg.get("auto") or 0),
         "now": int(time.time()),
     }
+    if include_progress:
+        view["progress"] = state.stage_progress_counts(stage_number)
+    return view
 
 
-def stage_effective() -> dict:
+def stage_effective(*, include_progress: bool = False) -> dict:
     """
     وضعیت مؤثر با زمان‌بندی:
       • اگر auto و start_at در آینده → بسته ولی «به‌زودی»
@@ -235,7 +491,7 @@ def stage_effective() -> dict:
       • اگر auto و بعد از end → بسته
       • اگر دستی → همان open
     """
-    v = stage_view()
+    v = stage_view(include_progress=include_progress)
     now = v["now"]
     if v["auto"] and v["start_at"]:
         if now < v["start_at"]:
@@ -256,10 +512,11 @@ def stage_public() -> dict:
     """نسخهٔ عمومی (بدون هیچ داده‌ای که بتواند تقلب را آسان کند)."""
     v = stage_effective()
     from src.puzzles import MODE_NAMES
+    names = [MODE_NAMES.get(mode, mode) for mode in v["games"]]
     return {
         "stage": v["stage"], "title": v["title"] or f"مرحلهٔ {v['stage']}",
-        "mode": v["mode"], "mode_name": MODE_NAMES.get(v["mode"], v["mode"]),
-        "lang": v["lang"], "level": v["level"], "time": v["time"],
+        "mode": v["mode"], "games": v["games"], "games_names": names,
+        "mode_name": names[0], "lang": v["lang"], "level": v["level"], "time": v["time"],
         "shields": v["shields"], "bonus": v["bonus"],
         "open": 1 if v["state"] == "open" else 0,
         "state": v["state"], "starts_in": v["starts_in"],
@@ -268,33 +525,141 @@ def stage_public() -> dict:
 
 
 # ---------------- ادمین ----------------
-def admin_login(h, ok_valid) -> None:
-    body = _json_body(h)
+def admin_auth_version() -> str:
+    """Opaque password-derived version used to revoke all previously issued admin sessions."""
+    current_hash = state.get_setting("admin_password_hash") or ""
+    return hashlib.sha256(current_hash.encode("utf-8")).hexdigest()
+
+
+def admin_login(h, ok_valid, body=None) -> None:
+    if body is None:
+        body = _json_body(h)
     pw = str(body.get("password") or "")
     with state.connect() as con:
-        if not ok_valid(con, verify_password, pw):
-            time.sleep(0.4)
-            return h._fail("رمز ادمین اشتباه است", 401)
-    token = auth.sign({"kind": "admin"}, 8 * 3600)
+        valid = ok_valid(con, verify_password, pw)
+    if not valid:
+        state.audit("admin", "login_failed", f"ip={_ip(h)}")
+        time.sleep(0.4)
+        return h._fail("نام کاربری یا رمز عبور اشتباه است", 401)
+    token = auth.sign({"kind": "admin", "pv": admin_auth_version()}, 8 * 3600)
     state.audit("admin", "login", _ip(h))
-    return h._json({"ok": True, "token": token, "ttl": 8 * 3600})
+    return h._json({"ok": True, "role": "admin", "token": token, "ttl": 8 * 3600})
+
+
+def admin_page(h) -> None:
+    return h._send(200, ADMIN_HTML.encode("utf-8"), "text/html; charset=utf-8")
+
+
+def panel(h) -> None:
+    return h._send(200, panel_fragment().encode("utf-8"), "text/html; charset=utf-8")
+
+
+def _audit_view(event: dict) -> dict:
+    """Translate stored audit identifiers/details into a readable, safe summary."""
+    from src.puzzles import MODE_NAMES
+    action = str(event.get("action") or "")
+    detail = str(event.get("detail") or "")
+    labels = {
+        "login": "ورود ادمین", "login_failed": "تلاش ناموفق برای ورود ادمین",
+        "login_blocked": "ورود مسدودشده", "stage_save": "ذخیرهٔ تنظیمات مرحله",
+        "stage_open": "بازکردن مرحله", "stage_close": "بستن مرحله",
+        "player_block": "مسدودکردن بازیکن", "player_unblock": "آزادکردن بازیکن",
+        "player_release_sid": "آزادکردن شمارهٔ دانشجویی", "player_delete": "حذف بازیکن",
+        "player_reset_password": "بازنشانی رمز بازیکن", "result_flag": "پرچم‌گذاری نتیجه",
+        "result_unflag": "برداشتن پرچم نتیجه", "result_delete": "حذف نتیجه",
+        "result_update": "اصلاح نتیجه", "results_reset": "پاک‌کردن نتایج",
+        "participants_reset": "پاک‌سازی داده‌های شرکت‌کنندگان", "settings_save": "ذخیرهٔ تنظیمات سایت",
+        "password_change": "تغییر رمز ادمین", "reward_create": "ثبت جایزه",
+        "reward_update": "ویرایش جایزه", "reward_delete": "حذف جایزه",
+        "reward_bulk_award": "اهدای گروهی جایزه", "reward_rank_award": "اهدای رتبه‌ای جایزه",
+        "reward_raffle_award": "اهدای جایزه با قرعه‌کشی",
+        "feedback_delete": "حذف پیام بازخورد", "feedback_status": "به‌روزرسانی بازخورد",
+        "feedback_submit": "دریافت بازخورد", "player_password_change": "تغییر رمز بازیکن",
+        "player_password_reset": "بازنشانی رمز بازیکن",
+    }
+    label = labels.get(action, "فعالیت سامانه")
+    summary = ""
+    try:
+        parsed = json.loads(detail)
+    except (TypeError, ValueError):
+        parsed = None
+    if action == "stage_save" and isinstance(parsed, dict):
+        games = parsed.get("games") or [parsed.get("mode", "sort")]
+        names = [MODE_NAMES.get(str(game), str(game)) for game in games if game]
+        summary = f"مرحلهٔ {int(parsed.get('stage') or 1)} · {'، '.join(names)}"
+    elif action == "result_update" and isinstance(parsed, dict):
+        summary = f"نتیجهٔ #{parsed.get('score_id', '—')} · {str(parsed.get('reason') or '')[:180]}"
+    elif action in ("participants_reset", "results_reset"):
+        pairs = dict(re.findall(r"([a-z_]+)=([0-9]+)", detail))
+        if action == "results_reset":
+            summary = f"{pairs.get('scores', '0')} نتیجه پاک شد"
+            if pairs.get("stage"):
+                summary += f" · مرحلهٔ {pairs['stage']}"
+        else:
+            summary = (f"{pairs.get('players', '0')} حساب · {pairs.get('scores', '0')} نتیجه "
+                       f"· {pairs.get('practice_results', '0')} تمرین پاک شد")
+    elif action.startswith("player_"):
+        match = re.search(r"pid=([0-9]+)", detail)
+        summary = f"بازیکن #{match.group(1)}" if match else "حساب بازیکن"
+    elif action.startswith("result_"):
+        match = re.search(r"score_id=([0-9]+)", detail)
+        summary = f"نتیجهٔ #{match.group(1)}" if match else "نتیجهٔ مسابقه"
+        if action == "result_flag":
+            reason = re.search(r"reason=(.+)$", detail)
+            if reason:
+                summary += f" · {reason.group(1)[:120]}"
+    elif action.startswith("reward_"):
+        reward_id = re.search(r"reward_id=([0-9]+)", detail)
+        player_id = re.search(r"pid=([0-9]+)", detail)
+        if reward_id:
+            summary = f"جایزهٔ #{reward_id.group(1)}"
+        if player_id:
+            summary += (" · " if summary else "") + f"بازیکن #{player_id.group(1)}"
+        if not summary and isinstance(parsed, dict):
+            summary = str(parsed.get("title") or "جایزه")[:120]
+    elif action == "feedback_status":
+        feedback_id = re.search(r"feedback_id=([0-9]+)", detail)
+        statuses = {"new": "جدید", "read": "خوانده‌شده", "done": "رسیدگی‌شده"}
+        status = re.search(r"status=([a-z]+)", detail)
+        summary = f"پیام #{feedback_id.group(1)}" if feedback_id else "پیام بازخورد"
+        if status:
+            summary += f" · {statuses.get(status.group(1), status.group(1))}"
+    elif action == "settings_save":
+        summary = "عنوان، زیرعنوان، ثبت‌نام یا رشته‌ها به‌روزرسانی شد"
+    elif action == "login_failed":
+        username = re.search(r"username=([^;]*)", detail)
+        summary = f"نام کاربری: {username.group(1)}" if username else "ورود ناموفق"
+    elif action in ("login", "login_blocked", "stage_open", "stage_close", "password_change"):
+        summary = ""
+    else:
+        summary = "جزئیات ثبت شد" if detail else ""
+    # Keep the existing API fields intact for clients that inspect audit IDs or
+    # need raw, password-free details. The UI can use the translated fields.
+    return {"id": event.get("id"), "at": int(event.get("at") or 0),
+            "actor": "ادمین" if event.get("actor") == "admin" else "سامانه",
+            "action": action, "detail": detail,
+            "action_label": label, "detail_summary": summary}
 
 
 def overview(h) -> None:
-    v = stage_effective()
-    players = state.list_players()
+    v = stage_effective(include_progress=True)
+    with state.connect() as con:
+        contests = int(con.execute("SELECT COUNT(DISTINCT stage_key) FROM rounds WHERE stage_key <> ''").fetchone()[0])
     stats = {
-        "players": len(players),
-        "contests": len({p.get("stage") for p in players if p.get("stage")}),
-        "attempts": sum(int(p.get("plays") or 0) for p in players),
+        "players": state.count_players(),
+        "participants": state.count_score_players(),
+        "contests": contests,
+        "results": state.count_scores(),
+        "attempts": state.count_scores(),
         "flags": state.flag_count(),
+        "new_feedback": state.count_feedback("new"),
     }
     top = state.top_scores(10)
     return h._json({
         "ok": True,
         "stats": stats,
         "stage": v,
-        "audit": state.recent_audit(30),
+        "audit": [_audit_view(row) for row in state.recent_audit(30)],
         "top": top,
         "modes": {k: v2 for k, v2 in _mode_list().items()},
         "now": int(time.time()),
@@ -308,47 +673,85 @@ def _mode_list() -> dict:
 
 def stage_save(h) -> None:
     b = _json_body(h)
-    if "mode" in b:
-        from src.antifraud import MODES
-        if b["mode"] not in MODES:
-            return h._fail("بازی نامعتبر", 400)
+    from src.antifraud import MODES
+    current = state.get_active()
+    requested = b.get("games")
+    if requested is None:
+        requested = [b["mode"]] if "mode" in b else configured_games(current)
+    if not isinstance(requested, list) or not requested:
+        return h._fail("حداقل یک بازی برای مرحله انتخاب کن", 400)
+    if any(not isinstance(mode, str) or mode not in MODES for mode in requested):
+        return h._fail("یکی از بازی‌های انتخاب‌شده نامعتبر است", 400)
+    games = list(dict.fromkeys(requested))
+    if len(games) != len(requested):
+        return h._fail("هر بازی را فقط یک‌بار انتخاب کن", 400)
+    if "mode" in b and b["mode"] != games[0]:
+        return h._fail("بازی آغازین باید با نخستین بازیِ فهرست هماهنگ باشد", 400)
     if "lang" in b and b["lang"] not in ("js", "py", "cpp", "java"):
         return h._fail("زبان نامعتبر", 400)
     try:
-        level = int(b.get("level") or 2)
+        level = int(b.get("level", current.get("level", 2)))
         if level not in (1, 2, 3):
             raise ValueError
-        t = int(b.get("time") or 30)
-        if not (10 <= t <= 120):
-            return h._fail("مدت باید بین ۱۰ تا ۱۲۰ ثانیه باشد", 400)
-        sh = int(b.get("shields") if b.get("shields") is not None else 1)
-        if not (0 <= sh <= 3):
+        seconds = int(b.get("time", current.get("time", 30)))
+        if not (10 <= seconds <= antifraud.MAX_ROUND_DURATION_S):
+            return h._fail("مدت باید بین ۱۰ تا ۶۰ ثانیه باشد", 400)
+        shields = int(b.get("shields", current.get("shields", 1)))
+        if not (0 <= shields <= 3):
             return h._fail("شیلد باید بین ۰ تا ۳ باشد", 400)
-        bn = int(b.get("bonus") if b.get("bonus") is not None else 2)
-        if not (0 <= bn <= 6):
+        bonus = int(b.get("bonus", current.get("bonus", 2)))
+        if not (0 <= bonus <= 6):
             return h._fail("جایزه باید بین ۰ تا ۶ ثانیه باشد", 400)
-        st = max(1, int(b.get("stage") or 1))
-    except ValueError:
+        stage = max(1, int(b.get("stage", current.get("stage", 1))))
+    except (TypeError, ValueError):
         return h._fail("عدد نامعتبر", 400)
 
-    auto = 1 if str(b.get("auto") or 0) in ("1", "true", "True") else 0
-    start_at = int(b["start_at"]) if str(b.get("start_at") or "").isdigit() else 0
-    end_at = 0
-    if auto:
-        if not start_at:
-            return h._fail("برای زمان‌بندی خودکار، تاریخ و ساعت شروع را بده", 400)
-        window = int(b.get("window_min") or 60)
-        end_at = start_at + max(1, min(600, window)) * 60
+    updates = {"mode": games[0], "games": games}
+    if "lang" in b:
+        updates["lang"] = b["lang"]
+    for key, value in (("level", level), ("time", seconds), ("shields", shields),
+                       ("bonus", bonus), ("stage", stage)):
+        if key in b:
+            updates[key] = value
+    if "title" in b:
+        updates["title"] = _safe_str(b.get("title"), 60) or f"مرحلهٔ {stage}"
+    elif "stage" in b:
+        updates["title"] = f"مرحلهٔ {stage}"
+    if "open" in b:
+        updates["open"] = 1 if str(b.get("open") or "0").strip().lower() in ("1", "true", "on") else 0
 
-    cfg = state.set_active({
-        "mode": b.get("mode"), "lang": b.get("lang"), "level": level,
-        "time": t, "shields": sh, "bonus": bn, "stage": st,
-        "title": _safe_str(b.get("title"), 60) or f"مرحلهٔ {st}",
-        "open": 1 if str(b.get("open") or "0") in ("1", "true") else 0,
-        "auto": auto, "start_at": start_at, "end_at": end_at,
-    })
-    state.audit("admin", "stage_save", json.dumps(cfg, ensure_ascii=False))
-    return h._json({"ok": True, "stage": stage_effective(), "saved": bool(cfg)})
+    if "auto" in b:
+        auto = 1 if str(b.get("auto") or "0").strip().lower() in ("1", "true", "on") else 0
+        updates["auto"] = auto
+        if auto:
+            raw_start = b.get("start_at")
+            if isinstance(raw_start, bool):
+                start_at = 0
+            else:
+                try:
+                    start_at = int(raw_start)
+                except (TypeError, ValueError):
+                    start_at = 0
+            if start_at <= 0:
+                return h._fail("برای زمان‌بندی خودکار، تاریخ و ساعت شروع را بده", 400)
+            try:
+                window = int(b.get("window_min", 60))
+            except (TypeError, ValueError):
+                return h._fail("مدت باز بودن نامعتبر است", 400)
+            updates["start_at"] = start_at
+            updates["end_at"] = start_at + max(1, min(600, window)) * 60
+        else:
+            updates["start_at"] = 0
+            updates["end_at"] = 0
+
+    saved, save_error = state.save_active_stage(
+        updates, stage=stage, games=games,
+        confirm_progress_change=b.get("confirm_progress_change") is True,
+    )
+    if save_error:
+        return h._fail(save_error, 409)
+    state.audit("admin", "stage_save", json.dumps(saved, ensure_ascii=False))
+    return h._json({"ok": True, "stage": stage_effective(include_progress=True), "saved": True})
 
 
 def stage_action(h, action: str) -> None:
@@ -364,16 +767,23 @@ def stage_action(h, action: str) -> None:
 
 
 def players_list(h, qs: dict) -> None:
-    search = (qs.get("search") or [""])[0].strip()
-    rows = state.list_players(search)
-    return h._json({"ok": True, "players": rows})
+    search = (qs.get("search") or [""])[0].strip()[:100]
+    try:
+        page = max(1, int((qs.get("page") or ["1"])[0]))
+        page_size = max(1, min(100, int((qs.get("page_size") or ["50"])[0])))
+    except (TypeError, ValueError):
+        return h._fail("پارامتر صفحه‌بندی نامعتبر است", 400)
+    total = state.count_players(search)
+    page = _bounded_page(page, total, page_size)
+    rows = state.list_players(search, page_size, (page - 1) * page_size)
+    return h._json({"ok": True, "players": rows, "total": total,
+                    "page": page, "page_size": page_size})
 
 
 def player_action(h) -> None:
     b = _json_body(h)
-    try:
-        pid = int(b.get("player_id"))
-    except Exception:
+    pid = _strict_int(b.get("player_id"))
+    if pid is None or not 1 <= pid <= 9_223_372_036_854_775_807:
         return h._fail("شناسهٔ بازیکن نامعتبر", 400)
     row = state.get_player(pid)
     if not row:
@@ -399,23 +809,384 @@ def player_action(h) -> None:
     return h._json({"ok": True})
 
 
+def player_rewards(h, qs: dict) -> None:
+    pid = _strict_int((qs.get("player_id") or [""])[0])
+    if pid is None or not 1 <= pid <= 9_223_372_036_854_775_807:
+        return h._fail("شناسهٔ بازیکن نامعتبر است", 400)
+    try:
+        page = max(1, int((qs.get("page") or ["1"])[0]))
+        page_size = max(1, min(100, int((qs.get("page_size") or ["50"])[0])))
+    except (TypeError, ValueError):
+        return h._fail("پارامتر صفحه‌بندی جوایز نامعتبر است", 400)
+    player = state.get_player(pid)
+    if not player:
+        return h._fail("بازیکن پیدا نشد", 404)
+    total = state.count_player_rewards(pid)
+    page = _bounded_page(page, total, page_size)
+    rewards = state.list_player_rewards(pid, page_size, (page - 1) * page_size)
+    return h._json({"ok": True, "player": {"id": pid, "name": player.get("name", "")},
+                    "rewards": rewards, "total": total, "page": page, "page_size": page_size})
+
+
+def _reward_fields(body: dict) -> dict | None:
+    kind = str(body.get("kind") or "gift")
+    reward_type = str(body.get("reward_type") or "other")
+    status = str(body.get("status") or "awarded")
+    delivery_status = str(body.get("delivery_status") or "pending")
+    if kind not in REWARD_KINDS or reward_type not in REWARD_TYPES:
+        return None
+    if status not in REWARD_STATUSES or delivery_status not in DELIVERY_STATUSES:
+        return None
+    title = _safe_str(body.get("title"), 80)
+    if len(title) < 2:
+        return None
+    raw_value = str(body.get("value") or "").replace("\x00", "").strip()
+    if len(raw_value) > 1000:
+        return None
+    message = _safe_str(body.get("message"), 500)
+    emoji = str(body.get("emoji") or "🎁").strip()
+    if emoji not in {"🎁", "🏆", "✨", "🎯", "🎂", "🌟", "💎", "🎮"}:
+        emoji = "🎁"
+    return {"kind": kind, "reward_type": reward_type, "title": title, "value": raw_value,
+            "message": message, "emoji": emoji, "status": status,
+            "delivery_status": delivery_status}
+
+
+def _reward_target(h, body: dict, fields: dict, target: str) -> dict | None:
+    stage = _strict_int(body.get("stage"))
+    if stage is None or stage < 1:
+        h._fail("مرحلهٔ رتبه‌بندی نامعتبر است", 400)
+        return None
+    rankings = state.stage_rankings(stage, 10)
+    if not rankings:
+        h._fail("برای این مرحله نتیجهٔ رتبه‌بندی‌شده‌ای وجود ندارد", 404)
+        return None
+    if target == "rank":
+        rank = _strict_int(body.get("rank"))
+        if rank not in (1, 2, 3):
+            h._fail("رتبه باید اول، دوم یا سوم باشد", 400)
+            return None
+        if len(rankings) < rank:
+            h._fail("بازیکنی با این رتبه در مرحله پیدا نشد", 404)
+            return None
+        winner = rankings[rank - 1]
+        source = "rank"
+    elif target == "raffle":
+        winner = secrets.choice(rankings[:10])
+        rank = rankings.index(winner) + 1
+        source = "raffle"
+    else:
+        h._fail("روش تخصیص جایزه نامعتبر است", 400)
+        return None
+    reward_id = state.add_player_reward(
+        int(winner["player_id"]), **fields, created_by="admin",
+        award_stage=stage, award_rank=rank, source=source,
+    )
+    if not reward_id:
+        h._fail("بازیکن برنده دیگر در دسترس نیست", 404)
+        return None
+    return {"reward_id": reward_id, "player_id": int(winner["player_id"]),
+            "player_name": winner["name"], "rank": rank, "stage": stage,
+            "pool_size": min(10, len(rankings)), "source": source}
+
+
+def player_reward_action(h) -> None:
+    body = _json_body(h)
+    action = str(body.get("action") or "create")
+    if action == "delete":
+        reward_id = _strict_int(body.get("reward_id"))
+        pid = _strict_int(body.get("player_id"))
+        if (reward_id is None or not 1 <= reward_id <= 9_223_372_036_854_775_807
+                or pid is None or not 1 <= pid <= 9_223_372_036_854_775_807):
+            return h._fail("شناسهٔ هدیه نامعتبر است", 400)
+        deleted = state.delete_player_reward(reward_id, pid)
+        if not deleted:
+            return h._fail("هدیه پیدا نشد", 404)
+        state.audit("admin", "reward_delete", f"reward_id={reward_id}; pid={pid}")
+        return h._json({"ok": True, "deleted": reward_id})
+    if action not in ("create", "update"):
+        return h._fail("عملیات نامعتبر است", 400)
+    fields = _reward_fields(body)
+    if fields is None:
+        return h._fail("مشخصات جایزه نامعتبر است؛ عنوان، نوع و وضعیت‌ها را بررسی کن", 400)
+
+    if action == "update":
+        reward_id = _strict_int(body.get("reward_id"))
+        pid = _strict_int(body.get("player_id")) if body.get("player_id") is not None else None
+        if reward_id is None or reward_id < 1:
+            return h._fail("شناسهٔ جایزه نامعتبر است", 400)
+        updated = state.update_player_reward(reward_id, fields, pid)
+        if not updated:
+            return h._fail("جایزه پیدا نشد", 404)
+        state.audit("admin", "reward_update", f"reward_id={reward_id}; pid={updated['player_id']}; type={fields['reward_type']}; status={fields['status']}; delivery={fields['delivery_status']}")
+        return h._json({"ok": True, "reward": updated})
+
+    pid = _strict_int(body.get("player_id"))
+    if pid is None or not 1 <= pid <= 9_223_372_036_854_775_807:
+        return h._fail("شناسهٔ بازیکن نامعتبر است", 400)
+    reward_id = state.add_player_reward(pid, **fields, created_by="admin")
+    if not reward_id:
+        return h._fail("بازیکن پیدا نشد", 404)
+    state.audit("admin", "reward_create", f"reward_id={reward_id}; pid={pid}; type={fields['reward_type']}")
+    return h._json({"ok": True, "reward_id": reward_id,
+                    "rewards": state.list_player_rewards(pid)})
+
+
+def rewards_list(h, qs: dict) -> None:
+    search = str((qs.get("search") or [""])[0]).strip()[:100]
+    status = str((qs.get("status") or [""])[0]).strip()
+    delivery = str((qs.get("delivery_status") or [""])[0]).strip()
+    if status and status not in REWARD_STATUSES:
+        return h._fail("فیلتر وضعیت جایزه نامعتبر است", 400)
+    if delivery and delivery not in DELIVERY_STATUSES:
+        return h._fail("فیلتر وضعیت تحویل نامعتبر است", 400)
+    try:
+        page = max(1, int((qs.get("page") or ["1"])[0]))
+        page_size = max(1, min(100, int((qs.get("page_size") or ["50"])[0])))
+    except (TypeError, ValueError):
+        return h._fail("پارامتر صفحه‌بندی جوایز نامعتبر است", 400)
+    total = state.count_rewards(search, status or None, delivery or None)
+    page = _bounded_page(page, total, page_size)
+    rows = state.list_rewards(search, status or None, delivery or None,
+                              page_size, (page - 1) * page_size)
+    return h._json({"ok": True, "rewards": rows, "total": total,
+                    "page": page, "page_size": page_size, "types": REWARD_TYPES})
+
+
+def rewards_action(h) -> None:
+    body = _json_body(h)
+    action = str(body.get("action") or "bulk_award")
+    if action == "delete":
+        reward_id = _strict_int(body.get("reward_id"))
+        if reward_id is None or reward_id < 1:
+            return h._fail("شناسهٔ جایزه نامعتبر است", 400)
+        deleted = state.delete_player_reward(reward_id)
+        if not deleted:
+            return h._fail("جایزه پیدا نشد", 404)
+        state.audit("admin", "reward_delete", f"reward_id={reward_id}; pid={deleted['player_id']}")
+        return h._json({"ok": True, "deleted": reward_id})
+
+    if action == "update":
+        reward_id = _strict_int(body.get("reward_id"))
+        if reward_id is None or reward_id < 1:
+            return h._fail("شناسهٔ جایزه نامعتبر است", 400)
+        fields = _reward_fields(body)
+        if fields is None:
+            return h._fail("مشخصات جایزه نامعتبر است؛ عنوان، نوع و وضعیت‌ها را بررسی کن", 400)
+        updated = state.update_player_reward(reward_id, fields)
+        if not updated:
+            return h._fail("جایزه پیدا نشد", 404)
+        state.audit("admin", "reward_update", f"reward_id={reward_id}; pid={updated['player_id']}; type={fields['reward_type']}; status={fields['status']}; delivery={fields['delivery_status']}")
+        return h._json({"ok": True, "reward": updated})
+
+    fields = _reward_fields(body)
+    if fields is None:
+        return h._fail("مشخصات جایزه نامعتبر است؛ عنوان، نوع و وضعیت‌ها را بررسی کن", 400)
+    if action == "bulk_award":
+        raw_ids = body.get("player_ids")
+        if not isinstance(raw_ids, list) or not 1 <= len(raw_ids) <= 250:
+            return h._fail("برای اهدای گروهی، از ۱ تا ۲۵۰ بازیکن انتخاب کن", 400)
+        ids = [_strict_int(pid) for pid in raw_ids]
+        if any(pid is None or pid < 1 for pid in ids):
+            return h._fail("فهرست بازیکنان نامعتبر است", 400)
+        ids = list(dict.fromkeys(ids))
+        reward_ids = state.bulk_add_player_rewards(ids, **fields, created_by="admin", source="bulk")
+        if reward_ids is None:
+            return h._fail("یک یا چند بازیکن دیگر در دسترس نیستند؛ هیچ جایزه‌ای ثبت نشد", 404)
+        state.audit("admin", "reward_bulk_award", f"count={len(reward_ids)}; type={fields['reward_type']}; title={fields['title'][:80]}")
+        return h._json({"ok": True, "reward_ids": reward_ids, "count": len(reward_ids)})
+
+    if action in ("rank_award", "raffle"):
+        target = "raffle" if action == "raffle" else str(body.get("target") or "rank")
+        chosen = _reward_target(h, body, fields, target)
+        if not chosen:
+            return None
+        audit_action = "reward_rank_award" if target == "rank" else "reward_raffle_award"
+        state.audit("admin", audit_action,
+                    f"reward_id={chosen['reward_id']}; pid={chosen['player_id']}; stage={chosen['stage']}; rank={chosen['rank']}; pool={chosen['pool_size']}")
+        return h._json({"ok": True, **chosen})
+    return h._fail("عملیات جایزه نامعتبر است", 400)
+
+
+def feedback_list(h, qs: dict) -> None:
+    try:
+        page = max(1, int((qs.get("page") or ["1"])[0]))
+        page_size = max(1, min(100, int((qs.get("page_size") or ["50"])[0])))
+    except (TypeError, ValueError):
+        return h._fail("پارامتر صفحه‌بندی نامعتبر است", 400)
+    status = (qs.get("status") or [""])[0].strip()
+    if status not in ("", "new", "read", "done"):
+        return h._fail("فیلتر وضعیت نامعتبر است", 400)
+    filtered = status or None
+    total = state.count_feedback(filtered)
+    page = _bounded_page(page, total, page_size)
+    rows = state.list_feedback(page_size, (page - 1) * page_size, filtered)
+    return h._json({"ok": True, "rows": rows, "total": total,
+                    "page": page, "page_size": page_size})
+
+
+def feedback_action(h) -> None:
+    body = _json_body(h)
+    feedback_id = _strict_int(body.get("feedback_id"))
+    if feedback_id is None or not 1 <= feedback_id <= 9_223_372_036_854_775_807:
+        return h._fail("شناسهٔ پیام نامعتبر است", 400)
+    action = str(body.get("action") or "")
+    if action == "delete":
+        if not state.delete_feedback(feedback_id):
+            return h._fail("پیام پیدا نشد", 404)
+        state.audit("admin", "feedback_delete", f"feedback_id={feedback_id}")
+        return h._json({"ok": True, "deleted": feedback_id})
+    if action == "status":
+        status = str(body.get("status") or "")
+        if status not in ("new", "read", "done"):
+            return h._fail("وضعیت پیام نامعتبر است", 400)
+        if not state.set_feedback_status(feedback_id, status):
+            return h._fail("پیام پیدا نشد", 404)
+        state.audit("admin", "feedback_status", f"feedback_id={feedback_id}; status={status}")
+        return h._json({"ok": True, "status": status})
+    return h._fail("عملیات نامعتبر است", 400)
+
+
 def results(h, qs: dict) -> None:
-    limit = 200
-    return h._json({"ok": True, "rows": state.all_scores(limit)})
+    try:
+        page = max(1, int((qs.get("page") or ["1"])[0]))
+        page_size = max(1, min(100, int((qs.get("page_size") or ["50"])[0])))
+    except (TypeError, ValueError):
+        return h._fail("پارامتر صفحه‌بندی نامعتبر است", 400)
+    raw_stage = str((qs.get("stage") or ["all"])[0]).strip().lower()
+    if raw_stage in ("", "all"):
+        stage = None
+    else:
+        stage = _strict_int(raw_stage)
+        if stage is None or not 0 <= stage <= 9_223_372_036_854_775_807:
+            return h._fail("فیلتر مرحله نامعتبر است", 400)
+    flag_filter = str((qs.get("flag") or ["all"])[0]).strip().lower()
+    if flag_filter not in ("", "all", "flagged", "unflagged"):
+        return h._fail("فیلتر پرچم نامعتبر است", 400)
+    flagged = True if flag_filter == "flagged" else False if flag_filter == "unflagged" else None
+    search = str((qs.get("search") or [""])[0]).strip()[:100]
+    total = state.count_scores(stage=stage, flagged=flagged, search=search)
+    page = _bounded_page(page, total, page_size)
+    rows = state.all_scores(page_size, (page - 1) * page_size,
+                            stage=stage, flagged=flagged, search=search)
+    stages = state.score_stages()
+    return h._json({"ok": True, "rows": rows, "total": total,
+                    "reset_total": state.count_scores(stage=stage),
+                    "all_total": state.count_scores(),
+                    "page": page, "page_size": page_size, "stages": stages})
+
+
+def result_action(h) -> None:
+    body = _json_body(h)
+    score_id = _strict_int(body.get("score_id"))
+    if score_id is None or not 1 <= score_id <= 9_223_372_036_854_775_807:
+        return h._fail("شناسهٔ نتیجه نامعتبر است", 400)
+    action = str(body.get("action") or "delete")
+    if action == "flag":
+        reason = _safe_str(body.get("reason"), 120)
+        detail = _safe_str(body.get("detail"), 300)
+        if len(reason) < 2:
+            return h._fail("دلیل پرچم را وارد کن", 400)
+        flag_id = state.add_flag(reason, detail, score_id=score_id)
+        if not flag_id:
+            return h._fail("نتیجه پیدا نشد", 404)
+        state.audit("admin", "result_flag", f"score_id={score_id}; reason={reason}")
+        return h._json({"ok": True, "flag_id": flag_id, "score_id": score_id})
+    if action == "unflag":
+        deleted = state.delete_score_flags(score_id)
+        if deleted is None:
+            return h._fail("نتیجه پیدا نشد", 404)
+        state.audit("admin", "result_unflag", f"score_id={score_id}; flags={deleted}")
+        return h._json({"ok": True, "deleted": deleted, "score_id": score_id})
+    if action == "delete":
+        deleted = state.delete_score(score_id)
+        if not deleted:
+            return h._fail("نتیجه پیدا نشد", 404)
+        state.audit("admin", "result_delete", f"score_id={score_id}; player_id={deleted['player_id']}")
+        return h._json({"ok": True, "deleted": score_id})
+    if action == "update":
+        score = _strict_int(body.get("score"))
+        win = _strict_int(body.get("win"))
+        if score is None or win is None:
+            return h._fail("امتیاز یا وضعیت برد نامعتبر است", 400)
+        if not 0 <= score <= 1_000_000:
+            return h._fail("امتیاز باید بین ۰ تا ۱٬۰۰۰٬۰۰۰ باشد", 400)
+        if win not in (0, 1):
+            return h._fail("وضعیت برد باید برد یا بدون برد باشد", 400)
+        outcome = str(body.get("outcome") or ("win" if win else "partial"))
+        if outcome not in ("win", "loss", "timeout", "quit", "partial"):
+            return h._fail("نوع پایان دور نامعتبر است", 400)
+        if (outcome == "win") != bool(win):
+            return h._fail("وضعیت برد با نوع پایان دور هماهنگ نیست", 400)
+        reason = _safe_str(body.get("reason"), 300)
+        # Preserve compatibility with older authenticated admin clients while
+        # recording a meaningful reason for every correction.
+        if not reason:
+            reason = "اصلاح دستی ادمین"
+        elif len(reason) < 5:
+            return h._fail("برای حسابرسی، دلیل اصلاح را دست‌کم ۵ نویسه بنویس", 400)
+        updated = state.update_score(score_id, score, win, outcome)
+        if not updated:
+            return h._fail("نتیجه پیدا نشد", 404)
+        state.audit("admin", "result_update", json.dumps({
+            "score_id": score_id, "old_score": updated["score"], "new_score": score,
+            "old_outcome": updated["outcome"], "new_outcome": outcome, "reason": reason,
+        }, ensure_ascii=False))
+        return h._json({"ok": True, "updated": score_id, "score": score, "win": win, "outcome": outcome})
+    return h._fail("عملیات نامعتبر", 400)
+
+
+def results_reset(h) -> None:
+    body = _json_body(h)
+    confirmation = body.get("confirmation")
+    if confirmation != "حذف نتایج":
+        return h._fail("برای تأیید، عبارت «حذف نتایج» را وارد کن", 400)
+    raw_stage = body.get("stage")
+    stage = None if raw_stage in (None, "", "all") else _strict_int(raw_stage)
+    if raw_stage not in (None, "", "all") and (stage is None or stage < 0):
+        return h._fail("محدودهٔ مرحله نامعتبر است", 400)
+    deleted = state.delete_all_scores(stage)
+    state.audit("admin", "results_reset", f"scores={deleted}; stage={stage if stage is not None else 'all'}")
+    return h._json({"ok": True, "deleted": deleted, "stage": stage})
+
+
+def participants_reset(h) -> None:
+    body = _json_body(h)
+    if body.get("confirmation") != "حذف همه":
+        return h._fail("برای تأیید، عبارت «حذف همه» را وارد کن", 400)
+
+    deleted = state.delete_all_participant_data()
+    if deleted is None:
+        return h._fail("برای پاک‌سازی، ابتدا مسابقهٔ فعال را ببند", 409)
+    detail = "; ".join(f"{key}={value}" for key, value in deleted.items())
+    state.audit("admin", "participants_reset", detail)
+    return h._json({"ok": True, "deleted": deleted})
+
+
+_CSV_FORMULA_PREFIX = re.compile(r"^[\s\x00-\x1f\ufeff]*[=+\-@]")
+
+
+def _csv_safe_cell(value):
+    """Prevent spreadsheet formulas while retaining normal numeric CSV values."""
+    if isinstance(value, str) and _CSV_FORMULA_PREFIX.match(value):
+        return "'" + value
+    return value
 
 
 def results_csv(h) -> None:
-    rows = state.all_scores(5000)
+    rows = state.all_scores(limit=None)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["rank", "name", "username", "student_id", "major",
-                "stage", "mode", "lang", "level", "lines", "score", "win", "time_left", "flag", "created_at"])
-    for i, r in enumerate(rows, 1):
-        w.writerow([i, r.get("name", ""), r.get("username", ""), r.get("student_id", ""),
-                    r.get("major", ""), r.get("stage", ""), r.get("mode", ""), r.get("lang", ""),
-                    r.get("level", ""), r.get("lines", ""), r.get("score", ""), r.get("win", ""),
-                    r.get("time_left", ""), r.get("flag", ""),
-                    time.strftime("%Y-%m-%d %H:%M", time.localtime(r.get("created_at") or 0))])
+    w.writerow(["id", "name", "username", "student_id", "major",
+                "stage", "mode", "lang", "level", "lines", "score", "win", "outcome",
+                "time_left_seconds", "duration_ms", "flag", "created_at"])
+    for r in rows:
+        cells = [r.get("id", ""), r.get("name", ""), r.get("username", ""), r.get("student_id", ""),
+                 r.get("major", ""), r.get("stage", ""), r.get("mode", ""), r.get("lang", ""),
+                 r.get("level", ""), r.get("lines", ""), r.get("score", ""), r.get("win", ""),
+                 r.get("outcome", ""), r.get("time_left", ""), r.get("duration_ms", ""), r.get("flag", ""),
+                 time.strftime("%Y-%m-%d %H:%M", time.localtime(r.get("created_at") or 0))]
+        w.writerow([_csv_safe_cell(value) for value in cells])
     return h._send(200, buf.getvalue().encode("utf-8-sig"), "text/csv; charset=utf-8")
 
 
@@ -426,18 +1197,31 @@ def settings_get(h) -> None:
 
 def settings_save(h) -> None:
     b = _json_body(h)
-    allowed = {"site_title", "site_subtitle", "registration_open"}
-    for k in allowed:
-        if k in b:
-            v = b[k]
-            if k == "registration_open":
-                state.set_setting(k, "1" if str(v) in ("1", "true", "on", "True") else "0")
-            else:
-                state.set_setting(k, _safe_str(v, 120))
+    updates: dict[str, str] = {}
+    if "site_title" in b:
+        title = _safe_str(b.get("site_title"), 80)
+        if not title:
+            return h._fail("عنوان سایت نمی‌تواند خالی باشد", 400)
+        updates["site_title"] = title
+    if "site_subtitle" in b:
+        updates["site_subtitle"] = _safe_str(b.get("site_subtitle"), 160)
+    if "registration_open" in b:
+        value = b["registration_open"]
+        updates["registration_open"] = "1" if str(value) in ("1", "true", "on", "True") else "0"
     if "majors" in b:
-        vals = [str(x).strip() for x in (b["majors"] or []) if str(x).strip()]
-        state.set_setting("majors", json.dumps(vals[:20], ensure_ascii=False))
-    state.audit("admin", "settings_save", json.dumps(list(b.keys())))
+        if not isinstance(b["majors"], list):
+            return h._fail("فهرست رشته‌ها باید آرایه باشد", 400)
+        vals = []
+        for raw in b["majors"]:
+            value = _safe_str(raw, 40)
+            if value and value not in vals:
+                vals.append(value)
+        if not vals:
+            return h._fail("دست‌کم یک رشته برای ثبت‌نام لازم است", 400)
+        updates["majors"] = json.dumps(vals[:20], ensure_ascii=False)
+    for key, value in updates.items():
+        state.set_setting(key, value)
+    state.audit("admin", "settings_save", json.dumps(list(updates.keys())))
     return h._json({"ok": True, "settings": state.get_settings()})
 
 
@@ -457,6 +1241,10 @@ def password_change(h) -> None:
             "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
             (hash_password(new),),
         )
+    try:
+        (state.DATA_DIR / "admin-password.txt").unlink(missing_ok=True)
+    except OSError:
+        pass
     state.audit("admin", "password_change", _ip(h))
     return h._json({"ok": True})
 

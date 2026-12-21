@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-بانک پازل — ۱۳ بازی × زبان × سطح. فقط سمت سرور.
+بانک پازل — ۱۵ بازی × زبان × سطح. فقط سمت سرور.
 هر پازل: عنوان، خط‌های کد (به ترتیب درست)، و خروجی مورد انتظار.
 """
 from __future__ import annotations
@@ -139,11 +139,14 @@ def _graph(lang: str, level: int) -> list[dict]:
 
 
 def _predict(lang: str, level: int) -> list[dict]:
-    return [{
-        "title": "حدس خروجی",
-        "code": 'def f(x):\n    return x * 2\n\nnums = [1, 2, 3]\nprint([f(n) for n in nums])',
-        "output": "[2, 4, 6]",
-    }]
+    code = {
+        "py": "nums = [1, 2, 3]\nprint([n * 2 for n in nums])",
+        "js": "const nums = [1, 2, 3];\nconsole.log(nums.map(n => n * 2));",
+        "java": "int[] nums = {1, 2, 3};\nfor (int i = 0; i < nums.length; i++) nums[i] *= 2;\nSystem.out.println(java.util.Arrays.toString(nums));",
+        "cpp": 'int nums[] = {1, 2, 3};\nfor (int &n : nums) n *= 2;\nstd::cout << "[" << nums[0] << ", " << nums[1] << ", " << nums[2] << "]";',
+    }
+    return [{"title": "حدس خروجی", "code": code[lang], "output": "[2, 4, 6]",
+             "choices": ["[1, 2, 3]", "[2, 4, 6]", "[3, 4, 5]", "[1, 4, 9]"]}]
 
 
 def _flash(lang: str, level: int) -> list[dict]:
@@ -165,12 +168,15 @@ BUILDERS = {
     "konigsberg": _konigsberg, "schedule": _schedule,
 }
 
+# ترکیب آغازین مرحلهٔ تازه؛ برگزارکننده در هر مرحله می‌تواند هر بازی و ترتیبی را ذخیره کند.
+COMPETITION_GAMES = ("sort", "predict", "flash", "graph")
+
 MODE_NAMES = {
     "sort": "مرتب‌سازی کد", "predict": "حدس خروجی", "flash": "فینال حافظه‌ای",
-    "graph": "مسیر گمشده", "tree": "ترتیب پیمایش درخت", "stack": "کوله‌پشتی",
+    "graph": "مسیر گمشده", "tree": "ترتیب پیمایش درخت", "stack": "پشته و پرانتزها",
     "paging": "جایگزینی صفحه", "huffman": "رمزگذاری هافمن", "dfa": "ماشین حالت",
     "sortlive": "مرتب‌سازی زنده", "knapsack": "کوله‌پشتی", "konigsberg": "پل‌های کونیگزبرگ",
-    "schedule": "زمان‌بندی پردازنده",
+    "schedule": "زمان‌بندی پردازنده", "math": "اتاق ریاضی و منطق", "trivia": "دانش عمومی علمی",
 }
 
 
