@@ -1812,7 +1812,7 @@
     el.querySelector("#pf-stats").innerHTML = `
       <div class="pf-stat"><b>${d.plays}</b><span>بازی مسابقه</span></div>
       <div class="pf-stat"><b>${d.wins}</b><span>برد مسابقه</span></div>
-      <div class="pf-stat"><b>${Number(d.best || 0).toLocaleString("fa-IR")}</b><span>بهترین امتیاز مسابقه</span></div>
+      <div class="pf-stat"><b>${Number(d.best || 0).toLocaleString("fa-IR")}</b><span>بهترین امتیاز یک بازی</span></div>
       <div class="pf-stat"><b>${d.rank == null ? "—" : `${d.rank}/${d.ranked_players}`}</b><span>رتبهٔ مسابقهٔ فعال</span></div>
       <div class="pf-stat pf-practice-score"><b>${Number(practiceTotals.score || 0).toLocaleString("fa-IR")}</b><span>امتیاز تمرین</span></div>`;
     const practiceNames = d.practice_names || {};

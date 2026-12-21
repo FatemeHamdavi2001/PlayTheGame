@@ -97,9 +97,11 @@ srv.serve_forever()
         account['username'] = 'student'
         player = self.api('register', account)['player_token']
         self.api('admin/active', {}, player, 403)
-        self.api('admin/active', dict(games=['predict', 'sort'], stage=3, lang='py', open=1), admin['token'], 400)
-        self.api('admin/active', dict(games=['sort', 'predict', 'graph', 'flash'], stage=3), admin['token'], 400)
-        self.api('admin/active', dict(games=['sort', 'predict', 'flash', 'tree'], stage=3), admin['token'], 400)
+        self.api('admin/active', dict(games=['predict', 'sort'], mode='sort', stage=3, lang='py', open=1), admin['token'], 400)
+        self.api('admin/active', dict(games=['sort', 'predict', 'graph', 'flash', 'sort'], stage=3), admin['token'], 400)
+        self.api('admin/active', dict(games=['unknown'], stage=3), admin['token'], 400)
+        alternate = self.api('admin/active', dict(games=['predict', 'sort'], mode='predict', stage=2, lang='py'), admin['token'])
+        self.assertEqual((alternate['stage']['games'], alternate['stage']['mode']), (['predict', 'sort'], 'predict'))
         games = ['sort', 'predict', 'flash', 'graph']
         self.api('admin/active', dict(games=games, mode='sort', stage=3, lang='py', open=1), admin['token'])
         active = self.api('active', token=player)

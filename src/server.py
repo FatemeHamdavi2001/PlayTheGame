@@ -544,7 +544,7 @@ class H(BaseHTTPRequestHandler):
             if p == "/api/admin/active":
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)
-                return self._json({"ok": True, "stage": admin_api.stage_effective()})
+                return self._json({"ok": True, "stage": admin_api.stage_effective(include_progress=True)})
             if p == "/api/admin/players":
                 if not admin_ok(self.headers):
                     return self._fail("دسترسی ادمین لازم است", 403)

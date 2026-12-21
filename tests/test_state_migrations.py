@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PracticeSchemaMigrationTest(unittest.TestCase):
-    def test_legacy_active_stage_migrates_to_the_official_game_order(self):
+    def test_migration_preserves_admin_selected_games_and_order(self):
         import json
         with tempfile.TemporaryDirectory() as data_dir:
             database = Path(data_dir) / "ptg.sqlite3"
@@ -26,8 +26,8 @@ class PracticeSchemaMigrationTest(unittest.TestCase):
             )
             with sqlite3.connect(database) as con:
                 active = json.loads(con.execute("SELECT value FROM settings WHERE key='active'").fetchone()[0])
-            self.assertEqual(active["games"], ["sort", "predict", "flash", "graph"])
-            self.assertEqual(active["mode"], "sort")
+            self.assertEqual(active["games"], ["graph", "sort"])
+            self.assertEqual(active["mode"], "graph")
             self.assertEqual(active["open"], 1)
 
     def test_practice_tables_are_added_without_removing_existing_accounts_or_results(self):

@@ -733,12 +733,13 @@ p,.hint2,.bl{text-wrap:pretty}
 <!-- ============ OVERLAYS ============ -->
 
 
-<div class="overlay" id="ov-ready" role="dialog" aria-modal="true" aria-labelledby="ready-title" aria-describedby="ready-sub ready-mode-hint">
+<div class="overlay" id="ov-ready" role="dialog" aria-modal="true" aria-labelledby="ready-title" aria-describedby="ready-sub ready-limits ready-mode-hint">
   <div class="sheet result-sheet ready-sheet" style="width:min(1100px,96vw)">
     <div class="center">
       <span class="result-kicker" id="ready-kicker">ورود به میدان رقابت</span>
       <h3 id="ready-title" style="margin-bottom:.1em">برای شروع مسابقه آماده‌ای؟</h3>
       <p id="ready-sub" style="margin-bottom:.2em">بازی: <b id="ready-mode"></b> · زبان: <b id="ready-lang"></b> · سطح: <b id="ready-level"></b> · واحدها: <b id="ready-count"></b></p>
+      <p id="ready-limits" style="margin-bottom:.6em; font-size:.9em">زمان: <b id="ready-time"></b> · سپرهای باقی‌مانده: <b id="ready-shields"></b> · پاداش پیشرفت: <b id="ready-bonus"></b></p>
       <p id="ready-mode-hint" style="margin-bottom:.6em; font-size:.95em"></p>
     </div>
     <div id="ready-output-block">
@@ -6090,6 +6091,33 @@ body[data-ptg-theme] #ov-ready #btn-go{
   #ptg-quiz .q-node{min-height:48px}
   #ptg-quiz .q-item{min-height:52px}
 }
+@media(max-width:600px) and (min-height:700px){
+  /* Compact code-sort mode: keep all lines and the verify action in the live viewport. */
+  #scr-game .boardwrap.q-sort-active{
+    display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;padding:0!important;gap:0!important
+  }
+  #ptg-quiz.q-mode-sort{
+    flex:1;min-height:0;height:100%;padding:4px 3px calc(4px + env(safe-area-inset-bottom));gap:4px;overflow:hidden
+  }
+  #ptg-quiz.q-mode-sort .q-head{flex:none;gap:3px}
+  #ptg-quiz.q-mode-sort .q-head .q-title{font-size:16px;line-height:1.15}
+  #ptg-quiz.q-mode-sort .q-head .q-prompt{display:none}
+  #ptg-quiz.q-mode-sort .q-head .q-row{gap:3px}
+  #ptg-quiz.q-mode-sort .q-progress{flex:none;height:5px}
+  #ptg-quiz.q-mode-sort .q-status{flex:none;min-height:0;max-height:2.6em;margin:0;font-size:11px;line-height:1.25;overflow:hidden}
+  #ptg-quiz.q-mode-sort .q-error{flex:none;min-height:0;font-size:10px;line-height:1.2}
+  #ptg-quiz.q-mode-sort .q-error:empty{display:none}
+  #ptg-quiz.q-mode-sort .q-stage{flex:1;min-height:0;gap:3px;overflow:hidden}
+  #ptg-quiz.q-mode-sort .q-card{flex:1;min-height:0;display:flex;flex-direction:column;gap:3px;padding:5px 6px;border-radius:10px;overflow:hidden}
+  #ptg-quiz.q-mode-sort .q-card>.q-prompt{flex:none;margin:0;font-size:11px;line-height:1.25}
+  #ptg-quiz.q-mode-sort .q-list{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);gap:2px;overflow:hidden}
+  #ptg-quiz.q-mode-sort .q-item{min-height:0;height:100%;gap:5px;padding:2px 4px;border-radius:7px;overflow:hidden}
+  #ptg-quiz.q-mode-sort .q-item>.q-pill{flex:none;padding:2px 4px;font-size:10px}
+  #ptg-quiz.q-mode-sort .q-line{font-size:clamp(9px,2.65vw,10.5px);line-height:1.1;overflow-wrap:anywhere}
+  #ptg-quiz.q-mode-sort .q-tools{display:none!important}
+  #ptg-quiz.q-mode-sort .q-sort-actions{flex:none;gap:4px;margin:0}
+  #ptg-quiz.q-mode-sort .q-sort-actions .q-button{min-height:36px;padding:4px 12px;font-size:13px}
+}
 @media(prefers-reduced-motion:reduce){#ptg-quiz *,#ptg-quiz *::before,#ptg-quiz *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 /* Shared member-page palette: profile, rankings, and feedback follow the saved game theme. */
@@ -6395,6 +6423,12 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     setText("ready-lang", game.language_name || LANG_NAMES[payload.lang] || payload.lang);
     setText("ready-level", game.level_name || String(payload.level));
     setText("ready-count", `${fa(payload.line_count)} واحد`);
+    const resumedSeconds = payload.resumed ? payload.progress?.remaining : null;
+    const visibleSeconds = resumedSeconds == null ? payload.seconds : resumedSeconds;
+    const visibleShields = Math.max(0, Number(payload.shields || 0) - Number(payload.progress?.mistakes || 0));
+    setText("ready-time", payload.practice ? "بدون محدودیت" : `${fa(visibleSeconds)} ثانیه`);
+    setText("ready-shields", payload.practice ? "تمرین" : fa(visibleShields));
+    setText("ready-bonus", payload.practice ? "ندارد" : `${fa(payload.bonus || 0)} ثانیه برای هر پیشرفت تازه`);
     const readyHints = {
       sortlive: "میله‌ها را از چپ به راست بخوان؛ در هر گام، دو خانهٔ مجاور را جابه‌جا کن. خانه‌های راهنما، اولین جفتِ نامرتب را نشان می‌دهند.",
     };
@@ -6442,6 +6476,9 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     Q.eliminated = new Set(); Q.choiceFeedback = null; Q.answerText = ""; Q.currentResponse = null;
     if (window.S) { window.S.mode = "ptg-online"; window.S.running = false; }
     prepareShell();
+    const gameWrap = document.querySelector("#scr-game .boardwrap");
+    gameWrap?.classList.toggle("q-sort-active", Q.game.mode === "sort");
+    if (Q.game.mode === "sort") Q.root?.classList.add("q-mode-sort");
     updateTitle(); updateHud();
     if ($("lose-code")) $("lose-code").style.display = "none";
     if ($("btn-lose-show")) $("btn-lose-show").style.display = "none";
@@ -7130,7 +7167,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
   /* ---------- بازی ۱: مرتب‌سازی خط‌های کد ---------- */
   function renderSort() {
     const items = Q.data.items || [];
-    const card = panel("ترتیب خط‌ها را با دکمه‌های بالا و پایین اصلاح کن؛ روی هر خط هم می‌توانی برای جابه‌جایی دو خط لمس کنی.");
+    const card = panel("خط‌ها را به ترتیب اجرای برنامه بچین؛ با لمس دو خط جای آن‌ها عوض می‌شود.");
     const list = make("div", "q-list");
     Q.sortOrder ||= items.map((item) => item.id);
     Q.sortSelected ??= null;
@@ -7158,8 +7195,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
       add(row, tools); add(list, row);
     });
     add(card, list);
-    add(card, make("p", "q-muted", "مرتب‌سازی را با منطق برنامه انجام بده؛ ترتیب اولیه تصادفی است."));
-    const actions = make("div", "q-row");
+    const actions = make("div", "q-row q-sort-actions");
     add(actions, button("بررسی ترتیب", "q-button", verifySort));
     add(card, actions); add(Q.stage, card);
   }
@@ -9696,7 +9732,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     el.querySelector("#pf-stats").innerHTML = `
       <div class="pf-stat"><b>${d.plays}</b><span>بازی مسابقه</span></div>
       <div class="pf-stat"><b>${d.wins}</b><span>برد مسابقه</span></div>
-      <div class="pf-stat"><b>${Number(d.best || 0).toLocaleString("fa-IR")}</b><span>بهترین امتیاز مسابقه</span></div>
+      <div class="pf-stat"><b>${Number(d.best || 0).toLocaleString("fa-IR")}</b><span>بهترین امتیاز یک بازی</span></div>
       <div class="pf-stat"><b>${d.rank == null ? "—" : `${d.rank}/${d.ranked_players}`}</b><span>رتبهٔ مسابقهٔ فعال</span></div>
       <div class="pf-stat pf-practice-score"><b>${Number(practiceTotals.score || 0).toLocaleString("fa-IR")}</b><span>امتیاز تمرین</span></div>`;
     const practiceNames = d.practice_names || {};

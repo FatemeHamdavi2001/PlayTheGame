@@ -14,9 +14,11 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sqlite3
 import threading
 import time
+import unicodedata
 from pathlib import Path
 
 from src import antifraud
@@ -220,12 +222,91 @@ def backup_bytes() -> bytes:
             pass
 
 
+_SEARCH_CHAR_TRANSLATION = str.maketrans({
+    "ي": "ی", "ى": "ی", "ك": "ک", "ة": "ه", "ۀ": "ه",
+    "أ": "ا", "إ": "ا", "ٱ": "ا", "ـ": "",
+})
+_PERSIAN_PHONETIC = {
+    "ا": "a", "آ": "a", "ء": "", "ئ": "y", "ؤ": "v", "ع": "",
+    "ب": "b", "پ": "p", "ت": "t", "ث": "s", "ج": "j", "چ": "ch",
+    "ح": "h", "خ": "kh", "د": "d", "ذ": "z", "ر": "r", "ز": "z",
+    "ژ": "zh", "س": "s", "ش": "sh", "ص": "s", "ض": "z", "ط": "t",
+    "ظ": "z", "غ": "gh", "ف": "f", "ق": "gh", "ک": "k", "گ": "g",
+    "ل": "l", "م": "m", "ن": "n", "و": "v", "ه": "h", "ی": "y",
+}
+_SEARCH_VOWELS = frozenset("aeiouy")
+
+
+def _normalized_search_text(value) -> str:
+    """Normalize Persian/Arabic spelling, Latin case, digits and spacing for admin search."""
+    text = unicodedata.normalize("NFKC", str(value or "")).casefold().translate(_SEARCH_CHAR_TRANSLATION)
+    chars = []
+    for char in text:
+        if char in "\u200c\u200d\ufeff":
+            chars.append(" ")
+        elif char.isdecimal():
+            try:
+                chars.append(str(unicodedata.digit(char)))
+            except (TypeError, ValueError):
+                chars.append(char)
+        else:
+            chars.append(char)
+    return " ".join("".join(chars).split())
+
+
+def _phonetic_skeleton(value: str) -> str:
+    """A conservative consonant key so Persian and common Latin name spellings cross-match."""
+    out = []
+    for char in _normalized_search_text(value):
+        if char in _PERSIAN_PHONETIC:
+            letters = _PERSIAN_PHONETIC[char]
+        elif "a" <= char <= "z":
+            letters = "v" if char == "w" else char
+        else:
+            continue
+        out.extend(letter for letter in letters if letter not in _SEARCH_VOWELS)
+    return "".join(out)
+
+
+def _player_search_match(query, *values) -> int:
+    """SQLite callback used by both player and result search (including cross-script names)."""
+    needle = _normalized_search_text(query)
+    if not needle:
+        return 1
+    normalized = [_normalized_search_text(value) for value in values if value]
+    if any(needle in value for value in normalized):
+        return 1
+    tokens = re.findall(r"[^\W_]+", needle, flags=re.UNICODE)
+    if not tokens:
+        return 0
+    candidate_words = [word for value in normalized for word in re.findall(r"[^\W_]+", value, flags=re.UNICODE)]
+    phonetics = {_phonetic_skeleton(word) for word in candidate_words}
+    for token in tokens:
+        if any(token in value for value in normalized):
+            continue
+        skeleton = _phonetic_skeleton(token)
+        if len(skeleton) < 3 or skeleton not in phonetics:
+            return 0
+    return 1
+
+
+def _active_is_open(cfg: dict, now: int | None = None) -> bool:
+    """Match the organizer's effective manual/automatic stage-open rules."""
+    now = int(time.time()) if now is None else int(now)
+    start_at = int(cfg.get("start_at") or 0)
+    end_at = int(cfg.get("end_at") or 0)
+    if int(cfg.get("auto") or 0) and start_at:
+        return now >= start_at and (not end_at or now <= end_at)
+    return bool(int(cfg.get("open") or 0))
+
+
 def connect() -> sqlite3.Connection:
     con = sqlite3.connect(DB_PATH, timeout=10)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA journal_mode=WAL")
     con.execute("PRAGMA synchronous=NORMAL")
     con.execute("PRAGMA foreign_keys=ON")
+    con.create_function("ptg_player_search", -1, _player_search_match, deterministic=True)
     return con
 
 
@@ -318,18 +399,6 @@ def init() -> None:
         con.execute("UPDATE player_rewards SET updated_at=created_at WHERE updated_at=0")
         con.execute("CREATE INDEX IF NOT EXISTS idx_player_rewards_type_status ON player_rewards(reward_type,status,delivery_status,created_at DESC)")
         con.execute("CREATE INDEX IF NOT EXISTS idx_player_rewards_stage_rank ON player_rewards(award_stage,award_rank)")
-        active_row = con.execute("SELECT value FROM settings WHERE key='active'").fetchone()
-        if active_row:
-            try:
-                active = json.loads(active_row["value"])
-            except (TypeError, ValueError):
-                active = None
-            if isinstance(active, dict) and (active.get("games") != list(COMPETITION_GAMES)
-                                             or active.get("mode") != COMPETITION_GAMES[0]):
-                active["games"] = list(COMPETITION_GAMES)
-                active["mode"] = COMPETITION_GAMES[0]
-                con.execute("UPDATE settings SET value=?,updated_at=? WHERE key='active'",
-                            (json.dumps(active, ensure_ascii=False), int(time.time())))
     _ready["initialized"] = True
 
 
@@ -1029,6 +1098,78 @@ def set_active(cfg: dict) -> dict:
     return cur
 
 
+def _configured_game_order(cfg: dict) -> list[str]:
+    from src.puzzles import MODE_NAMES
+    raw = cfg.get("games")
+    if not isinstance(raw, list) or not raw:
+        raw = [cfg.get("mode") or COMPETITION_GAMES[0]]
+    games = list(dict.fromkeys(str(mode) for mode in raw if str(mode) in MODE_NAMES))
+    return games or [COMPETITION_GAMES[0]]
+
+
+def _stage_progress_counts(con: sqlite3.Connection, stage: int) -> dict[str, int]:
+    stage = int(stage)
+    results = int(con.execute(
+        "SELECT COUNT(*) FROM scores WHERE COALESCE(stage,0)=?", (stage,),
+    ).fetchone()[0])
+    rounds = int(con.execute(
+        "SELECT COUNT(*) FROM rounds WHERE COALESCE(stage,0)=?", (stage,),
+    ).fetchone()[0])
+    active_rounds = int(con.execute(
+        "SELECT COUNT(*) FROM rounds WHERE COALESCE(stage,0)=? AND status IN ('issued','playing')", (stage,),
+    ).fetchone()[0])
+    return {"results": results, "rounds": rounds, "active_rounds": active_rounds}
+
+
+def stage_progress_counts(stage: int) -> dict[str, int]:
+    """Return result/round counts for the stage currently shown in the organizer UI."""
+    with connect() as con:
+        return _stage_progress_counts(con, stage)
+
+
+def save_active_stage(cfg: dict, *, stage: int, games: list[str],
+                      confirm_progress_change: bool = False) -> tuple[dict | None, str | None]:
+    """Atomically save stage settings and gate sequence changes behind a progress warning."""
+    import json as _json
+    with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        row = con.execute("SELECT value FROM settings WHERE key='active'").fetchone()
+        current = dict(ACTIVE_DEFAULT)
+        if row:
+            try:
+                saved = _json.loads(row["value"])
+                if isinstance(saved, dict):
+                    current.update(saved)
+            except (TypeError, ValueError):
+                pass
+
+        current_stage = max(1, int(current.get("stage") or 1))
+        requested_stage = max(1, int(stage))
+        if requested_stage != current_stage:
+            if con.execute(
+                "SELECT 1 FROM scores WHERE COALESCE(stage,0)=? "
+                "UNION ALL SELECT 1 FROM rounds WHERE COALESCE(stage,0)=? LIMIT 1",
+                (requested_stage, requested_stage),
+            ).fetchone():
+                return None, "این شمارهٔ مرحله قبلاً در نتایج یا دورهای ذخیره‌شده استفاده شده است؛ شمارهٔ یکتای دیگری انتخاب کن"
+        elif list(games) != _configured_game_order(current):
+            progress = _stage_progress_counts(con, current_stage)
+            if progress["results"] or progress["rounds"]:
+                if not confirm_progress_change:
+                    return None, (
+                        f"ترتیب بازی‌های این مرحله تغییر می‌کند و {progress['results']} نتیجه و "
+                        f"{progress['rounds']} دور ذخیره‌شده دارد؛ برای تأیید آگاهانه دوباره ذخیره کن"
+                    )
+
+        current.update({key: value for key, value in cfg.items() if value is not None})
+        con.execute(
+            "INSERT INTO settings (key,value,updated_at) VALUES ('active',?,?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+            (_json.dumps(current, ensure_ascii=False), int(time.time())),
+        )
+    return current, None
+
+
 # ---------------- ادمین (نسخهٔ ۶ — روی همان دیتابیس) ----------------
 def audit(actor: str, action: str, detail: str = "") -> None:
     with connect() as con:
@@ -1392,12 +1533,13 @@ def _score_filter(stage: int | None = None, flagged: bool | None = None,
     elif flagged is False:
         clauses.append("NOT " + has_flag)
     if search:
-        like = f"%{str(search)[:100]}%"
-        clauses.append("""(s.name LIKE ? OR COALESCE(s.student_id,'') LIKE ? OR EXISTS (
-            SELECT 1 FROM players sp WHERE sp.id=s.player_id
-              AND (sp.name LIKE ? OR sp.username LIKE ? OR sp.student_id LIKE ?)
+        term = str(search)[:100]
+        clauses.append("""(ptg_player_search(?, s.name, s.student_id) OR EXISTS (
+            SELECT 1 FROM players sp WHERE sp.id=s.player_id AND ptg_player_search(
+                ?, sp.name, sp.first_name, sp.last_name, sp.username, sp.student_id, sp.major
+            )
         ))""")
-        args.extend((like, like, like, like, like))
+        args.extend((term, term))
     return (" WHERE " + " AND ".join(clauses) if clauses else "", tuple(args))
 
 
@@ -1408,7 +1550,7 @@ def all_scores(limit: int | None = 200, offset: int = 0, *, stage: int | None = 
     query = """SELECT s.id, s.name, COALESCE(p.username,'') AS username,
                    COALESCE(p.student_id,'') AS student_id, COALESCE(p.major,'') AS major,
                    COALESCE(s.stage,0) AS stage, s.mode, s.lang, s.level, s.lines,
-                   s.score, s.win, s.outcome, s.time_left,
+                   s.score, s.win, s.outcome, s.time_left, s.duration_ms,
                    COALESCE((SELECT GROUP_CONCAT(f.reason, ' · ') FROM flags f
                              WHERE f.score_id=s.id OR (f.score_id IS NULL AND f.round_id=s.round_id)), '') AS flag,
                    s.created_at
@@ -1451,8 +1593,8 @@ def list_players(search: str = "", limit: int = 50, offset: int = 0):
            FROM players p LEFT JOIN scores s ON s.player_id = p.id"""
     args: tuple = ()
     if search:
-        q += " WHERE p.name LIKE ? OR p.username LIKE ? OR p.student_id LIKE ? OR p.major LIKE ?"
-        args = (f"%{search}%",) * 4
+        q += " WHERE ptg_player_search(?, p.name, p.first_name, p.last_name, p.username, p.student_id, p.major)"
+        args = (str(search)[:100],)
     q += " GROUP BY p.id ORDER BY p.id DESC LIMIT ? OFFSET ?"
     args += (max(1, min(200, int(limit))), max(0, int(offset)))
     with connect() as con:
@@ -1464,8 +1606,8 @@ def count_players(search: str = "") -> int:
     q = "SELECT COUNT(*) FROM players p"
     args: tuple = ()
     if search:
-        q += " WHERE p.name LIKE ? OR p.username LIKE ? OR p.student_id LIKE ? OR p.major LIKE ?"
-        args = (f"%{search}%",) * 4
+        q += " WHERE ptg_player_search(?, p.name, p.first_name, p.last_name, p.username, p.student_id, p.major)"
+        args = (str(search)[:100],)
     with connect() as con:
         return int(con.execute(q, args).fetchone()[0])
 
@@ -1550,14 +1692,7 @@ def delete_all_participant_data() -> dict[str, int] | None:
                     cfg.update(stored)
             except (TypeError, ValueError):
                 pass
-        now = int(time.time())
-        start_at = int(cfg.get("start_at") or 0)
-        end_at = int(cfg.get("end_at") or 0)
-        if int(cfg.get("auto") or 0) and start_at:
-            contest_open = now >= start_at and (not end_at or now <= end_at)
-        else:
-            contest_open = bool(int(cfg.get("open") or 0))
-        if contest_open:
+        if _active_is_open(cfg):
             return None
 
         counts = {

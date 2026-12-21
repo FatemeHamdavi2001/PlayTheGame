@@ -106,14 +106,15 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <div class="card">
         <div class="card-head"><div class="admin-section-title"><span class="admin-kicker">ROUND CONTROL · مسابقهٔ زنده</span><h2>مدیریت بازی‌ها و مسابقه</h2></div></div>
         <div id="save-msg" class="save-status" role="status" aria-live="polite" aria-atomic="true" data-state="idle">در حال دریافت تنظیمات مرحله…</div>
-        <p class="hint">بازی‌های فعال و ترتیب اجرای آن‌ها را انتخاب کن. زبان، سطح، زمان، شیلد و جایزهٔ این مسابقه هم از همین‌جا تنظیم می‌شوند.</p>
+        <div id="stage-editor" hidden>
+        <p class="hint">بازی‌های این مرحله را انتخاب کن و با دکمه‌های بالا/پایین ترتیب اجرا را مشخص کن. زبان، سطح، زمان، شیلد و جایزه هم از همین‌جا تنظیم می‌شوند.</p>
         <div class="form-cols">
           <div class="field"><label>عنوان مرحله</label><input id="f-title" maxlength="60" placeholder="مرحلهٔ ۱ — مرتب‌سازی"></div>
           <div class="field"><label>شمارهٔ مرحله</label><input id="f-stage" type="number" min="1" value="1"></div>
           <fieldset class="field game-picker">
-            <legend>ترتیب ثابت بازی‌های مسابقه</legend>
-            <div id="f-games" class="game-checks" aria-label="ترتیب رسمی بازی‌های مسابقه"></div>
-            <p class="hint">ترکیب و ترتیب رسمی قفل است: مرتب‌سازی کد ← حدس خروجی ← فینال حافظه‌ای ← مسیر گمشده.</p>
+            <legend>بازی‌های مرحله و ترتیب اجرا</legend>
+            <div id="f-games" class="game-checks" aria-label="انتخاب و ترتیب بازی‌های مرحله"></div>
+            <p class="hint">هر بازی را لازم داری انتخاب کن؛ ترتیب انتخابی دقیقاً ترتیب اجرای بازیکن‌هاست. برای تغییر ترکیب، دست‌کم یک بازی نگه دار.</p>
           </fieldset>
           <div class="field"><label>زبان کد</label><select id="f-lang">
             <option value="js">JavaScript</option><option value="py">Python</option>
@@ -124,7 +125,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
           </select></div>
           <div class="field"><label>مدت شمارش معکوس (ثانیه)</label><input id="f-time" type="number" min="10" max="60" value="30"></div>
           <div class="field"><label>تعداد شیلد</label><input id="f-shields" type="number" min="0" max="3" value="1"></div>
-          <div class="field"><label>جایزهٔ هر خط (ثانیه)</label><input id="f-bonus" type="number" min="0" max="6" value="2"></div>
+          <div class="field"><label>پاداش زمان برای پیشرفت تازه (ثانیه)</label><input id="f-bonus" type="number" min="0" max="6" value="2"><small class="hint">به ازای هر پیشرفت تازه‌ای که سرور تأیید کند؛ زمان کل هر دور حداکثر ۶۰ ثانیه است.</small></div>
         </div>
 
         <hr>
@@ -144,6 +145,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
           <button class="btn danger" id="btn-close">■ بستن</button>
         </div>
         <p class="hint">برای مسابقهٔ جدید، شمارهٔ مرحله را افزایش بده. در حالت دستی ابتدا ذخیره کن و سپس «باز کردن الان» را بزن.</p>
+        </div>
         <p id="stage-note" class="hint"></p>
       </div>
     </div>
@@ -153,10 +155,11 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <div class="card">
         <div class="card-head">
           <h2>بازیکن‌ها</h2>
-          <button type="button" id="btn-purge-participants" class="btn danger sm" title="پاک‌سازی حساب‌ها و داده‌های شرکت‌کنندگان؛ تنظیمات و حساب ادمین باقی می‌مانند">پاک‌سازی کاربران…</button>
+          <button type="button" id="btn-purge-participants" class="btn danger sm" title="پاک‌سازی حساب‌ها و داده‌های شرکت‌کنندگان؛ تنظیمات و حساب ادمین باقی می‌مانند" disabled>پاک‌سازی کاربران…</button>
           <input id="pl-search" class="search" placeholder="جست‌وجو…">
         </div>
         <p class="hint">برای آماده‌سازی مسابقه، حساب‌ها و داده‌های وابسته را یک‌جا پاک کن؛ جزئیات و تأیید نهایی در پنجرهٔ بعدی نمایش داده می‌شود.</p>
+        <p id="participant-purge-access" class="hint" role="status" aria-live="polite">در حال بررسی وضعیت مرحله؛ پاک‌سازی تا تأیید سرور غیرفعال است.</p>
         <div class="table-wrap">
           <table id="pl-table">
             <thead><tr><th>#</th><th>نام</th><th>کاربری</th><th>دانشجویی</th><th>رشته</th><th>مسابقه</th><th>بهترین</th><th>جوایز</th><th>عملیات</th></tr></thead>
@@ -258,7 +261,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
         </div>
         <div class="table-wrap">
           <table id="res-table">
-            <thead><tr><th>#</th><th>نام</th><th>کاربری</th><th>رشته</th><th>مرحله / بازی</th><th>خط‌ها</th><th>امتیاز</th><th>وضعیت</th><th>زمان</th><th>پرچم</th><th>عملیات</th></tr></thead>
+            <thead><tr><th>شناسه</th><th>نام</th><th>کاربری</th><th>رشته</th><th>مرحله / بازی</th><th>خط‌ها</th><th>امتیاز</th><th>وضعیت</th><th>زمان باقی‌مانده</th><th>مدت بازی</th><th>پرچم</th><th>عملیات</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -366,6 +369,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
     <p>موارد زیر برای همهٔ شرکت‌کنندگان پاک می‌شوند:</p>
     <ul class="purge-items"><li>حساب‌ها و اطلاعات پروفایل</li><li>نتایج، دورهای بازی و پرچم‌های ضدتقلب</li><li>هدایا و جوایز</li><li>همهٔ پیام‌های بازخورد</li></ul>
     <p class="hint">تنظیمات سایت و مرحله، رمز ادمین و گزارش فعالیت ادمین باقی می‌مانند. برای محافظت از مسابقه، ابتدا مرحلهٔ فعال را ببند و پیش از پاک‌سازی از بکاپ بگیر.</p>
+    <p id="player-purge-stage-status" class="save-status" role="status" aria-live="polite" hidden></p>
     <form id="player-purge-form">
       <div class="field"><label for="player-purge-confirm">برای تأیید، عبارت <b dir="ltr">حذف همه</b> را وارد کن</label><input id="player-purge-confirm" type="text" autocomplete="off" spellcheck="false" required></div>
       <p id="player-purge-status" class="save-status" role="status" aria-live="polite">تا پیش از تأیید نهایی هیچ داده‌ای تغییر نمی‌کند.</p>
@@ -457,25 +461,29 @@ def configured_games(cfg: dict | None = None) -> list[str]:
     return games or ["sort"]
 
 
-def stage_view() -> dict:
+def stage_view(*, include_progress: bool = False) -> dict:
     cfg = state.get_active()
     games = configured_games(cfg)
-    return {
+    stage_number = max(1, int(cfg.get("stage") or 1))
+    view = {
         "mode": games[0], "games": games, "lang": cfg.get("lang", "js"),
         "level": max(1, min(3, int(cfg.get("level") or 2))),
         "time": max(10, min(antifraud.MAX_ROUND_DURATION_S, int(cfg.get("time") or 30))),
         "shields": max(0, min(3, int(cfg.get("shields", 1)))),
         "bonus": max(0, min(6, int(cfg.get("bonus", 2)))),
-        "stage": int(cfg.get("stage") or 1), "title": cfg.get("title", ""),
+        "stage": stage_number, "title": cfg.get("title", ""),
         "open": int(cfg.get("open") or 0),
         "start_at": int(cfg.get("start_at") or 0),
         "end_at": int(cfg.get("end_at") or 0),
         "auto": int(cfg.get("auto") or 0),
         "now": int(time.time()),
     }
+    if include_progress:
+        view["progress"] = state.stage_progress_counts(stage_number)
+    return view
 
 
-def stage_effective() -> dict:
+def stage_effective(*, include_progress: bool = False) -> dict:
     """
     وضعیت مؤثر با زمان‌بندی:
       • اگر auto و start_at در آینده → بسته ولی «به‌زودی»
@@ -483,7 +491,7 @@ def stage_effective() -> dict:
       • اگر auto و بعد از end → بسته
       • اگر دستی → همان open
     """
-    v = stage_view()
+    v = stage_view(include_progress=include_progress)
     now = v["now"]
     if v["auto"] and v["start_at"]:
         if now < v["start_at"]:
@@ -634,7 +642,7 @@ def _audit_view(event: dict) -> dict:
 
 
 def overview(h) -> None:
-    v = stage_effective()
+    v = stage_effective(include_progress=True)
     with state.connect() as con:
         contests = int(con.execute("SELECT COUNT(DISTINCT stage_key) FROM rounds WHERE stage_key <> ''").fetchone()[0])
     stats = {
@@ -669,25 +677,16 @@ def stage_save(h) -> None:
     current = state.get_active()
     requested = b.get("games")
     if requested is None:
-        if "mode" in b:
-            if b.get("mode") != state.COMPETITION_GAMES[0]:
-                return h._fail("بازی آغازین مسابقه باید مرتب‌سازی کد باشد", 400)
-            requested = list(state.COMPETITION_GAMES)
-        else:
-            requested = current.get("games") or list(state.COMPETITION_GAMES)
-    if not isinstance(requested, list):
-        return h._fail("فهرست بازی‌ها نامعتبر است", 400)
+        requested = [b["mode"]] if "mode" in b else configured_games(current)
+    if not isinstance(requested, list) or not requested:
+        return h._fail("حداقل یک بازی برای مرحله انتخاب کن", 400)
     if any(not isinstance(mode, str) or mode not in MODES for mode in requested):
         return h._fail("یکی از بازی‌های انتخاب‌شده نامعتبر است", 400)
     games = list(dict.fromkeys(requested))
     if len(games) != len(requested):
         return h._fail("هر بازی را فقط یک‌بار انتخاب کن", 400)
-    if tuple(games) != state.COMPETITION_GAMES:
-        from src.puzzles import MODE_NAMES
-        expected = "، ".join(MODE_NAMES[mode] for mode in state.COMPETITION_GAMES)
-        return h._fail(f"ترکیب و ترتیب بازی‌های مسابقه ثابت است: {expected}", 400)
-    if "mode" in b and b["mode"] != state.COMPETITION_GAMES[0]:
-        return h._fail("بازی نخست مسابقه قابل تغییر نیست", 400)
+    if "mode" in b and b["mode"] != games[0]:
+        return h._fail("بازی آغازین باید با نخستین بازیِ فهرست هماهنگ باشد", 400)
     if "lang" in b and b["lang"] not in ("js", "py", "cpp", "java"):
         return h._fail("زبان نامعتبر", 400)
     try:
@@ -707,13 +706,7 @@ def stage_save(h) -> None:
     except (TypeError, ValueError):
         return h._fail("عدد نامعتبر", 400)
 
-    current_stage = max(1, int(current.get("stage") or 1))
-    if stage != current_stage and state.stage_number_exists(stage):
-        return h._fail("این شمارهٔ مرحله قبلاً در نتایج یا دورهای ذخیره‌شده استفاده شده است؛ شمارهٔ یکتای دیگری انتخاب کن", 409)
-
-    updates = {}
-    if "games" in b or "mode" in b:
-        updates.update(mode=games[0], games=games)
+    updates = {"mode": games[0], "games": games}
     if "lang" in b:
         updates["lang"] = b["lang"]
     for key, value in (("level", level), ("time", seconds), ("shields", shields),
@@ -751,9 +744,14 @@ def stage_save(h) -> None:
             updates["start_at"] = 0
             updates["end_at"] = 0
 
-    cfg = state.set_active(updates)
-    state.audit("admin", "stage_save", json.dumps(cfg, ensure_ascii=False))
-    return h._json({"ok": True, "stage": stage_effective(), "saved": bool(cfg)})
+    saved, save_error = state.save_active_stage(
+        updates, stage=stage, games=games,
+        confirm_progress_change=b.get("confirm_progress_change") is True,
+    )
+    if save_error:
+        return h._fail(save_error, 409)
+    state.audit("admin", "stage_save", json.dumps(saved, ensure_ascii=False))
+    return h._json({"ok": True, "stage": stage_effective(include_progress=True), "saved": True})
 
 
 def stage_action(h, action: str) -> None:
@@ -1179,13 +1177,14 @@ def results_csv(h) -> None:
     rows = state.all_scores(limit=None)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["rank", "name", "username", "student_id", "major",
-                "stage", "mode", "lang", "level", "lines", "score", "win", "outcome", "time_left", "flag", "created_at"])
-    for i, r in enumerate(rows, 1):
-        cells = [i, r.get("name", ""), r.get("username", ""), r.get("student_id", ""),
+    w.writerow(["id", "name", "username", "student_id", "major",
+                "stage", "mode", "lang", "level", "lines", "score", "win", "outcome",
+                "time_left_seconds", "duration_ms", "flag", "created_at"])
+    for r in rows:
+        cells = [r.get("id", ""), r.get("name", ""), r.get("username", ""), r.get("student_id", ""),
                  r.get("major", ""), r.get("stage", ""), r.get("mode", ""), r.get("lang", ""),
                  r.get("level", ""), r.get("lines", ""), r.get("score", ""), r.get("win", ""),
-                 r.get("outcome", ""), r.get("time_left", ""), r.get("flag", ""),
+                 r.get("outcome", ""), r.get("time_left", ""), r.get("duration_ms", ""), r.get("flag", ""),
                  time.strftime("%Y-%m-%d %H:%M", time.localtime(r.get("created_at") or 0))]
         w.writerow([_csv_safe_cell(value) for value in cells])
     return h._send(200, buf.getvalue().encode("utf-8-sig"), "text/csv; charset=utf-8")

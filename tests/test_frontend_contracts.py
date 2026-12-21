@@ -15,8 +15,11 @@ POSTER_CSS = (ROOT / "src/poster.css").read_text(encoding="utf-8")
 QUIZ_CSS = (ROOT / "src/quiz.css").read_text(encoding="utf-8")
 FREE_PLAY_CSS = (ROOT / "src/free_play.css").read_text(encoding="utf-8")
 ADMIN_JS = (ROOT / "src/admin.js").read_text(encoding="utf-8")
+ADMIN_CSS = (ROOT / "src/admin.css").read_text(encoding="utf-8")
 ADMIN_API = (ROOT / "src/admin_api.py").read_text(encoding="utf-8")
+STATE = (ROOT / "src/state.py").read_text(encoding="utf-8")
 SERVER = (ROOT / "src/server.py").read_text(encoding="utf-8")
+BASE_HTML = (ROOT / "base/play-the-game.html").read_text(encoding="utf-8")
 BUILD = (ROOT / "scripts/build.py").read_text(encoding="utf-8")
 README = (ROOT / "README.md").read_text(encoding="utf-8").strip()
 
@@ -168,6 +171,77 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('self.send_header("Cache-Control", "public, max-age=120" if cacheable else "no-store")', SERVER)
         self.assertIn("html = html.replace(\"<body>\", '<body class=\"auth-pending\">', 1)", BUILD)
         self.assertIn('document.body.classList.remove("auth-pending")', ONLINE)
+
+    def test_stage_game_selection_is_dynamic_ordered_and_warns_before_progress_changes(self):
+        self.assertNotIn("FIXED_GAMES", ADMIN_JS)
+        self.assertIn("function selectedStageGames()", ADMIN_JS)
+        self.assertIn("[GAME_ORDER[index], GAME_ORDER[other]]", ADMIN_JS)
+        self.assertIn('data-game-move="up"', ADMIN_JS)
+        self.assertIn("confirm_progress_change", ADMIN_JS)
+        self.assertIn("این مرحله ${fmt(STAGE_PROGRESS.results)} نتیجه", ADMIN_JS)
+        self.assertIn("state.save_active_stage(", ADMIN_API)
+        self.assertIn("ترتیب بازی‌های این مرحله تغییر می‌کند", STATE)
+        self.assertIn('id="stage-editor" hidden', ADMIN_API)
+        for field in ("lang", "level", "time", "shields", "bonus"):
+            self.assertIn(f'id="f-{field}"', ADMIN_API)
+            self.assertIn(f"{field}: ", ADMIN_JS[ADMIN_JS.index("function stageFormBody()"):ADMIN_JS.index("function settingsFormBody()")])
+        self.assertIn('id="btn-open"', ADMIN_API)
+        self.assertIn('id="btn-close"', ADMIN_API)
+        self.assertIn("$('#btn-open').onclick = () => stageAction('open');", ADMIN_JS)
+        self.assertIn("stageAction('close')", ADMIN_JS)
+        self.assertIn('if "open" in b:', ADMIN_API)
+        self.assertIn('"lang": v["lang"], "level": v["level"], "time": v["time"]', ADMIN_API)
+        self.assertIn('"shields": v["shields"], "bonus": v["bonus"]', ADMIN_API)
+
+    def test_player_ready_screen_shows_the_server_issued_stage_settings(self):
+        for element in ("ready-time", "ready-shields", "ready-bonus"):
+            self.assertIn(f'id="{element}"', BASE_HTML)
+        self.assertIn("ready-limits ready-mode-hint", BASE_HTML)
+        self.assertIn('setText("ready-time", payload.practice', QUIZ_CLIENT)
+        self.assertIn('setText("ready-shields", payload.practice', QUIZ_CLIENT)
+        self.assertIn('setText("ready-bonus", payload.practice', QUIZ_CLIENT)
+        self.assertIn("const resumedSeconds = payload.resumed ? payload.progress?.remaining : null", QUIZ_CLIENT)
+        self.assertIn("`${fa(payload.bonus || 0)} ثانیه برای هر پیشرفت تازه`", QUIZ_CLIENT)
+
+    def test_participant_reset_is_disabled_during_open_stage_in_ui_and_database(self):
+        self.assertIn('id="btn-purge-participants" class="btn danger sm" title=', ADMIN_API)
+        self.assertIn("PURGE_CONTEST_OPEN", ADMIN_JS)
+        self.assertIn("refreshPurgeAvailability()", ADMIN_JS)
+        self.assertIn("renderPurgeAvailabilityNotice()", ADMIN_JS)
+        self.assertIn("confirmation: purgeInput.value", ADMIN_JS)
+        self.assertIn("if _active_is_open(cfg):", STATE)
+        self.assertIn('if deleted is None:', ADMIN_API)
+        self.assertIn("return h._fail(\"برای پاک‌سازی، ابتدا مسابقهٔ فعال را ببند\", 409)", ADMIN_API)
+
+    def test_results_label_real_ids_and_distinguish_remaining_time_from_duration(self):
+        self.assertIn("<th>شناسه</th>", ADMIN_API)
+        self.assertIn("<th>زمان باقی‌مانده</th><th>مدت بازی</th>", ADMIN_API)
+        self.assertIn('data-label="شناسه">${fmt(r.id)}', ADMIN_JS)
+        self.assertIn("data-label=\"مدت بازی\"", ADMIN_JS)
+        self.assertIn("s.time_left, s.duration_ms", STATE)
+        self.assertIn("بهترین امتیاز یک بازی", ONLINE)
+        self.assertNotIn("بهترین امتیاز مسابقه", ONLINE)
+
+    def test_mobile_390_layout_contracts_for_sort_game_and_admin(self):
+        compact_sort = QUIZ_CSS[QUIZ_CSS.index("@media(max-width:600px) and (min-height:700px)"):]
+        self.assertIn(".boardwrap.q-sort-active", compact_sort)
+        self.assertIn(".q-list{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)", compact_sort)
+        self.assertIn(".q-tools{display:none!important}", compact_sort)
+        self.assertIn(".q-sort-actions .q-button{min-height:36px", compact_sort)
+        self.assertIn("q-sort-active", QUIZ_CLIENT)
+        self.assertIn("#ptg-admin-root #panel .game-checks{grid-template-columns:1fr}", ADMIN_CSS)
+        self.assertIn(".audit-item .d{grid-column:1/-1}", ADMIN_CSS)
+        self.assertIn("overflow-wrap:anywhere", ADMIN_CSS)
+        self.assertIn("#player-purge-submit:disabled", ADMIN_CSS)
+        self.assertIn("#ptg-admin-root #panel .save-status[hidden]{display:none!important}", ADMIN_CSS)
+
+    def test_dashboard_audit_wrap_zero_and_admin_cancel_buttons_remain_legible(self):
+        self.assertIn("grid-template-columns:max-content max-content minmax(0,1fr)", ADMIN_CSS)
+        self.assertIn("white-space:normal;overflow-wrap:anywhere", ADMIN_CSS)
+        self.assertIn("#ptg-admin-root #panel .stat b", ADMIN_CSS)
+        self.assertIn("#ptg-admin-root #panel :is(.manage-editor,.result-editor) .btn.ghost", ADMIN_CSS)
+        self.assertIn(".admin-confirm-dialog .btn.ghost", ADMIN_CSS)
+        self.assertIn("background:#dcecff", ADMIN_CSS)
 
     def test_readme_contains_only_the_centered_poster(self):
         self.assertEqual(README, '<p align="center"><img src="poster.jpg" alt="PLAY THE GAME poster" width="640"></p>')

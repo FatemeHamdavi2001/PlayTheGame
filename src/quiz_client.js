@@ -176,6 +176,12 @@
     setText("ready-lang", game.language_name || LANG_NAMES[payload.lang] || payload.lang);
     setText("ready-level", game.level_name || String(payload.level));
     setText("ready-count", `${fa(payload.line_count)} واحد`);
+    const resumedSeconds = payload.resumed ? payload.progress?.remaining : null;
+    const visibleSeconds = resumedSeconds == null ? payload.seconds : resumedSeconds;
+    const visibleShields = Math.max(0, Number(payload.shields || 0) - Number(payload.progress?.mistakes || 0));
+    setText("ready-time", payload.practice ? "بدون محدودیت" : `${fa(visibleSeconds)} ثانیه`);
+    setText("ready-shields", payload.practice ? "تمرین" : fa(visibleShields));
+    setText("ready-bonus", payload.practice ? "ندارد" : `${fa(payload.bonus || 0)} ثانیه برای هر پیشرفت تازه`);
     const readyHints = {
       sortlive: "میله‌ها را از چپ به راست بخوان؛ در هر گام، دو خانهٔ مجاور را جابه‌جا کن. خانه‌های راهنما، اولین جفتِ نامرتب را نشان می‌دهند.",
     };
@@ -223,6 +229,9 @@
     Q.eliminated = new Set(); Q.choiceFeedback = null; Q.answerText = ""; Q.currentResponse = null;
     if (window.S) { window.S.mode = "ptg-online"; window.S.running = false; }
     prepareShell();
+    const gameWrap = document.querySelector("#scr-game .boardwrap");
+    gameWrap?.classList.toggle("q-sort-active", Q.game.mode === "sort");
+    if (Q.game.mode === "sort") Q.root?.classList.add("q-mode-sort");
     updateTitle(); updateHud();
     if ($("lose-code")) $("lose-code").style.display = "none";
     if ($("btn-lose-show")) $("btn-lose-show").style.display = "none";
@@ -911,7 +920,7 @@
   /* ---------- بازی ۱: مرتب‌سازی خط‌های کد ---------- */
   function renderSort() {
     const items = Q.data.items || [];
-    const card = panel("ترتیب خط‌ها را با دکمه‌های بالا و پایین اصلاح کن؛ روی هر خط هم می‌توانی برای جابه‌جایی دو خط لمس کنی.");
+    const card = panel("خط‌ها را به ترتیب اجرای برنامه بچین؛ با لمس دو خط جای آن‌ها عوض می‌شود.");
     const list = make("div", "q-list");
     Q.sortOrder ||= items.map((item) => item.id);
     Q.sortSelected ??= null;
@@ -939,8 +948,7 @@
       add(row, tools); add(list, row);
     });
     add(card, list);
-    add(card, make("p", "q-muted", "مرتب‌سازی را با منطق برنامه انجام بده؛ ترتیب اولیه تصادفی است."));
-    const actions = make("div", "q-row");
+    const actions = make("div", "q-row q-sort-actions");
     add(actions, button("بررسی ترتیب", "q-button", verifySort));
     add(card, actions); add(Q.stage, card);
   }

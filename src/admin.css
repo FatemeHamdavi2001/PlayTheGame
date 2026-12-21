@@ -109,13 +109,15 @@ main{padding:22px clamp(12px,3vw,32px) 60px;max-width:1200px;margin-inline:auto}
 .seg button.on{background:var(--ember);color:white}
 .check{display:flex;align-items:center;gap:9px;font-size:.88rem;margin:8px 0 14px;cursor:pointer}
 .check input{width:18px;height:18px;min-height:0;accent-color:var(--violet)}
-.audit{display:grid;gap:6px;max-height:340px;overflow:auto}
-.audit-item{display:flex;gap:8px;align-items:baseline;font-size:.78rem;padding:7px 10px;
+.audit{display:grid;gap:6px;max-height:340px;max-width:100%;min-width:0;overflow-x:hidden;overflow-y:auto}
+.audit-item{display:grid;grid-template-columns:max-content max-content minmax(0,1fr);gap:6px 8px;align-items:start;
+  min-width:0;width:100%;font-size:.78rem;padding:7px 10px;
   background:#f7f6fb;border-radius:0;
   border:1px solid rgba(70,160,255,.22);border-inline-start:2px solid rgba(34,211,255,.4)}
-.audit-item .t{color:var(--muted2);font-family:var(--f-body);font-variant-numeric:tabular-nums;font-size:.72rem;flex:none}
-.audit-item .a{color:var(--cyan);font-weight:700;flex:none}
-.audit-item .d{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.audit-item .t,.audit-item .a,.audit-item .d{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+.audit-item .t{color:var(--muted2);font-family:var(--f-body);font-variant-numeric:tabular-nums;font-size:.72rem}
+.audit-item .a{color:var(--cyan);font-weight:700}
+.audit-item .d{color:var(--muted)}
 .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{width:100%;border-collapse:collapse;font-size:.84rem;min-width:640px}
 th{font-size:.7rem;color:var(--muted2);text-align:right;padding:8px;border-bottom:1px solid var(--line2);font-weight:600}
@@ -389,6 +391,7 @@ td.ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
   border-radius:13px!important;background:rgba(13,34,62,.92)!important;color:#cce7ff!important;
   font-size:.85rem!important;font-weight:800!important;line-height:1.75!important;box-shadow:inset 0 1px rgba(255,255,255,.04)!important
 }
+#ptg-admin-root #panel .save-status[hidden]{display:none!important}
 #ptg-admin-root #panel .save-status[data-state="success"]{border-color:rgba(77,232,176,.48)!important;border-inline-start-color:#4de8b0!important;background:rgba(8,55,48,.72)!important;color:#a8ffdd!important;box-shadow:0 0 22px rgba(77,232,176,.08)!important}
 #ptg-admin-root #panel .save-status[data-state="dirty"]{border-color:rgba(255,200,91,.5)!important;border-inline-start-color:#ffc85b!important;background:rgba(63,43,16,.68)!important;color:#ffe1a0!important}
 #ptg-admin-root #panel .save-status[data-state="saving"]{border-color:rgba(72,221,255,.52)!important;border-inline-start-color:#48ddff!important;background:rgba(8,44,67,.76)!important;color:#a8f1ff!important}
@@ -513,4 +516,25 @@ html, body { scroll-behavior: auto !important; }
 .admin-confirm-buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .admin-confirm-buttons .btn{flex:1 1 150px;min-height:44px}
 .admin-confirm-dialog :is(button,input):focus-visible{outline:2px solid #50ddff;outline-offset:3px}
-@media(max-width:520px){.admin-confirm-buttons{display:grid;grid-template-columns:1fr}.admin-confirm-buttons .btn{width:100%}}
+@media(max-width:520px){
+  .admin-confirm-buttons{display:grid;grid-template-columns:1fr}.admin-confirm-buttons .btn{width:100%}
+  #ptg-admin-root #panel .audit-item{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px}
+  #ptg-admin-root #panel .audit-item .d{grid-column:1/-1}
+  #ptg-admin-root #panel .game-checks{grid-template-columns:1fr}
+}
+
+/* Readable neutral cancel controls on dark admin confirmation surfaces. */
+#ptg-admin-root #panel :is(.manage-editor,.result-editor) .btn.ghost{
+  color:#102b4b!important;background:#dcecff!important;border:1px solid #a8c6e6!important
+}
+#ptg-admin-root #panel :is(.manage-editor,.result-editor) .btn.ghost:hover{
+  color:#071a31!important;background:#c6def8!important;border-color:#83b3e3!important
+}
+.admin-confirm-dialog .btn.ghost{
+  color:#102b4b!important;background:#dcecff!important;border:1px solid #a8c6e6!important
+}
+.admin-confirm-dialog .btn.ghost:hover{color:#071a31!important;background:#c6def8!important;border-color:#83b3e3!important}
+#ptg-admin-root #panel .stat b{
+  min-height:1.3em;color:#7ceaff!important;font-family:'Vazir Code','PTG Game','Vazirmatn',monospace!important;
+  font-variant-numeric:tabular-nums;unicode-bidi:isolate
+}

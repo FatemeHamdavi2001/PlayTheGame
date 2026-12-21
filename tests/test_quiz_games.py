@@ -21,6 +21,7 @@ import tempfile
 import time
 import unittest
 from urllib.error import HTTPError
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 from src import antifraud, practice_games, quiz_games
@@ -337,15 +338,17 @@ class QuizApiTest(unittest.TestCase):
         with sqlite3.connect(database) as con:
             con.execute("UPDATE players SET username=?, major=? WHERE id=?",
                         ("=HYPERLINK(1)", "\t+1+1", profile["id"]))
-            con.execute("""INSERT INTO scores(player_id,name,mode,lang,level,lines,score,win,created_at)
-                            VALUES (?,?,?,?,?,?,?,?,?)""",
-                         (profile["id"], "=1+1", "sort", "js", 2, "3", 100, 0, int(time.time())))
+            con.execute("""INSERT INTO scores(player_id,name,mode,lang,level,lines,score,win,time_left,duration_ms,created_at)
+                            VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                         (profile["id"], "=1+1", "sort", "js", 2, "3", 100, 0, 7, 2345, int(time.time())))
         raw, content_type = self.request("admin/export.csv", token=self.admin, method="GET")
         self.assertIn("text/csv", content_type)
         rows = list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
+        self.assertEqual(rows[0]["id"], "1")
         self.assertEqual(rows[0]["name"], "'=1+1")
         self.assertEqual(rows[0]["username"], "'=HYPERLINK(1)")
         self.assertEqual(rows[0]["major"], "'\t+1+1")
+        self.assertEqual((rows[0]["time_left_seconds"], rows[0]["duration_ms"]), ("7", "2345"))
 
     def test_player_rewards_api_pages_beyond_the_first_hundred(self):
         profile = self.api("profile", token=self.player, method="GET")
@@ -471,8 +474,8 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual(self.api("topics", token=self.player, method="GET")["topics"], profile["badge_names"])
 
     def set_stage(self, mode, stage, **extra):
-        # These tests exercise individual puzzle modes; seed the disposable DB
-        # directly so the public admin API can enforce the official lineup.
+        # These tests exercise individual puzzle modes against a one-game stage
+        # in this test's disposable database.
         body = {"games": [mode], "mode": mode, "stage": stage, "lang": "js", "level": 2,
                 "time": 30, "shields": 2, "bonus": 1, "open": 1,
                 "title": f"مرحلهٔ {stage}", "auto": 0, "start_at": 0, "end_at": 0}
@@ -1142,6 +1145,77 @@ class QuizApiTest(unittest.TestCase):
         self.assertFalse(conflict["ok"])
         self.assertEqual(self.api("admin/active", token=self.admin, method="GET")["stage"]["stage"], 1)
 
+    def test_admin_saves_and_runs_two_games_in_order_and_requires_progress_warning(self):
+        body = {
+            "title": "مرحلهٔ دو بازی", "stage": 186, "games": ["graph", "sort"], "mode": "graph",
+            "lang": "py", "level": 3, "time": 47, "shields": 3, "bonus": 4,
+            "open": 0, "auto": 0,
+        }
+        saved = self.api("admin/active", body, self.admin)["stage"]
+        self.assertEqual((saved["games"], saved["mode"]), (["graph", "sort"], "graph"))
+        self.assertEqual((saved["lang"], saved["level"], saved["time"], saved["shields"], saved["bonus"]),
+                         ("py", 3, 47, 3, 4))
+        self.assertEqual(saved["state"], "closed")
+        admin_stage = self.api("admin/active", token=self.admin, method="GET")["stage"]
+        self.assertEqual(admin_stage["games"], ["graph", "sort"])
+        self.assertIn("progress", admin_stage)
+        self.assertNotIn("progress", self.api("active", token=self.player, method="GET"))
+        self.api("admin/open", {}, self.admin)
+        player_stage = self.api("active", token=self.player, method="GET")
+        self.assertEqual(player_stage["games"], ["graph", "sort"])
+        self.assertEqual((player_stage["state"], player_stage["lang"], player_stage["level"],
+                          player_stage["time"], player_stage["shields"], player_stage["bonus"]),
+                         ("open", "py", 3, 47, 3, 4))
+
+        first = self.api("begin-round", {}, self.player)
+        self.assertEqual((first["mode"], first["game_index"], first["games_total"]), ("graph", 1, 2))
+        self.assertEqual((first["lang"], first["level"], first["seconds"], first["shields"], first["bonus"]),
+                         ("py", 3, 47, 3, 4))
+        first_started = self.api("round-start", {"round_token": first["round_token"]}, self.player)
+        first_private = self.private_for(first["round_id"])["private"]
+        before_bonus = first_started["seconds_left"]
+        partial_path = first_private["paths"][0][:2]
+        earned_bonus = self.api("round-progress", {
+            "round_token": first["round_token"], "response": {"path": partial_path},
+        }, self.player)
+        self.assertEqual((earned_bonus["bonus_added"], earned_bonus["bonus_awarded"]), (1, 1))
+        self.assertGreaterEqual(earned_bonus["remaining"], before_bonus + 2)
+        first_result = self.api("finish-round", {
+            "round_token": first["round_token"], "response": correct_response("graph", first_private),
+        }, self.player)
+        self.assertTrue(first_result["win"])
+        self.assertGreater(first_result["time_left"], body["time"] - 2)
+        self.assertEqual(first_result["score"], 1000 + first_result["time_left"] * 10 + first["line_count"] * 25)
+
+        second = self.api("begin-round", {}, self.player)
+        self.assertEqual((second["mode"], second["game_index"], second["games_total"]), ("sort", 2, 2))
+        self.api("round-start", {"round_token": second["round_token"]}, self.player)
+        second_private = self.private_for(second["round_id"])["private"]
+        second_result = self.api("finish-round", {
+            "round_token": second["round_token"], "response": correct_response("sort", second_private),
+        }, self.player)
+        self.assertTrue(second_result["win"])
+
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            sequence = con.execute(
+                "SELECT mode,game_index,games_total,lang,level,seconds,shields,bonus "
+                "FROM rounds WHERE stage=186 ORDER BY id",
+            ).fetchall()
+            score_count = con.execute("SELECT COUNT(*) FROM scores WHERE stage=186").fetchone()[0]
+        self.assertEqual(sequence, [("graph", 1, 2, "py", 3, 47, 3, 4),
+                                   ("sort", 2, 2, "py", 3, 47, 3, 4)])
+        self.assertEqual(score_count, 2)
+
+        changed = dict(body, games=["sort"], mode="sort")
+        warning = self.api("admin/active", changed, self.admin, status=409)
+        self.assertIn("2 نتیجه", warning["error"])
+        self.assertIn("2 دور", warning["error"])
+        self.assertEqual(self.api("admin/active", token=self.admin, method="GET")["stage"]["games"], ["graph", "sort"])
+        changed["confirm_progress_change"] = True
+        accepted = self.api("admin/active", changed, self.admin)["stage"]
+        self.assertEqual(accepted["games"], ["sort"])
+        self.assertEqual(accepted["progress"]["results"], 2)
+
     def test_post_rate_limit_uses_player_token_from_json_body(self):
         first = self.api("profile", {"player_token": self.player, "bio": "اولین درخواست"})
         self.assertEqual(first["bio"], "اولین درخواست")
@@ -1462,6 +1536,16 @@ class QuizApiTest(unittest.TestCase):
             active = json.loads(con.execute("SELECT value FROM settings WHERE key='active'").fetchone()[0])
             self.assertEqual((active["stage"], active["open"]), (92, 0))
 
+    def test_participant_reset_blocks_an_auto_open_stage_without_an_end_time(self):
+        self.set_stage("sort", 193, auto=1, start_at=int(time.time()) - 60, end_at=0, open=0)
+        self.assertEqual(self.api("admin/active", token=self.admin, method="GET")["stage"]["state"], "open")
+        self.api("admin/participants/reset", {"confirmation": "حذف همه"}, self.admin, status=409)
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            self.assertEqual(con.execute("SELECT COUNT(*) FROM players").fetchone()[0], 1)
+        self.api("admin/close", {}, self.admin)
+        cleared = self.api("admin/participants/reset", {"confirmation": "حذف همه"}, self.admin)
+        self.assertEqual(cleared["deleted"]["players"], 1)
+
     def test_admin_lists_are_paginated_and_csv_is_complete(self):
         now = int(time.time())
         with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
@@ -1491,7 +1575,42 @@ class QuizApiTest(unittest.TestCase):
         self.assertIn("text/csv", ctype)
         csv_lines = raw.decode("utf-8-sig").splitlines()
         self.assertEqual(len(csv_lines), 106)
-        self.assertIn("outcome", csv_lines[0].split(","))
+        headers = csv_lines[0].split(",")
+        self.assertEqual(headers[0], "id")
+        self.assertIn("outcome", headers)
+        self.assertIn("time_left_seconds", headers)
+        self.assertIn("duration_ms", headers)
+
+    def test_admin_player_and_result_search_matches_persian_and_latin_names(self):
+        profile = self.api("profile", token=self.player, method="GET")
+        player_id = profile["id"]
+        now = int(time.time())
+        persian_name = "نازنین حمداوی"
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            con.execute(
+                "UPDATE players SET name=?,first_name=?,last_name=? WHERE id=?",
+                (persian_name, "نازنین", "حمداوی", player_id),
+            )
+            con.execute(
+                """INSERT INTO scores(player_id,name,student_id,mode,lang,level,lines,score,win,outcome,
+                                      time_left,duration_ms,created_at,stage)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (player_id, persian_name, "40123456", "sort", "js", 2, "1/4", 321, 0,
+                 "partial", 11, 2340, now, 188),
+            )
+
+        for term in ("نازنین", "نازنین حمداوی", "Nazanin Hamdavi", "nAzAnIn hAmDaVi"):
+            encoded = quote(term)
+            players = self.api(f"admin/players?search={encoded}", token=self.admin, method="GET")
+            self.assertEqual((players["total"], players["players"][0]["id"]), (1, player_id), term)
+            results = self.api(f"admin/results?search={encoded}", token=self.admin, method="GET")
+            self.assertEqual((results["total"], results["rows"][0]["name"]), (1, persian_name), term)
+        arabic_yeh = self.api(
+            f"admin/players?search={quote('نازنين')}", token=self.admin, method="GET",
+        )
+        self.assertEqual(arabic_yeh["total"], 1)
+        result = self.api("admin/results?stage=188", token=self.admin, method="GET")["rows"][0]
+        self.assertEqual((result["time_left"], result["duration_ms"]), (11, 2340))
 
     def test_admin_result_search_edit_and_audit_reason(self):
         player_id = self.api("profile", token=self.player, method="GET")["id"]

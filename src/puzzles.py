@@ -168,7 +168,7 @@ BUILDERS = {
     "konigsberg": _konigsberg, "schedule": _schedule,
 }
 
-# ترتیب رسمی مسابقه را تغییر نده؛ بازی‌های تمرینی آزاد می‌توانند حالت‌های دیگری داشته باشند.
+# ترکیب آغازین مرحلهٔ تازه؛ برگزارکننده در هر مرحله می‌تواند هر بازی و ترتیبی را ذخیره کند.
 COMPETITION_GAMES = ("sort", "predict", "flash", "graph")
 
 MODE_NAMES = {
