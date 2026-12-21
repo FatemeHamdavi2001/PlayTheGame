@@ -124,7 +124,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
             <option value="1">آسان</option><option value="2" selected>متوسط</option><option value="3">سخت</option>
           </select></div>
           <div class="field"><label>مدت شمارش معکوس (ثانیه)</label><input id="f-time" type="number" min="10" max="60" value="30"></div>
-          <div class="field"><label>تعداد شیلد</label><input id="f-shields" type="number" min="0" max="3" value="1"></div>
+          <div class="field"><label>تعداد شیلد / خطای مجاز</label><input id="f-shields" type="number" min="0" max="3" value="1"><small class="hint">در بازی‌هایی که پاسخ نادرست را جریمه می‌کنند اعمال می‌شود؛ بعضی بازی‌ها امکان تلاش دوباره دارند و شیلد مصرف نمی‌کنند.</small></div>
           <div class="field"><label>پاداش زمان برای پیشرفت تازه (ثانیه)</label><input id="f-bonus" type="number" min="0" max="6" value="2"><small class="hint">به ازای هر پیشرفت تازه‌ای که سرور تأیید کند؛ زمان کل هر دور حداکثر ۶۰ ثانیه است.</small></div>
         </div>
 

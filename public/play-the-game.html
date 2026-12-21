@@ -6371,7 +6371,8 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     setText("hud-level", Q.game?.level_name || "—");
     setText("hud-progress-lbl", "پیشرفت تأییدشده");
     setText("hud-progress", `${fa(Q.serverFixed)}/${fa(Q.payload?.line_count || 0)}`);
-    setText("hud-shields", Q.practice ? "تمرین" : `🛡 ${fa(Q.shields)}`);
+    setText("hud-shields", Q.practice ? "تمرین"
+      : Q.payload?.shields_applicable === false ? "بدون سپر" : `🛡 ${fa(Q.shields)}`);
     const scoreLabel = $("hud-score")?.previousElementSibling;
     if (scoreLabel) scoreLabel.textContent = Q.practice ? "امتیاز تمرین" : (Q.finalized ? "امتیاز نهایی" : "امتیاز سرور");
     setText("hud-score", fa(Q.serverScore));
@@ -6427,7 +6428,8 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
     const visibleSeconds = resumedSeconds == null ? payload.seconds : resumedSeconds;
     const visibleShields = Math.max(0, Number(payload.shields || 0) - Number(payload.progress?.mistakes || 0));
     setText("ready-time", payload.practice ? "بدون محدودیت" : `${fa(visibleSeconds)} ثانیه`);
-    setText("ready-shields", payload.practice ? "تمرین" : fa(visibleShields));
+    setText("ready-shields", payload.practice ? "تمرین"
+      : payload.shields_applicable === false ? "در این بازی مصرف نمی‌شود" : fa(visibleShields));
     setText("ready-bonus", payload.practice ? "ندارد" : `${fa(payload.bonus || 0)} ثانیه برای هر پیشرفت تازه`);
     const readyHints = {
       sortlive: "میله‌ها را از چپ به راست بخوان؛ در هر گام، دو خانهٔ مجاور را جابه‌جا کن. خانه‌های راهنما، اولین جفتِ نامرتب را نشان می‌دهند.",
@@ -6746,7 +6748,8 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
       Q.serverScore = Number(started.score_preview ?? Q.payload.progress?.score_preview ?? Q.serverScore ?? 0);
       Q.responseUnits = Q.serverFixed;
       Q.mistakes = Number(started.mistakes ?? Q.payload.progress?.mistakes ?? 0);
-      Q.serverExhausted = !Q.practice && Q.mistakes > Number(Q.payload.shields || 0);
+      Q.serverExhausted = !Q.practice && Q.payload.shields_applicable !== false
+        && Q.mistakes > Number(Q.payload.shields || 0);
       Q.shields = Q.practice ? 0 : Number(started.shields_left ?? Math.max(0, Number(Q.payload.shields || 0) - Q.mistakes));
       restoreUiState(started.ui_state || Q.payload.ui_state);
       Q.remaining = Q.practice ? 0 : Math.max(0, Math.min(MAX_ROUND_SECONDS, Number(started.seconds_left || 0)));

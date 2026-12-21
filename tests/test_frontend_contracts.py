@@ -199,6 +199,8 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("ready-limits ready-mode-hint", BASE_HTML)
         self.assertIn('setText("ready-time", payload.practice', QUIZ_CLIENT)
         self.assertIn('setText("ready-shields", payload.practice', QUIZ_CLIENT)
+        self.assertIn('payload.shields_applicable === false', QUIZ_CLIENT)
+        self.assertIn('Q.payload?.shields_applicable === false', QUIZ_CLIENT)
         self.assertIn('setText("ready-bonus", payload.practice', QUIZ_CLIENT)
         self.assertIn("const resumedSeconds = payload.resumed ? payload.progress?.remaining : null", QUIZ_CLIENT)
         self.assertIn("`${fa(payload.bonus || 0)} ثانیه برای هر پیشرفت تازه`", QUIZ_CLIENT)

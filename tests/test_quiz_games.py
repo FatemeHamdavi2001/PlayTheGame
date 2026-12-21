@@ -1169,9 +1169,11 @@ class QuizApiTest(unittest.TestCase):
 
         first = self.api("begin-round", {}, self.player)
         self.assertEqual((first["mode"], first["game_index"], first["games_total"]), ("graph", 1, 2))
+        self.assertTrue(first["shields_applicable"])
         self.assertEqual((first["lang"], first["level"], first["seconds"], first["shields"], first["bonus"]),
                          ("py", 3, 47, 3, 4))
         first_started = self.api("round-start", {"round_token": first["round_token"]}, self.player)
+        self.assertTrue(first_started["shields_applicable"])
         first_private = self.private_for(first["round_id"])["private"]
         before_bonus = first_started["seconds_left"]
         partial_path = first_private["paths"][0][:2]
@@ -1189,7 +1191,9 @@ class QuizApiTest(unittest.TestCase):
 
         second = self.api("begin-round", {}, self.player)
         self.assertEqual((second["mode"], second["game_index"], second["games_total"]), ("sort", 2, 2))
-        self.api("round-start", {"round_token": second["round_token"]}, self.player)
+        self.assertFalse(second["shields_applicable"])
+        second_started = self.api("round-start", {"round_token": second["round_token"]}, self.player)
+        self.assertFalse(second_started["shields_applicable"])
         second_private = self.private_for(second["round_id"])["private"]
         second_result = self.api("finish-round", {
             "round_token": second["round_token"], "response": correct_response("sort", second_private),

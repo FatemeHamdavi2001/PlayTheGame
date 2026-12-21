@@ -1376,7 +1376,9 @@ class H(BaseHTTPRequestHandler):
         remaining = (remaining_ms + 999) // 1000
         fixed = max(0, int(round_row.get("fixed") or 0))
         total_units = max(1, int((_private or {}).get("units") or round_row.get("lines") or 1))
-        exhausted = max(0, int(round_row.get("mistakes") or 0)) > max(0, int(round_row.get("shields") or 0))
+        shields_applicable = not isinstance(_private, dict) or mode in quiz_games.SHIELDED_MODES
+        exhausted = (shields_applicable
+                     and max(0, int(round_row.get("mistakes") or 0)) > max(0, int(round_row.get("shields") or 0)))
         score_fixed = min(fixed, total_units - 1) if exhausted else fixed
         score_preview = antifraud.final_score(
             score_fixed, bool(score_fixed >= total_units and not exhausted), remaining, total_units,
@@ -1406,6 +1408,7 @@ class H(BaseHTTPRequestHandler):
             "games_total": max(1, int(round_row.get("games_total") or 1)),
             "lang": str(round_row.get("lang") or "js"), "level": int(round_row.get("level") or 1),
             "seconds": seconds, "shields": max(0, int(round_row.get("shields") or 0)),
+            "shields_applicable": shields_applicable,
             "bonus": bonus, "line_count": max(1, int(round_row.get("lines") or 1)),
             "game": game, "progress": progress, "ui_state": self._ui_state_from_row(round_row),
         }
@@ -1462,7 +1465,9 @@ class H(BaseHTTPRequestHandler):
         fixed = max(0, int(started.get("fixed") or 0))
         total_units = max(1, int(started.get("lines") or 1))
         mistakes = max(0, int(started.get("mistakes") or 0))
-        exhausted = mistakes > max(0, int(started.get("shields") or 0))
+        mode = str(started.get("mode") or "sort")
+        shields_applicable = not isinstance(_private, dict) or mode in quiz_games.SHIELDED_MODES
+        exhausted = shields_applicable and mistakes > max(0, int(started.get("shields") or 0))
         score_fixed = min(fixed, total_units - 1) if exhausted else fixed
         score_preview = antifraud.final_score(
             score_fixed, bool(score_fixed >= total_units and not exhausted), remaining, total_units,
@@ -1470,7 +1475,7 @@ class H(BaseHTTPRequestHandler):
         return self._json({
             "ok": True, "server_now": now, "started_at": int(started["seen_at"]),
             "seconds_left": remaining, "bonus_awarded": int(started.get("bonus_awarded") or 0),
-            "fixed": fixed, "mistakes": mistakes,
+            "fixed": fixed, "mistakes": mistakes, "shields_applicable": shields_applicable,
             "shields_left": max(0, int(started.get("shields") or 0) - mistakes),
             "score_preview": score_preview, "solved": bool(solved_at_ms),
             "ui_state": self._ui_state_from_row(started), "game": public,
