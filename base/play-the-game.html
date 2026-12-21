@@ -4,6 +4,20 @@
 <meta charset="utf-8" />
 <meta name="description" content="PLAY THE GAME — an online university challenge by the Computer Science Association, Malayer University." />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f3f5f7" id="ptg-theme-color" />
+<script>
+(() => {
+  let appearance = "light";
+  try {
+    const saved = localStorage.getItem("ptg.appearance");
+    if (saved === "light" || saved === "dark") appearance = saved;
+    else if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) appearance = "dark";
+  } catch {}
+  document.documentElement.dataset.ptgAppearance = appearance;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = appearance === "dark" ? "#111820" : "#f3f5f7";
+})();
+</script>
 <title>PLAY THE GAME — Computer Science Association, Malayer University</title>
 <link rel="preload" href="/fonts/Lalezar-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/Orbitron-var.woff2" as="font" type="font/woff2" crossorigin>
@@ -759,8 +773,8 @@ p,.hint2,.bl{text-wrap:pretty}
 <div class="overlay" id="ov-win">
   <div class="sheet result-sheet" data-outcome="win">
     <div class="center">
-      <div class="result-emblem" id="result-emblem-win" aria-hidden="true">🏆</div>
-      <div class="big" style="color:var(--green)" id="win-title">🎉 مرتب شد!</div>
+      <div class="result-emblem" id="result-emblem-win" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 4.5-2.5 4.5 2.5-1-9"/></svg></div>
+      <div class="big" style="color:var(--green)" id="win-title">مرتب شد!</div>
       <p id="win-sub">همهٔ <b id="win-count"></b> خط به ترتیب درست چیده شد. این کدِ کامل:</p>
     </div>
     <div class="pre" id="win-code-wrap"><div class="pre" id="win-code"></div></div>
@@ -776,7 +790,7 @@ p,.hint2,.bl{text-wrap:pretty}
 
 <div class="overlay" id="ov-lose">
   <div class="sheet result-sheet center" data-outcome="partial">
-    <div class="result-emblem" id="result-emblem-lose" aria-hidden="true">✨</div>
+    <div class="result-emblem" id="result-emblem-lose" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/></svg></div>
     <div class="big" style="color:var(--red)" id="lose-title">زمان تمام شد!</div>
     <p id="lose-sub">این دور تمام شد؛ پیشرفت تأییدشده‌ات ثبت می‌شود.</p>
     <div class="result-solution"><span>پاسخ و نکتهٔ این دور</span><p id="lose-output"></p></div>

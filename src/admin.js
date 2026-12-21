@@ -11,6 +11,85 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const fmt = (n) => Number(n || 0).toLocaleString('fa-IR');
 const num = (n, suffix = '') => `<span style="font-family:var(--f-body);font-variant-numeric:tabular-nums">${fmt(n)}${suffix}</span>`;
 const pad = (n) => String(n).padStart(2, '0');
+const APPEARANCE_KEY = 'ptg.appearance';
+const ADMIN_ICONS = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
+  moon: '<path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.7 8.7 0 1 0 20.2 15.1Z"/><path d="M16.5 4.5v3m-1.5-1.5h3"/>',
+  eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>',
+  eyeOff: '<path d="m3 3 18 18M10.6 6.2A10.9 10.9 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.1 3.7M6.2 6.2C3.5 7.8 2 12 2 12s3.5 6 10 6c1.2 0 2.3-.2 3.3-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  gift: '<path d="M3 10h18v11H3zM2 6h20v4H2zM12 6v15m0-15H8.8a2.3 2.3 0 1 1 2.3-2.3V6Zm0 0h3.2a2.3 2.3 0 1 0-2.3-2.3V6Z"/>',
+  award: '<circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 4.5-2.5 4.5 2.5-1-9"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  spark: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 12 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>',
+  star: '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/>',
+  gamepad: '<path d="M7 9h10a4 4 0 0 1 3.8 5.2l-1 3.4a2 2 0 0 1-3.2 1l-2.2-1.7h-4.8l-2.2 1.7a2 2 0 0 1-3.2-1l-1-3.4A4 4 0 0 1 7 9Z"/><path d="M8 12v4m-2-2h4m6-1h.01M18 15h.01"/>',
+};
+const adminIcon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ADMIN_ICONS[name] || ADMIN_ICONS.gift}</svg>`;
+function adminAppearance() {
+  try { const saved = localStorage.getItem(APPEARANCE_KEY); if (saved === 'light' || saved === 'dark') return saved; } catch {}
+  return document.documentElement.dataset.ptgAppearance === 'dark' ? 'dark' : 'light';
+}
+function paintAdminAppearance(button, appearance = adminAppearance()) {
+  const dark = appearance === 'dark';
+  button.setAttribute('role', 'switch');
+  button.setAttribute('aria-checked', String(dark));
+  button.setAttribute('aria-label', `تم ${dark ? 'تیره' : 'روشن'}`);
+  button.title = `تم فعلی: ${dark ? 'تیره' : 'روشن'} — برای تغییر لمس کن`;
+  button.innerHTML = `${adminIcon(dark ? 'moon' : 'sun')}<span>${dark ? 'تیره' : 'روشن'}</span>`;
+}
+function applyAdminAppearance(appearance, persist = true) {
+  const selected = appearance === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.ptgAppearance = selected;
+  if (document.body) document.body.dataset.ptgAppearance = selected;
+  if (persist) { try { localStorage.setItem(APPEARANCE_KEY, selected); } catch {} }
+  $$('[data-ptg-appearance-toggle]').forEach((button) => paintAdminAppearance(button, selected));
+  const meta = $('meta[name="theme-color"]');
+  if (meta) meta.content = selected === 'dark' ? '#111820' : '#f3f5f7';
+}
+applyAdminAppearance(adminAppearance(), false);
+document.addEventListener('click', (event) => {
+  if (!event.target.closest?.('[data-ptg-appearance-toggle]')) return;
+  applyAdminAppearance(adminAppearance() === 'dark' ? 'light' : 'dark');
+});
+let passwordVisibilitySequence = 0;
+function installAdminPasswordVisibility(root = document) {
+  root.querySelectorAll?.('input[type="password"]').forEach((input) => {
+    if (input.dataset.ptgPasswordVisibility === 'ready') return;
+    input.dataset.ptgPasswordVisibility = 'ready';
+    if (!input.id) input.id = `ptg-admin-password-${++passwordVisibilitySequence}`;
+    const wrapper = document.createElement('span');
+    wrapper.className = 'ptg-password-control';
+    wrapper.dir = 'ltr';
+    input.parentNode.insertBefore(wrapper, input);
+    wrapper.append(input);
+    const toggle = document.createElement('button');
+    toggle.type = 'button'; toggle.className = 'ptg-password-toggle';
+    toggle.setAttribute('aria-controls', input.id);
+    toggle.setAttribute('aria-pressed', 'false');
+    toggle.setAttribute('aria-label', 'نمایش رمز عبور');
+    toggle.title = 'نمایش رمز عبور'; toggle.innerHTML = adminIcon('eye');
+    toggle.addEventListener('click', () => {
+      const visible = input.type === 'password';
+      input.type = visible ? 'text' : 'password';
+      toggle.setAttribute('aria-pressed', String(visible));
+      toggle.setAttribute('aria-label', visible ? 'پنهان کردن رمز عبور' : 'نمایش رمز عبور');
+      toggle.title = visible ? 'پنهان کردن رمز عبور' : 'نمایش رمز عبور';
+      toggle.innerHTML = adminIcon(visible ? 'eyeOff' : 'eye');
+      input.focus({ preventScroll: true });
+    });
+    wrapper.append(toggle);
+  });
+}
+installAdminPasswordVisibility(document);
+if (document.body && window.MutationObserver) {
+  new MutationObserver((records) => records.forEach((record) => record.addedNodes.forEach((node) => {
+    if (node.nodeType === Node.ELEMENT_NODE) installAdminPasswordVisibility(node);
+  }))).observe(document.body, { childList: true, subtree: true });
+}
+function adminRewardIcon(value) {
+  const icons = { '🎁': 'gift', '🏆': 'award', '✨': 'spark', '🎯': 'target', '🎂': 'star', '🌟': 'star', '💎': 'star', '🎮': 'gamepad' };
+  return adminIcon(icons[String(value || '')] || 'gift');
+}
 const ADMIN_TIME_ZONE = 'Asia/Tehran';
 const adminDateTimeFormat = new Intl.DateTimeFormat('fa-IR', {
   calendar: 'persian', timeZone: ADMIN_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -154,7 +233,7 @@ function updateStageSaveStatus() {
   if (STAGE_SAVED_FORM === null) return;
   const dirty = JSON.stringify(stageFormBody()) !== STAGE_SAVED_FORM;
   inlineSaveStatus('save-msg', dirty ? 'dirty' : 'success', dirty
-    ? '⚠ تغییرات ذخیره‌نشده — برای اعمال آن‌ها «ذخیره» را بزن.'
+    ? 'تغییرات ذخیره‌نشده — برای اعمال آن‌ها «ذخیره» را بزن.'
     : '✓ همهٔ تغییرات ذخیره شده‌اند.');
 }
 
@@ -162,7 +241,7 @@ function updateSettingsSaveStatus() {
   if (SETTINGS_SAVED_FORM === null) return;
   const dirty = JSON.stringify(settingsFormBody()) !== SETTINGS_SAVED_FORM;
   inlineSaveStatus('settings-save-status', dirty ? 'dirty' : 'success', dirty
-    ? '⚠ تغییرات ذخیره‌نشده — برای اعمال آن‌ها «ذخیرهٔ تنظیمات» را بزن.'
+    ? 'تغییرات ذخیره‌نشده — برای اعمال آن‌ها «ذخیرهٔ تنظیمات» را بزن.'
     : '✓ همهٔ تغییرات ذخیره شده‌اند.');
 }
 
@@ -494,25 +573,25 @@ function paintStageNote(stage) {
     const tick = () => {
       const remaining = Math.max(0, Math.ceil(Number(stage.start_at) - (Date.now() + serverOffsetMs) / 1000));
       if (remaining > 0) {
-        note.innerHTML = `⏳ مرحله به‌صورت خودکار در <b>${fmt(Math.floor(remaining / 60))} دقیقه و ${fmt(remaining % 60)} ثانیه</b> باز می‌شود.`;
+        note.innerHTML = `مرحله به‌صورت خودکار در <b>${fmt(Math.floor(remaining / 60))} دقیقه و ${fmt(remaining % 60)} ثانیه</b> باز می‌شود.`;
         return;
       }
-      note.textContent = '⏳ زمان شروع رسیده؛ در حال بررسی وضعیت از سرور…';
+      note.textContent = 'زمان شروع رسیده؛ در حال بررسی وضعیت از سرور…';
       if (STAGE_RECHECKING || Date.now() < STAGE_RECHECK_AFTER) return;
       STAGE_RECHECKING = true;
       STAGE_RECHECK_AFTER = Date.now() + 5000;
       api('/api/admin/active').then((latest) => {
         if (latest?.stage) paintStageNote(latest.stage);
       }).catch(() => {
-        note.textContent = '⚠ زمان شروع رسیده اما تأیید سرور دریافت نشد؛ دوباره تلاش می‌شود.';
+        note.textContent = 'زمان شروع رسیده اما تأیید سرور دریافت نشد؛ دوباره تلاش می‌شود.';
       }).finally(() => { STAGE_RECHECKING = false; });
     };
     tick();
     STAGE_COUNTDOWN_TIMER = setInterval(tick, 1000);
   } else if (stage.state === 'open') {
-    note.textContent = '✅ مرحله باز است — بازیکن‌ها می‌توانند بازی کنند.';
+    note.textContent = 'مرحله باز است — بازیکن‌ها می‌توانند بازی کنند.';
   } else {
-    note.textContent = '🔒 مرحله بسته است.';
+    note.textContent = 'مرحله بسته است.';
   }
 }
 
@@ -602,7 +681,7 @@ async function loadStage() {
   try { d = await api('/api/admin/active'); }
   catch (e) {
     if (requestId !== STAGE_REQUEST_ID) return;
-    inlineSaveStatus('save-msg', 'error', `❌ بارگیری تنظیمات مرحله ناموفق بود: ${e.message}`);
+    inlineSaveStatus('save-msg', 'error', `بارگیری تنظیمات مرحله ناموفق بود: ${e.message}`);
     toast(e.message, 'err');
     return;
   }
@@ -612,7 +691,7 @@ async function loadStage() {
   try { modes = OVERVIEW?.modes || (await api('/api/admin/overview')).modes || {}; }
   catch (e) {
     if (requestId === STAGE_REQUEST_ID) {
-      inlineSaveStatus('save-msg', 'error', `❌ دریافت فهرست بازی‌ها ناموفق بود: ${e.message}`);
+      inlineSaveStatus('save-msg', 'error', `دریافت فهرست بازی‌ها ناموفق بود: ${e.message}`);
       toast(e.message, 'err');
     }
     return;
@@ -644,16 +723,16 @@ async function loadStage() {
 
 async function saveStage() {
   if (STAGE_SAVED_FORM === null) {
-    inlineSaveStatus('save-msg', 'error', '❌ ابتدا باید تنظیمات مرحله از سرور بارگیری شوند.');
+    inlineSaveStatus('save-msg', 'error', 'ابتدا باید تنظیمات مرحله از سرور بارگیری شوند.');
     return toast('بارگیری تنظیمات مرحله هنوز کامل نشده است', 'err');
   }
   const formBody = stageFormBody();
   if (!formBody.games.length) {
-    inlineSaveStatus('save-msg', 'error', '❌ حداقل یک بازی انتخاب کن؛ تغییرات هنوز ذخیره نشده‌اند.');
+    inlineSaveStatus('save-msg', 'error', 'حداقل یک بازی انتخاب کن؛ تغییرات هنوز ذخیره نشده‌اند.');
     return toast('حداقل یک بازی برای مسابقه انتخاب کن', 'err');
   }
   if (SCHED === 'auto' && !$('#f-start').value) {
-    inlineSaveStatus('save-msg', 'error', '❌ تاریخ و ساعت شروع را وارد کن؛ تغییرات هنوز ذخیره نشده‌اند.');
+    inlineSaveStatus('save-msg', 'error', 'تاریخ و ساعت شروع را وارد کن؛ تغییرات هنوز ذخیره نشده‌اند.');
     return toast('تاریخ و ساعت شروع را وارد کن', 'err');
   }
   let confirmProgressChange = false;
@@ -679,7 +758,7 @@ async function saveStage() {
   let savedLabel = false;
   button.disabled = true;
   button.textContent = 'در حال ذخیره…';
-  inlineSaveStatus('save-msg', 'saving', '⏳ در حال ذخیرهٔ تنظیمات مرحله در سرور…');
+  inlineSaveStatus('save-msg', 'saving', 'در حال ذخیرهٔ تنظیمات مرحله در سرور…');
   try {
     const submittedForm = JSON.stringify(formBody);
     const saved = await api('/api/admin/active', body);
@@ -703,7 +782,7 @@ async function saveStage() {
     toast('تنظیمات مرحله ذخیره شد', 'ok');
     loadDash();
   } catch (e) {
-    inlineSaveStatus('save-msg', 'error', `❌ ذخیرهٔ مرحله ناموفق بود: ${e.message} · تغییراتت باقی مانده‌اند.`);
+    inlineSaveStatus('save-msg', 'error', `ذخیرهٔ مرحله ناموفق بود: ${e.message} · تغییراتت باقی مانده‌اند.`);
     toast(e.message, 'err');
   } finally {
     button.disabled = false;
@@ -714,19 +793,19 @@ async function saveStage() {
 
 async function stageAction(act) {
   if (STAGE_SAVED_FORM !== null && JSON.stringify(stageFormBody()) !== STAGE_SAVED_FORM) {
-    inlineSaveStatus('save-msg', 'dirty', '⚠ ابتدا تغییرات ذخیره‌نشده را ذخیره کن، سپس وضعیت مرحله را عوض کن.');
+    inlineSaveStatus('save-msg', 'dirty', 'ابتدا تغییرات ذخیره‌نشده را ذخیره کن، سپس وضعیت مرحله را عوض کن.');
     toast('ابتدا تغییرات ذخیره‌نشدهٔ مرحله را ذخیره کن', 'err');
     return;
   }
   ++STAGE_REQUEST_ID;
-  inlineSaveStatus('save-msg', 'saving', '⏳ در حال به‌روزرسانی وضعیت مسابقه…');
+  inlineSaveStatus('save-msg', 'saving', 'در حال به‌روزرسانی وضعیت مسابقه…');
   try {
     await api('/api/admin/' + act, {});
     toast(act === 'open' ? 'مرحله باز شد' : 'مرحله بسته شد', 'ok');
     await loadStage();
     loadDash();
   } catch (e) {
-    inlineSaveStatus('save-msg', 'error', `❌ به‌روزرسانی وضعیت مرحله ناموفق بود: ${e.message}`);
+    inlineSaveStatus('save-msg', 'error', `به‌روزرسانی وضعیت مرحله ناموفق بود: ${e.message}`);
     toast(e.message, 'err');
   }
 }
@@ -765,7 +844,7 @@ async function loadPlayers() {
       <td class="num" data-label="بهترین" style="color:var(--cyan)">${fmt(p.best)}</td>
       <td class="num" data-label="جوایز">${fmt(p.rewards)}</td>
       <td class="ops">
-        <button class="btn primary sm" data-player-rewards="${p.id}" data-player-name="${esc(p.name)}">🎁 هدیه</button>
+        <button class="btn primary sm" data-player-rewards="${p.id}" data-player-name="${esc(p.name)}">هدیه</button>
         <button class="btn ghost sm" data-player-password="${p.id}" data-player-name="${esc(p.name)}">رمز تازه</button>
         ${p.blocked
           ? `<button class="btn ghost sm" data-pact="unblock" data-pid="${p.id}">آزاد</button>`
@@ -803,7 +882,7 @@ async function loadPlayerRewards() {
       const date = dateTime(reward.created_at);
       const value = reward.value ? `<p class="reward-secret"><b>ارزش / کد:</b> <code dir="auto">${esc(reward.value)}</code></p>` : '';
       const details = `${kindNames[reward.kind] || 'جایزه'} · ${REWARD_TYPE_NAMES[reward.reward_type] || 'سایر'} · ${REWARD_STATUS_NAMES[reward.status] || reward.status} · ${REWARD_DELIVERY_NAMES[reward.delivery_status] || reward.delivery_status}`;
-      return `<article class="admin-reward-row"><span class="admin-reward-icon">${esc(reward.emoji || '🎁')}</span>
+      return `<article class="admin-reward-row"><span class="admin-reward-icon">${adminRewardIcon(reward.emoji)}</span>
         <div class="admin-reward-copy"><b>${esc(reward.title)}</b><p>${esc(reward.message || '')}</p>${value}
         <small>${esc(details)} · ${esc(date)}</small></div>
         <button type="button" class="btn danger sm" data-reward-delete="${Number(reward.id)}" aria-label="حذف جایزهٔ ${esc(reward.title)}">حذف</button></article>`;
@@ -1089,7 +1168,7 @@ async function loadResults() {
       })()}</td>
       <td class="num" data-label="زمان باقی‌مانده">${r.time_left == null ? '—' : num(r.time_left, ' ثانیه')}</td>
       <td class="num" data-label="مدت بازی">${r.duration_ms == null ? '—' : num((Number(r.duration_ms) / 1000).toLocaleString('fa-IR', { maximumFractionDigits: 1 }), ' ثانیه')}</td>
-      <td data-label="پرچم">${r.flag ? `<span class="badge flag" title="${esc(r.flag)}">⚠ تقلب</span>` : '<span class="badge ok">سالم</span>'}</td>
+      <td data-label="پرچم">${r.flag ? `<span class="badge flag" title="${esc(r.flag)}">تقلب</span>` : '<span class="badge ok">سالم</span>'}</td>
       <td class="ops"><button class="btn ghost sm" data-result-action="edit" data-result-id="${r.id}" data-result-score="${r.score}" data-result-win="${Number(r.win) ? 1 : 0}" data-result-outcome="${esc(r.outcome || (Number(r.win) ? 'win' : 'partial'))}" data-result-name="${esc(r.name)}">ویرایش نتیجه</button><button class="btn ghost sm" data-result-action="${r.flag ? 'unflag' : 'flag'}" data-result-id="${r.id}">${r.flag ? 'رفع پرچم' : 'پرچم‌گذاری'}</button><button class="btn danger sm" data-result-action="delete" data-result-id="${r.id}">حذف</button></td>
     </tr>`).join('');
 }
@@ -1175,12 +1254,12 @@ async function loadSettings() {
   let d;
   try { d = await api('/api/admin/settings'); }
   catch (e) {
-    inlineSaveStatus('settings-save-status', 'error', `❌ بارگیری تنظیمات سایت ناموفق بود: ${e.message}`);
+    inlineSaveStatus('settings-save-status', 'error', `بارگیری تنظیمات سایت ناموفق بود: ${e.message}`);
     toast(e.message, 'err');
     return;
   }
   if (!d) {
-    inlineSaveStatus('settings-save-status', 'error', '❌ تنظیمات سایت دریافت نشد. اتصال را بررسی و دوباره تلاش کن.');
+    inlineSaveStatus('settings-save-status', 'error', 'تنظیمات سایت دریافت نشد. اتصال را بررسی و دوباره تلاش کن.');
     return;
   }
   const canonical = settingsBodyFromServer(d.settings || {});
@@ -1196,7 +1275,7 @@ async function saveSettings() {
   let savedLabel = false;
   button.disabled = true;
   button.textContent = 'در حال ذخیره…';
-  inlineSaveStatus('settings-save-status', 'saving', '⏳ در حال ذخیرهٔ تنظیمات سایت در سرور…');
+  inlineSaveStatus('settings-save-status', 'saving', 'در حال ذخیرهٔ تنظیمات سایت در سرور…');
   try {
     const submittedForm = JSON.stringify(body);
     const saved = await api('/api/admin/settings', body);
@@ -1213,7 +1292,7 @@ async function saveSettings() {
     }
     toast('تنظیمات سایت ذخیره شد', 'ok');
   } catch (e) {
-    inlineSaveStatus('settings-save-status', 'error', `❌ ذخیرهٔ تنظیمات ناموفق بود: ${e.message} · تغییراتت باقی مانده‌اند.`);
+    inlineSaveStatus('settings-save-status', 'error', `ذخیرهٔ تنظیمات ناموفق بود: ${e.message} · تغییراتت باقی مانده‌اند.`);
     toast(e.message, 'err');
   } finally {
     button.disabled = false;

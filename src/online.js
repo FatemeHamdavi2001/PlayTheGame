@@ -11,6 +11,133 @@
 
   const API = (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "";
   const PLAYER_SESSION_KEYS = ["player", "name", "sid", "un", "major"];
+  const APPEARANCE_KEY = "ptg.appearance";
+  const ICONS = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
+    moon: '<path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.7 8.7 0 1 0 20.2 15.1Z"/><path d="M16.5 4.5v3m-1.5-1.5h3"/>',
+    person: '<circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
+    board: '<path d="M7 3h10v5a5 5 0 0 1-10 0zM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 3v5m-4 1h8"/>',
+    feedback: '<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    chart: '<path d="M4 19V9m5 10V5m5 14v-7m5 7V3"/>',
+    code: '<path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 14"/>',
+    play: '<path d="m8 5 11 7-11 7z"/>',
+    arrowBack: '<path d="m10 15-5-5 5-5M5 10h8a6 6 0 0 1 6 6v2"/>',
+    gamepad: '<path d="M7 9h10a4 4 0 0 1 3.8 5.2l-1 3.4a2 2 0 0 1-3.2 1l-2.2-1.7h-4.8l-2.2 1.7a2 2 0 0 1-3.2-1l-1-3.4A4 4 0 0 1 7 9Z"/><path d="M8 12v4m-2-2h4m6-1h.01M18 15h.01"/>',
+    brain: '<path d="M12 5.2a3.2 3.2 0 0 0-5.8 1.9A3.5 3.5 0 0 0 5 13a3.3 3.3 0 0 0 3 5.6c.8 1.5 2.4 2.1 4 1.3V5.2Z"/><path d="M12 5.2a3.2 3.2 0 0 1 5.8 1.9A3.5 3.5 0 0 1 19 13a3.3 3.3 0 0 1-3 5.6c-.8 1.5-2.4 2.1-4 1.3M8 9c1.5 0 2.2.8 2.2 2M16 9c-1.5 0-2.2.8-2.2 2M8.5 15c1.2-.2 2.4.4 2.7 1.6m4.3-1.6c-1.2-.2-2.4.4-2.7 1.6"/>',
+    tree: '<path d="M12 3 5 11h4l-3 5h12l-3-5h4l-7-8Zm0 13v5m-4 0h8"/>',
+    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Zm0 0V21m4-14h8m-8 4h8"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    gift: '<path d="M3 10h18v11H3zM2 6h20v4H2zM12 6v15m0-15H8.8a2.3 2.3 0 1 1 2.3-2.3V6Zm0 0h3.2a2.3 2.3 0 1 0-2.3-2.3V6Z"/>',
+    star: '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/>',
+    award: '<circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 4.5-2.5 4.5 2.5-1-9"/>',
+    shield: '<path d="M12 3 20 6v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/>',
+    spark: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 12 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>',
+    leaf: '<path d="M20 4c-8 0-14 3.2-14 9a6 6 0 0 0 6 6c5.8 0 8-6.5 8-15Z"/><path d="M4 21c2.2-5.1 6.4-8.6 12-11"/>',
+    orbit: '<circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="9" ry="4.5" transform="rotate(-35 12 12)"/><path d="M5 18.5 19 5.5"/>',
+    flask: '<path d="M9 3h6m-5 0v6l-5.5 9.3A2.5 2.5 0 0 0 6.6 22h10.8a2.5 2.5 0 0 0 2.1-3.7L14 9V3m-5 12h6"/>',
+    laptop: '<rect x="4" y="4" width="16" height="12" rx="1.5"/><path d="M2 20h20l-2-4H4l-2 4Z"/>',
+    camera: '<path d="M4 7h3l1.5-2h7L17 7h3v13H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>',
+    eyeOff: '<path d="m3 3 18 18M10.6 6.2A10.9 10.9 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.1 3.7M6.2 6.2C3.5 7.8 2 12 2 12s3.5 6 10 6c1.2 0 2.3-.2 3.3-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    robot: '<rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M8.5 12h.01M15.5 12h.01M9 16h6"/><circle cx="12" cy="3" r="1"/>',
+    rocket: '<path d="M12 21c-2-2-2-5-2-7l2-3 2 3c0 2 0 5-2 7ZM12 3c3 2 5 5 5 9l-3 3h-4l-3-3c0-4 2-7 5-9Z"/><path d="m7 12-3 2-1 4 5-2m9-4 3 2 1 4-5-2"/>',
+    paw: '<circle cx="7" cy="7" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="17" cy="7" r="2"/><path d="M5 15c1.5-3 3.5-4 7-4s5.5 1 7 4c1.2 2.5-.5 5-3 5-1.2 0-2.5-.8-4-.8s-2.8.8-4 .8c-2.5 0-4.2-2.5-3-5Z"/>',
+    bolt: '<path d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z"/>',
+    headphones: '<path d="M3 13v-1a9 9 0 0 1 18 0v1m-18 0v5a2 2 0 0 0 2 2h2v-8H5a2 2 0 0 0-2 1Zm18 0v5a2 2 0 0 1-2 2h-2v-8h2a2 2 0 0 1 2 1Z"/>',
+    coffee: '<path d="M4 9h13v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V9Zm13 2h2a2 2 0 0 1 0 4h-2M7 3v3m4-3v3m4-3v3"/>',
+  };
+  const ptgIcon = (name, className = "") => `<svg${className ? ` class="${className}"` : ""} viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name] || ICONS.spark}</svg>`;
+  window.PTGIcon = ptgIcon;
+
+  function currentAppearance() {
+    try {
+      const saved = localStorage.getItem(APPEARANCE_KEY);
+      if (saved === "light" || saved === "dark") return saved;
+    } catch {}
+    return document.documentElement.dataset.ptgAppearance === "dark" ? "dark" : "light";
+  }
+  function paintAppearanceControl(button, appearance = currentAppearance()) {
+    const isDark = appearance === "dark";
+    button.setAttribute("role", "switch");
+    button.setAttribute("aria-checked", String(isDark));
+    button.setAttribute("aria-label", `تم ${isDark ? "تیره" : "روشن"}`);
+    button.title = `تم فعلی: ${isDark ? "تیره" : "روشن"} — برای تغییر لمس کن`;
+    button.innerHTML = `${ptgIcon(isDark ? "moon" : "sun")}<span>${isDark ? "تیره" : "روشن"}</span>`;
+  }
+  function applyAppearance(appearance, persist = true) {
+    const selected = appearance === "dark" ? "dark" : "light";
+    document.documentElement.dataset.ptgAppearance = selected;
+    if (document.body) document.body.dataset.ptgAppearance = selected;
+    if (persist) {
+      try { localStorage.setItem(APPEARANCE_KEY, selected); } catch {}
+    }
+    document.querySelectorAll("[data-ptg-appearance-toggle]").forEach(button => paintAppearanceControl(button, selected));
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = selected === "dark" ? "#111820" : "#f3f5f7";
+    return selected;
+  }
+  function createAppearanceControl(extraClass = "") {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `ptg-appearance-toggle${extraClass ? ` ${extraClass}` : ""}`;
+    button.dataset.ptgAppearanceToggle = "true";
+    paintAppearanceControl(button);
+    return button;
+  }
+  window.PTGCreateAppearanceControl = createAppearanceControl;
+  applyAppearance(currentAppearance(), false);
+  document.addEventListener("click", event => {
+    const button = event.target.closest?.("[data-ptg-appearance-toggle]");
+    if (!button) return;
+    applyAppearance(currentAppearance() === "dark" ? "light" : "dark");
+  });
+
+  let passwordToggleSequence = 0;
+  function installPasswordVisibilityControls(root = document) {
+    root.querySelectorAll?.('input[type="password"]').forEach(input => {
+      if (input.dataset.ptgPasswordVisibility === "ready") return;
+      input.dataset.ptgPasswordVisibility = "ready";
+      if (!input.id) input.id = `ptg-password-${++passwordToggleSequence}`;
+      const wrapper = document.createElement("span");
+      wrapper.className = "ptg-password-control";
+      wrapper.dir = "ltr";
+      const parent = input.parentNode;
+      parent.insertBefore(wrapper, input);
+      wrapper.append(input);
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "ptg-password-toggle";
+      toggle.setAttribute("aria-controls", input.id);
+      toggle.setAttribute("aria-pressed", "false");
+      toggle.setAttribute("aria-label", "نمایش رمز عبور");
+      toggle.title = "نمایش رمز عبور";
+      toggle.innerHTML = ptgIcon("eye");
+      toggle.addEventListener("click", () => {
+        const visible = input.type === "password";
+        input.type = visible ? "text" : "password";
+        toggle.setAttribute("aria-pressed", String(visible));
+        toggle.setAttribute("aria-label", visible ? "پنهان کردن رمز عبور" : "نمایش رمز عبور");
+        toggle.title = visible ? "پنهان کردن رمز عبور" : "نمایش رمز عبور";
+        toggle.innerHTML = ptgIcon(visible ? "eyeOff" : "eye");
+        input.focus({ preventScroll: true });
+      });
+      wrapper.append(toggle);
+    });
+  }
+  window.PTGInstallPasswordVisibilityControls = installPasswordVisibilityControls;
+  installPasswordVisibilityControls(document);
+  if (document.body && window.MutationObserver) {
+    new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+      if (node.nodeType === Node.ELEMENT_NODE) installPasswordVisibilityControls(node);
+    }))).observe(document.body, { childList: true, subtree: true });
+  }
+  window.PTGCreateSiteFooter = () => {
+    const footer = document.createElement("footer");
+    footer.className = "ptg-site-footer";
+    footer.innerHTML = '<span><b>PLAY THE GAME</b></span><span>انجمن علمی علوم کامپیوتر · دانشگاه ملایر</span>';
+    return footer;
+  };
   const PRACTICE_TOKEN_KEY = "ptg.practiceToken";
   const PENDING_FINISH_KEY = "ptg.finishPending";
   const PLAYER_AUTH_ERRORS = new Set([
@@ -257,9 +384,9 @@
     el.id = "ov-login";
     el.innerHTML = `
       <main class="access-card">
-        <div class="access-art"><div class="login-brand" dir="ltr">PLAY THE GAME!</div>
-          <img src="/assets/lobby.webp" alt="" width="640" height="640" decoding="async"></div>
+        <div class="access-art"><div class="login-brand" dir="ltr">PLAY THE GAME</div></div>
         <div class="access-form">
+        <div class="access-toolbar"><span>حساب کاربری</span><span id="ptg-access-theme"></span></div>
         <p id="site-auth-subtitle" style="color:var(--muted);font-size:.82em;text-align:center;margin:.2em 0 .7em"></p>
         <div style="display:flex;gap:8px;margin:14px 0 6px">
           <button class="btn small" id="tab-login" style="flex:1">ورود</button>
@@ -301,7 +428,7 @@
         </form>
 
         <div id="lg-err" style="color:#ff7a9a;font-size:.85em;min-height:1.4em;margin-top:10px;text-align:center"></div>
-        <p class="access-signature"><span>انجمن علمی علوم کامپیوتر</span></p>
+        <footer class="ptg-site-footer access-footer"><span><b>PLAY THE GAME</b></span><span>انجمن علمی علوم کامپیوتر · دانشگاه ملایر</span></footer>
         <p class="access-feedback-note">برای ارسال بازخورد، پس از ورود از دکمهٔ «بازخورد» استفاده کن.</p>
         <p class="access-credit">
           <span>طراح</span><span class="access-credit-separator" aria-hidden="true">·</span>
@@ -310,10 +437,11 @@
             <span>GitHub</span>
           </a>
         </p>
-        <div class="access-buddy" aria-hidden="true"><span class="buddy-antenna"></span><span class="buddy-head"><i></i><i></i><b>⌣</b></span><span class="buddy-cheek left"></span><span class="buddy-cheek right"></span></div>
         </div>
       </main>`;
     document.body.appendChild(el);
+    el.querySelector("#ptg-access-theme").append(createAppearanceControl());
+    installPasswordVisibilityControls(el);
     if (SITE_INFO) applySiteSettings(SITE_INFO);
 
     // Escape فرم را نمی‌بندد
@@ -574,7 +702,17 @@
       localStorage.removeItem(PRACTICE_TOKEN_KEY);
       clearPendingFinish();
     }
-    document.querySelectorAll('input[type="password"]').forEach((input) => { input.value = ""; });
+    document.querySelectorAll('input[type="password"], input[data-ptg-password-visibility="ready"]').forEach((input) => {
+      input.value = "";
+      input.type = "password";
+      const toggle = input.closest(".ptg-password-control")?.querySelector(".ptg-password-toggle");
+      if (toggle) {
+        toggle.setAttribute("aria-pressed", "false");
+        toggle.setAttribute("aria-label", "نمایش رمز عبور");
+        toggle.title = "نمایش رمز عبور";
+        toggle.innerHTML = ptgIcon("eye");
+      }
+    });
   }
 
   function saveSession(d, remember = false) {
@@ -848,9 +986,10 @@
     const page = document.createElement("main");
     page.className = "member-page";
     page.id = id;
-    page.innerHTML = `<header><h1></h1><button id="btn-back-home">بازگشت به مسابقه</button></header>`;
+    page.innerHTML = `<header><h1></h1><div class="member-head-actions"><span class="ptg-appearance-slot"></span><button id="btn-back-home" type="button">بازگشت به مسابقه</button></div></header>`;
     page.querySelector("h1").textContent = title;
-    page.querySelector("button").onclick = home;
+    page.querySelector("#btn-back-home").onclick = home;
+    page.querySelector(".ptg-appearance-slot").append(createAppearanceControl());
     setup.append(page);
     setup.scrollTop = 0;
     return page;
@@ -868,7 +1007,7 @@
     const page = sectionPage("جدول افتخار", "rankings");
     const card = document.createElement("section");
     card.className = "member-card";
-    page.append(card);
+    page.append(card, window.PTGCreateSiteFooter());
     card.textContent = "در حال دریافت نتایج…";
     const rows = await leaderboard();
     if (!rows?.length) {
@@ -879,7 +1018,7 @@
     rows.forEach((row, i) => {
       const line = document.createElement("div");
       line.className = "rank-row";
-      const rank = ["🥇", "🥈", "🥉"][i] || (i + 1).toLocaleString("fa-IR");
+      const rank = (i + 1).toLocaleString("fa-IR");
       for (const value of [rank, row.name, row.lines, Number(row.score || 0).toLocaleString("fa-IR")]) {
         const cell = document.createElement("span");
         cell.textContent = value;
@@ -899,7 +1038,7 @@
     el.innerHTML = `
       <section class="feedback-sheet" role="dialog" aria-modal="true" aria-labelledby="feedback-title" tabindex="-1">
         <header><div><span class="feedback-kicker">صدای تو مهم است</span><h2 id="feedback-title">بازخورد برای برگزارکننده</h2></div>
-          <button type="button" class="feedback-close" aria-label="بستن">×</button></header>
+          <div class="feedback-head-actions"><span class="ptg-appearance-slot"></span><button type="button" class="feedback-close" aria-label="بستن">×</button></div></header>
         <p class="feedback-intro">ایده، انتقاد یا گزارش باگت را بنویس؛ پیام با نام حسابت به پنل مدیریت می‌رسد.</p>
         <form id="feedback-form">
           <label for="feedback-kind">موضوع پیام</label>
@@ -912,6 +1051,7 @@
         </form>
       </section>`;
     document.body.appendChild(el);
+    el.querySelector(".ptg-appearance-slot").append(createAppearanceControl());
     const form = el.querySelector("#feedback-form");
     const text = el.querySelector("#feedback-message");
     const count = el.querySelector("#feedback-count");
@@ -1001,7 +1141,7 @@
     document.getElementById("act-played").hidden = true;
     if (a.state === "soon" && a.starts_in > 0) {
       if (openEl) { openEl.textContent = "به‌زودی"; openEl.style.color = "#7841bc"; }
-      if (btn) { btn.disabled = true; btn.textContent = "منتظر شروع باش ⏳"; }
+      if (btn) { btn.disabled = true; btn.textContent = "در انتظار شروع…"; }
       if (cd) { cd.hidden = false; startCountdown(cd, a.now + a.starts_in); }
     } else if (a.open) {
       if (openEl) { openEl.textContent = "فعال"; openEl.style.color = "#08785b"; }
@@ -1030,7 +1170,7 @@
         chip.hidden = !d.games_played;
         chip.textContent = d.games_total > 1
           ? `پیشرفت مسابقه: ${d.games_played} از ${d.games_total} بازی · امتیاز ثبت‌شده: ${Number(d.score || 0).toLocaleString("fa-IR")}`
-          : (d.games_played ? `امتیاز ثبت‌شده: ${Number(d.score || 0).toLocaleString("fa-IR")}${d.win ? " · برنده 🏆" : ""}` : "");
+          : (d.games_played ? `امتیاز ثبت‌شده: ${Number(d.score || 0).toLocaleString("fa-IR")}${d.win ? " · برنده" : ""}` : "");
       }
       if (d.played) {
         if (btn) { btn.disabled = true; btn.textContent = "همهٔ بازی‌ها ثبت شد ✓"; }
@@ -1219,12 +1359,13 @@
     tehranClock.setAttribute("aria-label", "تاریخ شمسی و ساعت به وقت تهران");
     tehranClock.setAttribute("aria-live", "off");
     tehranClock.innerHTML = `<time id="ptg-tehran-date"></time><time id="ptg-tehran-time" dir="ltr"></time><span class="lobby-clock-zone">تهران</span>`;
+    tehranClock.append(createAppearanceControl());
     nav.append(tehranClock);
     const tehranDateFormat = new Intl.DateTimeFormat("fa-IR", {
       calendar: "persian", timeZone: "Asia/Tehran", year: "numeric", month: "long", day: "numeric",
     });
     const tehranTimeFormat = new Intl.DateTimeFormat("fa-IR", {
-      timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+      timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
     });
     const paintTehranClock = () => {
       const now = new Date();
@@ -1234,7 +1375,7 @@
       tehranClock.querySelectorAll("time").forEach((element) => { element.dateTime = iso; });
     };
     paintTehranClock();
-    window.setInterval(paintTehranClock, 1000);
+    window.setInterval(paintTehranClock, 30_000);
     nav.querySelector("#btn-profile").onclick = () => window.PTGOpenProfile();
     nav.querySelector("#btn-feedback").onclick = openFeedback;
     const main = document.createElement("main");
@@ -1243,34 +1384,27 @@
       <h1 class="lobby-title">آمادهٔ <span>رقابتی؟</span></h1>
       <p id="site-subtitle" class="lobby-subtitle"></p>
       <section id="today-card" aria-labelledby="act-mode">
-        <img class="lobby-art" src="/assets/lobby.webp" alt="" width="640" height="640" decoding="async" loading="lazy">
         <div class="lobby-details">
         <div class="lobby-state"><span id="act-stage"></span><span id="act-open" role="status">در حال دریافت مرحله…</span></div>
         <h2 id="act-mode"></h2>
         <div id="act-games" class="lobby-games" aria-label="بازی‌های مسابقه"></div>
         <div class="lobby-facts">
           <span><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="9"/><path d="M12 8v5l3 2M10 1h4"/></svg><b id="act-time"></b></span>
-          <span><svg viewBox="0 0 24 24"><path stroke-width="4" d="M5 19v-4m7 4V9m7 10V4"/></svg><b id="act-level"></b></span>
+          <span><svg viewBox="0 0 24 24"><path stroke-width="2" d="M5 19v-4m7 4V9m7 10V4"/></svg><b id="act-level"></b></span>
           <span dir="ltr"><svg viewBox="0 0 24 24"><path d="M6 7l-5 5 5 5M18 7l5 5-5 5M14 4l-4 16"/></svg><b id="act-lang"></b></span>
         </div>
         <div id="act-countdown" hidden></div><div id="act-played" hidden></div>
         <button id="btn-play-now" disabled>شروع مسابقه</button>
         </div>
       </section>
-      <section class="learning-preview" aria-labelledby="learning-title">
-        <div class="learning-icon" aria-hidden="true">⌘</div>
-        <div class="learning-copy"><span class="learning-kicker">هر امتیاز، یک جایگاه در رقابت</span><h2 id="learning-title">فکر کن. حل کن. بدرخش.</h2>
-          <p>مأموریت فعال را انتخاب کن، راه‌حل را با سرور ثبت کن و جایگاهت را در جدول افتخار بالا ببر.</p></div>
-        <span class="learning-soon">LIVE · مسابقه</span>
-      </section>
       <section class="learning-preview practice-preview" aria-labelledby="free-play-title-card">
-        <div class="learning-icon" aria-hidden="true">⌘</div>
-        <div class="learning-copy"><span class="learning-kicker">FREE PLAY · بدون رتبه</span><h2 id="free-play-title-card">بازی آزاد</h2>
-          <p>یکی از بازی‌های الگوریتمی یا محاسباتی را بدون زمان مسابقه تمرین کن؛ امتیاز و رکورد تمرین جدا ذخیره می‌شوند.</p></div>
-        <button id="btn-open-free-play" class="learning-soon practice-action" type="button">انتخاب بازی</button>
+        <div class="learning-icon" aria-hidden="true">${ptgIcon("gamepad")}</div>
+        <div class="learning-copy"><span class="learning-kicker">تمرین بدون رتبه</span><h2 id="free-play-title-card">بازی آزاد</h2>
+          <p>بازی‌های الگوریتمی و محاسباتی را بدون زمان مسابقه تمرین کن؛ امتیاز تمرین از جدول جداست.</p></div>
+        <button id="btn-open-free-play" class="practice-action" type="button">انتخاب بازی</button>
       </section>
       <section class="learning-preview learning-coming-soon" aria-labelledby="learning-coming-title">
-        <div class="learning-icon" aria-hidden="true">✦</div>
+        <div class="learning-icon" aria-hidden="true">${ptgIcon("book")}</div>
         <div class="learning-copy"><span class="learning-kicker">مسیرهای آموزشی</span><h2 id="learning-coming-title">یادگیری</h2>
           <p>درس‌های کوتاه و تمرین‌های مرحله‌به‌مرحله برای ساختن مهارت‌های تازه در راه‌اند.</p></div>
         <span class="learning-soon">به‌زودی</span>
@@ -1278,6 +1412,7 @@
     // Keep the engine's setup controls mounted, but out of the lobby.
     for (const child of setup.children) child.style.display = "none";
     setup.append(nav, main);
+    main.append(window.PTGCreateSiteFooter());
     applySiteSettings(SITE_INFO);
     main.querySelector("#btn-play-now").onclick = startTodayRound;
     main.querySelector("#btn-open-free-play").onclick = openFreePlayDialog;
@@ -1478,7 +1613,7 @@
       stopTimers(); stopFlash();
       const title = document.getElementById("win-title");
       const sub = document.getElementById("win-sub");
-      if (title) title.textContent = res.win ? "🎉 مرتب شد!" : "پایان دور";
+      if (title) title.textContent = res.win ? "مرتب شد!" : "پایان دور";
       if (sub) sub.textContent =
         `${ON.playerName}${ON.studentId ? " · " + ON.studentId : ""} — امتیاز سرور: ${res.score} · خط‌های درست: ${res.correct_lines}/${res.total_lines} · ${progress ? `${progress.games_played} از ${progress.games_total} بازی ثبت شد؛ مجموع ${Number(progress.score || 0).toLocaleString("fa-IR")}` : "نتیجه ذخیره شد"}`;
       // کدِ کامل + خروجی — همان چیزی که خروجیِ مورد انتظار بود
@@ -1621,11 +1756,11 @@
   const API = (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "";
   const ON = window.PTG_ON || {};
   const PROFILE_THEMES = [
-    { id: "brand", label: "آبی نئونی", detail: "تم اصلی سایت" },
-    { id: "violet", label: "بنفش کهکشانی", detail: "نئون بنفش و صورتی" },
-    { id: "ocean", label: "اقیانوس", detail: "آبی و سبز دریایی" },
-    { id: "mint", label: "سبز نعنایی", detail: "سبز و فیروزه‌ای" },
-    { id: "sunset", label: "غروب آفتاب", detail: "کهربایی و مرجانی" },
+    { id: "brand", label: "آبی", detail: "پالت اصلی" },
+    { id: "violet", label: "بنفش", detail: "بنفش و سرخابی" },
+    { id: "ocean", label: "اقیانوسی", detail: "فیروزه‌ای و آبی" },
+    { id: "mint", label: "نعنایی", detail: "سبز و فیروزه‌ای" },
+    { id: "sunset", label: "مرجانی", detail: "نارنجی و مرجانی" },
   ];
   const PROFILE_THEME_IDS = new Set(PROFILE_THEMES.map(theme => theme.id));
 
@@ -1639,15 +1774,45 @@
   /* ---------- دکمهٔ «پروفایل» در هدر ---------- */
   function me() { return { name: ON.playerName || "", username: ON.username || "", major: ON.major || "" }; }
 
+  const LEGACY_AVATAR_ICONS = {
+    "👾": "gamepad", "🕹️": "gamepad", "🎮": "gamepad", "🤖": "robot",
+    "🚀": "rocket", "🛸": "orbit", "🧑‍🚀": "orbit", "🛰️": "orbit",
+    "🧙": "spark", "🧝": "spark", "🦸": "award", "🥷": "person",
+    "👨‍💻": "code", "👩‍💻": "code", "🧑‍💻": "code",
+    "👨‍🔬": "flask", "👩‍🔬": "flask", "🧑‍🔬": "flask",
+    "🦊": "paw", "🐺": "paw", "🐱": "paw", "🐈‍⬛": "paw", "🐼": "paw",
+    "🐸": "paw", "🐙": "paw", "🐉": "spark", "🦄": "spark", "🦋": "leaf",
+    "🦈": "paw", "🦖": "paw", "🦉": "paw", "🦝": "paw", "🦦": "paw",
+    "🐨": "paw", "🦁": "paw", "🐯": "paw", "🐧": "paw", "🐢": "paw",
+    "🐬": "paw", "🦜": "paw", "🐳": "paw", "🪼": "paw",
+    "🪐": "orbit", "🌙": "moon", "⭐": "star", "☄️": "orbit",
+    "⚡": "bolt", "🔥": "spark", "💎": "star", "🔮": "orbit",
+    "🧠": "brain", "🧪": "flask", "🧬": "flask", "🧩": "target",
+    "🎲": "target", "🎯": "target", "🏆": "award", "👑": "award",
+    "🎧": "headphones", "🎨": "spark", "🎤": "spark", "🔭": "orbit",
+    "☕": "coffee", "🍀": "leaf", "🪄": "spark", "🧸": "paw",
+  };
+  const AVATAR_ICON_ALIASES = {
+    developer: "code", scientist: "flask", animal: "paw",
+    headphone: "headphones", palette: "spark", telescope: "orbit",
+  };
+
   function renderAvatar(el, player) {
-    if (player.avatar?.startsWith("data:image/")) {
+    const value = String(player.avatar || "");
+    if (value.startsWith("data:image/")) {
       const img = new Image();
       img.alt = "";
-      img.src = player.avatar;
+      img.src = value;
       el.replaceChildren(img);
-    } else {
-      el.textContent = player.avatar || (player.first_name || player.name || "؟").trim().slice(0, 2);
+      return;
     }
+    const savedIconName = value.startsWith("avatar:") ? value.slice("avatar:".length) : LEGACY_AVATAR_ICONS[value];
+    const iconName = AVATAR_ICON_ALIASES[savedIconName] || savedIconName;
+    if (iconName && window.PTGIcon) {
+      el.innerHTML = window.PTGIcon(ICONS[iconName] ? iconName : "person");
+      return;
+    }
+    el.textContent = (player.first_name || player.name || "؟").trim().slice(0, 2);
   }
 
   function paintProfileButton(player) {
@@ -1675,12 +1840,19 @@
   }
 
   /* ---------- صفحهٔ پروفایل ---------- */
-  const BADGE_ICONS = { gold: "🥇", silver: "🥈", bronze: "🥉" };
+  const BADGE_ICONS = { gold: "award", silver: "award", bronze: "award" };
+  function rewardIcon(value) {
+    const icons = {
+      "🎁": "gift", "🏆": "award", "✨": "spark", "🎯": "target",
+      "🎂": "star", "🌟": "star", "💎": "star", "🎮": "gamepad",
+    };
+    return window.PTGIcon(icons[String(value || "")] || "gift");
+  }
 
   function badgeOf(row) {
     if (!row || Number(row.wins || 0) < 1) return null;
-    if (row.wins >= 3) return { key: "gold", label: `${row.wins} برد — استاد این موضوع`, icon: "🥇" };
-    return { key: "bronze", label: `${row.wins} برد`, icon: "🥉" };
+    if (row.wins >= 3) return { key: "gold", label: `${row.wins} برد — استاد این موضوع`, icon: window.PTGIcon(BADGE_ICONS.gold) };
+    return { key: "bronze", label: `${row.wins} برد`, icon: window.PTGIcon(BADGE_ICONS.bronze) };
   }
 
   function esc(v) {
@@ -1690,6 +1862,8 @@
   function shell(html) {
     const el = window.PTG_API.sectionPage("پروفایل من", "ov-profile");
     el.insertAdjacentHTML("beforeend", `<section class="member-card pf-sheet">${html}</section>`);
+    el.append(window.PTGCreateSiteFooter());
+    window.PTGInstallPasswordVisibilityControls?.(el);
     return el;
   }
 
@@ -1712,7 +1886,7 @@
       <p id="pf-bio-display" class="pf-bio-display" hidden></p>
       <div class="pf-stats" id="pf-stats"></div>
       <fieldset class="pf-theme-field pf-theme-feature">
-        <legend>🎨 تم زمین بازی</legend>
+        <legend>رنگ‌بندی بازی</legend>
         <p class="pf-field-hint">رنگ دلخواهت را انتخاب کن؛ تغییر فوراً پیش‌نمایش و خودکار ذخیره می‌شود.</p>
         <div class="pf-theme-grid" id="pf-theme-grid" aria-label="انتخاب تم بازی"></div>
         <p id="pf-theme-status" class="pf-field-hint" role="status" aria-live="polite">در حال دریافت تم حساب…</p>
@@ -1744,7 +1918,7 @@
             <div class="pf-avrow" id="pf-avrow" aria-label="انتخاب آواتار"></div>
             <div class="pf-upload-row">
               <input id="pf-avatar-upload" class="pf-file-input" type="file" accept="image/png,image/jpeg,image/webp">
-              <label for="pf-avatar-upload" class="pf-upload-btn">📷 بارگذاری تصویر دلخواه</label>
+              <label for="pf-avatar-upload" class="pf-upload-btn">بارگذاری تصویر دلخواه</label>
               <span id="pf-avatar-status" class="pf-field-hint">PNG، JPG یا WebP · حداکثر ۸ مگابایت؛ تصویر پیش از ارسال کوچک می‌شود.</span>
             </div>
           </div>
@@ -1836,7 +2010,7 @@
       .sort((a, b) => (b[1].wins - a[1].wins) || (b[1].best_score - a[1].best_score));
     const box = el.querySelector("#pf-badges");
     const medalNames = { 1: "طلایی", 2: "نقره‌ای", 3: "برنزی" };
-    const medalIcons = { 1: "🥇", 2: "🥈", 3: "🥉" };
+    const medalIcons = { 1: window.PTGIcon("award"), 2: window.PTGIcon("award"), 3: window.PTGIcon("award") };
     const faNumber = (value) => Number(value || 0).toLocaleString("fa-IR");
     box.innerHTML = rows.length ? rows.map(([mode, row]) => {
       const bg = badgeOf(row);
@@ -1848,9 +2022,9 @@
         medals.push(`<span class="pf-medal ${["", "gold", "silver", "bronze"][row.speed_rank]}" title="سریع‌ترین نتیجهٔ معتبر این بازی · رتبهٔ ${faNumber(row.speed_rank)}">${medalIcons[row.speed_rank]} سرعت ${medalNames[row.speed_rank]} · ${seconds} ث</span>`);
       }
       if (medalNames[row.precision_rank]) {
-        medals.push(`<span class="pf-medal precision ${["", "gold", "silver", "bronze"][row.precision_rank]}" title="کم‌اشتباه‌ترین بردهای این بازی · رتبهٔ ${faNumber(row.precision_rank)}">🎯 دقت ${medalNames[row.precision_rank]} · ${faNumber(row.fewest_mistakes)} خطا</span>`);
+        medals.push(`<span class="pf-medal precision ${["", "gold", "silver", "bronze"][row.precision_rank]}" title="کم‌اشتباه‌ترین بردهای این بازی · رتبهٔ ${faNumber(row.precision_rank)}">${window.PTGIcon("target")} دقت ${medalNames[row.precision_rank]} · ${faNumber(row.fewest_mistakes)} خطا</span>`);
       }
-      if (row.flawless) medals.push('<span class="pf-medal flawless" title="یک برد را بدون هیچ اشتباهی تمام کردی.">🧠 بی‌خطا</span>');
+      if (row.flawless) medals.push(`<span class="pf-medal flawless" title="یک برد را بدون هیچ اشتباهی تمام کردی.">${window.PTGIcon("brain")} بی‌خطا</span>`);
       const detail = `${faNumber(row.best_score)} امتیاز برتر · ${faNumber(row.wins)} برد`;
       return `<div class="pf-badge ${bg.key}" title="${esc(bg.label)}">
         <span class="pf-b-ico">${bg.icon}</span>
@@ -1867,7 +2041,7 @@
       el.querySelector("#pf-rewards").innerHTML = earnedRewards.map((reward) => {
         const day = new Date(Number(reward.created_at || 0) * 1000)
           .toLocaleDateString("fa-IR", { year: "numeric", month: "short", day: "numeric" });
-        return `<article class="pf-reward"><span class="pf-reward-icon" aria-hidden="true">${esc(reward.emoji || "🎁")}</span>
+        return `<article class="pf-reward"><span class="pf-reward-icon" aria-hidden="true">${rewardIcon(reward.emoji)}</span>
           <div><b>${esc(reward.title)}</b><p>${esc(reward.message || "")}</p><time>${esc(day)}</time></div></article>`;
       }).join("");
     }
@@ -1953,32 +2127,29 @@
       }
     });
 
-    // آواتارهای بازی‌محور؛ حروف نام و تصویر دلخواه هم در دسترس است.
+    // Unified vector avatars; legacy selections remain selectable without changing saved values.
     const AVATARS = [
-      ["👾", "بیگانهٔ آرکید"], ["🕹️", "دستهٔ بازی"], ["🎮", "کنترلر"], ["🤖", "ربات"],
-      ["🚀", "فضانورد"], ["🛸", "بشقاب‌پرنده"], ["🧑‍🚀", "کاشف فضا"], ["🛰️", "ماهواره"],
-      ["🧙", "جادوگر"], ["🧝", "الف"], ["🦸", "قهرمان"], ["🥷", "نینجا"],
-      ["👨‍💻", "برنامه‌نویس"], ["👩‍💻", "برنامه‌نویس"], ["🧑‍💻", "برنامه‌نویس"],
-      ["👨‍🔬", "دانشمند"], ["👩‍🔬", "دانشمند"], ["🧑‍🔬", "دانشمند"],
-      ["🦊", "روباه"], ["🐺", "گرگ"], ["🐱", "گربه"], ["🐈‍⬛", "گربهٔ سیاه"],
-      ["🐼", "پاندا"], ["🐸", "قورباغه"], ["🐙", "اختاپوس"], ["🐉", "اژدها"],
-      ["🦄", "اسب تک‌شاخ"], ["🦋", "پروانه"], ["🦈", "کوسه"], ["🦖", "دایناسور"],
-      ["🦉", "جغد"], ["🦝", "راکون"], ["🦦", "سمور"], ["🐨", "کوالا"],
-      ["🦁", "شیر"], ["🐯", "ببر"], ["🐧", "پنگوئن"], ["🐢", "لاک‌پشت"],
-      ["🐬", "دلفین"], ["🦜", "طوطی"], ["🐳", "نهنگ"], ["🪼", "عروس دریایی"],
-      ["🪐", "سیاره"], ["🌙", "ماه"], ["⭐", "ستاره"], ["☄️", "دنباله‌دار"],
-      ["⚡", "صاعقه"], ["🔥", "شعله"], ["💎", "الماس"], ["🔮", "گوی جادویی"],
-      ["🧠", "مغز متفکر"], ["🧪", "آزمایشگاه"], ["🧬", "دی‌ان‌ای"], ["🧩", "قطعهٔ پازل"],
-      ["🎲", "تاس"], ["🎯", "هدف"], ["🏆", "جام"], ["👑", "تاج"],
-      ["🎧", "هدفون"], ["🎨", "هنر"], ["🎤", "میکروفون"], ["🔭", "تلسکوپ"],
-      ["☕", "قهوه"], ["🍀", "شبدر"], ["🪄", "چوب جادو"], ["🧸", "خرس عروسکی"],
+      ["avatar:gamepad", "کنترلر", "gamepad"], ["avatar:robot", "ربات", "robot"],
+      ["avatar:rocket", "فضانورد", "rocket"], ["avatar:orbit", "مدار", "orbit"],
+      ["avatar:developer", "برنامه‌نویس", "code"], ["avatar:scientist", "دانشمند", "flask"],
+      ["avatar:animal", "حیات‌وحش", "paw"], ["avatar:leaf", "طبیعت", "leaf"],
+      ["avatar:moon", "ماه", "moon"], ["avatar:star", "ستاره", "star"],
+      ["avatar:bolt", "انرژی", "bolt"], ["avatar:brain", "اندیشه", "brain"],
+      ["avatar:target", "هدف", "target"], ["avatar:award", "دستاورد", "award"],
+      ["avatar:headphone", "موسیقی", "headphones"], ["avatar:palette", "هنر", "spark"],
+      ["avatar:telescope", "رصدگر", "orbit"], ["avatar:coffee", "قهوه", "coffee"],
+      ["avatar:book", "کتاب", "book"], ["avatar:camera", "عکاسی", "camera"],
     ];
+    const standardAvatarCount = AVATARS.length;
+    if (d.avatar && !String(d.avatar).startsWith("data:image/") && !AVATARS.some(([value]) => value === d.avatar)) {
+      AVATARS.push([d.avatar, "آواتار فعلی", LEGACY_AVATAR_ICONS[d.avatar] || "person"]);
+    }
     const avrow = el.querySelector("#pf-avrow");
     const avatarStatus = el.querySelector("#pf-avatar-status");
     const fileInput = el.querySelector("#pf-avatar-upload");
-    el.querySelector("#pf-avatar-count").textContent = `· ${AVATARS.length} نشانک + عکس دلخواه`;
+    el.querySelector("#pf-avatar-count").textContent = `· ${standardAvatarCount} نماد + عکس دلخواه`;
     avrow.innerHTML = `<button type="button" class="pf-av-opt" data-av="" title="حروف نام" aria-label="نمایش حروف اول نام" aria-pressed="false">${esc(initial)}</button>` +
-      AVATARS.map(([emoji, label]) => `<button type="button" class="pf-av-opt" data-av="${esc(emoji)}" title="${esc(label)}" aria-label="آواتار ${esc(label)}" aria-pressed="false">${emoji}</button>`).join("");
+      AVATARS.map(([value, label, icon]) => `<button type="button" class="pf-av-opt" data-av="${esc(value)}" title="${esc(label)}" aria-label="آواتار ${esc(label)}" aria-pressed="false">${window.PTGIcon(icon)}</button>`).join("");
     let chosen = d.avatar || "";
     function selectAvatar(value, message = "آواتار انتخاب شد؛ برای ثبت، پروفایل را ذخیره کن.") {
       chosen = value;

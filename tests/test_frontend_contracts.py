@@ -54,6 +54,71 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("other_major: g(\"su-other-major\")", ONLINE)
         self.assertIn('other_major: el.querySelector("#pf-other-major")?.value.trim() || ""', ONLINE)
 
+    def test_shared_appearance_and_password_controls_are_site_wide_and_separate(self):
+        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
+        self.assertIn('localStorage.getItem("ptg.appearance")', BASE_HTML)
+        self.assertIn('meta.content = appearance === "dark" ? "#111820" : "#f3f5f7"', BASE_HTML)
+        self.assertIn('const APPEARANCE_KEY = "ptg.appearance"', ONLINE)
+        self.assertIn("document.body.dataset.ptgTheme = selected", ONLINE)
+        self.assertIn('id="ptg-appearance-style"', BUILD)
+        self.assertIn('html[data-ptg-appearance="light"]', appearance)
+        self.assertIn('html[data-ptg-appearance="dark"]', appearance)
+        self.assertIn('meta.content = appearance === "dark" ? "#111820" : "#f3f5f7"', ADMIN_API)
+        self.assertIn('data-ptg-appearance-toggle', ADMIN_API)
+        self.assertIn('function applyAdminAppearance', ADMIN_JS)
+        self.assertIn('applyAdminAppearance(adminAppearance(), false)', ADMIN_JS)
+        self.assertIn('ptg-appearance-toggle', ADMIN_CSS)
+        self.assertIn('color-scheme:light', ADMIN_CSS)
+        self.assertIn('color-scheme:dark', ADMIN_CSS)
+        self.assertIn('function installPasswordVisibilityControls', ONLINE)
+        self.assertIn('window.PTGInstallPasswordVisibilityControls?.(el)', ONLINE)
+        self.assertIn('function installAdminPasswordVisibility', ADMIN_JS)
+        self.assertIn('input.type = "password"', ONLINE)
+
+    def test_player_game_hud_overrides_legacy_neon_important_rules(self):
+        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
+        self.assertIn("body #scr-game .hud", appearance)
+        self.assertIn("background: var(--ptg-ui-surface) !important", appearance)
+        self.assertIn("body #scr-game .hud .pill", appearance)
+        self.assertIn("body #scr-game .counter .scr", appearance)
+        self.assertIn("body #scr-game .hud::before", appearance)
+        self.assertIn("body #scr-game .outstrip", appearance)
+        self.assertIn("body #scr-game :is(.btn, .gback, .rnd)", appearance)
+
+    def test_ready_and_result_actions_override_legacy_game_palette_important_rules(self):
+        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
+        self.assertIn('body[data-ptg-theme] #ov-ready #btn-go', QUIZ_CSS)
+        self.assertIn('html[data-ptg-appearance] body #ov-ready #btn-go', appearance)
+        self.assertIn('background: var(--ptg-ui-accent) !important', appearance)
+        self.assertIn('body #ov-win .row .btn.ghost', appearance)
+
+    def test_free_play_dialog_uses_shared_appearance_tokens(self):
+        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
+        self.assertIn("body #ptg-free-play-dialog", appearance)
+        self.assertIn("background: var(--ptg-ui-surface)", appearance)
+        self.assertIn("background: var(--ptg-ui-surface-2)", appearance)
+        self.assertIn("--ptg-ui-on-accent", appearance)
+        self.assertIn("ptg-free-play-dialog select:focus-visible", appearance)
+        self.assertIn("--ptg-ui-overlay", appearance)
+        self.assertIn("background: var(--ptg-ui-overlay)", appearance)
+
+    def test_shared_lobby_controls_override_legacy_neon_important_rules(self):
+        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
+        self.assertIn("background: #10203a !important", POSTER_CSS)
+        self.assertIn("background: var(--ptg-ui-surface) !important", appearance)
+        self.assertIn("color: var(--ptg-ui-ink) !important", appearance)
+        self.assertIn("outline: 2px solid var(--ptg-ui-focus) !important", appearance)
+
+    def test_game_results_and_shield_counter_use_vector_icons(self):
+        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
+        self.assertIn('function setOutcomeIcon', QUIZ_CLIENT)
+        self.assertIn('setOutcomeIcon("result-emblem-win", copy.icon)', QUIZ_CLIENT)
+        self.assertIn('const title = `${copy.title} · ${gameName}`', QUIZ_CLIENT)
+        self.assertNotIn("🏆", QUIZ_CLIENT)
+        self.assertIn('arrowBack:', ONLINE)
+        self.assertIn('classList.toggle("ptg-shield-count", !!icon)', QUIZ_CLIENT)
+        self.assertIn('.ptg-shield-count svg', appearance)
+
     def test_learning_coming_soon_card_has_no_dead_link_or_button(self):
         marker = '<section class="learning-preview learning-coming-soon"'
         start = ONLINE.index(marker)
@@ -204,7 +269,9 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('setText("ready-time", payload.practice', QUIZ_CLIENT)
         self.assertIn('setText("ready-shields", payload.practice', QUIZ_CLIENT)
         self.assertIn('shieldsApplicable ? `${fa(visibleShields)} سپر` : "در این بازی کاربرد ندارد"', QUIZ_CLIENT)
-        self.assertIn('Q.shieldsApplicable ? `🛡 ${fa(Q.shields)}` : "کاربرد ندارد"', QUIZ_CLIENT)
+        self.assertIn('else if (Q.shieldsApplicable)', QUIZ_CLIENT)
+        self.assertIn('window.PTGIcon?.("shield")', QUIZ_CLIENT)
+        self.assertIn('shieldsValue.classList.toggle("ptg-shield-count", !!icon)', QUIZ_CLIENT)
         self.assertIn('started.shields_applicable === "boolean"', QUIZ_CLIENT)
         self.assertIn('setText("ready-bonus", payload.practice', QUIZ_CLIENT)
         self.assertIn("const resumedSeconds = payload.resumed ? payload.progress?.remaining : null", QUIZ_CLIENT)

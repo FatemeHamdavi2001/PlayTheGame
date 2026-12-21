@@ -127,8 +127,18 @@
     setText("hud-level", Q.game?.level_name || "—");
     setText("hud-progress-lbl", "پیشرفت تأییدشده");
     setText("hud-progress", `${fa(Q.serverFixed)}/${fa(Q.payload?.line_count || 0)}`);
-    setText("hud-shields", Q.practice ? "تمرین"
-      : Q.shieldsApplicable ? `🛡 ${fa(Q.shields)}` : "کاربرد ندارد");
+    const shieldsValue = $("hud-shields");
+    if (shieldsValue) {
+      shieldsValue.classList.remove("ptg-shield-count");
+      if (Q.practice) shieldsValue.textContent = "تمرین";
+      else if (Q.shieldsApplicable) {
+        const icon = window.PTGIcon?.("shield");
+        shieldsValue.innerHTML = icon ? `${icon}<span>${fa(Q.shields)}</span>` : fa(Q.shields);
+        shieldsValue.classList.toggle("ptg-shield-count", !!icon);
+      } else {
+        shieldsValue.textContent = "کاربرد ندارد";
+      }
+    }
     const scoreLabel = $("hud-score")?.previousElementSibling;
     if (scoreLabel) scoreLabel.textContent = Q.practice ? "امتیاز تمرین" : (Q.finalized ? "امتیاز نهایی" : "امتیاز سرور");
     setText("hud-score", fa(Q.serverScore));
@@ -160,13 +170,21 @@
     const task = ROUND_TASKS[mode]?.task || "چالش این دور";
     const winLine = ROUND_TASKS[mode]?.win || "چالش را حل کردی.";
     const copy = {
-      win: { icon: "🏆", title: "برد در این دور!", line: `${winLine} یک برد در کارنامه‌ات ثبت شد.` },
-      timeout: { icon: "⏱️", title: "زمان این دور تمام شد", line: `مهلت ${task} به پایان رسید؛ پیشرفت تأییدشده‌ات هم در امتیازت حساب شده است.` },
-      loss: { icon: "🛡️", title: "این دور را باختی", line: `شیلدها در ${task} تمام شد؛ پاسخ و نکتهٔ حل را پایین ببین و برای دور بعد آماده شو.` },
-      quit: { icon: "↩️", title: "دور را خودت بستی", line: `خروج از ${task} به انتخاب تو ثبت شد؛ امتیاز و بازی‌های قبلی محفوظ‌اند.` },
-      partial: { icon: "✨", title: "پایان تلاش · بدون برد یا باخت", line: `خودت ${task} را متوقف کردی؛ پیشرفت فعلی ثبت شد و این پایان، برد یا باخت محسوب نمی‌شود.` },
+      win: { icon: "award", title: "برد در این دور!", line: `${winLine} یک برد در کارنامه‌ات ثبت شد.` },
+      timeout: { icon: "clock", title: "زمان این دور تمام شد", line: `مهلت ${task} به پایان رسید؛ پیشرفت تأییدشده‌ات هم در امتیازت حساب شده است.` },
+      loss: { icon: "shield", title: "این دور را باختی", line: `شیلدها در ${task} تمام شد؛ پاسخ و نکتهٔ حل را پایین ببین و برای دور بعد آماده شو.` },
+      quit: { icon: "arrowBack", title: "دور را خودت بستی", line: `خروج از ${task} به انتخاب تو ثبت شد؛ امتیاز و بازی‌های قبلی محفوظ‌اند.` },
+      partial: { icon: "spark", title: "پایان تلاش · بدون برد یا باخت", line: `خودت ${task} را متوقف کردی؛ پیشرفت فعلی ثبت شد و این پایان، برد یا باخت محسوب نمی‌شود.` },
     };
     return copy[outcome] || copy.partial;
+  }
+  function setOutcomeIcon(id, name) {
+    const element = $(id);
+    if (!element) return;
+    const icon = window.PTGIcon?.(name);
+    element.replaceChildren();
+    if (icon) element.innerHTML = icon;
+    element.dataset.icon = name;
   }
   function updateTitle() {
     if (!Q.root) return;
@@ -683,15 +701,15 @@
     }
     if ($("win-output")) $("win-output").textContent = explanation;
     if ($("lose-output")) $("lose-output").textContent = explanation;
-    const title = `${copy.icon} ${copy.title} · ${gameName}`;
+    const title = `${copy.title} · ${gameName}`;
     if ($("win-title")) $("win-title").textContent = title;
     if ($("lose-title")) $("lose-title").textContent = title;
     if ($("win-sub")) $("win-sub").textContent = `${copy.line} ${summary}${totalSummary}`;
     if ($("lose-sub")) $("lose-sub").textContent = `${copy.line} ${summary}${totalSummary}`;
     if ($("ov-win")) { $("ov-win").dataset.outcome = outcome; $("ov-win").querySelector(".result-sheet")?.setAttribute("data-outcome", outcome); }
     if ($("ov-lose")) { $("ov-lose").dataset.outcome = outcome; $("ov-lose").querySelector(".result-sheet")?.setAttribute("data-outcome", outcome); }
-    if ($("result-emblem-win")) $("result-emblem-win").textContent = copy.icon;
-    if ($("result-emblem-lose")) $("result-emblem-lose").textContent = copy.icon;
+    setOutcomeIcon("result-emblem-win", copy.icon);
+    setOutcomeIcon("result-emblem-lose", copy.icon);
     if ($("btn-lose-same")) $("btn-lose-same").style.display = "none";
     if (isWin) {
       window.ov?.("ov-lose", false); window.ov?.("ov-win", true);

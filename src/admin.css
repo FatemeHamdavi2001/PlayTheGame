@@ -538,3 +538,182 @@ html, body { scroll-behavior: auto !important; }
   min-height:1.3em;color:#7ceaff!important;font-family:'Vazir Code','PTG Game','Vazirmatn',monospace!important;
   font-variant-numeric:tabular-nums;unicode-bidi:isolate
 }
+
+/* Persistent day/night appearance shared with the player site. */
+html[data-ptg-appearance="light"]{color-scheme:light}
+html[data-ptg-appearance="dark"]{color-scheme:dark}
+html[data-ptg-appearance="light"] body.admin-page #ptg-admin-root{
+  --surface:#fff;--surface2:#f8fafc;--line:#d8e0e8;--line2:#e2e8ee;
+  --txt:#202b36;--muted:#5d6b79;--muted2:#74818e;
+  --violet:#345d82;--cyan:#345d82;--green:#237457;--ember:#345d82;
+  --admin-bg:#f3f5f7;--admin-soft:#edf1f5;--admin-border:#d8e0e8;
+  --admin-ink:#202b36;--admin-muted:#5d6b79;--admin-accent:#345d82;
+  --admin-accent-soft:#e8eff5;--admin-danger:#a63b4b;--admin-danger-soft:#fbf0f1;
+  color:#202b36!important;background:#f3f5f7!important;font-family:var(--f-body)!important
+}
+html[data-ptg-appearance="dark"] body.admin-page #ptg-admin-root{
+  --surface:#1b2631;--surface2:#202d39;--line:#354451;--line2:#354451;
+  --txt:#e8edf2;--muted:#b2bec9;--muted2:#93a2af;
+  --violet:#a6c2da;--cyan:#a6c2da;--green:#82c6a8;--ember:#a6c2da;
+  --admin-bg:#111820;--admin-soft:#17212b;--admin-border:#354451;
+  --admin-ink:#e8edf2;--admin-muted:#b2bec9;--admin-accent:#a6c2da;
+  --admin-accent-soft:#263746;--admin-danger:#ee9ba5;--admin-danger-soft:#40282d;
+  color:#e8edf2!important;background:#111820!important;font-family:var(--f-body)!important
+}
+html[data-ptg-appearance] body.admin-page{background:var(--admin-bg)!important;color:var(--admin-ink)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root{min-height:100dvh}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel{color:var(--admin-ink)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .topbar{
+  color:var(--admin-ink)!important;background:var(--surface)!important;border-color:var(--admin-border)!important;
+  box-shadow:none!important;backdrop-filter:none!important
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .brand b{
+  color:var(--admin-ink)!important;font:700 .92rem var(--f-body)!important;letter-spacing:.04em!important;text-shadow:none!important
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .brand span{color:var(--admin-muted)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .card,
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .stat{
+  color:var(--admin-ink)!important;background:var(--surface)!important;border:1px solid var(--admin-border)!important;
+  border-radius:12px!important;box-shadow:none!important
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .card::before,
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .card::after,
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .stat::before,
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .stat::after{display:none!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel :is(h1,h2,h3,h4,.field label,.game-picker legend){color:var(--admin-ink)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel :is(.hint,.muted,.admin-section-title .admin-kicker){color:var(--admin-muted)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .tabs button{
+  color:var(--admin-muted)!important;background:transparent!important;border:0!important;box-shadow:none!important;text-shadow:none!important
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .tabs button:hover{color:var(--admin-ink)!important;background:var(--admin-soft)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .tabs button.on{
+  color:var(--admin-on-accent,#fff)!important;background:var(--admin-accent)!important;box-shadow:none!important
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .btn{
+  min-height:42px;border-radius:8px!important;box-shadow:none!important;text-shadow:none!important;
+  font-family:var(--f-body)!important;transition:background-color .14s ease,border-color .14s ease,color .14s ease!important
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .btn.primary{
+  color:var(--admin-on-accent,#fff)!important;background:var(--admin-accent)!important;border:1px solid var(--admin-accent)!important
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .btn.ghost{
+  color:var(--admin-ink)!important;background:var(--surface)!important;border:1px solid var(--admin-border)!important
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .btn.danger{
+  color:var(--admin-danger)!important;background:var(--admin-danger-soft)!important;border:1px solid color-mix(in srgb,var(--admin-danger),transparent 70%)!important
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel :is(input:not([type=checkbox]),select,textarea){
+  color:var(--admin-ink)!important;background:var(--surface2)!important;border:1px solid var(--admin-border)!important;
+  border-radius:8px!important;box-shadow:none!important;font:16px var(--f-body)!important
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel :is(input,select,textarea)::placeholder{color:var(--admin-muted)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel :is(input,select,textarea):focus{
+  border-color:var(--admin-accent)!important;outline:2px solid color-mix(in srgb,var(--admin-accent),transparent 78%)!important
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .game-option,
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .game-move,
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .seg,
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .audit-item,
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .feedback-card,
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .admin-reward-row,
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .result-editor,
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .manage-editor{
+  color:var(--admin-ink)!important;background:var(--surface2)!important;border-color:var(--admin-border)!important;
+  border-radius:9px!important;box-shadow:none!important
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .game-option:has(input:checked),
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .game-option:focus-within{
+  background:var(--admin-accent-soft)!important;border-color:var(--admin-accent)!important;box-shadow:none!important
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .game-choice,
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel :is(td,th,.audit-item,.feedback-message){color:var(--admin-ink)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel th{background:var(--admin-soft)!important;border-color:var(--admin-border)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel td,
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel table{border-color:var(--admin-border)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel tbody tr{background:var(--surface)!important;border-color:var(--admin-border)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .save-status{
+  min-height:44px;border-color:var(--admin-border)!important;border-inline-start-color:var(--admin-accent)!important;
+  border-radius:8px!important;background:var(--admin-soft)!important;color:var(--admin-ink)!important;box-shadow:none!important
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .save-status[data-state="success"]{background:var(--ptg-admin-success-soft,var(--admin-soft))!important;color:var(--admin-ink)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .save-status[data-state="error"]{background:var(--admin-danger-soft)!important;color:var(--admin-danger)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .stat b{color:var(--admin-accent)!important;text-shadow:none!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .pill{color:var(--admin-accent)!important;background:var(--admin-accent-soft)!important;border-color:var(--admin-border)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .pill.off{color:var(--admin-danger)!important;background:var(--admin-danger-soft)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .admin-reward-icon{
+  display:grid;place-items:center;border:1px solid var(--admin-border);border-radius:9px;background:var(--admin-soft);color:var(--admin-accent)
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .admin-reward-icon svg{
+  width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .admin-reward-copy b{color:var(--admin-ink)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .admin-reward-copy p,
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .admin-reward-copy small{color:var(--admin-muted)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .manage-close{background:var(--admin-soft)!important;color:var(--admin-ink)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel :is(.manage-editor,.result-editor)::backdrop,
+html[data-ptg-appearance] body.admin-page .admin-confirm-dialog::backdrop{background:rgba(15,25,35,.52)!important;backdrop-filter:none!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .toast{background:var(--surface)!important;color:var(--admin-ink)!important;border-color:var(--admin-border)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .ptg-appearance-toggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:78px;min-height:38px;
+  padding:5px 9px;border:1px solid var(--admin-border);border-radius:9px;background:var(--surface);
+  color:var(--admin-ink);font:700 .76rem/1.2 var(--f-body);white-space:nowrap;cursor:pointer;box-shadow:none
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .ptg-appearance-toggle[aria-checked="true"]{border-color:var(--admin-accent)}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .ptg-appearance-toggle svg,
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .ptg-password-toggle svg{
+  width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .ptg-password-control{
+  position:relative;display:block;width:100%;min-width:0;direction:ltr
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .ptg-password-control>input{
+  display:block;width:100%!important;min-width:0!important;padding-inline-end:52px!important
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .ptg-password-toggle{
+  position:absolute;inset-inline-end:4px;top:50%;z-index:2;display:grid;place-items:center;
+  width:42px;height:42px;padding:0;transform:translateY(-50%);border:0;border-radius:9px;
+  background:transparent;color:var(--admin-muted);cursor:pointer;touch-action:manipulation
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .ptg-password-toggle:hover{background:var(--admin-soft);color:var(--admin-ink)}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-access-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-access-toolbar .admin-kicker{margin:0;color:var(--admin-muted)!important;text-align:right}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-login{color:var(--admin-ink)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-login-card{
+  width:min(460px,100%);border:1px solid var(--admin-border);border-radius:14px;background:var(--surface)!important;
+  color:var(--admin-ink)!important;box-shadow:var(--ptg-admin-shadow,0 12px 32px rgba(30,45,60,.08))
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-login-card .mark{display:none}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-kicker{color:var(--admin-muted)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-login-card h1{color:var(--admin-ink)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-login-card label{color:var(--admin-ink)!important}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-login-card input{
+  width:100%;min-height:46px;padding:10px 12px!important;border:1px solid var(--admin-border)!important;
+  border-radius:8px!important;background:var(--surface2)!important;color:var(--admin-ink)!important;box-shadow:none!important;font:16px var(--f-body)!important
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-login-card .btn.primary{
+  min-height:44px;border:1px solid var(--admin-accent)!important;border-radius:8px!important;background:var(--admin-accent)!important;
+  color:var(--admin-on-accent,#fff)!important;box-shadow:none!important
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .ptg-site-footer{
+  width:min(100%,1000px);margin:18px auto 0;padding:12px clamp(12px,3vw,30px);border-color:var(--admin-border);
+  color:var(--admin-muted);font-size:.72rem
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .ptg-site-footer b{color:var(--admin-ink)}
+html[data-ptg-appearance] body.admin-page .admin-confirm-dialog{
+  color:var(--admin-ink)!important;background:var(--surface)!important;border-color:var(--admin-border)!important;box-shadow:var(--ptg-admin-shadow)!important
+}
+html[data-ptg-appearance] body.admin-page .admin-confirm-dialog :is(h2,p,.admin-confirm-kicker){color:var(--admin-ink)!important}
+html[data-ptg-appearance] body.admin-page .admin-confirm-dialog .admin-confirm-input{
+  background:var(--surface2)!important;color:var(--admin-ink)!important;border-color:var(--admin-border)!important
+}
+html[data-ptg-appearance="light"] body.admin-page #ptg-admin-root{--admin-on-accent:#fff;--ptg-admin-shadow:0 12px 32px rgba(30,45,60,.08)}
+html[data-ptg-appearance="dark"] body.admin-page #ptg-admin-root{--admin-on-accent:#15222c;--ptg-admin-shadow:0 14px 36px rgba(0,0,0,.28)}
+html[data-ptg-appearance="light"] body.admin-page .admin-confirm-dialog{--admin-ink:#202b36;--surface:#fff;--surface2:#f8fafc;--admin-border:#d8e0e8;--admin-muted:#5d6b79;--admin-accent:#345d82;--admin-danger:#a63b4b;--ptg-admin-shadow:0 12px 32px rgba(30,45,60,.08)}
+html[data-ptg-appearance="dark"] body.admin-page .admin-confirm-dialog{--admin-ink:#e8edf2;--surface:#1b2631;--surface2:#202d39;--admin-border:#354451;--admin-muted:#b2bec9;--admin-accent:#a6c2da;--admin-danger:#ee9ba5;--ptg-admin-shadow:0 14px 36px rgba(0,0,0,.28)}
+html[data-ptg-appearance="light"] body.admin-page #ptg-admin-root{--ptg-admin-success-soft:#eaf5ef}
+html[data-ptg-appearance="dark"] body.admin-page #ptg-admin-root{--ptg-admin-success-soft:#20382f}
+@media(max-width:520px){
+  html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-login-card{padding:22px 18px}
+  html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-access-toolbar{gap:8px}
+  html[data-ptg-appearance] body.admin-page #ptg-admin-root .ptg-site-footer{gap:6px;flex-wrap:wrap}
+}

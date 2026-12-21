@@ -47,7 +47,20 @@ ADMIN_HTML = r'''<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#11081a">
+<meta name="theme-color" content="#f3f5f7" id="ptg-theme-color">
+<script>
+(() => {
+  let appearance = "light";
+  try {
+    const saved = localStorage.getItem("ptg.appearance");
+    if (saved === "light" || saved === "dark") appearance = saved;
+    else if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) appearance = "dark";
+  } catch {}
+  document.documentElement.dataset.ptgAppearance = appearance;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = appearance === "dark" ? "#111820" : "#f3f5f7";
+})();
+</script>
 <title>پنل مدیریت — PLAY THE GAME</title>
 <link rel="stylesheet" href="/admin.css">
 </head>
@@ -55,20 +68,21 @@ ADMIN_HTML = r'''<!DOCTYPE html>
 <div id="ptg-admin-root">
 <section id="admin-login" class="admin-login" aria-labelledby="admin-login-title" hidden>
   <form id="admin-login-form" class="admin-login-card" autocomplete="on">
-    <div class="mark sm" aria-hidden="true">{};</div>
-    <p class="admin-kicker">ADMIN ACCESS</p>
+    <div class="mark sm" aria-hidden="true">PTG</div>
+    <div class="admin-access-toolbar"><p class="admin-kicker">ADMIN ACCESS</p><button type="button" class="ptg-appearance-toggle" data-ptg-appearance-toggle></button></div>
     <h1 id="admin-login-title">ورود برگزارکننده</h1>
     <p class="hint">این درگاه فقط برای مدیریت مسابقه است؛ صفحهٔ بازیکنان جدا می‌ماند.</p>
     <label for="admin-login-password">رمز عبور ادمین</label>
     <input id="admin-login-password" name="password" type="password" autocomplete="current-password" dir="ltr" required>
     <p id="admin-login-status" role="status" aria-live="polite"></p>
     <button class="btn primary" type="submit">ورود به پنل مدیریت</button>
+    <footer class="ptg-site-footer"><span><b>PLAY THE GAME</b></span><span>انجمن علمی علوم کامپیوتر · دانشگاه ملایر</span></footer>
   </form>
 </section>
 <section id="panel" class="panel" hidden>
   <header class="topbar">
     <div class="brand">
-      <div class="mark sm">{};</div>
+      <div class="mark sm">PTG</div>
       <div><b>PLAY THE GAME</b><span>پنل برگزارکننده</span></div>
     </div>
     <nav class="tabs">
@@ -81,6 +95,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <button data-tab="settings">تنظیمات</button>
     </nav>
     <div class="acts">
+      <button type="button" class="ptg-appearance-toggle" data-ptg-appearance-toggle></button>
       <button id="logout" class="btn danger sm" title="بازگشت به صفحهٔ ورود">خروج از مدیریت</button>
     </div>
   </header>
@@ -140,8 +155,8 @@ ADMIN_HTML = r'''<!DOCTYPE html>
         </div>
 
         <div class="row">
-          <button class="btn primary" id="btn-save">💾 ذخیره</button>
-          <button class="btn ghost" id="btn-open">▶ باز کردن الان</button>
+          <button class="btn primary" id="btn-save">ذخیره</button>
+          <button class="btn ghost" id="btn-open">باز کردن الان</button>
           <button class="btn danger" id="btn-close">■ بستن</button>
         </div>
         <p class="hint">برای مسابقهٔ جدید، شمارهٔ مرحله را افزایش بده. در حالت دستی ابتدا ذخیره کن و سپس «باز کردن الان» را بزن.</p>
@@ -208,7 +223,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
         <div class="card">
           <div class="card-head"><h2>تعریف رتبه و قرعه‌کشی</h2></div>
           <p class="hint">رتبه‌ها از مجموع نتایج همان مرحله به‌دست می‌آیند. قرعه‌کشی با انتخاب تصادفی امن از میان حداکثر ۱۰ بازیکن برتر انجام می‌شود.</p>
-          <div class="reward-rank-help"><p>🥇 رتبهٔ اول</p><p>🥈 رتبهٔ دوم</p><p>🥉 رتبهٔ سوم</p><p>🎲 قرعه‌کشی یک برنده از ۱۰ نفر اول</p></div>
+          <div class="reward-rank-help"><p><b>۱</b> · رتبهٔ اول</p><p><b>۲</b> · رتبهٔ دوم</p><p><b>۳</b> · رتبهٔ سوم</p><p>قرعه‌کشی یک برنده از ۱۰ نفر اول</p></div>
           <p class="hint">روش را از فهرست «روش تخصیص» انتخاب کن؛ سپس مرحله و در صورت نیاز رتبه را مشخص و مشخصات جایزه را ثبت کن.</p>
         </div>
       </div>
@@ -245,8 +260,8 @@ ADMIN_HTML = r'''<!DOCTYPE html>
         <div class="card-head">
           <h2>نتایج</h2>
           <button class="btn danger sm" id="btn-clear-results">پاک‌کردن همهٔ نتایج</button>
-          <button class="btn ghost sm" id="btn-csv">⬇ CSV</button>
-          <button class="btn ghost sm" id="btn-backup" title="دانلود کل دیتابیس — برای پشتیبان‌گیری">💾 بکاپ</button>
+          <button class="btn ghost sm" id="btn-csv">دریافت CSV</button>
+          <button class="btn ghost sm" id="btn-backup" title="دانلود کل دیتابیس — برای پشتیبان‌گیری">دانلود پشتیبان</button>
         </div>
         <div class="results-filters" aria-label="فیلتر نتایج">
           <label for="res-search">جست‌وجوی بازیکن<input id="res-search" type="search" autocomplete="off" placeholder="نام، نام کاربری یا شمارهٔ دانشجویی"></label>
@@ -278,7 +293,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
           <div class="field"><label>زیرعنوان</label><input id="s-sub" maxlength="160"></div>
           <label class="check"><input id="s-reg" type="checkbox"> ثبت‌نام باز باشد</label>
           <div class="field"><label>رشته‌های تحصیلی (هر خط یکی)</label><textarea id="s-majors" rows="7"></textarea></div>
-          <button class="btn primary" id="btn-save-settings">💾 ذخیرهٔ تنظیمات</button>
+          <button class="btn primary" id="btn-save-settings">ذخیرهٔ تنظیمات</button>
           <p id="settings-save-status" class="save-status" role="status" aria-live="polite" aria-atomic="true" data-state="idle">پس از دریافت تنظیمات، وضعیت ذخیره اینجا نمایش داده می‌شود.</p>
         </div>
         <div class="card">
@@ -294,6 +309,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       </div>
     </div>
   </main>
+  <footer class="ptg-site-footer"><span><b>PLAY THE GAME</b></span><span>انجمن علمی علوم کامپیوتر · دانشگاه ملایر</span></footer>
 
   <dialog id="result-editor" class="result-editor" aria-labelledby="result-edit-title">
     <form id="result-edit-form">
@@ -342,7 +358,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <input id="reward-player-id" type="hidden">
       <div class="form-cols">
         <div class="field"><label for="reward-kind">مناسبت</label><select id="reward-kind"><option value="win">برد مسابقه</option><option value="occasion">مناسبت</option><option value="gift" selected>هدیه</option><option value="other">سایر</option></select></div>
-        <div class="field"><label for="reward-emoji">نشان هدیه</label><select id="reward-emoji"><option value="🎁">🎁 جعبهٔ هدیه</option><option value="🏆">🏆 جام</option><option value="✨">✨ درخشش</option><option value="🎯">🎯 هدف</option><option value="🎂">🎂 تولد</option><option value="🌟">🌟 ستاره</option><option value="💎">💎 الماس</option><option value="🎮">🎮 گیمینگ</option></select></div>
+        <div class="field"><label for="reward-emoji">نشان هدیه</label><select id="reward-emoji"><option value="🎁">جعبهٔ هدیه</option><option value="🏆">جام</option><option value="✨">درخشش</option><option value="🎯">هدف</option><option value="🎂">تولد</option><option value="🌟">ستاره</option><option value="💎">الماس</option><option value="🎮">بازی</option></select></div>
         <div class="field"><label for="reward-title">عنوان</label><input id="reward-title" maxlength="60" required placeholder="مثلاً قهرمان مرحلهٔ الگوریتم"></div>
         <div class="field"><label for="reward-message">پیام همراه</label><textarea id="reward-message" maxlength="320" rows="3" placeholder="پیام تبریک یا توضیح هدیه"></textarea></div>
       </div>
