@@ -1,16 +1,26 @@
-# چیزهایی که نباید به ایمیج بروند
+# Runtime data and local backups must never enter the image build context.
 data/
+.arena-backups/
+.qa-artifacts/
+.arena-login-reference.png
 *.sqlite3
 *.sqlite3-wal
 *.sqlite3-shm
+admin-password.txt
+
+# Python and QA artifacts are not shipped in the runtime image.
 __pycache__/
-*.pyc
+*.py[cod]
+tests/
+
+# Build-only repository metadata and README artwork are not app assets.
 .git/
 .github/
+README.md
+poster.jpg
+
+# Local/editor files.
 *.zip
 *.log
-admin-password.txt
 .DS_Store
-راهنمای-*.md
-شروع-از-اینجا.txt
-README.md
+Thumbs.db

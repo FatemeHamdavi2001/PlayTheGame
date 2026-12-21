@@ -251,7 +251,7 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("background:#dcecff", ADMIN_CSS)
 
     def test_readme_contains_only_the_centered_poster(self):
-        self.assertEqual(README, '<p align="center"><img src="poster.jpg" alt="PLAY THE GAME poster" width="640"></p>')
+        self.assertEqual(README, '<p align="center">\n  <img src="poster.jpg" alt="Play The Game - چالش هفتگی علوم کامپیوتر" width="720">\n</p>')
 
 
 if __name__ == "__main__":

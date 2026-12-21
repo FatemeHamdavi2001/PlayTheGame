@@ -28,7 +28,6 @@ COPY public/  ./public/
 COPY assets/  ./assets/
 COPY base/    ./base/
 COPY scripts/ ./scripts/
-COPY reset-admin-password.py ./reset-admin-password.py
 RUN python scripts/build.py
 ARG PTG_REVISION=local
 ENV PTG_REVISION=$PTG_REVISION

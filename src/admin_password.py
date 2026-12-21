@@ -11,7 +11,7 @@
   ۲) اگر هیچ رمزی در دیتابیس نبود، خودکار با ADMIN_PASSWORD ساخته می‌شود
   ۳) اگر هیچ رمزی نبود → یک رمز تصادفی ساخته می‌شود، یک‌بار در لاگ چاپ و در
      DATA_DIR/admin-password.txt با دسترسی محدود ذخیره می‌شود.
-  ۴) اگر رمز را فراموش کردی: python reset-admin-password.py یا ADMIN_PASSWORD را در محیط استقرار تنظیم کن
+  ۴) اگر رمز را فراموش کردی، ADMIN_PASSWORD را در محیط استقرار تنظیم کن.
 """
 from __future__ import annotations
 
