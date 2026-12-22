@@ -1972,15 +1972,21 @@
       <div class="lobby-side-cards">
         <section class="learning-preview practice-preview" aria-labelledby="free-play-title-card">
           <div class="learning-icon" aria-hidden="true">${ptgArtworkSvg("freePlay")}</div>
-          <div class="learning-copy"><span class="learning-kicker">تمرین بدون رتبه</span><h2 id="free-play-title-card">بازی آزاد</h2>
-            <p>بازی‌های الگوریتمی و محاسباتی را بدون زمان مسابقه تمرین کن؛ امتیاز تمرین از جدول جداست.</p></div>
-          <button id="btn-open-free-play" class="practice-action" type="button">انتخاب بازی</button>
+          <div class="learning-copy"><span class="learning-kicker">تمرین مستقل از مسابقه</span><h2 id="free-play-title-card">بازی آزاد</h2>
+            <p>بازی‌های الگوریتمی و محاسباتی را در حالت تمرین انجام بده؛ امتیازها از جدول مسابقه جدا هستند.</p>
+            <ul class="learning-highlights" aria-label="ویژگی‌های بازی آزاد">
+              <li>تمرین مستقل</li><li>امتیاز جدا</li><li>رکورد شخصی</li>
+            </ul>
+            <button id="btn-open-free-play" class="practice-action" type="button">انتخاب بازی</button>
+          </div>
         </section>
         <section class="learning-preview learning-coming-soon" aria-labelledby="learning-coming-title">
           <div class="learning-icon" aria-hidden="true">${ptgArtworkSvg("learning")}</div>
           <div class="learning-copy"><span class="learning-kicker">مسیرهای آموزشی</span><h2 id="learning-coming-title">یادگیری</h2>
-            <p>درس‌های کوتاه و تمرین‌های مرحله‌به‌مرحله برای ساختن مهارت‌های تازه در راه‌اند.</p></div>
-          <span class="learning-soon">به‌زودی</span>
+            <p>درس‌های کوتاه و تمرین‌های مرحله‌به‌مرحله برای ساختن مهارت‌های تازه در دست آماده‌سازی‌اند.</p>
+            <div class="learning-path-preview" aria-hidden="true"><span></span><span></span><span></span></div>
+            <span class="learning-soon" role="status">بخش آموزشی به‌زودی</span>
+          </div>
         </section>
       </div>`;
     // Keep the engine's setup controls mounted, but out of the lobby.
@@ -2828,7 +2834,7 @@
     bioDisplay.hidden = !d.bio;
     applyGameTheme(d.theme || "brand");
     const faNumber = (value) => Number(value || 0).toLocaleString("fa-IR");
-    const profileStatNumber = (value) => Number(value || 0) === 0 ? '<bdi class="pf-zero-value" dir="ltr">0</bdi>' : faNumber(value);
+    const profileStatNumber = (value) => Number(value || 0) === 0 ? '<bdi class="pf-zero-value" dir="rtl">۰</bdi>' : faNumber(value);
 
     const practiceTotals = d.practice && typeof d.practice === "object" ? d.practice : null;
     const practiceDataAvailable = !!practiceTotals && practiceTotals.records

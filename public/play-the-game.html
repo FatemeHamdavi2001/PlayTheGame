@@ -13450,6 +13450,287 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-emblem > .ptg
   }
 }
 
+/* Close the remaining empty halves without inventing controls or features. */
+html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav .lobby-brand-mark {
+  width: 58px;
+  height: 58px;
+  flex-basis: 58px;
+  border-radius: 16px;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav .lobby-brand-mark > svg { width: 46px; height: 48px; }
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-brand-name {
+  font-size: clamp(1.18rem, 1.55vw, 1.48rem);
+  letter-spacing: .035em;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview {
+  grid-template-rows: minmax(190px, 36%) minmax(0, 1fr);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-copy {
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: clamp(14px, 1.8vw, 24px) clamp(16px, 2vw, 28px);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-copy p {
+  max-width: 38ch;
+  text-wrap: balance;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-highlights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 7px;
+  width: min(440px, 100%);
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-highlights > li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 38px;
+  padding: 5px 7px;
+  border: 1px solid color-mix(in srgb, var(--feature-accent) 32%, var(--ptg-ui-border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ptg-ui-surface) 92%, var(--feature-accent));
+  color: var(--ptg-ui-ink);
+  font-size: .72rem;
+  font-weight: 800;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-path-preview {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  width: min(330px, 82%);
+  height: 48px;
+  margin: 10px auto 0;
+  pointer-events: none;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-path-preview::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: 14%;
+  left: 14%;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--ptg-ui-accent), var(--ptg-ui-accent-2));
+  opacity: .72;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-path-preview > span {
+  position: relative;
+  z-index: 1;
+  width: 19px;
+  height: 19px;
+  border: 3px solid var(--ptg-ui-surface);
+  border-radius: 50%;
+  background: var(--ptg-ui-accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ptg-ui-accent) 54%, transparent),
+    0 4px 10px color-mix(in srgb, var(--ptg-ui-ink) 12%, transparent);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-path-preview > span:nth-child(2) {
+  width: 23px;
+  height: 23px;
+  background: var(--ptg-ui-accent-2);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .practice-preview .practice-action {
+  box-sizing: border-box;
+  width: min(100%, 300px);
+  min-height: 52px;
+  margin: 8px 0 0;
+  padding-inline: 16px;
+  font-size: .92rem;
+  font-weight: 900;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-coming-soon .learning-soon {
+  box-sizing: border-box;
+  width: min(100%, 300px);
+  min-width: 0;
+  min-height: 50px;
+  margin: 8px 0 0;
+  cursor: default;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-inner {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2.4vw, 36px);
+  width: min(1480px, 100%);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-brand { justify-self: start; max-width: 100%; }
+html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-line {
+  justify-self: center;
+  max-width: 100%;
+  text-align: center;
+  text-wrap: balance;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-mark {
+  width: 60px;
+  height: 60px;
+  flex-basis: 60px;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-mark .ptg-robot-footer { width: 48px; height: 50px; }
+html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-emblem {
+  justify-self: end;
+  width: 64px;
+  height: 64px;
+  padding: 5px;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-emblem > .ptg-artwork { width: 54px; height: 54px; }
+
+html[data-ptg-appearance] body #ov-profile .pf-head .pf-identity {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+html[data-ptg-appearance] body #ov-profile .pf-theme-settings {
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot { justify-self: end; }
+html[data-ptg-appearance] body #ov-profile .pf-badges,
+html[data-ptg-appearance] body #ov-profile .pf-practice-record-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+html[data-ptg-appearance] body #ov-profile #pf-badges > :nth-child(odd):last-child:not(.pf-empty-state),
+html[data-ptg-appearance] body #ov-profile #pf-practice-record-list > :nth-child(odd):last-child:not(.pf-empty-state) {
+  grid-column: 1 / -1;
+  justify-self: center;
+  box-sizing: border-box;
+  width: min(100%, 720px);
+  max-width: 100%;
+  margin-inline: auto;
+}
+html[data-ptg-appearance] body #ov-profile #pf-badges > .pf-empty-state,
+html[data-ptg-appearance] body #ov-profile #pf-practice-record-list > .pf-empty-state {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+
+html[data-ptg-appearance] body #scr-setup.lobby-active:has(> .member-page#rankings)::before,
+html[data-ptg-appearance] body #scr-setup.lobby-active:has(> .member-page#rankings)::after {
+  display: none !important;
+  content: none !important;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active > .member-page#rankings > .rank-card:has(> .rank-empty) {
+  width: min(1240px, 100%);
+  min-height: 0;
+  align-self: center;
+  overflow: hidden;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings > .rank-card > .rank-empty {
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  gap: clamp(18px, 2.8vw, 40px);
+  min-height: min(410px, 46vh);
+  padding: clamp(22px, 2.8vw, 40px);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-scene {
+  min-height: 238px;
+  overflow: hidden;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-scene::before {
+  top: 50%;
+  left: 50%;
+  width: min(70%, 170px);
+  height: auto;
+  max-height: none;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(-14deg);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-copy { gap: 11px; }
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty h2 {
+  max-width: 30ch;
+  line-height: 1.42;
+  text-wrap: balance;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty p {
+  max-width: 48ch;
+  line-height: 1.75;
+  text-wrap: balance;
+}
+
+@media (max-width: 760px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav .lobby-brand-mark {
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav .lobby-brand-mark > svg { width: 36px; height: 38px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-brand-name { font-size: clamp(.8rem, 3.4vw, .92rem); }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview { grid-template-rows: minmax(190px, auto); }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-copy { padding: 12px 10px; gap: 5px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-copy h2 { font-size: clamp(1rem, 4.6vw, 1.25rem); }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-copy p { font-size: .76rem; line-height: 1.65; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-highlights { gap: 4px; width: 100%; margin-top: 7px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-highlights > li {
+    min-height: 32px;
+    padding: 4px 3px;
+    border-radius: 8px;
+    font-size: .63rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-path-preview { width: min(230px, 76%); height: 38px; margin-top: 7px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-path-preview > span { width: 15px; height: 15px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-path-preview > span:nth-child(2) { width: 19px; height: 19px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .practice-action,
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-soon {
+    width: calc(100% - 28px);
+    min-height: 48px;
+    margin: 2px 14px 15px;
+    font-size: .8rem;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-inner {
+    grid-template-columns: minmax(0, 1fr) 54px;
+    gap: 9px 12px;
+    width: 100%;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-brand { grid-column: 1; grid-row: 1; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-mark { width: 48px; height: 48px; flex-basis: 48px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-mark .ptg-robot-footer { width: 40px; height: 42px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-emblem { grid-column: 2; grid-row: 1; width: 54px; height: 54px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-emblem > .ptg-artwork { width: 44px; height: 44px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-line {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    margin: 0;
+  }
+  html[data-ptg-appearance] body #ov-profile .pf-theme-settings { grid-template-columns: minmax(0, 1fr); width: 100%; }
+  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot { justify-self: start; }
+  html[data-ptg-appearance] body #ov-profile .pf-badges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-ptg-appearance] body #ov-profile .pf-practice-record-list { grid-template-columns: minmax(0, 1fr); }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings > .rank-card > .rank-empty {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 164px auto;
+    gap: 12px;
+    min-height: 0;
+    padding: 14px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-scene { height: 164px; min-height: 164px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-scene::before { width: min(70%, 116px); }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-icon { width: 88px; height: 88px; border-radius: 19px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-robot { width: 94px; height: 118px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .ptg-robot-board { width: 88px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-copy { justify-items: center; gap: 8px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty h2 { max-width: 28ch; font-size: 1.18rem; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty p { font-size: .8rem; line-height: 1.65; }
+}
+
 </style>
 <script>
 /* ================= PTG GALAXY ================= */
@@ -17159,15 +17440,21 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-emblem > .ptg
       <div class="lobby-side-cards">
         <section class="learning-preview practice-preview" aria-labelledby="free-play-title-card">
           <div class="learning-icon" aria-hidden="true">${ptgArtworkSvg("freePlay")}</div>
-          <div class="learning-copy"><span class="learning-kicker">تمرین بدون رتبه</span><h2 id="free-play-title-card">بازی آزاد</h2>
-            <p>بازی‌های الگوریتمی و محاسباتی را بدون زمان مسابقه تمرین کن؛ امتیاز تمرین از جدول جداست.</p></div>
-          <button id="btn-open-free-play" class="practice-action" type="button">انتخاب بازی</button>
+          <div class="learning-copy"><span class="learning-kicker">تمرین مستقل از مسابقه</span><h2 id="free-play-title-card">بازی آزاد</h2>
+            <p>بازی‌های الگوریتمی و محاسباتی را در حالت تمرین انجام بده؛ امتیازها از جدول مسابقه جدا هستند.</p>
+            <ul class="learning-highlights" aria-label="ویژگی‌های بازی آزاد">
+              <li>تمرین مستقل</li><li>امتیاز جدا</li><li>رکورد شخصی</li>
+            </ul>
+            <button id="btn-open-free-play" class="practice-action" type="button">انتخاب بازی</button>
+          </div>
         </section>
         <section class="learning-preview learning-coming-soon" aria-labelledby="learning-coming-title">
           <div class="learning-icon" aria-hidden="true">${ptgArtworkSvg("learning")}</div>
           <div class="learning-copy"><span class="learning-kicker">مسیرهای آموزشی</span><h2 id="learning-coming-title">یادگیری</h2>
-            <p>درس‌های کوتاه و تمرین‌های مرحله‌به‌مرحله برای ساختن مهارت‌های تازه در راه‌اند.</p></div>
-          <span class="learning-soon">به‌زودی</span>
+            <p>درس‌های کوتاه و تمرین‌های مرحله‌به‌مرحله برای ساختن مهارت‌های تازه در دست آماده‌سازی‌اند.</p>
+            <div class="learning-path-preview" aria-hidden="true"><span></span><span></span><span></span></div>
+            <span class="learning-soon" role="status">بخش آموزشی به‌زودی</span>
+          </div>
         </section>
       </div>`;
     // Keep the engine's setup controls mounted, but out of the lobby.
@@ -18015,7 +18302,7 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-emblem > .ptg
     bioDisplay.hidden = !d.bio;
     applyGameTheme(d.theme || "brand");
     const faNumber = (value) => Number(value || 0).toLocaleString("fa-IR");
-    const profileStatNumber = (value) => Number(value || 0) === 0 ? '<bdi class="pf-zero-value" dir="ltr">0</bdi>' : faNumber(value);
+    const profileStatNumber = (value) => Number(value || 0) === 0 ? '<bdi class="pf-zero-value" dir="rtl">۰</bdi>' : faNumber(value);
 
     const practiceTotals = d.practice && typeof d.practice === "object" ? d.practice : null;
     const practiceDataAvailable = !!practiceTotals && practiceTotals.records

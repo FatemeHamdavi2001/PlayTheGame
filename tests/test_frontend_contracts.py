@@ -325,18 +325,39 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('<div class="pf-identity">', profile_markup)
         self.assertIn('<div class="pf-stats" id="pf-stats"></div>', profile_markup)
         self.assertIn("const profileStatNumber =", ONLINE)
-        self.assertIn('class="pf-zero-value" dir="ltr">0</bdi>', ONLINE)
+        self.assertIn('class="pf-zero-value" dir="rtl">۰</bdi>', ONLINE)
         self.assertIn("grid-template-columns: minmax(0, 1fr) 172px;", design)
         self.assertIn(".pf-practice-record-list > :only-child { grid-column: 1 / -1; }", design)
         self.assertIn("width: min(680px, 100%);", design)
         self.assertIn("text-wrap: balance;", design)
         self.assertIn("min-height: min(500px, 54vh);", design)
-        self.assertIn("grid-template-rows: minmax(190px, 40%) minmax(0, 1fr) auto;", design)
+        self.assertIn("grid-template-rows: minmax(190px, 36%) minmax(0, 1fr);", design)
 
     def test_mobile_lobby_robot_is_sized_to_fit_its_illustration_scene(self):
         design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
         self.assertIn("width: min(100%, 124px);", design)
         self.assertIn("height: 132px;\n    min-height: 132px;", design)
+
+    def test_final_symmetry_pass_fills_lobby_profile_and_leaderboard_rows(self):
+        design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
+        lobby = ONLINE[ONLINE.index("function buildLobby()"):ONLINE.index("async function startTodayRound()")]
+        self.assertIn('<ul class="learning-highlights"', lobby)
+        self.assertIn("<li>تمرین مستقل</li><li>امتیاز جدا</li><li>رکورد شخصی</li>", lobby)
+        self.assertIn('class="practice-action" type="button">انتخاب بازی</button>\n          </div>', lobby)
+        self.assertIn('<div class="learning-path-preview" aria-hidden="true">', lobby)
+        self.assertIn('role="status">بخش آموزشی به‌زودی</span>\n          </div>', lobby)
+        self.assertNotIn("بدون زمان مسابقه", lobby)
+        self.assertIn("grid-template-columns: repeat(3, minmax(0, 1fr));", design)
+        self.assertIn("width: min(1480px, 100%);", design)
+        self.assertIn("width: 100%;\n  max-width: none;\n  margin-inline: 0;", design)
+        self.assertIn("grid-template-rows: minmax(190px, 36%) minmax(0, 1fr);", design)
+        self.assertIn(".practice-preview .practice-action {\n  box-sizing: border-box;\n  width: min(100%, 300px);\n  min-height: 52px;", design)
+        self.assertIn(":nth-child(odd):last-child", design)
+        self.assertIn("min-height: min(410px, 46vh);", design)
+        self.assertIn("width: min(70%, 170px);", design)
+        self.assertIn("max-height: none;\n  aspect-ratio: 1 / 1;\n  border-radius: 50%;", design)
+        self.assertIn("width: min(70%, 116px);", design)
+        self.assertIn("#scr-setup.lobby-active:has(> .member-page#rankings)::before", design)
 
     def test_profile_dirty_state_tracks_fields_avatar_theme_and_successful_save(self):
         self.assertIn("const captureProfileState = () => ({", ONLINE)
@@ -404,7 +425,7 @@ class FrontendContractTest(unittest.TestCase):
         tags = [tag for tag, _attrs in parser.elements]
         text = ONLINE[start:end]
         self.assertIn('id="learning-coming-title">یادگیری</h2>', text)
-        self.assertIn('<span class="learning-soon">به‌زودی</span>', text)
+        self.assertIn('<span class="learning-soon" role="status">بخش آموزشی به‌زودی</span>', text)
         self.assertNotIn("a", tags)
         self.assertNotIn("button", tags)
 
