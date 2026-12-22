@@ -3009,7 +3009,7 @@ html[data-ptg-appearance] body #ov-profile .pf-stat-note {
   padding: 3px 7px;
   border-radius: 999px;
   background: var(--ptg-ui-accent-soft);
-  color: var(--ptg-ui-muted);
+  color: var(--ptg-ui-ink);
   font-size: .63rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -3289,4 +3289,96 @@ html[data-ptg-appearance] body #ov-login .access-field label > span[aria-hidden=
     min-height: 3em;
     line-height: 1.5;
   }
+}
+
+/* Gallery photos use the same circular frame as vector avatars on every surface. */
+.ptg-avatar-art.is-photo { background: transparent; box-shadow: none; }
+.ptg-avatar-art.is-photo::before,
+.ptg-avatar-art.is-photo::after { display: none; content: none; }
+.ptg-avatar-photo {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center;
+}
+html[data-ptg-appearance] body #ov-profile .pf-upload-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+html[data-ptg-appearance] body #ov-profile .pf-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 7px 12px;
+  border: 1px solid var(--ptg-ui-border-strong);
+  border-radius: 9px;
+  background: var(--ptg-ui-surface);
+  color: var(--ptg-ui-accent-strong);
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+html[data-ptg-appearance] body #ov-profile .pf-upload-btn:hover {
+  background: var(--ptg-ui-accent-soft);
+}
+html[data-ptg-appearance] body #ov-profile .pf-upload-btn[aria-disabled="true"] {
+  opacity: .55;
+  pointer-events: none;
+}
+html[data-ptg-appearance] body #ov-profile .pf-upload-remove {
+  min-height: 42px;
+  padding: 7px 12px;
+  border: 1px solid var(--ptg-ui-danger);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ptg-ui-danger);
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+html[data-ptg-appearance] body #ov-profile .pf-upload-remove:hover {
+  background: color-mix(in srgb, var(--ptg-ui-danger) 10%, var(--ptg-ui-surface));
+}
+html[data-ptg-appearance] body #ov-profile .pf-upload-preview {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  max-width: 360px;
+  padding: 9px 11px;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 12px;
+  background: var(--ptg-ui-bg-soft);
+}
+html[data-ptg-appearance] body #ov-profile .pf-upload-preview[hidden] { display: none !important; }
+html[data-ptg-appearance] body #ov-profile .pf-upload-preview > img {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border: 2px solid var(--ptg-ui-border-strong);
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center;
+}
+html[data-ptg-appearance] body #ov-profile .pf-upload-preview-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  color: var(--ptg-ui-ink);
+}
+html[data-ptg-appearance] body #ov-profile .pf-upload-preview-copy small {
+  color: var(--ptg-ui-muted);
+  font-size: .72rem;
+  line-height: 1.7;
+}
+@media (max-width: 520px) {
+  html[data-ptg-appearance] body #ov-profile .pf-upload-preview { max-width: 100%; }
 }

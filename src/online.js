@@ -2266,7 +2266,26 @@
   function renderAvatar(el, player = {}) {
     if (!el) return;
     let value = String(player.avatar || "");
-    if (value.startsWith("data:image/")) value = "avatar:robot";
+    if (value.startsWith("data:image/")) {
+      if (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value)) {
+        const art = document.createElement("span");
+        art.className = "ptg-avatar-art is-photo";
+        art.setAttribute("aria-hidden", "true");
+        const image = document.createElement("img");
+        image.className = "ptg-avatar-photo";
+        image.alt = "";
+        image.decoding = "async";
+        image.draggable = false;
+        image.addEventListener("error", () => {
+          if (image.isConnected) renderAvatar(el, { ...player, avatar: "avatar:robot" });
+        }, { once: true });
+        image.src = value;
+        art.append(image);
+        el.replaceChildren(art);
+        return;
+      }
+      value = "avatar:robot";
+    }
     const savedIconName = value.startsWith("avatar:") ? value.slice("avatar:".length) : LEGACY_AVATAR_ICONS.get(value);
     const iconName = AVATAR_ICON_ALIASES[savedIconName] || savedIconName;
     if (iconName && window.PTGIcon) {
@@ -2337,6 +2356,127 @@
     return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
+  const AVATAR_UPLOAD_MAX_FILE_BYTES = 8 * 1024 * 1024;
+  const AVATAR_UPLOAD_MAX_STORED_BYTES = 140_000;
+  const AVATAR_UPLOAD_SIGNATURES = {
+    "image/png": bytes => bytes.length >= 8
+      && [137, 80, 78, 71, 13, 10, 26, 10].every((byte, index) => bytes[index] === byte),
+    "image/jpeg": bytes => bytes.length >= 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255,
+    "image/webp": bytes => bytes.length >= 12
+      && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF"
+      && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP",
+  };
+
+  function canvasToBlob(canvas, type, quality) {
+    return new Promise((resolve, reject) => {
+      if (typeof canvas.toBlob !== "function") {
+        reject(new Error("فشرده‌سازی تصویر در این مرورگر پشتیبانی نمی‌شود."));
+        return;
+      }
+      try { canvas.toBlob(resolve, type, quality); }
+      catch { reject(new Error("فشرده‌سازی تصویر در این مرورگر انجام نشد.")); }
+    });
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("فشرده‌سازی تصویر انجام نشد."));
+      reader.onerror = () => reject(new Error("خواندن تصویر فشرده‌شده انجام نشد."));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function decodeAvatarFile(file) {
+    if (typeof createImageBitmap === "function") {
+      try { return await createImageBitmap(file, { imageOrientation: "from-image" }); } catch {}
+      try { return await createImageBitmap(file); } catch {}
+    }
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    try {
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () => reject(new Error("تصویر قابل خواندن نیست."));
+        image.src = url;
+      });
+      return image;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  async function compressAvatarFile(file) {
+    const mime = String(file?.type || "").toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(AVATAR_UPLOAD_SIGNATURES, mime)) {
+      throw new Error("فقط تصویر PNG، JPG یا WebP پذیرفته می‌شود.");
+    }
+    if (!file.size) throw new Error("فایل تصویر خالی است.");
+    if (file.size > AVATAR_UPLOAD_MAX_FILE_BYTES) throw new Error("حجم تصویر اصلی نباید بیشتر از ۸ مگابایت باشد.");
+    let header;
+    try { header = new Uint8Array(await file.slice(0, 12).arrayBuffer()); }
+    catch { throw new Error("فایل تصویر قابل خواندن نیست؛ تصویر دیگری انتخاب کن."); }
+    if (!AVATAR_UPLOAD_SIGNATURES[mime](header)) {
+      throw new Error("محتوای فایل تصویر معتبر نیست یا با نوع آن سازگار نیست.");
+    }
+
+    let source;
+    try { source = await decodeAvatarFile(file); }
+    catch { throw new Error("این تصویر قابل خواندن نیست؛ تصویر دیگری انتخاب کن."); }
+    try {
+      const width = Number(source.width || source.naturalWidth || 0);
+      const height = Number(source.height || source.naturalHeight || 0);
+      if (!width || !height) throw new Error("این تصویر قابل خواندن نیست؛ تصویر دیگری انتخاب کن.");
+      if (width > 12_000 || height > 12_000 || width * height > 30_000_000) {
+        throw new Error("ابعاد تصویر خیلی بزرگ است؛ تصویر کوچک‌تری انتخاب کن.");
+      }
+      const canvas = document.createElement("canvas");
+      const side = Math.min(width, height);
+      const sx = (width - side) / 2;
+      const sy = (height - side) / 2;
+      const sizes = [512, 448, 384, 320, 256];
+      const qualities = [0.82, 0.70, 0.58];
+      for (const size of sizes) {
+        canvas.width = size;
+        canvas.height = size;
+        const context = canvas.getContext("2d", { alpha: true });
+        if (!context) throw new Error("فشرده‌سازی تصویر در این مرورگر پشتیبانی نمی‌شود.");
+        context.clearRect(0, 0, size, size);
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = "high";
+        context.drawImage(source, sx, sy, side, side, 0, 0, size, size);
+        for (const quality of qualities) {
+          const blob = await canvasToBlob(canvas, "image/webp", quality);
+          if (blob?.type === "image/webp" && blob.size <= AVATAR_UPLOAD_MAX_STORED_BYTES) {
+            return await blobToDataUrl(blob);
+          }
+        }
+      }
+
+      // Older canvas implementations may not encode WebP; JPEG remains supported by the API.
+      for (const size of sizes) {
+        canvas.width = size;
+        canvas.height = size;
+        const context = canvas.getContext("2d", { alpha: false });
+        if (!context) throw new Error("فشرده‌سازی تصویر در این مرورگر پشتیبانی نمی‌شود.");
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, size, size);
+        context.imageSmoothingEnabled = true;
+        context.imageSmoothingQuality = "high";
+        context.drawImage(source, sx, sy, side, side, 0, 0, size, size);
+        for (const quality of qualities) {
+          const blob = await canvasToBlob(canvas, "image/jpeg", quality);
+          if (blob?.type === "image/jpeg" && blob.size <= AVATAR_UPLOAD_MAX_STORED_BYTES) {
+            return await blobToDataUrl(blob);
+          }
+        }
+      }
+      throw new Error("حجم تصویر پس از فشرده‌سازی هنوز زیاد است؛ تصویر ساده‌تر یا کوچک‌تری انتخاب کن.");
+    } finally {
+      source.close?.();
+    }
+  }
+
   function shell(html) {
     const el = window.PTG_API.sectionPage("پروفایل من", "ov-profile");
     el.insertAdjacentHTML("beforeend", `<section class="member-card pf-sheet" aria-busy="true">${html}</section>`);
@@ -2401,7 +2541,17 @@
           <div class="pf-avatar-field">
             <span class="pf-label">آواتار <small id="pf-avatar-count" class="pf-field-hint"></small></span>
             <div class="pf-avrow" id="pf-avrow" role="group" aria-label="انتخاب یکی از آواتارهای برداری"></div>
-            <p id="pf-avatar-status" class="pf-field-hint" role="status" aria-live="polite">یک آواتار برداری انتخاب کن.</p>
+            <div class="pf-upload-row" id="pf-upload-row">
+              <input id="pf-avatar-upload" class="pf-file-input" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="pf-avatar-upload-hint pf-avatar-status">
+              <label id="pf-avatar-upload-trigger" class="pf-upload-btn" for="pf-avatar-upload">انتخاب تصویر از گالری</label>
+              <button id="pf-avatar-remove" class="pf-upload-remove" type="button" hidden>حذف تصویر</button>
+            </div>
+            <small id="pf-avatar-upload-hint" class="pf-field-hint">PNG، JPG یا WebP · حداکثر ۸ مگابایت؛ تصویر به شکل مربع فشرده می‌شود.</small>
+            <div id="pf-avatar-preview" class="pf-upload-preview" hidden>
+              <img id="pf-avatar-preview-image" alt="پیش‌نمایش دایره‌ای تصویر پروفایل">
+              <span class="pf-upload-preview-copy"><b>پیش‌نمایش تصویر</b><small id="pf-avatar-preview-copy"></small></span>
+            </div>
+            <p id="pf-avatar-status" class="pf-field-hint" role="status" aria-live="polite">یک آواتار برداری انتخاب کن یا تصویری از گالری بردار.</p>
           </div>
           <p id="pf-dirty-status" class="pf-field-hint" role="status" aria-live="polite"></p>
           <div class="row" style="margin:6px 0 0"><button class="btn" type="submit" id="pf-save" disabled>ذخیرهٔ پروفایل</button></div>
@@ -2595,6 +2745,8 @@
     const otherMajorInput = el.querySelector("#pf-other-major");
     let chosen = d.avatar || "";
     let originalProfileState = null;
+    let avatarProcessing = false;
+    let profileSaving = false;
     const syncProfileOtherMajor = () => {
       const showOther = sel.value === "سایر رشته‌ها";
       otherMajorWrap.hidden = !showOther;
@@ -2648,7 +2800,12 @@
     const syncProfileSaveButton = () => {
       const dirty = originalProfileState !== null
         && JSON.stringify(captureProfileState()) !== JSON.stringify(originalProfileState);
-      profileSaveButton.disabled = !profileFormIsValid() || !dirty;
+      profileSaveButton.disabled = !profileFormIsValid() || !dirty || profileSaving || avatarProcessing;
+      const saveMessage = el.querySelector("#pf-msg");
+      if (dirty && saveMessage?.dataset.state === "saved") {
+        saveMessage.textContent = "";
+        delete saveMessage.dataset.state;
+      }
       const dirtyStatus = el.querySelector("#pf-dirty-status");
       if (dirtyStatus) dirtyStatus.textContent = dirty ? "تغییرات ذخیره‌نشده داری." : "همهٔ تغییرات ذخیره شده‌اند.";
     };
@@ -2718,6 +2875,13 @@
     }
     const avrow = el.querySelector("#pf-avrow");
     const avatarStatus = el.querySelector("#pf-avatar-status");
+    const avatarFileInput = el.querySelector("#pf-avatar-upload");
+    const avatarUploadRow = el.querySelector("#pf-upload-row");
+    const avatarUploadTrigger = el.querySelector("#pf-avatar-upload-trigger");
+    const avatarRemoveButton = el.querySelector("#pf-avatar-remove");
+    const avatarPreview = el.querySelector("#pf-avatar-preview");
+    const avatarPreviewImage = el.querySelector("#pf-avatar-preview-image");
+    const avatarPreviewCopy = el.querySelector("#pf-avatar-preview-copy");
     avrow.replaceChildren();
     const avatarChoice = (value, label, initials = false) => {
       const button = document.createElement("button");
@@ -2732,53 +2896,112 @@
     };
     avrow.append(avatarChoice("", "حروف نام", true), ...AVATARS.map(([value, label]) => avatarChoice(value, label)));
     el.querySelector("#pf-avatar-count").textContent = `· ${avrow.querySelectorAll(".pf-av-opt").length.toLocaleString("fa-IR")} گزینه`;
-    const activeAvatarChoice = String(chosen).startsWith("data:image/") ? "avatar:robot" : chosen;
-    if (String(chosen).startsWith("data:image/")) {
-      avatarStatus.textContent = "آواتار تصویری قبلی حفظ می‌شود و در رابط با ربات برداری نمایش داده می‌شود.";
-    }
-    function selectAvatar(value, message = "آواتار انتخاب شد؛ برای ثبت، پروفایل را ذخیره کن.") {
-      chosen = value;
+    const setAvatarStatus = (message, error = false) => {
+      avatarStatus.textContent = message;
+      avatarStatus.classList.toggle("is-error", error);
+    };
+    const updateAvatarEditor = () => {
+      const isPhoto = String(chosen).startsWith("data:image/");
+      avatarPreview.hidden = !isPhoto;
+      avatarRemoveButton.hidden = !isPhoto;
+      avatarUploadTrigger.textContent = isPhoto ? "جایگزینی تصویر" : "انتخاب تصویر از گالری";
+      if (isPhoto) {
+        avatarPreviewImage.src = chosen;
+        avatarPreviewCopy.textContent = chosen === String(d.avatar || "")
+          ? "تصویر فعلی حساب؛ برای برداشتن یا جایگزینی از دکمه‌ها استفاده کن."
+          : "این پیش‌نمایش پس از ذخیره در حساب ثبت می‌شود.";
+      } else {
+        avatarPreviewImage.removeAttribute("src");
+        avatarPreviewCopy.textContent = "";
+      }
       avrow.querySelectorAll(".pf-av-opt").forEach(button => {
-        const active = button.dataset.av === value;
+        const active = !isPhoto && button.dataset.av === chosen;
         button.classList.toggle("on", active);
         button.setAttribute("aria-pressed", String(active));
       });
-      renderAvatar(av, { avatar: value, first_name: d.first_name, name: d.name });
-      avatarStatus.textContent = message;
+      renderAvatar(av, { avatar: chosen, first_name: d.first_name, name: d.name });
+    };
+    function selectAvatar(value, message = "آواتار انتخاب شد؛ برای ثبت، پروفایل را ذخیره کن.") {
+      chosen = value;
+      updateAvatarEditor();
+      setAvatarStatus(message);
       syncProfileSaveButton();
     }
     avrow.querySelectorAll(".pf-av-opt").forEach(button => {
-      if (button.dataset.av === activeAvatarChoice) {
-        button.classList.add("on");
-        button.setAttribute("aria-pressed", "true");
-      }
-      button.onclick = () => selectAvatar(button.dataset.av);
+      button.onclick = () => selectAvatar(button.dataset.av,
+        button.dataset.av ? "آواتار برداری انتخاب شد؛ برای ثبت، پروفایل را ذخیره کن."
+          : "تصویر برداشته شد؛ حروف نام به‌عنوان تصویر جایگزین استفاده می‌شوند.");
     });
+    avatarRemoveButton.onclick = () => selectAvatar("", "تصویر برداشته شد؛ تغییر را برای ثبت ذخیره کن.");
+    avatarFileInput.addEventListener("change", async () => {
+      const file = avatarFileInput.files?.[0];
+      if (!file) return;
+      avatarProcessing = true;
+      avatarUploadRow.setAttribute("aria-busy", "true");
+      avatarFileInput.disabled = true;
+      avatarUploadTrigger.setAttribute("aria-disabled", "true");
+      avatarRemoveButton.disabled = true;
+      avrow.querySelectorAll(".pf-av-opt").forEach(button => { button.disabled = true; });
+      setAvatarStatus("در حال بررسی و فشرده‌سازی تصویر…");
+      syncProfileSaveButton();
+      try {
+        chosen = await compressAvatarFile(file);
+        updateAvatarEditor();
+        setAvatarStatus("پیش‌نمایش آماده است؛ تصویر پس از ذخیرهٔ پروفایل ثبت می‌شود.");
+      } catch (error) {
+        setAvatarStatus(error?.message || "تصویر آماده نشد؛ فایل دیگری انتخاب کن.", true);
+      } finally {
+        avatarProcessing = false;
+        avatarUploadRow.removeAttribute("aria-busy");
+        avatarFileInput.disabled = false;
+        avatarUploadTrigger.removeAttribute("aria-disabled");
+        avatarRemoveButton.disabled = false;
+        avrow.querySelectorAll(".pf-av-opt").forEach(button => { button.disabled = false; });
+        avatarFileInput.value = "";
+        syncProfileSaveButton();
+      }
+    });
+    updateAvatarEditor();
+    if (String(chosen).startsWith("data:image/")) {
+      setAvatarStatus("تصویر فعلی حساب حفظ شده است؛ می‌توانی آن را جایگزین یا حذف کنی.");
+    }
     originalProfileState = captureProfileState();
-    el.querySelector("#pf-form").onsubmit = async (ev) => {
+    profileForm.onsubmit = async (ev) => {
       ev.preventDefault();
       const msg = el.querySelector("#pf-msg");
-      const btn = el.querySelector("#pf-save");
-      if (!profileFormIsValid()) { syncProfileSaveButton(); msg.textContent = "فیلدهای لازم را کامل و معتبر وارد کن."; return; }
-      btn.disabled = true; msg.textContent = "در حال ذخیرهٔ پروفایل…";
+      if (!profileFormIsValid()) {
+        syncProfileSaveButton();
+        msg.textContent = "فیلدهای لازم را کامل و معتبر وارد کن.";
+        msg.dataset.state = "error";
+        return;
+      }
+      const submitted = captureProfileState();
+      const controls = Array.from(profileForm.elements)
+        .filter(control => "disabled" in control)
+        .map(control => [control, control.disabled]);
+      profileSaving = true;
+      profileForm.setAttribute("aria-busy", "true");
+      controls.forEach(([control]) => { control.disabled = true; });
+      msg.textContent = "در حال ذخیرهٔ پروفایل…";
+      msg.dataset.state = "saving";
+      syncProfileSaveButton();
       try {
         const res = await fetch(`${API}/api/profile`, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             player_token: ON.playerToken,
-            first_name: el.querySelector("#pf-first").value.trim(),
-            last_name: el.querySelector("#pf-last").value.trim(),
-            student_id: el.querySelector("#pf-student-id").value.trim(),
-            phone: el.querySelector("#pf-phone").value.trim(),
-            major: el.querySelector("#pf-major").value,
-            other_major: el.querySelector("#pf-other-major")?.value.trim() || "",
-            bio: el.querySelector("#pf-bio") ? el.querySelector("#pf-bio").value : "",
-            avatar: chosen,
-            theme: window.PTGTheme?.current?.() || chosenTheme,
+            first_name: submitted.first_name,
+            last_name: submitted.last_name,
+            student_id: submitted.student_id,
+            phone: submitted.phone,
+            major: submitted.major,
+            other_major: submitted.other_major,
+            bio: submitted.bio,
+            avatar: submitted.avatar,
+            theme: submitted.theme,
           }),
         }).then(r => r.json());
         if (!res.ok) throw new Error(res.error || "ذخیره نشد");
-        msg.textContent = "تغییرات پروفایل ذخیره شد";
         ON.playerName = res.name; ON.major = res.major; ON.studentId = res.student_id || "";
         window.PTG_API.persistPlayerSession();
         el.querySelector("#pf-first").value = res.first_name || "";
@@ -2797,23 +3020,26 @@
         if (savedBioCount) savedBioCount.textContent = `${bioEl.value.length.toLocaleString("fa-IR")} از ۱۶۰ نویسه`;
         bioDisplay.textContent = res.bio || "";
         bioDisplay.hidden = !res.bio;
-        chosenTheme = applyGameTheme(res.theme || chosenTheme);
-        avatarStatus.textContent = String(res.avatar || "").startsWith("data:image/")
-          ? "آواتار تصویری قبلی حفظ شد؛ در این رابط با ربات برداری نمایش داده می‌شود."
-          : "آواتار برداری در پروفایلت ذخیره شد.";
+        chosenTheme = applyGameTheme(res.theme || submitted.theme || chosenTheme);
         if (Object.prototype.hasOwnProperty.call(res, "avatar")) chosen = String(res.avatar || "");
-        const savedAvatarChoice = String(chosen).startsWith("data:image/") ? "avatar:robot" : chosen;
-        avrow.querySelectorAll(".pf-av-opt").forEach(button => {
-          const active = button.dataset.av === savedAvatarChoice;
-          button.classList.toggle("on", active);
-          button.setAttribute("aria-pressed", String(active));
-        });
-        renderAvatar(av, res);
+        updateAvatarEditor();
+        setAvatarStatus(String(chosen).startsWith("data:image/")
+          ? "تصویر پروفایل ذخیره شد و در نمایه، سربرگ و جدول رتبه‌ها نمایش داده می‌شود."
+          : chosen ? "آواتار برداری در پروفایلت ذخیره شد."
+            : "تصویر برداشته شد؛ حروف نام به‌عنوان تصویر جایگزین استفاده می‌شوند.");
         paintProfileButton(res);
         originalProfileState = captureProfileState();
-      } catch (e) {
-        msg.textContent = (e.message || "ذخیرهٔ پروفایل انجام نشد.");
-      } finally { syncProfileSaveButton(); }
+        msg.textContent = "تغییرات پروفایل ذخیره شد.";
+        msg.dataset.state = "saved";
+      } catch (error) {
+        msg.textContent = error?.message || "ذخیرهٔ پروفایل انجام نشد.";
+        msg.dataset.state = "error";
+      } finally {
+        profileSaving = false;
+        profileForm.removeAttribute("aria-busy");
+        controls.forEach(([control, wasDisabled]) => { control.disabled = wasDisabled; });
+        syncProfileSaveButton();
+      }
     };
 
     passwordForm.onsubmit = async (ev) => {

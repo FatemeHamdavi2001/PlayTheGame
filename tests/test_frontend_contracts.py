@@ -125,7 +125,7 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("otherMajorInput.required = !!showOther", ONLINE)
         self.assertIn("if (!showOther) otherMajorInput.value = \"\"", ONLINE)
         self.assertIn("other_major: g(\"su-other-major\")", ONLINE)
-        self.assertIn('other_major: el.querySelector("#pf-other-major")?.value.trim() || ""', ONLINE)
+        self.assertIn("other_major: submitted.other_major", ONLINE)
 
     def test_shared_eight_theme_and_password_controls_are_site_wide(self):
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
@@ -165,7 +165,8 @@ class FrontendContractTest(unittest.TestCase):
         self.assertNotIn("PROFILE_THEMES", ONLINE)
         self.assertNotIn("themeSaving", ONLINE)
         self.assertNotIn("#pf-theme-grid", ONLINE)
-        self.assertNotIn("#pf-avatar-upload", ONLINE)
+        self.assertIn('id="pf-avatar-upload"', ONLINE)
+        self.assertIn('accept="image/png,image/jpeg,image/webp"', ONLINE)
         login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
         self.assertNotIn("ptg-theme-picker", login_sheet)
         self.assertNotIn("ptg-access-theme", ONLINE)
@@ -174,8 +175,8 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('id="pf-theme-picker"', ONLINE)
         self.assertEqual(ONLINE.count("append(window.PTGTheme.createControl())"), 1)
         self.assertIn('theme: window.PTGTheme?.current?.() || chosenTheme', ONLINE)
-        self.assertIn("activeAvatarChoice", ONLINE)
-        self.assertIn("آواتار تصویری قبلی حفظ می‌شود", ONLINE)
+        self.assertIn('const active = !isPhoto && button.dataset.av === chosen;', ONLINE)
+        self.assertIn("تصویر فعلی حساب حفظ شده است", ONLINE)
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
         self.assertIn("#scr-setup > .lobby-nav[hidden]", appearance)
         self.assertIn("display: none !important", appearance)
@@ -212,7 +213,9 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('window.addEventListener("ptg:profile-theme-state"', ONLINE)
         self.assertIn("originalProfileState.theme = state.theme", ONLINE)
         self.assertGreaterEqual(ONLINE.count("originalProfileState = captureProfileState();"), 2)
-        self.assertIn("originalProfileState = captureProfileState();\n      } catch (e)", ONLINE)
+        self.assertIn("originalProfileState = captureProfileState();\n        msg.textContent = \"تغییرات پروفایل ذخیره شد.\"", ONLINE)
+        self.assertIn('msg.dataset.state = "saved"', ONLINE)
+        self.assertIn('delete saveMessage.dataset.state', ONLINE)
 
     def test_player_game_hud_overrides_legacy_neon_important_rules(self):
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
@@ -500,9 +503,12 @@ class FrontendContractTest(unittest.TestCase):
 
     def test_profile_pass_four_zero_states_and_avatar_renderer_are_consistent(self):
         self.assertIn("const AVATAR_HUES = {", ONLINE)
-        self.assertIn('if (value.startsWith("data:image/")) value = "avatar:robot";', ONLINE)
+        self.assertIn('if (value.startsWith("data:image/")) {', ONLINE)
+        self.assertIn('image.className = "ptg-avatar-photo"', ONLINE)
+        self.assertIn('art.className = "ptg-avatar-art is-photo"', ONLINE)
         self.assertIn('value.startsWith("avatar:") ? value.slice("avatar:".length) : LEGACY_AVATAR_ICONS.get(value)', ONLINE)
         self.assertIn('class="ptg-avatar-art"', ONLINE)
+        self.assertIn('"avatar": str(row["avatar"] or "")', STATE)
         self.assertIn('button.className = "pf-av-opt"', ONLINE)
         self.assertIn('renderAvatar(button, { avatar: value, first_name: d.first_name, name: d.name });', ONLINE)
         self.assertIn('button.setAttribute("aria-pressed", "false")', ONLINE)
@@ -529,6 +535,37 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn(".ptg-action-layout", dialogs)
         self.assertIn('class="ptg-free-play-mascot"', ONLINE)
         self.assertIn(".ptg-free-play-head", appearance)
+
+    def test_gallery_avatar_upload_is_image_only_cropped_compressed_and_previewed(self):
+        uploader = ONLINE[ONLINE.index("const AVATAR_UPLOAD_MAX_FILE_BYTES"):ONLINE.index("function shell(html)")]
+        for contract in (
+            '"image/png"', '"image/jpeg"', '"image/webp"',
+            "file.size > AVATAR_UPLOAD_MAX_FILE_BYTES",
+            "AVATAR_UPLOAD_SIGNATURES[mime](header)",
+            "width * height > 30_000_000",
+            "context.drawImage(source, sx, sy, side, side, 0, 0, size, size)",
+            "AVATAR_UPLOAD_MAX_STORED_BYTES",
+            "blobToDataUrl(blob)",
+        ):
+            with self.subTest(contract=contract):
+                self.assertIn(contract, uploader)
+        self.assertIn('id="pf-avatar-preview-image"', ONLINE)
+        self.assertIn('accept="image/png,image/jpeg,image/webp"', ONLINE)
+        self.assertIn("avatarFileInput.addEventListener(\"change\"", ONLINE)
+        self.assertIn("chosen = await compressAvatarFile(file)", ONLINE)
+        self.assertIn("updateAvatarEditor();", ONLINE)
+        self.assertIn('id="pf-avatar-remove"', ONLINE)
+        self.assertIn("avatarRemoveButton.onclick", ONLINE)
+        self.assertIn("controls.forEach(([control]) => { control.disabled = true; });", ONLINE)
+        self.assertIn('msg.dataset.state = "saved"', ONLINE)
+        self.assertIn('delete saveMessage.dataset.state', ONLINE)
+        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
+        self.assertIn(".ptg-avatar-photo", appearance)
+        self.assertIn("object-fit: cover", appearance)
+        self.assertIn(".pf-upload-preview", appearance)
+        self.assertIn(".pf-upload-remove", appearance)
+        stat_note = appearance[appearance.index(".pf-stat-note {"):appearance.index(".pf-stat-note:empty")]
+        self.assertIn("color: var(--ptg-ui-ink);", stat_note)
 
     def test_profile_validators_and_legacy_avatar_map_are_wired(self):
         self.assertIn('id="pf-pw-validation"', ONLINE)

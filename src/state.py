@@ -1022,7 +1022,7 @@ def stage_scores():
     rows, games_total = _stage_score_rows(20)
     return [{
         "name": row["name"],
-        "avatar": "avatar:robot" if str(row["avatar"] or "").startswith("data:image/") else str(row["avatar"] or ""),
+        "avatar": str(row["avatar"] or ""),
         "score": int(row["score"] or 0),
         "win": int(row["wins"] or 0) == games_total,
         "lines": f"{int(row['games_played'])}/{games_total} بازی",

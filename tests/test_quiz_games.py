@@ -269,6 +269,13 @@ class QuizApiTest(unittest.TestCase):
             "player_token": self.player, "avatar": "data:image/svg+xml;base64,PHN2Zz48c2NyaXB0Lz48L3N2Zz4=",
         }, status=400)
         self.api("profile", {"player_token": self.player, "avatar": "data:image/webp;base64,AAAA"}, status=400)
+        oversized_webp = b"RIFF" + (150_000).to_bytes(4, "little") + b"WEBP" + b"x" * (150_000 - 12)
+        oversized_url = "data:image/webp;base64," + base64.b64encode(oversized_webp).decode("ascii")
+        self.api("profile", {"player_token": self.player, "avatar": oversized_url}, status=400)
+        cleared_photo = self.api("profile", {"player_token": self.player, "avatar": ""})
+        self.assertEqual(cleared_photo["avatar"], "")
+        self.assertEqual((cleared_photo["first_name"], cleared_photo["last_name"]),
+                         (photo["first_name"], photo["last_name"]))
 
         international = self.api("profile", {
             "player_token": self.player, "phone": "+98 912-000-0001",
@@ -744,8 +751,10 @@ class QuizApiTest(unittest.TestCase):
             })
             other_accounts.append(self.api("profile", token=response["player_token"], method="GET"))
         mine = self.api("profile", token=self.player, method="GET")
-        avatar_update = self.api("profile", {"player_token": self.player, "avatar": "avatar:rocket"})
-        self.assertEqual(avatar_update["avatar"], "avatar:rocket")
+        webp = b"RIFF" + (16).to_bytes(4, "little") + b"WEBPVP8 PTG0"
+        photo_avatar = "data:image/webp;base64," + base64.b64encode(webp).decode("ascii")
+        avatar_update = self.api("profile", {"player_token": self.player, "avatar": photo_avatar})
+        self.assertEqual(avatar_update["avatar"], photo_avatar)
         database = Path(self.data.name) / "ptg.sqlite3"
         timestamp = int(time.time())
         current_rows = [(mine["id"], mine["name"], 50),
@@ -776,7 +785,7 @@ class QuizApiTest(unittest.TestCase):
         board = self.api("scores", token=self.player, method="GET")
         profile = self.api("profile", token=self.player, method="GET")
         self.assertEqual([row["score"] for row in board], [100, 50, 25])
-        self.assertEqual(board[1]["avatar"], "avatar:rocket")
+        self.assertEqual(board[1]["avatar"], photo_avatar)
         self.assertEqual(profile["rank"], 2)
         self.assertEqual(profile["ranked_players"], len(board))
         self.assertEqual(board[profile["rank"] - 1]["name"], profile["name"])
