@@ -738,19 +738,23 @@
         passwordInput,
       };
     };
+    // askLogin() is outside this function's lexical scope; keep the reader on
+    // the sheet so submits read the same native autofill values as the poller.
+    el._ptgReadLoginCredentials = readLoginCredentials;
     const browserAutofilled = input => {
       if (!input?.matches) return false;
       try { if (input.matches(":autofill")) return true; } catch {}
       try { if (input.matches(":-webkit-autofill")) return true; } catch {}
       return false;
     };
+    const loginState = { pending: false };
     const syncAccessSubmitButtons = (forceSignupErrors = false) => {
       const credentials = readLoginCredentials(loginForm);
       const browserCredentialAutofill = browserAutofilled(credentials.usernameInput) || browserAutofilled(credentials.passwordInput);
       // Some managers expose the autofill state on only one control; keep the submit tappable,
       // then re-read both native values before any request is sent.
       const credentialsReady = (!!credentials.username.trim() && !!credentials.password) || browserCredentialAutofill;
-      loginSubmit.disabled = !credentialsReady;
+      loginSubmit.disabled = loginState.pending || !credentialsReady;
       const signupData = collectSignup();
       const errors = signupFieldErrors(signupData);
       signupSubmit.disabled = validateSignup(signupData) !== null;
@@ -766,6 +770,8 @@
         error.hidden = !visible;
       });
     };
+    el._ptgLoginState = loginState;
+    el._ptgSyncAccessSubmitButtons = syncAccessSubmitButtons;
     ["input", "change", "keyup", "paste", "focusin", "focusout", "animationstart", "transitionstart"].forEach(eventName => {
       loginForm.addEventListener(eventName, () => syncAccessSubmitButtons(), true);
     });
@@ -945,38 +951,80 @@
       };
 
       const fail = (e) => { fieldError(e.message || "ثبت نشد"); };
+      const failLogin = (error) => {
+        const status = Number(error?.status);
+        const serverMessage = typeof error?.data?.error === "string" ? error.data.error.trim() : "";
+        if (!Number.isFinite(status) || status <= 0 || status >= 500) {
+          fieldError("ارتباط با سرور برقرار نشد؛ لطفاً دوباره تلاش کن.");
+          return;
+        }
+        fieldError(serverMessage || (status === 401
+          ? "نام کاربری یا رمز عبور اشتباه است"
+          : "ورود انجام نشد؛ لطفاً دوباره تلاش کن."));
+      };
 
       el.querySelector("#pane-login").onsubmit = async (ev) => {
         ev.preventDefault();
+        if (el._ptgLoginState.pending) return;
         const form = ev.currentTarget;
+        const btn = form.querySelector('button[type="submit"]');
+        const releaseSubmit = () => {
+          el._ptgLoginState.pending = false;
+          btn.removeAttribute("aria-busy");
+          btn.textContent = "ورود";
+          el._ptgSyncAccessSubmitButtons();
+        };
+        el._ptgLoginState.pending = true;
+        btn.disabled = true;
+        btn.setAttribute("aria-busy", "true");
+        btn.textContent = "در حال ورود…";
+        fieldError("");
         const captureLoginValues = () => {
-          const credentials = readLoginCredentials(form);
+          const credentials = el._ptgReadLoginCredentials(form);
           LOGIN_FORM_STATE = { username: credentials.username, password: credentials.password };
         };
-        captureLoginValues();
-        // Some password managers update autofilled controls without dispatching
-        // input/change. Re-read the actual form controls on the next paint.
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-        if (!el.isConnected) return;
-        captureLoginValues();
-        const username = LOGIN_FORM_STATE.username.trim();
-        const password = LOGIN_FORM_STATE.password;
-        if (!username || !password) return fieldError("نام کاربری و رمز را بنویس");
-        const btn = form.querySelector('button[type="submit"]');
-        btn.disabled = true; btn.textContent = "…";
         try {
+          captureLoginValues();
+          // Some password managers update autofilled controls without dispatching
+          // input/change. Re-read the actual form controls on the next paint.
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          if (!el.isConnected) return;
+          captureLoginValues();
+          const username = LOGIN_FORM_STATE.username.trim();
+          const password = LOGIN_FORM_STATE.password;
+          if (!username || !password) {
+            fieldError("نام کاربری و رمز را بنویس");
+            releaseSubmit();
+            return;
+          }
           const d = await api("/api/login", { username, password });
           if (!el.isConnected) return;
+          if (!d || typeof d !== "object" || d.ok !== true) {
+            throw Object.assign(new Error("پاسخ ورود از سرور کامل نبود"), { status: 502 });
+          }
           if (d.role === "admin") {
+            if (typeof d.token !== "string" || !d.token.trim()) {
+              throw Object.assign(new Error("پاسخ ورود از سرور کامل نبود"), { status: 502 });
+            }
             clearPlayer();
             sessionStorage.setItem("ptg.admin", d.token);
             done(d);
             return;
           }
+          if (typeof d.player_token !== "string" || !d.player_token.trim()
+            || typeof d.name !== "string" || !d.name.trim()
+            || !Number.isSafeInteger(d.player_id) || d.player_id < 1) {
+            throw Object.assign(new Error("پاسخ ورود از سرور کامل نبود"), { status: 502 });
+          }
           sessionStorage.removeItem("ptg.admin");
           const remember = form.querySelector("#remember-me")?.checked === true;
-          saveSession(d, remember); done(d);
-        } catch (e) { btn.disabled = false; btn.textContent = "ورود"; fail(e); }
+          saveSession(d, remember);
+          done(d);
+        } catch (error) {
+          if (!el.isConnected) return;
+          releaseSubmit();
+          failLogin(error);
+        }
       };
 
       el.querySelector("#pane-signup").onsubmit = async (ev) => {

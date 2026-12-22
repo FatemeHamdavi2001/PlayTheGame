@@ -69,7 +69,7 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('input.matches(":-webkit-autofill")', login_sheet)
         self.assertIn("const browserCredentialAutofill = browserAutofilled(credentials.usernameInput) || browserAutofilled(credentials.passwordInput);", login_sheet)
         self.assertIn("const credentialsReady = (!!credentials.username.trim() && !!credentials.password) || browserCredentialAutofill;", login_sheet)
-        self.assertIn("loginSubmit.disabled = !credentialsReady", login_sheet)
+        self.assertIn("loginSubmit.disabled = loginState.pending || !credentialsReady", login_sheet)
         self.assertIn("const syncAutofilledLogin = () => {", login_sheet)
         self.assertIn("syncLoginFormState();\n      syncAccessSubmitButtons();", login_sheet)
         self.assertIn("syncAutofilledLogin();\n\n    // قدرت رمز", login_sheet)
@@ -82,6 +82,22 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("@keyframes ptg-login-autofill-detected", DIALOGS_CSS)
         self.assertIn("await new Promise((resolve) => requestAnimationFrame(resolve));", ONLINE)
         self.assertNotIn("autofillPolls", login_sheet)
+
+    def test_login_submit_shares_autofill_reader_and_has_visible_guarded_outcomes(self):
+        login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
+        ask_login = ONLINE[ONLINE.index("function askLogin() {"):ONLINE.index("function showAdminShellError")]
+        self.assertIn("el._ptgReadLoginCredentials = readLoginCredentials;", login_sheet)
+        self.assertIn("el._ptgLoginState = loginState;", login_sheet)
+        self.assertIn("loginSubmit.disabled = loginState.pending || !credentialsReady;", login_sheet)
+        self.assertIn("el._ptgReadLoginCredentials(form)", ask_login)
+        self.assertIn("if (el._ptgLoginState.pending) return;", ask_login)
+        self.assertIn('btn.setAttribute("aria-busy", "true")', ask_login)
+        self.assertIn('btn.textContent = "در حال ورود…"', ask_login)
+        self.assertIn("el._ptgSyncAccessSubmitButtons();", ask_login)
+        self.assertIn('fieldError("ارتباط با سرور برقرار نشد؛ لطفاً دوباره تلاش کن.")', ask_login)
+        self.assertIn("status >= 500", ask_login)
+        self.assertIn('d.ok !== true', ask_login)
+        self.assertIn('!Number.isSafeInteger(d.player_id)', ask_login)
 
     def test_auth_uses_one_natural_scroll_area_and_keeps_the_app_behind_it_hidden(self):
         login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
