@@ -846,3 +846,74 @@ html[data-ptg-theme] body.admin-page .admin-confirm-dialog .btn.danger{
 html[data-ptg-theme] body.admin-page .admin-mount-error{background:var(--ptg-ui-bg)!important;color:var(--ptg-ui-ink)!important}
 html[data-ptg-theme] body.admin-page .admin-mount-error-card{background:var(--ptg-ui-surface)!important;border-color:var(--ptg-ui-border)!important;color:var(--ptg-ui-ink)!important;box-shadow:var(--ptg-ui-shadow)!important}
 html[data-ptg-theme] body.admin-page .admin-mount-error-card :is(h1,p){color:var(--ptg-ui-ink)!important}
+
+/* Shared admin navigation clock, surface depth, and clear disabled states. */
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .admin-clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 4px 9px;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 9px;
+  background: var(--ptg-ui-surface-2);
+  color: var(--ptg-ui-muted);
+  font-size: .67rem;
+  white-space: nowrap;
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .admin-clock time:last-of-type {
+  color: var(--ptg-ui-ink);
+  direction: ltr;
+  font-size: .76rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .admin-clock-separator {
+  width: 1px;
+  height: 18px;
+  background: var(--ptg-ui-border-strong);
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .admin-clock-label,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .admin-clock-zone { color: var(--ptg-ui-muted); }
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .topbar {
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ptg-ui-ink) 7%, transparent);
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .card,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .stat {
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--ptg-ui-ink) 6%, transparent);
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .btn:disabled,
+html[data-ptg-theme] body.admin-page .admin-confirm-dialog button:disabled {
+  border-color: var(--ptg-ui-border-strong) !important;
+  background: var(--ptg-ui-bg-soft) !important;
+  color: var(--ptg-ui-ink) !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  cursor: not-allowed !important;
+  filter: none !important;
+}
+@media(max-width:1000px){
+  html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .topbar{gap:10px;padding-inline:12px}
+  html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .admin-clock{order:3;flex:1 1 230px;justify-content:flex-start}
+}
+@media(max-width:520px){
+  html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .admin-clock{flex:1 1 100%;order:3}
+  html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .acts{width:100%;justify-content:space-between}
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root {
+  background-color: var(--ptg-ui-bg) !important;
+  background-image:
+    radial-gradient(68rem 40rem at 4% 0%, color-mix(in srgb, var(--ptg-ui-accent) 7%, transparent), transparent 72%),
+    radial-gradient(54rem 34rem at 98% 30%, color-mix(in srgb, var(--ptg-ui-accent-2) 6%, transparent), transparent 74%) !important;
+  background-attachment: fixed !important;
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root input:-webkit-autofill,
+html[data-ptg-theme] body.admin-page #ptg-admin-root input:-webkit-autofill:hover,
+html[data-ptg-theme] body.admin-page #ptg-admin-root input:-webkit-autofill:focus,
+html[data-ptg-theme] body.admin-page #ptg-admin-root input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--ptg-ui-ink) !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--ptg-ui-surface-2) inset !important;
+  box-shadow: 0 0 0 1000px var(--ptg-ui-surface-2) inset !important;
+  caret-color: var(--ptg-ui-ink) !important;
+}

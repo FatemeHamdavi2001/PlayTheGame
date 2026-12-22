@@ -117,6 +117,10 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <button data-tab="settings">تنظیمات</button>
     </nav>
     <div class="acts">
+      <div id="admin-tehran-clock" class="admin-clock" role="group" aria-label="تاریخ شمسی و ساعت به وقت تهران" aria-live="off">
+        <time id="admin-tehran-date"></time><span class="admin-clock-separator" aria-hidden="true"></span>
+        <span class="admin-clock-label">ساعت</span><time id="admin-tehran-time" dir="ltr"></time><span class="admin-clock-zone">تهران</span>
+      </div>
       <span class="ptg-theme-slot"></span>
       <button id="logout" class="btn danger sm" title="بازگشت به صفحهٔ ورود">خروج از مدیریت</button>
     </div>

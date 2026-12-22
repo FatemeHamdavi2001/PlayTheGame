@@ -48,6 +48,17 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("-webkit-autofill", DIALOGS_CSS)
         self.assertIn("input:autofill", DIALOGS_CSS)
 
+    def test_auth_autofill_inline_signup_errors_and_phone_hint_are_explicit(self):
+        self.assertIn('loginSubmit.disabled = !username || !password', ONLINE)
+        self.assertIn('window.setInterval(() => {\n      syncAutofilledLogin();', ONLINE)
+        self.assertIn('aria-describedby="su-phone-hint su-phone-error"', ONLINE)
+        self.assertIn('<bdi dir="ltr">+98 9123456789</bdi>', ONLINE)
+        self.assertIn('aria-invalid', ONLINE)
+        self.assertIn('classList.toggle("is-invalid", visible)', ONLINE)
+        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
+        self.assertIn(".access-field-error {", appearance)
+        self.assertIn(".access-form .btn[type=\"submit\"]:disabled", appearance)
+
     def test_other_major_ui_is_conditional_required_and_sent_to_the_server(self):
         self.assertIn('id="su-other-major-wrap"', ONLINE)
         self.assertIn('id="pf-other-major-wrap"', ONLINE)
@@ -106,6 +117,17 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("display: none !important", appearance)
         self.assertIn("#ov-login .ptg-theme-picker select", appearance)
         self.assertIn("font-size: .66rem !important", appearance)
+
+    def test_profile_dirty_state_tracks_fields_avatar_theme_and_successful_save(self):
+        self.assertIn("const captureProfileState = () => ({", ONLINE)
+        for field in ("first_name:", "last_name:", "student_id:", "phone:", "major:", "other_major:", "bio:", "avatar:"):
+            with self.subTest(field=field):
+                self.assertIn(field, ONLINE[ONLINE.index("const captureProfileState = () => ({"):ONLINE.index("const profileFormIsValid")])
+        self.assertIn("theme: window.PTGTheme?.current?.() || chosenTheme", ONLINE)
+        self.assertIn('window.addEventListener("ptg:profile-theme-state"', ONLINE)
+        self.assertIn("originalProfileState.theme = state.theme", ONLINE)
+        self.assertGreaterEqual(ONLINE.count("originalProfileState = captureProfileState();"), 2)
+        self.assertIn("originalProfileState = captureProfileState();\n      } catch (e)", ONLINE)
 
     def test_player_game_hud_overrides_legacy_neon_important_rules(self):
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
@@ -266,8 +288,9 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("_ADMIN_CSS_URL = \"/admin.css?v=\" + hashlib.sha256", ADMIN_API)
         self.assertIn("_ADMIN_JS_URL = \"/admin.js?v=\" + hashlib.sha256", ADMIN_API)
         self.assertIn('self.send_header("Cache-Control", "public, max-age=120" if cacheable else "no-store")', SERVER)
-        self.assertIn("html = html.replace(\"<body>\", '<body class=\"auth-pending\">', 1)", BUILD)
-        self.assertIn('document.body.classList.remove("auth-pending")', ONLINE)
+        self.assertIn('id="ptg-boot-screen"', BUILD)
+        self.assertIn("html = html.replace(\"<body>\", '<body class=\"auth-pending\">' + boot_screen, 1)", BUILD)
+        self.assertIn('document.body?.classList.remove("auth-pending")', ONLINE)
 
     def test_stage_game_selection_is_dynamic_ordered_and_warns_before_progress_changes(self):
         self.assertNotIn("FIXED_GAMES", ADMIN_JS)

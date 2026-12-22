@@ -72,6 +72,7 @@
   }
   function setText(id, value) { const element = $(id); if (element) element.textContent = value; }
   function fa(value) { return Number(value || 0).toLocaleString("fa-IR"); }
+  const faDigits = value => String(value ?? "").replace(/[0-9]/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
   function toast(message, ms = 2200) { window.toast?.(message, ms); }
   function confirmAction(message, options) {
     return window.PTGDialog?.confirm ? window.PTGDialog.confirm(message, options) : Promise.resolve(false);
@@ -173,7 +174,7 @@
   }
   function formatClock(value) {
     const total = Math.max(0, Math.ceil(Number(value) || 0));
-    return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+    return `${fa(Math.floor(total / 60)).padStart(2, "۰")}:${fa(total % 60).padStart(2, "۰")}`;
   }
   function outcomeCopy(outcome, mode) {
     const task = ROUND_TASKS[mode]?.task || "چالش این دور";
@@ -203,12 +204,12 @@
 
   function setReadyScreen(payload) {
     const game = payload.game;
-    setText("ready-mode", `${payload.game_index} از ${payload.games_total} · ${game.name || payload.mode_name}`);
+    setText("ready-mode", `${fa(payload.game_index)} از ${fa(payload.games_total)} · ${game.name || payload.mode_name}`);
     const readyIcon = window.PTGGameIcon?.(READY_ICON_NAMES[game.mode] || "puzzle");
     const readyIconSlot = $("ready-mode-icon");
     if (readyIconSlot) readyIconSlot.innerHTML = readyIcon || "";
     setText("ready-lang", game.language_name || LANG_NAMES[payload.lang] || payload.lang);
-    setText("ready-level", game.level_name || String(payload.level));
+    setText("ready-level", game.level_name || fa(payload.level));
     setText("ready-count", `${fa(payload.line_count)} واحد`);
     const resumedSeconds = payload.resumed ? payload.progress?.remaining : null;
     const visibleSeconds = resumedSeconds == null ? payload.seconds : resumedSeconds;
@@ -1032,7 +1033,7 @@
     (data.choices || []).forEach((choice, index) => {
       const b = button("", "q-choice", () => submitChoice(choice.id));
       const feedback = Q.choiceFeedback?.id === choice.id ? Q.choiceFeedback : null;
-      b.setAttribute("aria-label", `گزینهٔ ${index + 1}${feedback ? (feedback.correct ? "، پاسخ درست" : "، پاسخ نادرست") : ""}`);
+      b.setAttribute("aria-label", `گزینهٔ ${fa(index + 1)}${feedback ? (feedback.correct ? "، پاسخ درست" : "، پاسخ نادرست") : ""}`);
       add(b, make("span", "q-key", String.fromCharCode(65 + index)));
       add(b, make("code", "q-choice-text", choice.text));
       b.disabled = Q.busy || !!Q.choiceFeedback?.hold || Q.eliminated.has(choice.id);
@@ -1049,12 +1050,12 @@
     Q.graph ||= { path: [String(data.start)] };
     const path = Q.graph.path;
     const current = path[path.length - 1];
-    const card = panel(`شروع: ${data.start} · مقصد: ${data.goal} · مسیر کم‌هزینه را انتخاب کن.`);
+    const card = panel(`شروع: ${faDigits(data.start)} · مقصد: ${faDigits(data.goal)} · مسیر کم‌هزینه را انتخاب کن.`);
     const pathBox = make("div", "q-row");
-    path.forEach((node) => add(pathBox, make("span", "q-pill", node)));
+    path.forEach((node) => add(pathBox, make("span", "q-pill", faDigits(node))));
     add(card, pathBox);
     const edgesBox = make("div", "q-edge-list");
-    (data.edges || []).forEach(([a, b, weight]) => add(edgesBox, make("span", "q-edge", `${a} — ${b} · ${fa(weight)}`)));
+    (data.edges || []).forEach(([a, b, weight]) => add(edgesBox, make("span", "q-edge", `${faDigits(a)} — ${faDigits(b)} · ${fa(weight)}`)));
     add(card, edgesBox);
     const neighbors = [];
     (data.edges || []).forEach(([a, b, weight]) => {
@@ -1066,12 +1067,12 @@
     (data.nodes || []).forEach((id) => {
       const name = String(id);
       const isNeighbor = neighbors.some((n) => n.id === name);
-      const b = button(name, "q-node" + (name === current ? " current" : "") + (path.includes(name) ? " visited" : ""), () => chooseGraphNode(name));
+      const b = button(faDigits(name), "q-node" + (name === current ? " current" : "") + (path.includes(name) ? " visited" : ""), () => chooseGraphNode(name));
       b.disabled = Q.busy || !isNeighbor;
       if (name === String(data.goal)) b.classList.add("goal");
       add(grid, b);
     });
-    add(card, make("p", "q-muted", `گرهٔ فعلی: ${current} · انتخاب بعدی باید به آن وصل باشد.`));
+    add(card, make("p", "q-muted", `گرهٔ فعلی: ${faDigits(current)} · انتخاب بعدی باید به آن وصل باشد.`));
     add(card, grid); add(Q.stage, card);
     if (path.length > 1) add(Q.stage, button("شروع دوبارهٔ مسیر", "q-button secondary", () => {
       Q.graph.path = [String(data.start)]; renderMode(); status("مسیر از نقطهٔ شروع پاک شد."); void persistUiState();
@@ -1094,7 +1095,7 @@
       return wrongAction(response, () => { Q.graph.path = [String(Q.data.start)]; }, "مسیر بهینه نیست.");
     }
     renderMode();
-    status(`مسیر · ${path.length - 1} یال`);
+    status(`مسیر · ${fa(path.length - 1)} یال`);
   }
 
   /* ---------- بازی ۵: پیمایش درخت ---------- */
@@ -1137,14 +1138,15 @@
     nodes.forEach((node) => {
       const at = Q.treeOrder.indexOf(node.id);
       const position = positions.get(node.id);
-      const b = button(String(node.value), "q-node q-tree-node" + (at >= 0 ? " visited" : ""), () => chooseTreeNode(node.id));
+      const visibleNodeValue = faDigits(node.value);
+      const b = button(visibleNodeValue, "q-node q-tree-node" + (at >= 0 ? " visited" : ""), () => chooseTreeNode(node.id));
       b.style.left = `${position.x / width * 100}%`;
       b.style.top = `${position.y}px`;
       b.disabled = at >= 0 || Q.busy;
       b.setAttribute("role", "treeitem");
       b.setAttribute("aria-level", String(Number(node.depth || 0) + 1));
       b.setAttribute("aria-label", at >= 0
-        ? `گره ${node.value}، جایگاه انتخاب ${fa(at + 1)}` : `گره ${node.value} را انتخاب کن`);
+        ? `گره ${visibleNodeValue}، جایگاه انتخاب ${fa(at + 1)}` : `گره ${visibleNodeValue} را انتخاب کن`);
       if (at >= 0) add(b, make("span", "q-tree-order", fa(at + 1)));
       add(nodeLayer, b);
     });
@@ -1183,13 +1185,13 @@
     const card = panel("عملیات را به‌ترتیب اجرا کن؛ هنگام POP عددی را که خارج می‌شود انتخاب کن.");
     const opRow = make("div", "q-edge-list");
     ops.forEach((op, index) => {
-      const text = op.op === "push" ? `PUSH ${op.value}` : "POP";
+      const text = op.op === "push" ? `PUSH ${faDigits(op.value)}` : "POP";
       const chip = make("span", "q-edge" + (index === Q.stack.opAt ? " q-selectable" : ""), text);
       if (index < Q.stack.opAt) chip.classList.add("q-muted");
       add(opRow, chip);
     });
     add(card, opRow);
-    add(card, make("p", "q-muted", `مهره‌های داخل ساختار: ${fa(Q.stack.values.length)} · خروجی ثبت‌شده: ${Q.stack.output.length ? Q.stack.output.join("، ") : "—"}`));
+    add(card, make("p", "q-muted", `مهره‌های داخل ساختار: ${fa(Q.stack.values.length)} · خروجی ثبت‌شده: ${Q.stack.output.length ? Q.stack.output.map(faDigits).join("، ") : "—"}`));
     const current = ops[Q.stack.opAt];
     if (!current) {
       add(card, button("ثبت خروجی‌ها", "q-button", async () => {
@@ -1198,7 +1200,7 @@
         if (result?.full) finishRound(response, false, "win");
       }));
     } else if (current.op === "push") {
-      add(card, button(`اجرای PUSH ${current.value}`, "q-button", () => {
+      add(card, button(`اجرای PUSH ${faDigits(current.value)}`, "q-button", () => {
         if (Q.busy) return;
         Q.stack.values.push(current.value); Q.stack.opAt++; renderMode(); void persistUiState();
       }));
@@ -1426,7 +1428,7 @@
       if (Q.selectedBar === index) classes.push("selected");
       if (sorted) classes.push("sorted");
       if (!sorted && (index === inversion || index === inversion + 1)) classes.push("guide");
-      const b = button(String(value), classes.join(" "), () => chooseSortBar(index));
+      const b = button(fa(value), classes.join(" "), () => chooseSortBar(index));
       b.style.height = `${Math.max(22, 28 + value / max * 68)}%`;
       b.setAttribute("aria-label", `جایگاه ${fa(index + 1)} از چپ، مقدار ${fa(value)}`);
       b.dataset.index = String(index);
@@ -1531,12 +1533,12 @@
     const data = Q.data;
     const card = panel("گره‌های با درجهٔ فرد را انتخاب کن و تعیین کن آیا مسیر اویلری وجود دارد.");
     const edges = make("div", "q-edge-list");
-    data.edges.forEach(([a, b], index) => add(edges, make("span", "q-edge", `پل ${fa(index + 1)} · ${a}—${b}`)));
+    data.edges.forEach(([a, b], index) => add(edges, make("span", "q-edge", `پل ${fa(index + 1)} · ${faDigits(a)}—${faDigits(b)}`)));
     add(card, edges);
     const nodes = make("div", "q-node-grid");
     data.nodes.forEach((id) => {
       const chosen = Q.konigsberg.odd.has(String(id));
-      const b = button(String(id), "q-node" + (chosen ? " q-selectable" : ""), () => {
+      const b = button(faDigits(id), "q-node" + (chosen ? " q-selectable" : ""), () => {
         if (Q.busy) return;
         if (chosen) Q.konigsberg.odd.delete(String(id)); else Q.konigsberg.odd.add(String(id));
         renderMode();

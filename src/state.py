@@ -1001,10 +1001,11 @@ def _stage_score_rows(limit: int | None = None):
     params = (key, *games, key, int(limit)) if limit is not None else (key, *games, key)
     with connect() as con:
         rows = con.execute(f"""
-            SELECT s.player_id, MAX(s.name) AS name, SUM(s.score) AS score,
-                   SUM(s.win) AS wins, COUNT(*) AS games_played,
+            SELECT s.player_id, MAX(s.name) AS name, MAX(COALESCE(p.avatar,'')) AS avatar,
+                   SUM(s.score) AS score, SUM(s.win) AS wins, COUNT(*) AS games_played,
                    MIN(s.id) AS first_id
             FROM scores s JOIN rounds r ON r.id=s.round_id
+            LEFT JOIN players p ON p.id=s.player_id
             WHERE r.stage_key=? AND r.mode IN ({marks})
               AND s.id=(
                 SELECT MIN(s2.id) FROM scores s2 JOIN rounds r2 ON r2.id=s2.round_id
@@ -1020,7 +1021,9 @@ def stage_scores():
     """جدول مجموعی مسابقه؛ امتیاز هر بازی تمام‌شده در مجموع حساب می‌شود."""
     rows, games_total = _stage_score_rows(20)
     return [{
-        "name": row["name"], "score": int(row["score"] or 0),
+        "name": row["name"],
+        "avatar": "avatar:robot" if str(row["avatar"] or "").startswith("data:image/") else str(row["avatar"] or ""),
+        "score": int(row["score"] or 0),
         "win": int(row["wins"] or 0) == games_total,
         "lines": f"{int(row['games_played'])}/{games_total} بازی",
         "games_played": int(row["games_played"]), "games_total": games_total,

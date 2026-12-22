@@ -23,6 +23,15 @@
   if (meta) meta.content = theme === "midnight-mascot" ? "#111827" : "#fff8fc";
 })();
 </script>
+<style id="ptg-boot-screen-style">
+  body.auth-pending { overflow: hidden; background: var(--ptg-ui-bg, #fff8fc); }
+  .ptg-boot-screen { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; background: var(--ptg-ui-bg, #fff8fc); color: var(--ptg-ui-ink, #3d2441); font-family: "Vazirmatn", system-ui, sans-serif; text-align: center; }
+  .ptg-boot-card { display: grid; justify-items: center; gap: 12px; width: min(360px, 100%); padding: 30px 24px; border: 1px solid var(--ptg-ui-border, #ead8e8); border-radius: 24px; background: var(--ptg-ui-surface, #fff); box-shadow: var(--ptg-ui-shadow, 0 16px 40px rgba(76,40,91,.08)); }
+  .ptg-boot-robot { width: 112px; height: 112px; }
+  .ptg-boot-card strong { font-size: 1rem; line-height: 1.7; }
+  .ptg-boot-card span { color: var(--ptg-ui-muted, #735b77); font-size: .86rem; line-height: 1.8; }
+  @media (prefers-reduced-motion: reduce) { .ptg-boot-screen *, .ptg-boot-screen *::before, .ptg-boot-screen *::after { animation: none !important; transition: none !important; } }
+</style>
 <title>PLAY THE GAME — Computer Science Association, Malayer University</title>
 <link rel="preload" href="/fonts/Lalezar-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/Orbitron-var.woff2" as="font" type="font/woff2" crossorigin>
@@ -603,6 +612,21 @@ p,.hint2,.bl{text-wrap:pretty}
 </style>
 </head>
 <body class="auth-pending">
+<div id="ptg-boot-screen" class="ptg-boot-screen" role="status" aria-live="polite" aria-label="در حال آماده‌سازی بازی">
+  <div class="ptg-boot-card">
+    <svg class="ptg-boot-robot" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+      <path d="M60 18V9" fill="none" stroke="var(--ptg-robot-outline,#73458c)" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="60" cy="7" r="5" fill="var(--ptg-robot-accent,#c46a9c)"/>
+      <rect x="22" y="25" width="76" height="68" rx="24" fill="var(--ptg-robot-shell,#fff)" stroke="var(--ptg-robot-outline,#73458c)" stroke-width="4"/>
+      <rect x="33" y="37" width="54" height="34" rx="13" fill="var(--ptg-robot-screen,#f3e8f7)" stroke="var(--ptg-robot-outline,#73458c)" stroke-width="2"/>
+      <circle cx="48" cy="52" r="3.5" fill="var(--ptg-robot-face,#3d2441)"/><circle cx="72" cy="52" r="3.5" fill="var(--ptg-robot-face,#3d2441)"/>
+      <path d="M50 62q10 8 20 0" fill="none" stroke="var(--ptg-robot-face,#3d2441)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M43 94v10m34-10v10m-42 1h18m18 0h18" fill="none" stroke="var(--ptg-robot-outline,#73458c)" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+    <strong>در حال آماده‌سازی PLAY THE GAME</strong>
+    <span>چند لحظه تا نمایش صفحهٔ بازی</span>
+  </div>
+</div>
 <div class="wrap">
 
   <!-- ============ SETUP ============ -->
@@ -6291,8 +6315,8 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
 /* Shared accessible confirmation, prompt, and notice dialog. */
 #ov-login .ptg-remember-row{display:flex;align-items:center;justify-content:flex-start;gap:9px;width:max-content;max-width:100%;margin:10px 0 0!important;color:#645b7e!important;font-size:.84em!important;line-height:1.5;cursor:pointer}
 #ov-login .access-form #pane-login .ptg-remember-row input[type=checkbox]{appearance:auto;flex:0 0 18px;width:18px!important;height:18px!important;min-height:18px!important;margin:0!important;padding:0!important;border:0!important;border-radius:4px!important;background:transparent!important;box-shadow:none!important;accent-color:#5627ae;cursor:pointer}
-#ov-login .access-form input:-webkit-autofill,#ov-login .access-form input:-webkit-autofill:hover,#ov-login .access-form input:-webkit-autofill:focus,#ov-login .access-form input:-webkit-autofill:active{ -webkit-text-fill-color:#281942!important;-webkit-box-shadow:0 0 0 1000px #faf9ff inset!important;box-shadow:0 0 0 1000px #faf9ff inset!important;caret-color:#281942!important }
-#ov-login .access-form input:autofill{background:#faf9ff!important;color:#281942!important;box-shadow:0 0 0 1000px #faf9ff inset!important}
+#ov-login .access-form input:-webkit-autofill,#ov-login .access-form input:-webkit-autofill:hover,#ov-login .access-form input:-webkit-autofill:focus,#ov-login .access-form input:-webkit-autofill:active{ -webkit-text-fill-color:var(--ptg-ui-ink,#281942)!important;-webkit-box-shadow:0 0 0 1000px var(--ptg-ui-surface-2,#faf9ff) inset!important;box-shadow:0 0 0 1000px var(--ptg-ui-surface-2,#faf9ff) inset!important;caret-color:var(--ptg-ui-ink,#281942)!important }
+#ov-login .access-form input:autofill{background:var(--ptg-ui-surface-2,#faf9ff)!important;color:var(--ptg-ui-ink,#281942)!important;box-shadow:0 0 0 1000px var(--ptg-ui-surface-2,#faf9ff) inset!important}
 #ov-login .pw-strength{height:5px;margin-top:6px;overflow:hidden;border-radius:999px;background:#e7def4}
 #ov-login .pw-strength[hidden],#ov-profile #pf-other-major-wrap[hidden]{display:none!important}
 #ov-login .pw-strength #pw-bar{width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ff3d7f,#b04cff,#30f0ff);transition:width .25s}
@@ -6340,6 +6364,91 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
 #ptg-finish-recovery-switch:focus-visible{outline:2px solid #fff;outline-offset:3px}
 @media(max-width:520px){#ptg-action-dialog,#ptg-finish-recovery-dialog{border-radius:16px}#ptg-action-dialog .ptg-action-buttons .ptg-action-button,#ptg-finish-recovery-retry,#ptg-finish-recovery-switch{width:100%}}
 @media(prefers-reduced-motion:reduce){#ptg-action-dialog .ptg-action-button{transition:none}}
+
+/* Theme-aware shared player dialogs, including logout and recovery prompts. */
+html[data-ptg-appearance] body #ptg-action-dialog,
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog {
+  border-color: var(--ptg-ui-border);
+  border-radius: 16px;
+  background: var(--ptg-ui-surface);
+  color: var(--ptg-ui-ink);
+  box-shadow: var(--ptg-ui-shadow);
+}
+html[data-ptg-appearance] body #ptg-action-dialog::backdrop,
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog::backdrop {
+  background: var(--ptg-ui-overlay);
+  backdrop-filter: blur(4px);
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-kicker { color: var(--ptg-ui-accent); }
+html[data-ptg-appearance] body #ptg-action-dialog :is(h2, p),
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog :is(h2, p) { color: var(--ptg-ui-ink); }
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-icon {
+  border-color: var(--ptg-ui-border);
+  background: var(--ptg-ui-accent-soft);
+  color: var(--ptg-ui-accent-strong);
+}
+html[data-ptg-appearance] body #ptg-action-dialog[data-tone="danger"] .ptg-action-icon {
+  border-color: var(--ptg-ui-danger);
+  background: var(--ptg-ui-danger-soft);
+  color: var(--ptg-ui-danger);
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-input {
+  border-color: var(--ptg-ui-border-strong);
+  background: var(--ptg-ui-surface-2);
+  color: var(--ptg-ui-ink);
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-input:focus-visible,
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog :focus-visible {
+  outline: 2px solid var(--ptg-ui-focus);
+  outline-offset: 3px;
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-button.primary,
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog #ptg-finish-recovery-retry {
+  border: 1px solid var(--ptg-ui-accent);
+  background: var(--ptg-ui-accent);
+  color: var(--ptg-ui-on-accent);
+}
+html[data-ptg-appearance] body #ptg-action-dialog[data-tone="danger"] .ptg-action-button.primary {
+  border-color: var(--ptg-ui-danger);
+  background: var(--ptg-ui-danger);
+  color: #fff;
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-button.ghost,
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog #ptg-finish-recovery-switch {
+  border: 1px solid var(--ptg-ui-border-strong);
+  background: var(--ptg-ui-surface-2);
+  color: var(--ptg-ui-ink);
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-button:focus-visible,
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog button:focus-visible {
+  outline: 2px solid var(--ptg-ui-focus);
+  outline-offset: 3px;
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-button:hover,
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog button:hover:not(:disabled) {
+  transform: none;
+  filter: none;
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-button.primary:hover:not(:disabled),
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog #ptg-finish-recovery-retry:hover:not(:disabled) {
+  border-color: var(--ptg-ui-accent-strong);
+  background: var(--ptg-ui-accent-strong);
+}
+html[data-ptg-appearance] body #ptg-action-dialog[data-tone="danger"] .ptg-action-button.primary {
+  border-color: var(--ptg-ui-danger);
+  background: var(--ptg-ui-danger-soft);
+  color: var(--ptg-ui-danger);
+}
+html[data-ptg-appearance] body #ptg-action-dialog[data-tone="danger"] .ptg-action-button.primary:hover:not(:disabled) {
+  border-color: var(--ptg-ui-danger);
+  background: color-mix(in srgb, var(--ptg-ui-danger-soft) 82%, var(--ptg-ui-danger) 18%);
+  color: var(--ptg-ui-danger);
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-button.ghost:hover:not(:disabled),
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog #ptg-finish-recovery-switch:hover:not(:disabled) {
+  border-color: var(--ptg-ui-border-strong);
+  background: var(--ptg-ui-bg-soft);
+}
 
 </style>
 <style id="ptg-appearance-style">
@@ -8118,13 +8227,227 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
   }
 }
 
+/* Final polish shared by every saved theme. */
+html[data-ptg-appearance] body #scr-setup.lobby-active {
+  background-color: var(--ptg-ui-bg) !important;
+  background-image:
+    radial-gradient(70rem 42rem at 5% 0%, color-mix(in srgb, var(--ptg-ui-accent) 8%, transparent), transparent 72%),
+    radial-gradient(54rem 34rem at 98% 38%, color-mix(in srgb, var(--ptg-ui-accent-2) 7%, transparent), transparent 74%) !important;
+  background-attachment: fixed !important;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, .8fr);
+  align-content: start;
+  align-items: stretch;
+  column-gap: clamp(14px, 2vw, 24px);
+  row-gap: 0;
+  width: min(1320px, 100%);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-title,
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-subtitle,
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-main > .ptg-site-footer {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: none;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  box-shadow: 0 18px 44px color-mix(in srgb, var(--ptg-ui-ink) 9%, transparent), var(--ptg-ui-shadow);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-side-cards {
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  min-width: 0;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(15px, 1.8vw, 22px);
+  border-radius: 16px;
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--ptg-ui-ink) 6%, transparent);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .practice-preview {
+  border-inline-start: 3px solid var(--ptg-ui-accent);
+  background: linear-gradient(135deg, var(--ptg-ui-surface), var(--ptg-ui-accent-soft));
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-coming-soon {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--ptg-ui-surface) 88%, var(--ptg-ui-bg-soft));
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview .learning-icon {
+  color: var(--ptg-ui-accent-strong);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview .practice-action:disabled,
+html[data-ptg-appearance] body #scr-setup.lobby-active #btn-play-now:disabled {
+  border-color: var(--ptg-ui-border-strong) !important;
+  background: var(--ptg-ui-bg-soft) !important;
+  color: var(--ptg-ui-ink) !important;
+  opacity: 1 !important;
+  cursor: not-allowed;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .member-card,
+html[data-ptg-appearance] body #ov-profile .pf-sheet {
+  box-shadow: 0 16px 38px color-mix(in srgb, var(--ptg-ui-ink) 8%, transparent), var(--ptg-ui-shadow);
+}
+html[data-ptg-appearance] body #scr-setup .rank-player,
+html[data-ptg-appearance] body #scr-setup .rank-head {
+  grid-template-columns: 44px 40px minmax(0, 1fr) minmax(84px, 16%) minmax(82px, 18%);
+  gap: 9px;
+}
+html[data-ptg-appearance] body #scr-setup .rank-player-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+html[data-ptg-appearance] body #scr-setup .rank-player-games { color: var(--ptg-ui-muted); }
+html[data-ptg-appearance] body #scr-setup .rank-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 50%;
+  background: var(--ptg-ui-accent-soft);
+  color: var(--ptg-ui-accent-strong);
+}
+html[data-ptg-appearance] body #scr-setup .rank-avatar svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+html[data-ptg-appearance] body #scr-setup .rank-player-score {
+  color: var(--ptg-ui-accent-strong);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+/* Auth validation stays visible and readable without relying on browser defaults. */
+html[data-ptg-appearance] body #ov-login .access-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0 0 9px;
+}
+html[data-ptg-appearance] body #ov-login .signup-form { row-gap: 5px !important; }
+html[data-ptg-appearance] body #ov-login .signup-form > .span-all { grid-column: 1 / -1; }
+html[data-ptg-appearance] body #ov-login .access-field-hint,
+html[data-ptg-appearance] body #ov-login .access-field-error {
+  display: block;
+  margin: 0;
+  font-size: .73rem;
+  line-height: 1.7;
+}
+html[data-ptg-appearance] body #ov-login .access-field-hint { color: var(--ptg-ui-muted); }
+html[data-ptg-appearance] body #ov-login .access-field-error {
+  color: var(--ptg-ui-danger);
+  font-weight: 700;
+}
+html[data-ptg-appearance] body #ov-login .access-field-error[hidden] { display: none !important; }
+html[data-ptg-appearance] body #ov-login .access-form :is(input, select).is-invalid {
+  border-color: var(--ptg-ui-danger) !important;
+  box-shadow: 0 0 0 1px var(--ptg-ui-danger) !important;
+}
+html[data-ptg-appearance] body #ov-login .access-form :is(input, select).is-invalid:focus-visible {
+  outline-color: var(--ptg-ui-danger) !important;
+  outline-offset: 2px;
+}
+html[data-ptg-appearance] body #ov-login .access-form .btn[type="submit"]:disabled {
+  border-color: var(--ptg-ui-border-strong) !important;
+  background: var(--ptg-ui-bg-soft) !important;
+  color: var(--ptg-ui-ink) !important;
+  opacity: 1 !important;
+  cursor: not-allowed;
+}
+html[data-ptg-appearance] body #ov-feedback .feedback-submit:disabled,
+html[data-ptg-appearance] body #ov-profile .btn:disabled,
+html[data-ptg-appearance] body #ptg-free-play-dialog button:disabled,
+html[data-ptg-appearance] body #ptg-action-dialog button:disabled,
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog button:disabled {
+  border-color: var(--ptg-ui-border-strong) !important;
+  background: var(--ptg-ui-bg-soft) !important;
+  color: var(--ptg-ui-ink) !important;
+  opacity: 1 !important;
+  cursor: not-allowed;
+  filter: none !important;
+}
+html[data-ptg-appearance] body #ov-feedback .feedback-submit:disabled { box-shadow: none; }
+
+@media (min-width: 761px) and (max-width: 980px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-main {
+    grid-template-columns: minmax(0, 1.12fr) minmax(270px, .88fr);
+    padding-inline: 18px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 9px;
+    padding: 13px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview .learning-soon,
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview .practice-action {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+@media (max-width: 760px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-main {
+    display: block;
+    width: min(100%, 700px);
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #today-card { margin: 0 auto; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-side-cards {
+    display: grid;
+    grid-template-rows: auto auto;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview { margin: 0; }
+  html[data-ptg-appearance] body #scr-setup .rank-player {
+    grid-template-columns: 31px 30px minmax(0, 1fr) minmax(58px, 18%) minmax(60px, 19%);
+    gap: 4px;
+    padding-inline: 3px;
+    font-size: .7rem;
+  }
+  html[data-ptg-appearance] body #scr-setup .rank-head {
+    grid-template-columns: 31px 30px minmax(0, 1fr) minmax(58px, 18%) minmax(60px, 19%);
+    gap: 4px;
+    padding-inline: 3px;
+    font-size: .67rem;
+  }
+  html[data-ptg-appearance] body #scr-setup .rank-avatar { width: 27px; height: 27px; }
+  html[data-ptg-appearance] body #scr-setup .rank-avatar svg { width: 16px; height: 16px; }
+}
+html[data-ptg-appearance] body #ov-profile .pf-field-hint.is-error { color: var(--ptg-ui-danger); font-weight: 700; }
+html[data-ptg-appearance] body #ov-profile :is(input, select, textarea).is-invalid {
+  border-color: var(--ptg-ui-danger) !important;
+  box-shadow: 0 0 0 1px var(--ptg-ui-danger) !important;
+}
+html[data-ptg-appearance] body #scr-game :is(.btn, .gback, .rnd):disabled,
+html[data-ptg-appearance] body #ptg-quiz button:disabled {
+  border-color: var(--ptg-ui-border-strong) !important;
+  background: var(--ptg-ui-bg-soft) !important;
+  color: var(--ptg-ui-ink) !important;
+  opacity: 1 !important;
+  cursor: not-allowed !important;
+  filter: none !important;
+}
+
 /* ================= PTG EIGHT-THEME TOKENS ================= */
 /* Shared eight-palette design tokens used by the player app and organizer. */
 html[data-ptg-theme="candy-robot"] {
   color-scheme: light;
   --ptg-ui-bg: #fff8fc; --ptg-ui-bg-soft: #fff0f7;
   --ptg-ui-surface: #ffffff; --ptg-ui-surface-2: #fff9fc;
-  --ptg-ui-ink: #3d2441; --ptg-ui-muted: #735b77; --ptg-ui-subtle: #826d86;
+  --ptg-ui-ink: #3d2441; --ptg-ui-muted: #735b77; --ptg-ui-subtle: var(--ptg-ui-muted);
   --ptg-ui-border: #ead8e8; --ptg-ui-border-strong: #d4b9d4;
   --ptg-ui-accent: #74418f; --ptg-ui-accent-2: #a44c80; --ptg-ui-accent-strong: #58306f;
   --ptg-ui-on-accent: #ffffff; --ptg-ui-accent-soft: #f4e8f8; --ptg-ui-focus: #8b57a7;
@@ -8139,7 +8462,7 @@ html[data-ptg-theme="mint-playground"] {
   color-scheme: light;
   --ptg-ui-bg: #f2fbf7; --ptg-ui-bg-soft: #e9f6ef;
   --ptg-ui-surface: #ffffff; --ptg-ui-surface-2: #f8fdf9;
-  --ptg-ui-ink: #173b30; --ptg-ui-muted: #536f62; --ptg-ui-subtle: #71887d;
+  --ptg-ui-ink: #173b30; --ptg-ui-muted: #536f62; --ptg-ui-subtle: var(--ptg-ui-muted);
   --ptg-ui-border: #cfe5d8; --ptg-ui-border-strong: #b4d2c1;
   --ptg-ui-accent: #28775c; --ptg-ui-accent-2: #2f8c82; --ptg-ui-accent-strong: #1c5d47;
   --ptg-ui-on-accent: #ffffff; --ptg-ui-accent-soft: #dff2e8; --ptg-ui-focus: #26765a;
@@ -8154,7 +8477,7 @@ html[data-ptg-theme="lavender-dream"] {
   color-scheme: light;
   --ptg-ui-bg: #f7f4ff; --ptg-ui-bg-soft: #eee9fb;
   --ptg-ui-surface: #ffffff; --ptg-ui-surface-2: #fbf9ff;
-  --ptg-ui-ink: #35264b; --ptg-ui-muted: #6d617f; --ptg-ui-subtle: #7c708d;
+  --ptg-ui-ink: #35264b; --ptg-ui-muted: #6d617f; --ptg-ui-subtle: var(--ptg-ui-muted);
   --ptg-ui-border: #ddd3f0; --ptg-ui-border-strong: #c8b8e3;
   --ptg-ui-accent: #7250a8; --ptg-ui-accent-2: #a44f91; --ptg-ui-accent-strong: #563a86;
   --ptg-ui-on-accent: #ffffff; --ptg-ui-accent-soft: #eee7fa; --ptg-ui-focus: #805bb4;
@@ -8169,7 +8492,7 @@ html[data-ptg-theme="sky-quest"] {
   color-scheme: light;
   --ptg-ui-bg: #f1f8ff; --ptg-ui-bg-soft: #e8f2ff;
   --ptg-ui-surface: #ffffff; --ptg-ui-surface-2: #f8fbff;
-  --ptg-ui-ink: #1e354d; --ptg-ui-muted: #576f87; --ptg-ui-subtle: #71879c;
+  --ptg-ui-ink: #1e354d; --ptg-ui-muted: #576f87; --ptg-ui-subtle: var(--ptg-ui-muted);
   --ptg-ui-border: #ccdef1; --ptg-ui-border-strong: #b3cbe5;
   --ptg-ui-accent: #286b9b; --ptg-ui-accent-2: #4777b8; --ptg-ui-accent-strong: #1b527a;
   --ptg-ui-on-accent: #ffffff; --ptg-ui-accent-soft: #e1eefb; --ptg-ui-focus: #2c78ad;
@@ -8184,7 +8507,7 @@ html[data-ptg-theme="peach-soda"] {
   color-scheme: light;
   --ptg-ui-bg: #fff7f1; --ptg-ui-bg-soft: #ffede2;
   --ptg-ui-surface: #ffffff; --ptg-ui-surface-2: #fffaf6;
-  --ptg-ui-ink: #4b3029; --ptg-ui-muted: #775b51; --ptg-ui-subtle: #8a6e63;
+  --ptg-ui-ink: #4b3029; --ptg-ui-muted: #775b51; --ptg-ui-subtle: var(--ptg-ui-muted);
   --ptg-ui-border: #efd6c8; --ptg-ui-border-strong: #dfbda9;
   --ptg-ui-accent: #a94f38; --ptg-ui-accent-2: #bb5d68; --ptg-ui-accent-strong: #833e2d;
   --ptg-ui-on-accent: #ffffff; --ptg-ui-accent-soft: #fce9df; --ptg-ui-focus: #b65a41;
@@ -8199,7 +8522,7 @@ html[data-ptg-theme="forest-buddy"] {
   color-scheme: light;
   --ptg-ui-bg: #f5f8f1; --ptg-ui-bg-soft: #eaf0e2;
   --ptg-ui-surface: #ffffff; --ptg-ui-surface-2: #fafcf7;
-  --ptg-ui-ink: #2b3a2a; --ptg-ui-muted: #5d6c58; --ptg-ui-subtle: #74816e;
+  --ptg-ui-ink: #2b3a2a; --ptg-ui-muted: #5d6c58; --ptg-ui-subtle: var(--ptg-ui-muted);
   --ptg-ui-border: #d5dfcb; --ptg-ui-border-strong: #bdcbb0;
   --ptg-ui-accent: #47663c; --ptg-ui-accent-2: #657b43; --ptg-ui-accent-strong: #34502d;
   --ptg-ui-on-accent: #ffffff; --ptg-ui-accent-soft: #e5edda; --ptg-ui-focus: #54764a;
@@ -8214,7 +8537,7 @@ html[data-ptg-theme="midnight-mascot"] {
   color-scheme: dark;
   --ptg-ui-bg: #111827; --ptg-ui-bg-soft: #182235;
   --ptg-ui-surface: #1c283b; --ptg-ui-surface-2: #223148;
-  --ptg-ui-ink: #eff3fb; --ptg-ui-muted: #bdc9dc; --ptg-ui-subtle: #99a9c2;
+  --ptg-ui-ink: #eff3fb; --ptg-ui-muted: #bdc9dc; --ptg-ui-subtle: var(--ptg-ui-muted);
   --ptg-ui-border: #34465f; --ptg-ui-border-strong: #506987;
   --ptg-ui-accent: #84c4e8; --ptg-ui-accent-2: #b49ced; --ptg-ui-accent-strong: #b3def4;
   --ptg-ui-on-accent: #122338; --ptg-ui-accent-soft: #273d56; --ptg-ui-focus: #9bd8fa;
@@ -8227,18 +8550,18 @@ html[data-ptg-theme="midnight-mascot"] {
 }
 html[data-ptg-theme="royal-game"] {
   color-scheme: light;
-  --ptg-ui-bg: #f6f4ff; --ptg-ui-bg-soft: #eeebfb;
-  --ptg-ui-surface: #ffffff; --ptg-ui-surface-2: #fbfaff;
-  --ptg-ui-ink: #2f2949; --ptg-ui-muted: #615d79; --ptg-ui-subtle: #77728e;
-  --ptg-ui-border: #d9d4ec; --ptg-ui-border-strong: #c2bbdd;
-  --ptg-ui-accent: #59488d; --ptg-ui-accent-2: #85619e; --ptg-ui-accent-strong: #44356f;
-  --ptg-ui-on-accent: #ffffff; --ptg-ui-accent-soft: #ece8f8; --ptg-ui-focus: #69589c;
+  --ptg-ui-bg: #f5f8ff; --ptg-ui-bg-soft: #edf2fd;
+  --ptg-ui-surface: #ffffff; --ptg-ui-surface-2: #f9fbff;
+  --ptg-ui-ink: #202b48; --ptg-ui-muted: #56647f; --ptg-ui-subtle: var(--ptg-ui-muted);
+  --ptg-ui-border: #d1ddef; --ptg-ui-border-strong: #b8c9e3;
+  --ptg-ui-accent: #385b9c; --ptg-ui-accent-2: #a57a30; --ptg-ui-accent-strong: #294575;
+  --ptg-ui-on-accent: #ffffff; --ptg-ui-accent-soft: #e6eefb; --ptg-ui-focus: #4268a8;
   --ptg-ui-success: #286c4e; --ptg-ui-success-soft: #eaf5ef;
   --ptg-ui-danger: #a5364b; --ptg-ui-danger-soft: #fff0f1;
   --ptg-ui-warn: #7e5710; --ptg-ui-warn-soft: #fff6df;
-  --ptg-ui-overlay: rgba(40, 36, 67, .56); --ptg-ui-shadow: 0 16px 40px rgba(58, 49, 98, .1);
-  --ptg-robot-shell: #ffffff; --ptg-robot-outline: #59488d; --ptg-robot-screen: #eeeafb;
-  --ptg-robot-face: #2f2949; --ptg-robot-cheek: #b89bd8; --ptg-robot-accent: #8571bb;
+  --ptg-ui-overlay: rgba(32, 43, 72, .58); --ptg-ui-shadow: 0 18px 44px rgba(38, 62, 107, .12);
+  --ptg-robot-shell: #ffffff; --ptg-robot-outline: #385b9c; --ptg-robot-screen: #eaf0fb;
+  --ptg-robot-face: #202b48; --ptg-robot-cheek: #96afd8; --ptg-robot-accent: #c59b4a;
 }
 
 html[data-ptg-theme] {
@@ -8475,6 +8798,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
   }
   function setText(id, value) { const element = $(id); if (element) element.textContent = value; }
   function fa(value) { return Number(value || 0).toLocaleString("fa-IR"); }
+  const faDigits = value => String(value ?? "").replace(/[0-9]/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
   function toast(message, ms = 2200) { window.toast?.(message, ms); }
   function confirmAction(message, options) {
     return window.PTGDialog?.confirm ? window.PTGDialog.confirm(message, options) : Promise.resolve(false);
@@ -8576,7 +8900,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
   }
   function formatClock(value) {
     const total = Math.max(0, Math.ceil(Number(value) || 0));
-    return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+    return `${fa(Math.floor(total / 60)).padStart(2, "۰")}:${fa(total % 60).padStart(2, "۰")}`;
   }
   function outcomeCopy(outcome, mode) {
     const task = ROUND_TASKS[mode]?.task || "چالش این دور";
@@ -8606,12 +8930,12 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
 
   function setReadyScreen(payload) {
     const game = payload.game;
-    setText("ready-mode", `${payload.game_index} از ${payload.games_total} · ${game.name || payload.mode_name}`);
+    setText("ready-mode", `${fa(payload.game_index)} از ${fa(payload.games_total)} · ${game.name || payload.mode_name}`);
     const readyIcon = window.PTGGameIcon?.(READY_ICON_NAMES[game.mode] || "puzzle");
     const readyIconSlot = $("ready-mode-icon");
     if (readyIconSlot) readyIconSlot.innerHTML = readyIcon || "";
     setText("ready-lang", game.language_name || LANG_NAMES[payload.lang] || payload.lang);
-    setText("ready-level", game.level_name || String(payload.level));
+    setText("ready-level", game.level_name || fa(payload.level));
     setText("ready-count", `${fa(payload.line_count)} واحد`);
     const resumedSeconds = payload.resumed ? payload.progress?.remaining : null;
     const visibleSeconds = resumedSeconds == null ? payload.seconds : resumedSeconds;
@@ -9435,7 +9759,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     (data.choices || []).forEach((choice, index) => {
       const b = button("", "q-choice", () => submitChoice(choice.id));
       const feedback = Q.choiceFeedback?.id === choice.id ? Q.choiceFeedback : null;
-      b.setAttribute("aria-label", `گزینهٔ ${index + 1}${feedback ? (feedback.correct ? "، پاسخ درست" : "، پاسخ نادرست") : ""}`);
+      b.setAttribute("aria-label", `گزینهٔ ${fa(index + 1)}${feedback ? (feedback.correct ? "، پاسخ درست" : "، پاسخ نادرست") : ""}`);
       add(b, make("span", "q-key", String.fromCharCode(65 + index)));
       add(b, make("code", "q-choice-text", choice.text));
       b.disabled = Q.busy || !!Q.choiceFeedback?.hold || Q.eliminated.has(choice.id);
@@ -9452,12 +9776,12 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     Q.graph ||= { path: [String(data.start)] };
     const path = Q.graph.path;
     const current = path[path.length - 1];
-    const card = panel(`شروع: ${data.start} · مقصد: ${data.goal} · مسیر کم‌هزینه را انتخاب کن.`);
+    const card = panel(`شروع: ${faDigits(data.start)} · مقصد: ${faDigits(data.goal)} · مسیر کم‌هزینه را انتخاب کن.`);
     const pathBox = make("div", "q-row");
-    path.forEach((node) => add(pathBox, make("span", "q-pill", node)));
+    path.forEach((node) => add(pathBox, make("span", "q-pill", faDigits(node))));
     add(card, pathBox);
     const edgesBox = make("div", "q-edge-list");
-    (data.edges || []).forEach(([a, b, weight]) => add(edgesBox, make("span", "q-edge", `${a} — ${b} · ${fa(weight)}`)));
+    (data.edges || []).forEach(([a, b, weight]) => add(edgesBox, make("span", "q-edge", `${faDigits(a)} — ${faDigits(b)} · ${fa(weight)}`)));
     add(card, edgesBox);
     const neighbors = [];
     (data.edges || []).forEach(([a, b, weight]) => {
@@ -9469,12 +9793,12 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     (data.nodes || []).forEach((id) => {
       const name = String(id);
       const isNeighbor = neighbors.some((n) => n.id === name);
-      const b = button(name, "q-node" + (name === current ? " current" : "") + (path.includes(name) ? " visited" : ""), () => chooseGraphNode(name));
+      const b = button(faDigits(name), "q-node" + (name === current ? " current" : "") + (path.includes(name) ? " visited" : ""), () => chooseGraphNode(name));
       b.disabled = Q.busy || !isNeighbor;
       if (name === String(data.goal)) b.classList.add("goal");
       add(grid, b);
     });
-    add(card, make("p", "q-muted", `گرهٔ فعلی: ${current} · انتخاب بعدی باید به آن وصل باشد.`));
+    add(card, make("p", "q-muted", `گرهٔ فعلی: ${faDigits(current)} · انتخاب بعدی باید به آن وصل باشد.`));
     add(card, grid); add(Q.stage, card);
     if (path.length > 1) add(Q.stage, button("شروع دوبارهٔ مسیر", "q-button secondary", () => {
       Q.graph.path = [String(data.start)]; renderMode(); status("مسیر از نقطهٔ شروع پاک شد."); void persistUiState();
@@ -9497,7 +9821,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       return wrongAction(response, () => { Q.graph.path = [String(Q.data.start)]; }, "مسیر بهینه نیست.");
     }
     renderMode();
-    status(`مسیر · ${path.length - 1} یال`);
+    status(`مسیر · ${fa(path.length - 1)} یال`);
   }
 
   /* ---------- بازی ۵: پیمایش درخت ---------- */
@@ -9540,14 +9864,15 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     nodes.forEach((node) => {
       const at = Q.treeOrder.indexOf(node.id);
       const position = positions.get(node.id);
-      const b = button(String(node.value), "q-node q-tree-node" + (at >= 0 ? " visited" : ""), () => chooseTreeNode(node.id));
+      const visibleNodeValue = faDigits(node.value);
+      const b = button(visibleNodeValue, "q-node q-tree-node" + (at >= 0 ? " visited" : ""), () => chooseTreeNode(node.id));
       b.style.left = `${position.x / width * 100}%`;
       b.style.top = `${position.y}px`;
       b.disabled = at >= 0 || Q.busy;
       b.setAttribute("role", "treeitem");
       b.setAttribute("aria-level", String(Number(node.depth || 0) + 1));
       b.setAttribute("aria-label", at >= 0
-        ? `گره ${node.value}، جایگاه انتخاب ${fa(at + 1)}` : `گره ${node.value} را انتخاب کن`);
+        ? `گره ${visibleNodeValue}، جایگاه انتخاب ${fa(at + 1)}` : `گره ${visibleNodeValue} را انتخاب کن`);
       if (at >= 0) add(b, make("span", "q-tree-order", fa(at + 1)));
       add(nodeLayer, b);
     });
@@ -9586,13 +9911,13 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     const card = panel("عملیات را به‌ترتیب اجرا کن؛ هنگام POP عددی را که خارج می‌شود انتخاب کن.");
     const opRow = make("div", "q-edge-list");
     ops.forEach((op, index) => {
-      const text = op.op === "push" ? `PUSH ${op.value}` : "POP";
+      const text = op.op === "push" ? `PUSH ${faDigits(op.value)}` : "POP";
       const chip = make("span", "q-edge" + (index === Q.stack.opAt ? " q-selectable" : ""), text);
       if (index < Q.stack.opAt) chip.classList.add("q-muted");
       add(opRow, chip);
     });
     add(card, opRow);
-    add(card, make("p", "q-muted", `مهره‌های داخل ساختار: ${fa(Q.stack.values.length)} · خروجی ثبت‌شده: ${Q.stack.output.length ? Q.stack.output.join("، ") : "—"}`));
+    add(card, make("p", "q-muted", `مهره‌های داخل ساختار: ${fa(Q.stack.values.length)} · خروجی ثبت‌شده: ${Q.stack.output.length ? Q.stack.output.map(faDigits).join("، ") : "—"}`));
     const current = ops[Q.stack.opAt];
     if (!current) {
       add(card, button("ثبت خروجی‌ها", "q-button", async () => {
@@ -9601,7 +9926,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
         if (result?.full) finishRound(response, false, "win");
       }));
     } else if (current.op === "push") {
-      add(card, button(`اجرای PUSH ${current.value}`, "q-button", () => {
+      add(card, button(`اجرای PUSH ${faDigits(current.value)}`, "q-button", () => {
         if (Q.busy) return;
         Q.stack.values.push(current.value); Q.stack.opAt++; renderMode(); void persistUiState();
       }));
@@ -9829,7 +10154,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       if (Q.selectedBar === index) classes.push("selected");
       if (sorted) classes.push("sorted");
       if (!sorted && (index === inversion || index === inversion + 1)) classes.push("guide");
-      const b = button(String(value), classes.join(" "), () => chooseSortBar(index));
+      const b = button(fa(value), classes.join(" "), () => chooseSortBar(index));
       b.style.height = `${Math.max(22, 28 + value / max * 68)}%`;
       b.setAttribute("aria-label", `جایگاه ${fa(index + 1)} از چپ، مقدار ${fa(value)}`);
       b.dataset.index = String(index);
@@ -9934,12 +10259,12 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     const data = Q.data;
     const card = panel("گره‌های با درجهٔ فرد را انتخاب کن و تعیین کن آیا مسیر اویلری وجود دارد.");
     const edges = make("div", "q-edge-list");
-    data.edges.forEach(([a, b], index) => add(edges, make("span", "q-edge", `پل ${fa(index + 1)} · ${a}—${b}`)));
+    data.edges.forEach(([a, b], index) => add(edges, make("span", "q-edge", `پل ${fa(index + 1)} · ${faDigits(a)}—${faDigits(b)}`)));
     add(card, edges);
     const nodes = make("div", "q-node-grid");
     data.nodes.forEach((id) => {
       const chosen = Q.konigsberg.odd.has(String(id));
-      const b = button(String(id), "q-node" + (chosen ? " q-selectable" : ""), () => {
+      const b = button(faDigits(id), "q-node" + (chosen ? " q-selectable" : ""), () => {
         if (Q.busy) return;
         if (chosen) Q.konigsberg.odd.delete(String(id)); else Q.konigsberg.odd.add(String(id));
         renderMode();
@@ -10134,6 +10459,12 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
 
   const API = (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "";
   const PLAYER_SESSION_KEYS = ["player", "name", "sid", "un", "major"];
+  function hideInitialBootScreen() {
+    document.getElementById("ptg-boot-screen")?.remove();
+    document.body?.classList.remove("auth-pending");
+  }
+  const toPersianDigits = value => String(value ?? "").replace(/[0-9]/g, digit => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
+  const faNumber = (value, options) => Number(value || 0).toLocaleString("fa-IR", options);
   const THEME_KEY = "ptg.theme";
   const ICONS = {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
@@ -10157,6 +10488,9 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     diamond: '<path d="M6 3h12l4 7-10 11L2 10l4-7Z"/><path d="M2 10h20M6 3l3 7 3 11 3-11 3-7"/>',
     cake: '<path d="M4 11h16v10H4zM3 21h18M7 11V8m5 3V6m5 5V8"/><path d="M4 8a3 3 0 0 1 5-2 3 3 0 0 1 6 0 3 3 0 0 1 5 2c0 2-2 3-4 3H8c-2 0-4-1-4-3Z"/>',
     award: '<circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 4.5-2.5 4.5 2.5-1-9"/>',
+    crown: '<path d="m3 7 4.2 3.1L12 4l4.8 6.1L21 7l-2 12H5L3 7Z"/><path d="M7 15h10"/>',
+    telescope: '<path d="m4 13 10.7-7.6 3.4 4.8L7.4 17.8 4 13Z"/><path d="m12.2 11.2 3.2 4.5m-5.5 1.4-2.4 3.3m6.4-6 4.2 1.2"/><circle cx="19.4" cy="5" r="2.2"/>',
+    bookmark: '<path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4V4.5Z"/><path d="M9 7h6m-6 3h6"/>',
     shield: '<path d="M12 3 20 6v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/>',
     spark: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 12 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>',
     leaf: '<path d="M20 4c-8 0-14 3.2-14 9a6 6 0 0 0 6 6c5.8 0 8-6.5 8-15Z"/><path d="M4 21c2.2-5.1 6.4-8.6 12-11"/>',
@@ -10175,6 +10509,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
   };
   const ptgIcon = (name, className = "") => `<svg${className ? ` class="${className}"` : ""} viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name] || ICONS.spark}</svg>`;
   window.PTGIcon = ptgIcon;
+  window.PTGIconHas = name => Object.prototype.hasOwnProperty.call(ICONS, name);
 
   const PTG_THEMES = [
     { id: "candy-robot", label: "Candy Robot" },
@@ -10272,10 +10607,15 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     const select = event.target.closest?.("[data-ptg-theme-select]");
     if (!select) return;
     const selected = applySiteTheme(select.value);
+    window.dispatchEvent(new CustomEvent("ptg:profile-theme-state", { detail: { theme: selected } }));
     if (ON.playerToken) {
       themeSaveQueue = themeSaveQueue.catch(() => {}).then(() => api("/api/profile", {
         player_token: ON.playerToken, theme: selected,
-      })).catch(() => {});
+      })).then(() => {
+        window.dispatchEvent(new CustomEvent("ptg:profile-theme-state", { detail: { theme: selected, saved: true } }));
+      }).catch(() => {
+        window.dispatchEvent(new CustomEvent("ptg:profile-theme-state", { detail: { theme: selected, saved: false } }));
+      });
     }
   });
 
@@ -10541,7 +10881,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     if (!stageLabel || !title || !start || !gamesList) return;
     const stageNumber = Number(contest?.stage);
     stageLabel.textContent = Number.isFinite(stageNumber) && stageNumber > 0
-      ? `مرحلهٔ ${stageNumber.toLocaleString("fa-IR")}` : "مرحلهٔ مسابقه";
+      ? `مرحلهٔ ${faNumber(stageNumber)}` : "مرحلهٔ مسابقه";
     title.textContent = String(contest?.title || "جزئیات مسابقه");
     const startAt = Number(contest?.start_at || 0);
     if (Number.isFinite(startAt) && startAt > 0) {
@@ -10562,7 +10902,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     gamesList.replaceChildren(...games.map((name, index) => {
       const item = document.createElement("span");
       item.className = "access-game-chip";
-      item.textContent = `${(index + 1).toLocaleString("fa-IR")}. ${name}`;
+      item.textContent = `${faNumber(index + 1)} · ${name}`;
       return item;
     }));
     gamesList.hidden = !games.length;
@@ -10628,37 +10968,55 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
         </div>
 
         <!-- ورود -->
-        <form id="pane-login" autocomplete="on" style="display:grid">
-          <label for="in-user" style="${labelCss}">نام کاربری</label>
-          <input id="in-user" name="username" autocomplete="username" placeholder="نام کاربری" style="${inputCss}" dir="ltr">
-          <label for="in-pass" style="${labelCss}">رمز عبور</label>
-          <input id="in-pass" name="password" type="password" autocomplete="current-password" placeholder="••••••••" style="${inputCss}" dir="ltr">
+        <form id="pane-login" autocomplete="on" novalidate style="display:grid">
+          <div class="access-field">
+            <label for="in-user" style="${labelCss}">نام کاربری</label>
+            <input id="in-user" name="username" autocomplete="username" placeholder="نام کاربری" required aria-describedby="in-user-hint in-user-error" aria-invalid="false" style="${inputCss}" dir="ltr">
+            <small id="in-user-hint" class="access-field-hint">نام کاربری حساب را وارد کن.</small>
+            <small id="in-user-error" class="access-field-error" hidden></small>
+          </div>
+          <div class="access-field">
+            <label for="in-pass" style="${labelCss}">رمز عبور</label>
+            <input id="in-pass" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required aria-describedby="in-pass-hint in-pass-error" aria-invalid="false" style="${inputCss}" dir="ltr">
+            <small id="in-pass-hint" class="access-field-hint">رمز حساب خود را وارد کن.</small>
+            <small id="in-pass-error" class="access-field-error" hidden></small>
+          </div>
           <label for="remember-me" class="ptg-remember-row"><input id="remember-me" name="remember" type="checkbox" value="1"> مرا به خاطر بسپار</label>
-          <button class="btn" type="submit" style="width:100%;margin-top:14px">ورود</button>
+          <button class="btn" type="submit" disabled style="width:100%;margin-top:14px">ورود</button>
         </form>
 
         <!-- ثبت‌نام -->
-        <form id="pane-signup" autocomplete="off" style="display:none;grid-template-columns:1fr 1fr;gap:0 10px">
-          <div><label style="${labelCss}">نام</label><input id="su-first" name="register-first-name" autocomplete="off" autocapitalize="words" placeholder="نگار" style="${inputCss}"></div>
-          <div><label style="${labelCss}">نام خانوادگی</label><input id="su-last" name="register-last-name" autocomplete="off" autocapitalize="words" placeholder="احمدی" style="${inputCss}"></div>
-          <div style="grid-column:1/-1"><label style="${labelCss}">نام کاربری (برای ورود بعدی)</label>
-            <input id="su-user" name="register-handle" type="text" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="negar.a" dir="ltr" style="${inputCss}">
-            <div style="font-size:.72em;color:var(--muted);text-align:right;margin-top:4px">۳ تا ۲۰ کاراکتر: حروف انگلیسی، عدد، نقطه، زیرخط</div></div>
-          <div><label style="${labelCss}">شماره دانشجویی</label><input id="su-sid" name="register-student-id" autocomplete="off" inputmode="numeric" placeholder="۴۰۰۱۲۳۴۵" dir="ltr" style="${inputCss}"></div>
-          <div><label style="${labelCss}">شماره تلفن</label><input id="su-phone" name="register-phone" inputmode="tel" autocomplete="off" placeholder="۰۹۱۲۳۴۵۶۷۸۹ یا +۹۸۹۱۲۳۴۵۶۷۸۹" dir="ltr" style="${inputCss}"></div>
-          <div style="grid-column:1/-1"><label style="${labelCss}">رشتهٔ تحصیلی</label>
-            <select id="su-major" style="${inputCss};appearance:none;text-align-last:center">
+        <form id="pane-signup" class="signup-form" autocomplete="off" novalidate style="display:none;grid-template-columns:1fr 1fr;gap:0 10px">
+          <div class="access-field"><label for="su-first" style="${labelCss}">نام <span aria-hidden="true">*</span></label>
+            <input id="su-first" name="register-first-name" autocomplete="off" autocapitalize="words" maxlength="24" placeholder="نام" required aria-describedby="su-first-hint su-first-error" aria-invalid="false" style="${inputCss}">
+            <small id="su-first-hint" class="access-field-hint">نام را با دست‌کم ۲ نویسه بنویس.</small><small id="su-first-error" class="access-field-error" hidden></small></div>
+          <div class="access-field"><label for="su-last" style="${labelCss}">نام خانوادگی <span aria-hidden="true">*</span></label>
+            <input id="su-last" name="register-last-name" autocomplete="off" autocapitalize="words" maxlength="32" placeholder="نام خانوادگی" required aria-describedby="su-last-hint su-last-error" aria-invalid="false" style="${inputCss}">
+            <small id="su-last-hint" class="access-field-hint">نام خانوادگی را با دست‌کم ۲ نویسه بنویس.</small><small id="su-last-error" class="access-field-error" hidden></small></div>
+          <div class="access-field span-all"><label for="su-user" style="${labelCss}">نام کاربری برای ورود بعدی <span aria-hidden="true">*</span></label>
+            <input id="su-user" name="register-handle" type="text" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="negar.a" dir="ltr" required aria-describedby="su-user-hint su-user-error" aria-invalid="false" style="${inputCss}">
+            <small id="su-user-hint" class="access-field-hint">۳ تا ۲۰ نویسه: حروف انگلیسی، عدد، نقطه یا زیرخط.</small><small id="su-user-error" class="access-field-error" hidden></small></div>
+          <div class="access-field"><label for="su-sid" style="${labelCss}">شمارهٔ دانشجویی <span aria-hidden="true">*</span></label>
+            <input id="su-sid" name="register-student-id" autocomplete="off" inputmode="numeric" placeholder="۴۰۰۱۲۳۴۵" dir="ltr" required aria-describedby="su-sid-hint su-sid-error" aria-invalid="false" style="${inputCss}">
+            <small id="su-sid-hint" class="access-field-hint">۶ تا ۱۲ رقم وارد کن.</small><small id="su-sid-error" class="access-field-error" hidden></small></div>
+          <div class="access-field"><label for="su-phone" style="${labelCss}">شمارهٔ تلفن <span aria-hidden="true">*</span></label>
+            <input id="su-phone" name="register-phone" inputmode="tel" autocomplete="off" placeholder="09123456789" dir="ltr" required aria-describedby="su-phone-hint su-phone-error" aria-invalid="false" style="${inputCss}">
+            <small id="su-phone-hint" class="access-field-hint">نمونه: <bdi dir="ltr">09123456789</bdi> یا <bdi dir="ltr">+98 9123456789</bdi>.</small><small id="su-phone-error" class="access-field-error" hidden></small></div>
+          <div class="access-field span-all"><label for="su-major" style="${labelCss}">رشتهٔ تحصیلی <span aria-hidden="true">*</span></label>
+            <select id="su-major" name="register-major" required aria-describedby="su-major-hint su-major-error" aria-invalid="false" style="${inputCss};appearance:none;text-align-last:right">
               <option value="">— انتخاب رشته —</option>
               ${MAJORS.map(m => `<option value="${htmlEscape(m)}">${htmlEscape(m)}</option>`).join("")}
-            </select></div>
-          <div id="su-other-major-wrap" style="grid-column:1/-1" hidden>
-            <label for="su-other-major" style="${labelCss}">نام رشتهٔ تحصیلی</label>
-            <input id="su-other-major" name="register-other-major" type="text" autocomplete="off" maxlength="40" placeholder="نام دقیق رشته را بنویس" style="${inputCss}">
+            </select><small id="su-major-hint" class="access-field-hint">رشتهٔ تحصیلی را انتخاب کن.</small><small id="su-major-error" class="access-field-error" hidden></small></div>
+          <div id="su-other-major-wrap" class="access-field span-all" hidden>
+            <label for="su-other-major" style="${labelCss}">نام رشتهٔ تحصیلی <span aria-hidden="true">*</span></label>
+            <input id="su-other-major" name="register-other-major" type="text" autocomplete="off" maxlength="40" placeholder="نام دقیق رشته را بنویس" aria-describedby="su-other-major-hint su-other-major-error" aria-invalid="false" style="${inputCss}">
+            <small id="su-other-major-hint" class="access-field-hint">۲ تا ۴۰ نویسه.</small><small id="su-other-major-error" class="access-field-error" hidden></small>
           </div>
-          <div style="grid-column:1/-1"><label style="${labelCss}">رمز عبور</label>
-            <input id="su-pass" name="register-secret" type="password" autocomplete="new-password" autocapitalize="off" data-lpignore="true" data-1p-ignore="true" placeholder="حداقل ۸ کاراکتر" dir="ltr" style="${inputCss}">
+          <div class="access-field span-all"><label for="su-pass" style="${labelCss}">رمز عبور <span aria-hidden="true">*</span></label>
+            <input id="su-pass" name="register-secret" type="password" autocomplete="new-password" autocapitalize="off" data-lpignore="true" data-1p-ignore="true" placeholder="حداقل ۸ نویسه" dir="ltr" required aria-describedby="su-pass-hint su-pass-error" aria-invalid="false" style="${inputCss}">
+            <small id="su-pass-hint" class="access-field-hint">دست‌کم ۸ نویسه و ترکیبی از حروف یا نشانه‌ها؛ فقط عدد نباشد.</small><small id="su-pass-error" class="access-field-error" hidden></small>
             <div id="pw-strength" class="pw-strength" hidden><div id="pw-bar"></div></div></div>
-          <button class="btn" type="submit" style="grid-column:1/-1;width:100%;margin-top:14px">ساخت حساب</button>
+          <button class="btn span-all" type="submit" disabled style="width:100%;margin-top:4px">ساخت حساب</button>
         </form>
 
         <div id="lg-err" style="color:#ff7a9a;font-size:.85em;min-height:1.4em;margin-top:10px;text-align:center"></div>
@@ -10674,6 +11032,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       </main>
       <footer class="ptg-site-footer access-footer"><span><b>PLAY THE GAME</b></span><span>انجمن علمی علوم کامپیوتر · دانشگاه ملایر</span></footer>`;
     document.body.appendChild(el);
+    hideInitialBootScreen();
     el.querySelector("#ptg-access-theme").append(createThemeControl());
     installPasswordVisibilityControls(el);
     if (SITE_INFO) applySiteSettings(SITE_INFO);
@@ -10691,16 +11050,48 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     const signupForm = el.querySelector("#pane-signup");
     const loginSubmit = loginForm.querySelector('button[type="submit"]');
     const signupSubmit = signupForm.querySelector('button[type="submit"]');
-    const syncAccessSubmitButtons = () => {
+    const syncAccessSubmitButtons = (forceSignupErrors = false) => {
       const username = String(loginForm.querySelector("#in-user")?.value || "").trim();
       const password = String(loginForm.querySelector("#in-pass")?.value || "");
       loginSubmit.disabled = !username || !password;
-      signupSubmit.disabled = validateSignup(collectSignup()) !== null;
+      const signupData = collectSignup();
+      const errors = signupFieldErrors(signupData);
+      signupSubmit.disabled = validateSignup(signupData) !== null;
+      Object.entries(errors).forEach(([id, message]) => {
+        const field = signupForm.querySelector(`#${id}`);
+        const error = signupForm.querySelector(`#${id}-error`);
+        if (!field || !error) return;
+        const touched = forceSignupErrors || field.dataset.ptgTouched === "true" || String(field.value || "").length > 0;
+        const visible = !!message && touched && !(field.type === "hidden" || field.closest("[hidden]"));
+        field.setAttribute("aria-invalid", String(visible));
+        field.classList.toggle("is-invalid", visible);
+        error.textContent = visible ? message : "";
+        error.hidden = !visible;
+      });
     };
-    [loginForm, signupForm].forEach(form => {
-      form.addEventListener("input", syncAccessSubmitButtons);
-      form.addEventListener("change", syncAccessSubmitButtons);
+    loginForm.addEventListener("input", syncAccessSubmitButtons);
+    loginForm.addEventListener("change", syncAccessSubmitButtons);
+    loginForm.addEventListener("focusout", syncAccessSubmitButtons, true);
+    loginForm.addEventListener("animationstart", syncAccessSubmitButtons, true);
+    ["in-user", "in-pass"].forEach((id) => {
+      const input = loginForm.querySelector(`#${id}`);
+      input?.addEventListener("input", syncAccessSubmitButtons);
+      input?.addEventListener("change", syncAccessSubmitButtons);
+      input?.addEventListener("focus", syncAccessSubmitButtons);
     });
+    signupForm.addEventListener("input", (event) => {
+      if (event.target.matches("input,select,textarea")) event.target.dataset.ptgTouched = "true";
+      syncAccessSubmitButtons();
+    });
+    signupForm.addEventListener("change", (event) => {
+      if (event.target.matches("input,select,textarea")) event.target.dataset.ptgTouched = "true";
+      syncAccessSubmitButtons();
+    });
+    signupForm.addEventListener("focusout", (event) => {
+      if (event.target.matches("input,select,textarea")) event.target.dataset.ptgTouched = "true";
+      syncAccessSubmitButtons();
+    }, true);
+    signupForm.addEventListener("submit", () => syncAccessSubmitButtons(true));
     const showTab = (which) => {
       const isLogin = which === "login" || (SITE_INFO && SITE_INFO.registration_open === false);
       paneLogin.style.display = isLogin ? "grid" : "none";
@@ -10742,9 +11133,25 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     ["input", "change", "focusout", "animationstart"].forEach((eventName) => {
       loginForm.addEventListener(eventName, syncLoginFormState, true);
     });
-    requestAnimationFrame(syncLoginFormState);
-    window.setTimeout(syncLoginFormState, 0);
-    syncAccessSubmitButtons();
+    const syncAutofilledLogin = () => {
+      syncLoginFormState();
+      syncAccessSubmitButtons();
+    };
+    el._ptgAutofillSync = syncAutofilledLogin;
+    requestAnimationFrame(syncAutofilledLogin);
+    window.setTimeout(syncAutofilledLogin, 40);
+    window.addEventListener("pageshow", syncAutofilledLogin, { once: true });
+    window.addEventListener("focus", syncAutofilledLogin);
+    let autofillPolls = 0;
+    el._ptgAutofillTimer = window.setInterval(() => {
+      syncAutofilledLogin();
+      autofillPolls += 1;
+      if (autofillPolls >= 34) {
+        clearInterval(el._ptgAutofillTimer);
+        el._ptgAutofillTimer = 0;
+      }
+    }, 150);
+    syncAutofilledLogin();
 
     // قدرت رمز
     const pw = el.querySelector("#su-pass");
@@ -10801,20 +11208,26 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     };
   }
 
+  function signupFieldErrors(d) {
+    return {
+      "su-first": d.first_name.length < 2 ? "نام را با دست‌کم ۲ نویسه کامل کن."
+        : d.first_name.length > 24 ? "نام نباید بیش از ۲۴ نویسه باشد." : "",
+      "su-last": d.last_name.length < 2 ? "نام خانوادگی را با دست‌کم ۲ نویسه کامل کن."
+        : d.last_name.length > 32 ? "نام خانوادگی نباید بیش از ۳۲ نویسه باشد." : "",
+      "su-user": /^[A-Za-z0-9._]{3,20}$/.test(d.username) ? "" : "نام کاربری باید ۳ تا ۲۰ نویسهٔ انگلیسی، عدد، نقطه یا زیرخط باشد.",
+      "su-sid": /^[0-9۰-۹]{6,12}$/.test(d.student_id) ? "" : "شمارهٔ دانشجویی باید ۶ تا ۱۲ رقم باشد.",
+      "su-phone": normalizeIranPhone(d.phone) ? "" : "شمارهٔ تلفن را به شکل ۰۹… یا ‎+98 9… وارد کن.",
+      "su-major": d.major ? "" : "رشتهٔ تحصیلی را انتخاب کن.",
+      "su-other-major": d.major !== "سایر رشته‌ها"
+        || (d.other_major.length >= 2 && d.other_major.length <= 40 && !/[<>]/.test(d.other_major))
+        ? "" : "نام رشتهٔ دیگر باید ۲ تا ۴۰ نویسه و بدون نویسهٔ نامعتبر باشد.",
+      "su-pass": d.password.length < 8 ? "رمز عبور باید دست‌کم ۸ نویسه باشد."
+        : (/^\d+$/.test(d.password) ? "رمز عبور نباید فقط از عدد تشکیل شود." : ""),
+    };
+  }
+
   function validateSignup(d) {
-    if (d.first_name.length < 2) return "نام را کامل بنویس";
-    if (d.last_name.length < 2) return "نام خانوادگی را کامل بنویس";
-    if (!/^[A-Za-z0-9._]{3,20}$/.test(d.username)) return "نام کاربری: ۳ تا ۲۰ کاراکتر انگلیسی/عدد/نقطه/زیرخط";
-    if (!/^[0-9۰-۹]{6,12}$/.test(d.student_id)) return "شماره دانشجویی ۶ تا ۱۲ رقم است";
-    if (!normalizeIranPhone(d.phone)) return "شماره تلفن را با ۰۹… یا +۹۸۹… وارد کن";
-    if (!d.major) return "رشتهٔ تحصیلی را انتخاب کن";
-    if (d.major === "سایر رشته‌ها"
-        && (d.other_major.length < 2 || d.other_major.length > 40 || /[<>]/.test(d.other_major))) {
-      return "نام رشتهٔ دیگر را بین ۲ تا ۴۰ نویسه و بدون نویسهٔ نامعتبر بنویس";
-    }
-    if (d.password.length < 8) return "رمز عبور حداقل ۸ کاراکتر باشد";
-    if (/^\d+$/.test(d.password)) return "رمز عبور فقط عدد نباشد";
-    return null;
+    return Object.values(signupFieldErrors(d)).find(Boolean) || null;
   }
 
   function askLogin() {
@@ -10823,6 +11236,9 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       const el = loginSheet();
       const done = (d) => {
         LOGIN_FORM_STATE = { username: "", password: "" };
+        if (el._ptgAutofillTimer) clearInterval(el._ptgAutofillTimer);
+        if (el._ptgAutofillSync) window.removeEventListener("focus", el._ptgAutofillSync);
+        el._ptgAutofillTimer = 0;
         el.remove(); resolve(d);
       };
 
@@ -11229,30 +11645,27 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
   /* ---------------- جدول: همیشه از سرور ---------------- */
   function sectionPage(title, id) {
     const setup = document.getElementById("scr-setup");
+    window.PTGClearProfileThemeSync?.();
     setup.querySelector(".member-page")?.remove();
-    setup.classList.remove("lobby-active");
+    setup.classList.add("lobby-active");
     setup.querySelector(".lobby-main").hidden = true;
-    const lobbyNav = setup.querySelector(".lobby-nav");
-    if (lobbyNav) lobbyNav.hidden = true;
     const page = document.createElement("main");
     page.className = "member-page";
     page.id = id;
-    page.innerHTML = `<header><h1></h1><div class="member-head-actions"><span class="ptg-theme-slot"></span><button id="btn-back-home" type="button">بازگشت به مسابقه</button></div></header>`;
+    page.innerHTML = `<header class="member-page-heading"><div><span class="member-page-kicker">PLAY THE GAME</span><h1></h1></div><button id="btn-back-home" type="button">${ptgIcon("arrowBack")}<span>بازگشت به صفحهٔ اصلی</span></button></header>`;
     page.querySelector("h1").textContent = title;
     page.querySelector("#btn-back-home").onclick = home;
-    page.querySelector(".ptg-theme-slot").append(createThemeControl());
     setup.append(page);
     setup.scrollTop = 0;
     return page;
   }
 
   function home() {
+    window.PTGClearProfileThemeSync?.();
     document.querySelector(".member-page")?.remove();
     const setup = document.getElementById("scr-setup");
     setup.classList.add("lobby-active");
     setup.querySelector(".lobby-main").hidden = false;
-    const lobbyNav = setup.querySelector(".lobby-nav");
-    if (lobbyNav) lobbyNav.hidden = false;
     fetchActive().then(paintActiveCard);
   }
 
@@ -11286,16 +11699,27 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       card.replaceChildren(empty);
       return;
     }
-    card.innerHTML = `<div class="rank-row rank-head"><span>رتبه</span><span>بازیکن</span><span>بازی‌ها</span><span>امتیاز</span></div>`;
+    card.innerHTML = `<div class="rank-row rank-head"><span>رتبه</span><span aria-hidden="true"></span><span>بازیکن</span><span>بازی‌ها</span><span>امتیاز</span></div>`;
     rows.forEach((row, i) => {
       const line = document.createElement("div");
-      line.className = "rank-row";
-      const rank = (i + 1).toLocaleString("fa-IR");
-      for (const value of [rank, row.name, row.lines, Number(row.score || 0).toLocaleString("fa-IR")]) {
-        const cell = document.createElement("span");
-        cell.textContent = value;
-        line.append(cell);
-      }
+      line.className = "rank-row rank-player";
+      const rank = document.createElement("span");
+      rank.className = "rank-number";
+      rank.textContent = faNumber(i + 1);
+      const avatar = document.createElement("span");
+      avatar.className = "rank-avatar";
+      avatar.setAttribute("aria-hidden", "true");
+      window.PTGRenderAvatar?.(avatar, { avatar: row.avatar || "", name: row.name });
+      const name = document.createElement("span");
+      name.className = "rank-player-name";
+      name.textContent = row.name || "بازیکن";
+      const games = document.createElement("span");
+      games.className = "rank-player-games";
+      games.textContent = toPersianDigits(row.lines || "—");
+      const score = document.createElement("span");
+      score.className = "rank-player-score";
+      score.textContent = faNumber(row.score);
+      line.append(rank, avatar, name, games, score);
       card.append(line);
     });
   }
@@ -11412,22 +11836,22 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       return;
     }
     const set = (id, v) => { const el = document.getElementById(id); if (el && v != null) el.textContent = v; };
-    set("act-stage", a.title || ("مرحلهٔ " + a.stage));
+    set("act-stage", a.title || ("مرحلهٔ " + faNumber(a.stage)));
     const gameNames = Array.isArray(a.games_names) && a.games_names.length
       ? a.games_names : [a.mode_name || "—"];
-    set("act-mode", gameNames.length > 1 ? `${gameNames.length.toLocaleString("fa-IR")} بازی در این مسابقه` : gameNames[0]);
+    set("act-mode", gameNames.length > 1 ? `${faNumber(gameNames.length)} بازی در این مسابقه` : gameNames[0]);
     const gameList = document.getElementById("act-games");
     if (gameList) {
       gameList.replaceChildren(...gameNames.map((name, i) => {
         const chip = document.createElement("span");
-        chip.className = "lobby-game-chip"; chip.textContent = `${(i + 1).toLocaleString("fa-IR")}. ${name}`;
+        chip.className = "lobby-game-chip"; chip.textContent = `${faNumber(i + 1)} · ${name}`;
         return chip;
       }));
     }
     set("act-lang", ({ js: "JavaScript", py: "Python", cpp: "C++", java: "Java" })[a.lang] || a.lang || "—");
     set("act-level", ({ 1: "آسان", 2: "متوسط", 3: "سخت" })[a.level] || a.level || "—");
 
-    set("act-time", a.time != null ? Number(a.time).toLocaleString("fa-IR") + " ثانیه" : "—");
+    set("act-time", a.time != null ? `${faNumber(a.time)} ثانیه` : "—");
 
     const btn = document.getElementById("btn-play-now");
     const openEl = document.getElementById("act-open");
@@ -11464,8 +11888,8 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       if (chip) {
         chip.hidden = !d.games_played;
         chip.textContent = d.games_total > 1
-          ? `پیشرفت مسابقه: ${d.games_played} از ${d.games_total} بازی · امتیاز ثبت‌شده: ${Number(d.score || 0).toLocaleString("fa-IR")}`
-          : (d.games_played ? `امتیاز ثبت‌شده: ${Number(d.score || 0).toLocaleString("fa-IR")}${d.win ? " · برنده" : ""}` : "");
+          ? `پیشرفت مسابقه: ${faNumber(d.games_played)} از ${faNumber(d.games_total)} بازی · امتیاز ثبت‌شده: ${faNumber(d.score)}`
+          : (d.games_played ? `امتیاز ثبت‌شده: ${faNumber(d.score)}${d.win ? " · برنده" : ""}` : "");
       }
       if (d.played) {
         if (btn) { btn.disabled = true; btn.textContent = "همهٔ بازی‌ها ثبت شد"; }
@@ -11474,8 +11898,8 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       } else if (btn && open) {
         btn.disabled = false;
         btn.textContent = d.games_played
-          ? `ادامهٔ مسابقه · بازی ${d.next_index} از ${d.games_total}`
-          : (d.games_total > 1 ? `شروع مسابقه · ${d.games_total} بازی` : "شروع مسابقه");
+          ? `ادامهٔ مسابقه · بازی ${faNumber(d.next_index)} از ${faNumber(d.games_total)}`
+          : (d.games_total > 1 ? `شروع مسابقه · ${faNumber(d.games_total)} بازی` : "شروع مسابقه");
       } else if (btn && !open) {
         btn.disabled = true;
       }
@@ -11485,7 +11909,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
         const item = progress[i];
         const name = (_activeCache?.games_names || [])[i] || "";
         el.classList.toggle("done", !!item?.played);
-        el.textContent = `${(i + 1).toLocaleString("fa-IR")}. ${name}${item?.played ? " · انجام شد" : ""}`;
+        el.textContent = `${faNumber(i + 1)} · ${name}${item?.played ? " · انجام شد" : ""}`;
       });
       return d;
     } catch { return null; }
@@ -11610,7 +12034,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       dialog._ptgRefreshGameDescription?.();
       start.disabled = !catalog.games.length;
       status.textContent = catalog.games.length
-        ? `${catalog.games.length} بازی در دو دسته آماده است؛ امتیاز تمرین از جدول مسابقه جداست.`
+        ? `${faNumber(catalog.games.length)} بازی در دو دسته آماده است؛ امتیاز تمرین از جدول مسابقه جداست.`
         : "فهرست بازی‌های تمرینی خالی است.";
     } catch (error) {
       if (!dialog.isConnected || !dialog.open || requestId !== dialog._ptgCatalogRequestId) return;
@@ -11636,26 +12060,32 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     board.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2v2q0 5 6 6m10-8h4v2q0 5-6 6m-4 2v5m-4 1h8"/></svg><span class="board-wide">جدول افتخار</span><span class="board-short">رتبه‌ها</span>`;
     const nav = document.createElement("nav");
     nav.className = "lobby-nav";
-    nav.innerHTML = `<button id="btn-profile" class="lobby-action" type="button">
-      <span class="profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5"/><path d="M3.5 21a8.5 7.5 0 0 1 17 0"/></svg></span>پروفایل</button>
-      <button id="btn-feedback" class="lobby-action" type="button" title="ارسال انتقاد، پیشنهاد یا گزارش باگ">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg><span>بازخورد</span></button>`;
+    nav.setAttribute("aria-label", "ناوبری اصلی");
+    const actions = document.createElement("div");
+    actions.className = "lobby-nav-actions";
+    actions.innerHTML = `<button id="btn-profile" class="lobby-action" type="button">
+      <span class="profile-avatar" aria-hidden="true">${ptgIcon("robot")}</span><span>پروفایل</span></button>
+      <button id="btn-feedback" class="lobby-action" type="button" title="ارسال بازخورد">
+        ${ptgIcon("feedback")}<span>بازخورد</span></button>`;
+    board.className = "lobby-action";
+    board.innerHTML = `${ptgIcon("board")}<span class="board-wide">جدول افتخار</span><span class="board-short">رتبه‌ها</span>`;
     board.onclick = refreshBoard;
+    actions.insertBefore(board, actions.querySelector("#btn-feedback"));
     const brand = document.createElement("button");
     brand.onclick = home;
     brand.className = "lobby-brand";
     brand.dir = "ltr";
-    brand.textContent = "PLAY THE GAME!";
-    nav.append(brand, board);
+    brand.setAttribute("aria-label", "بازگشت به صفحهٔ اصلی PLAY THE GAME");
+    brand.innerHTML = `<span class="lobby-brand-mark" aria-hidden="true">${robotSvg("ptg-robot-header")}</span><span>PLAY THE GAME</span>`;
     const tehranClock = document.createElement("div");
     tehranClock.id = "ptg-tehran-clock";
     tehranClock.className = "lobby-clock";
     tehranClock.setAttribute("role", "group");
     tehranClock.setAttribute("aria-label", "تاریخ شمسی و ساعت به وقت تهران");
     tehranClock.setAttribute("aria-live", "off");
-    tehranClock.innerHTML = `<time id="ptg-tehran-date"></time><span class="lobby-clock-label">ساعت</span><time id="ptg-tehran-time" dir="ltr"></time><span class="lobby-clock-zone">تهران</span>`;
+    tehranClock.innerHTML = `<div class="lobby-clock-copy" dir="rtl"><time id="ptg-tehran-date"></time><span class="lobby-clock-divider" aria-hidden="true"></span><span class="lobby-clock-reading"><span class="lobby-clock-label">ساعت</span><time id="ptg-tehran-time" dir="ltr"></time><span class="lobby-clock-zone">تهران</span></span></div>`;
     tehranClock.append(createThemeControl());
-    nav.append(tehranClock);
+    nav.append(actions, brand, tehranClock);
     const tehranDateFormat = new Intl.DateTimeFormat("fa-IR", {
       calendar: "persian", timeZone: "Asia/Tehran", weekday: "long",
       year: "numeric", month: "long", day: "numeric",
@@ -11694,18 +12124,20 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
         <button id="btn-play-now" disabled>شروع مسابقه</button>
         </div>
       </section>
-      <section class="learning-preview practice-preview" aria-labelledby="free-play-title-card">
-        <div class="learning-icon" aria-hidden="true">${ptgIcon("gamepad")}</div>
-        <div class="learning-copy"><span class="learning-kicker">تمرین بدون رتبه</span><h2 id="free-play-title-card">بازی آزاد</h2>
-          <p>بازی‌های الگوریتمی و محاسباتی را بدون زمان مسابقه تمرین کن؛ امتیاز تمرین از جدول جداست.</p></div>
-        <button id="btn-open-free-play" class="practice-action" type="button">انتخاب بازی</button>
-      </section>
-      <section class="learning-preview learning-coming-soon" aria-labelledby="learning-coming-title">
-        <div class="learning-icon" aria-hidden="true">${ptgIcon("book")}</div>
-        <div class="learning-copy"><span class="learning-kicker">مسیرهای آموزشی</span><h2 id="learning-coming-title">یادگیری</h2>
-          <p>درس‌های کوتاه و تمرین‌های مرحله‌به‌مرحله برای ساختن مهارت‌های تازه در راه‌اند.</p></div>
-        <span class="learning-soon">به‌زودی</span>
-      </section>`;
+      <div class="lobby-side-cards">
+        <section class="learning-preview practice-preview" aria-labelledby="free-play-title-card">
+          <div class="learning-icon" aria-hidden="true">${ptgIcon("gamepad")}</div>
+          <div class="learning-copy"><span class="learning-kicker">تمرین بدون رتبه</span><h2 id="free-play-title-card">بازی آزاد</h2>
+            <p>بازی‌های الگوریتمی و محاسباتی را بدون زمان مسابقه تمرین کن؛ امتیاز تمرین از جدول جداست.</p></div>
+          <button id="btn-open-free-play" class="practice-action" type="button">انتخاب بازی</button>
+        </section>
+        <section class="learning-preview learning-coming-soon" aria-labelledby="learning-coming-title">
+          <div class="learning-icon" aria-hidden="true">${ptgIcon("book")}</div>
+          <div class="learning-copy"><span class="learning-kicker">مسیرهای آموزشی</span><h2 id="learning-coming-title">یادگیری</h2>
+            <p>درس‌های کوتاه و تمرین‌های مرحله‌به‌مرحله برای ساختن مهارت‌های تازه در راه‌اند.</p></div>
+          <span class="learning-soon">به‌زودی</span>
+        </section>
+      </div>`;
     // Keep the engine's setup controls mounted, but out of the lobby.
     for (const child of setup.children) child.style.display = "none";
     setup.append(nav, main);
@@ -11766,8 +12198,8 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
         stopFlash();
         $("ready-lang").textContent = LANGS[S.lang].name;
         $("ready-level").textContent = LEVELS[S.level].name;
-        $("ready-count").textContent = round.line_count;
-        $("ready-mode").textContent = (round.games_total > 1 ? `${round.game_index} از ${round.games_total} · ` : "")
+        $("ready-count").textContent = faNumber(round.line_count);
+        $("ready-mode").textContent = (round.games_total > 1 ? `${faNumber(round.game_index)} از ${faNumber(round.games_total)} · ` : "")
           + (round.mode_name || _activeCache.mode_name);
         const readyIconName = S.mode === "predict" ? "eye" : S.mode === "flash" ? "brain" : "puzzle";
         const readyIcon = window.PTGGameIcon?.(readyIconName);
@@ -11841,13 +12273,13 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     const showSavedResultActions = (progress) => {
       const hasNext = !!progress?.next_mode && !!_activeCache?.open;
       const nextName = (_activeCache?.games_names || [])[progress?.next_index - 1] || progress?.next_mode;
-      const nextLabel = hasNext ? `ادامه: ${nextName} (${progress.next_index}/${progress.games_total})` : "بازگشت به مسابقه";
+      const nextLabel = hasNext ? `ادامه: ${nextName} (${faNumber(progress.next_index)} / ${faNumber(progress.games_total)})` : "بازگشت به مسابقه";
       const winNext = document.getElementById("btn-next-vol");
       const loseNext = document.getElementById("btn-lose-next");
       if (winNext) winNext.textContent = nextLabel;
       if (loseNext) loseNext.textContent = nextLabel;
       const note = progress
-        ? `نتیجهٔ این بازی ذخیره شد · ${progress.games_played} از ${progress.games_total} بازی تکمیل شده · مجموع امتیاز: ${Number(progress.score || 0).toLocaleString("fa-IR")}`
+        ? `نتیجهٔ این بازی ذخیره شد · ${faNumber(progress.games_played)} از ${faNumber(progress.games_total)} بازی تکمیل شده · مجموع امتیاز: ${faNumber(progress.score)}`
         : "نتیجهٔ این بازی روی سرور ذخیره شد.";
       const winSub = document.getElementById("win-sub");
       const loseSub = document.getElementById("lose-sub");
@@ -11877,7 +12309,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       ON.roundToken = "";
       const progress = saved?.ok ? await syncStageState() : null;
       show("scr-setup");
-      toast(saved?.ok ? `امتیاز این بازی ثبت شد؛ مجموع امتیاز ${Number(progress?.score || saved.score).toLocaleString("fa-IR")} است.` : (saved?.error || "ثبت امتیاز انجام نشد"), 3600);
+      toast(saved?.ok ? `امتیاز این بازی ثبت شد؛ مجموع امتیاز ${faNumber(progress?.score || saved.score)} است.` : (saved?.error || "ثبت امتیاز انجام نشد"), 3600);
     };
     document.getElementById("btn-next-vol").onclick = () => continueOrReturn("win");
     document.getElementById("btn-lose-next").onclick = () => continueOrReturn("lose");
@@ -11915,7 +12347,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       const sub = document.getElementById("win-sub");
       if (title) title.textContent = res.win ? "مرتب شد!" : "پایان دور";
       if (sub) sub.textContent =
-        `${ON.playerName}${ON.studentId ? " · " + ON.studentId : ""} — امتیاز سرور: ${res.score} · خط‌های درست: ${res.correct_lines}/${res.total_lines} · ${progress ? `${progress.games_played} از ${progress.games_total} بازی ثبت شد؛ مجموع ${Number(progress.score || 0).toLocaleString("fa-IR")}` : "نتیجه ذخیره شد"}`;
+        `${ON.playerName}${ON.studentId ? " · " + ON.studentId : ""} — امتیاز سرور: ${faNumber(res.score)} · خط‌های درست: ${faNumber(res.correct_lines)} / ${faNumber(res.total_lines)} · ${progress ? `${faNumber(progress.games_played)} از ${faNumber(progress.games_total)} بازی ثبت شد؛ مجموع ${faNumber(progress.score)}` : "نتیجه ذخیره شد"}`;
       // کدِ کامل + خروجی — همان چیزی که خروجیِ مورد انتظار بود
       const wrap = document.getElementById("win-code-wrap");
       const pre = document.getElementById("win-code");
@@ -11965,7 +12397,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
   async function boot2() {
     const site = await api("/api/site", null, "GET").catch(() => null);
     applySiteSettings(site);
-    if (sessionStorage.getItem("ptg.admin") && await openAdminPanel()) return;
+    if (sessionStorage.getItem("ptg.admin") && await openAdminPanel()) { hideInitialBootScreen(); return; }
     if (ON.playerToken) {
       try {
         const me = await api("/api/me", null, "GET");
@@ -11975,7 +12407,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     }
     if (!ON.playerToken) await askLogin();
     if (sessionStorage.getItem("ptg.admin")) {
-      if (await openAdminPanel()) return;
+      if (await openAdminPanel()) { hideInitialBootScreen(); return; }
     }
     guardStart();
     buildLobby();
@@ -11999,7 +12431,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       engineShow(id);
       if (id === "scr-setup") home();
     };
-    document.body.classList.remove("auth-pending");
+    hideInitialBootScreen();
     window.PTGRefreshProfile();
     fetchActive().then(paintActiveCard);
     // تازه‌سازی خودکار: وقتی مرحله زمان‌بندی‌شده باز شد، بدون رفرش دیده شود
@@ -12056,6 +12488,9 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
   const API = (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "";
   const ON = window.PTG_ON || {};
   const robotSvg = window.PTGRobotSvg || (() => "");
+  let activeProfileThemeSync = null;
+  window.addEventListener("ptg:profile-theme-state", event => activeProfileThemeSync?.(event.detail || {}));
+  window.PTGClearProfileThemeSync = () => { activeProfileThemeSync = null; };
   function applyGameTheme(theme) {
     if (window.PTGTheme?.hasStoredPreference?.()) return window.PTGTheme.current();
     return window.PTGTheme?.apply(theme) || "candy-robot";
@@ -12135,7 +12570,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
   ]);
   const AVATAR_ICON_ALIASES = {
     developer: "code", scientist: "flask", animal: "paw",
-    headphone: "headphones", palette: "spark", telescope: "orbit",
+    headphone: "headphones", palette: "spark", award: "crown",
   };
 
   function renderAvatar(el, player) {
@@ -12147,15 +12582,17 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     const savedIconName = value.startsWith("avatar:") ? value.slice("avatar:".length) : LEGACY_AVATAR_ICONS.get(value);
     const iconName = AVATAR_ICON_ALIASES[savedIconName] || savedIconName;
     if (iconName && window.PTGIcon) {
-      el.innerHTML = window.PTGIcon(iconName);
+      el.innerHTML = window.PTGIcon(window.PTGIconHas?.(iconName) ? iconName : "bookmark");
       return;
     }
     el.textContent = (player.first_name || player.name || "؟").trim().slice(0, 2);
   }
+  window.PTGRenderAvatar = renderAvatar;
 
   function paintProfileButton(player) {
     const btn = document.getElementById("btn-profile");
     if (!btn) return;
+    ON.avatar = String(player.avatar || "");
     renderAvatar(btn.querySelector(".profile-avatar"), player);
     btn.title = player.name ? `پروفایل ${player.name}` : "پروفایل من";
     btn.setAttribute("aria-label", btn.title);
@@ -12194,8 +12631,9 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
 
   function badgeOf(row) {
     if (!row || Number(row.wins || 0) < 1) return null;
-    if (row.wins >= 3) return { key: "gold", label: `${row.wins} برد — استاد این موضوع`, icon: window.PTGIcon(BADGE_ICONS.gold) };
-    return { key: "bronze", label: `${row.wins} برد`, icon: window.PTGIcon(BADGE_ICONS.bronze) };
+    const wins = Number(row.wins || 0).toLocaleString("fa-IR");
+    if (row.wins >= 3) return { key: "gold", label: `${wins} برد — استاد این موضوع`, icon: window.PTGIcon(BADGE_ICONS.gold) };
+    return { key: "bronze", label: `${wins} برد`, icon: window.PTGIcon(BADGE_ICONS.bronze) };
   }
 
   function esc(v) {
@@ -12260,6 +12698,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
             <div class="pf-avrow" id="pf-avrow" role="group" aria-label="انتخاب یکی از آواتارهای برداری"></div>
             <p id="pf-avatar-status" class="pf-field-hint" role="status" aria-live="polite">یک آواتار برداری انتخاب کن.</p>
           </div>
+          <p id="pf-dirty-status" class="pf-field-hint" role="status" aria-live="polite"></p>
           <div class="row" style="margin:6px 0 0"><button class="btn" type="submit" id="pf-save" disabled>ذخیرهٔ پروفایل</button></div>
           <div class="pf-msg" id="pf-msg" role="status" aria-live="polite"></div>
         </form>
@@ -12284,9 +12723,9 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
         <summary>تغییر رمز عبور</summary>
         <form id="pf-pw" style="display:grid;gap:8px;margin-top:10px">
           <label>رمز فعلی<input id="pf-cur" type="password" autocomplete="current-password" dir="ltr" required></label>
-          <label>رمز جدید<input id="pf-new" type="password" autocomplete="new-password" dir="ltr" required></label>
-          <small class="pf-field-hint">رمز جدید باید دست‌کم ۸ نویسه باشد و فقط از عدد تشکیل نشده باشد.</small>
-          <label>تکرار رمز جدید<input id="pf-new-confirm" type="password" autocomplete="new-password" dir="ltr" required></label>
+          <label>رمز جدید<input id="pf-new" type="password" autocomplete="new-password" dir="ltr" required aria-describedby="pf-new-hint pf-pw-validation" aria-invalid="false"></label>
+          <small id="pf-new-hint" class="pf-field-hint">رمز جدید باید دست‌کم ۸ نویسه باشد و فقط از عدد تشکیل نشده باشد.</small>
+          <label>تکرار رمز جدید<input id="pf-new-confirm" type="password" autocomplete="new-password" dir="ltr" required aria-describedby="pf-pw-validation" aria-invalid="false"></label>
           <p id="pf-pw-validation" class="pf-field-hint" role="status" aria-live="polite"></p>
           <div class="row" style="margin:6px 0 0"><button class="btn" type="submit" id="pf-pw-save" disabled>تغییر رمز</button></div>
           <div class="pf-msg" id="pf-pw-msg" role="status" aria-live="polite"></div>
@@ -12337,6 +12776,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     bioDisplay.textContent = d.bio || "";
     bioDisplay.hidden = !d.bio;
     applyGameTheme(d.theme || "brand");
+    const faNumber = (value) => Number(value || 0).toLocaleString("fa-IR");
 
     const practiceTotals = d.practice && typeof d.practice === "object" ? d.practice : null;
     const practiceDataAvailable = !!practiceTotals && practiceTotals.records
@@ -12345,7 +12785,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       <div class="pf-stat"><b>${Number(d.plays || 0).toLocaleString("fa-IR")}</b><span>بازی مسابقه</span></div>
       <div class="pf-stat"><b>${Number(d.wins || 0).toLocaleString("fa-IR")}</b><span>برد مسابقه</span></div>
       <div class="pf-stat"><b>${Number(d.best || 0).toLocaleString("fa-IR")}</b><span>بهترین امتیاز یک بازی</span></div>
-      <div class="pf-stat"><b>${d.rank == null ? "—" : `${Number(d.rank).toLocaleString("fa-IR")}/${Number(d.ranked_players || 0).toLocaleString("fa-IR")}`}</b><span>رتبهٔ مسابقهٔ فعال</span></div>
+      <div class="pf-stat"><b>${d.rank == null ? "—" : `<bdi dir="ltr">${faNumber(d.rank)} / ${faNumber(d.ranked_players)}</bdi>`}</b><span>رتبهٔ مسابقهٔ فعال</span></div>
       <div class="pf-stat pf-practice-score"><b>${practiceDataAvailable ? Number(practiceTotals.score || 0).toLocaleString("fa-IR") : "—"}</b><span>امتیاز تمرین</span></div>`;
     const practiceNames = d.practice_names && typeof d.practice_names === "object" ? d.practice_names : {};
     const practiceRecords = practiceDataAvailable ? practiceTotals.records : {};
@@ -12385,7 +12825,6 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     const box = el.querySelector("#pf-badges");
     const medalNames = { 1: "طلایی", 2: "نقره‌ای", 3: "برنزی" };
     const medalIcons = { 1: window.PTGIcon("award"), 2: window.PTGIcon("award"), 3: window.PTGIcon("award") };
-    const faNumber = (value) => Number(value || 0).toLocaleString("fa-IR");
     box.innerHTML = rows.length ? rows.map(([mode, row]) => {
       const bg = badgeOf(row);
       if (!bg) return "";
@@ -12442,6 +12881,8 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     window.PTGSetMajorOptions?.(sel, majors, initialMajorChoice);
     const otherMajorWrap = el.querySelector("#pf-other-major-wrap");
     const otherMajorInput = el.querySelector("#pf-other-major");
+    let chosen = d.avatar || "";
+    let originalProfileState = null;
     const syncProfileOtherMajor = () => {
       const showOther = sel.value === "سایر رشته‌ها";
       otherMajorWrap.hidden = !showOther;
@@ -12451,7 +12892,17 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     otherMajorInput.value = savedMajorIsListed ? "" : (d.major || "");
     sel.addEventListener("change", syncProfileOtherMajor);
     syncProfileOtherMajor();
-
+    const captureProfileState = () => ({
+      first_name: el.querySelector("#pf-first").value.trim(),
+      last_name: el.querySelector("#pf-last").value.trim(),
+      student_id: latinDigits(el.querySelector("#pf-student-id").value.trim()),
+      phone: el.querySelector("#pf-phone").value.trim(),
+      major: sel.value,
+      other_major: sel.value === "سایر رشته‌ها" ? otherMajorInput.value.trim() : "",
+      bio: bioEl?.value || "",
+      avatar: chosen,
+      theme: window.PTGTheme?.current?.() || chosenTheme,
+    });
     let chosenTheme = applyGameTheme(d.theme || "brand");
     const profileForm = el.querySelector("#pf-form");
     const profileSaveButton = el.querySelector("#pf-save");
@@ -12482,7 +12933,22 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
         && bio.length <= 160 && !/[<>]/.test(bio);
     };
     const syncProfileSaveButton = () => {
-      profileSaveButton.disabled = !profileFormIsValid();
+      const dirty = originalProfileState !== null
+        && JSON.stringify(captureProfileState()) !== JSON.stringify(originalProfileState);
+      profileSaveButton.disabled = !profileFormIsValid() || !dirty;
+      const dirtyStatus = el.querySelector("#pf-dirty-status");
+      if (dirtyStatus) dirtyStatus.textContent = dirty ? "تغییرات ذخیره‌نشده داری." : "همهٔ تغییرات ذخیره شده‌اند.";
+    };
+    activeProfileThemeSync = (state = {}) => {
+      if (!el.isConnected) {
+        activeProfileThemeSync = null;
+        return;
+      }
+      const currentTheme = window.PTGTheme?.current?.() || chosenTheme;
+      if (state.saved === true && state.theme === currentTheme && originalProfileState) {
+        originalProfileState.theme = state.theme;
+      }
+      syncProfileSaveButton();
     };
     profileForm.addEventListener("input", syncProfileSaveButton);
     profileForm.addEventListener("change", syncProfileSaveButton);
@@ -12498,11 +12964,17 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       && confirmNewPassword.value === newPassword.value;
     const syncPasswordButton = () => {
       const value = newPassword.value;
+      const confirmMismatch = !!confirmNewPassword.value && confirmNewPassword.value !== value;
       let message = "";
       if (value && value.length < 8) message = "رمز جدید باید دست‌کم ۸ نویسه باشد.";
       else if (value && /^\d+$/.test(value)) message = "رمز جدید نباید فقط از عدد تشکیل شود.";
       else if (value && value === currentPassword.value) message = "رمز جدید باید با رمز فعلی تفاوت داشته باشد.";
-      else if (confirmNewPassword.value && confirmNewPassword.value !== value) message = "تکرار رمز جدید با آن یکسان نیست.";
+      else if (confirmMismatch) message = "تکرار رمز جدید با آن یکسان نیست.";
+      newPassword.setAttribute("aria-invalid", String(!!message && !confirmMismatch));
+      confirmNewPassword.setAttribute("aria-invalid", String(confirmMismatch));
+      confirmNewPassword.classList.toggle("is-invalid", confirmMismatch);
+      newPassword.classList.toggle("is-invalid", !!message && !confirmMismatch);
+      passwordValidation.classList.toggle("is-error", !!message);
       passwordValidation.textContent = message;
       passwordSubmit.disabled = !passwordFormIsValid();
     };
@@ -12516,21 +12988,19 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       ["avatar:animal", "حیات‌وحش", "paw"], ["avatar:leaf", "طبیعت", "leaf"],
       ["avatar:moon", "ماه", "moon"], ["avatar:star", "ستاره", "star"],
       ["avatar:bolt", "انرژی", "bolt"], ["avatar:brain", "اندیشه", "brain"],
-      ["avatar:target", "هدف", "target"], ["avatar:award", "دستاورد", "award"],
+      ["avatar:target", "هدف", "target"], ["avatar:award", "دستاورد", "crown"],
       ["avatar:headphone", "موسیقی", "headphones"], ["avatar:palette", "هنر", "spark"],
-      ["avatar:telescope", "رصدگر", "orbit"], ["avatar:coffee", "قهوه", "coffee"],
+      ["avatar:telescope", "رصدگر", "telescope"], ["avatar:coffee", "قهوه", "coffee"],
       ["avatar:book", "کتاب", "book"], ["avatar:camera", "عکاسی", "camera"],
     ];
-    const standardAvatarCount = AVATARS.length;
     if (d.avatar && !String(d.avatar).startsWith("data:image/") && !AVATARS.some(([value]) => value === d.avatar)) {
-      AVATARS.push([d.avatar, "آواتار فعلی", LEGACY_AVATAR_ICONS.get(d.avatar) || "person"]);
+      AVATARS.push([d.avatar, "آواتار فعلی", LEGACY_AVATAR_ICONS.get(d.avatar) || "bookmark"]);
     }
     const avrow = el.querySelector("#pf-avrow");
     const avatarStatus = el.querySelector("#pf-avatar-status");
-    el.querySelector("#pf-avatar-count").textContent = `· ${standardAvatarCount.toLocaleString("fa-IR")} آواتار برداری`;
     avrow.innerHTML = `<button type="button" class="pf-av-opt" data-av="" title="حروف نام" aria-label="نمایش حروف اول نام" aria-pressed="false">${esc(initial)}</button>` +
       AVATARS.map(([value, label, icon]) => `<button type="button" class="pf-av-opt" data-av="${esc(value)}" title="${esc(label)}" aria-label="آواتار ${esc(label)}" aria-pressed="false">${window.PTGIcon(icon)}</button>`).join("");
-    let chosen = d.avatar || "";
+    el.querySelector("#pf-avatar-count").textContent = `· ${avrow.querySelectorAll(".pf-av-opt").length.toLocaleString("fa-IR")} گزینه`;
     const activeAvatarChoice = String(chosen).startsWith("data:image/") ? "avatar:robot" : chosen;
     if (String(chosen).startsWith("data:image/")) {
       avatarStatus.textContent = "آواتار تصویری قبلی حفظ می‌شود و در رابط با ربات برداری نمایش داده می‌شود.";
@@ -12544,6 +13014,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       });
       renderAvatar(av, { avatar: value, first_name: d.first_name, name: d.name });
       avatarStatus.textContent = message;
+      syncProfileSaveButton();
     }
     avrow.querySelectorAll(".pf-av-opt").forEach(button => {
       if (button.dataset.av === activeAvatarChoice) {
@@ -12552,6 +13023,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       }
       button.onclick = () => selectAvatar(button.dataset.av);
     });
+    originalProfileState = captureProfileState();
     el.querySelector("#pf-form").onsubmit = async (ev) => {
       ev.preventDefault();
       const msg = el.querySelector("#pf-msg");
@@ -12578,17 +13050,36 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
         msg.textContent = "تغییرات پروفایل ذخیره شد";
         ON.playerName = res.name; ON.major = res.major; ON.studentId = res.student_id || "";
         window.PTG_API.persistPlayerSession();
+        el.querySelector("#pf-first").value = res.first_name || "";
+        el.querySelector("#pf-last").value = res.last_name || "";
         el.querySelector("#pf-student-id").value = ON.studentId;
+        el.querySelector("#pf-phone").value = res.phone || "";
+        const savedMajor = String(res.major || "");
+        const savedMajorIsListed = majors.includes(savedMajor) && savedMajor !== "سایر رشته‌ها";
+        sel.value = savedMajorIsListed ? savedMajor : "سایر رشته‌ها";
+        otherMajorInput.value = savedMajorIsListed ? "" : savedMajor;
+        syncProfileOtherMajor();
         el.querySelector("#pf-name").textContent = res.name;
         el.querySelector("#pf-major-display").textContent = res.major || "";
+        bioEl.value = res.bio || "";
+        const savedBioCount = el.querySelector("#pf-bio-count");
+        if (savedBioCount) savedBioCount.textContent = `${bioEl.value.length.toLocaleString("fa-IR")} از ۱۶۰ نویسه`;
         bioDisplay.textContent = res.bio || "";
         bioDisplay.hidden = !res.bio;
         chosenTheme = applyGameTheme(res.theme || chosenTheme);
         avatarStatus.textContent = String(res.avatar || "").startsWith("data:image/")
           ? "آواتار تصویری قبلی حفظ شد؛ در این رابط با ربات برداری نمایش داده می‌شود."
           : "آواتار برداری در پروفایلت ذخیره شد.";
+        if (Object.prototype.hasOwnProperty.call(res, "avatar")) chosen = String(res.avatar || "");
+        const savedAvatarChoice = String(chosen).startsWith("data:image/") ? "avatar:robot" : chosen;
+        avrow.querySelectorAll(".pf-av-opt").forEach(button => {
+          const active = button.dataset.av === savedAvatarChoice;
+          button.classList.toggle("on", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
         renderAvatar(av, res);
         paintProfileButton(res);
+        originalProfileState = captureProfileState();
       } catch (e) {
         msg.textContent = (e.message || "ذخیرهٔ پروفایل انجام نشد.");
       } finally { syncProfileSaveButton(); }

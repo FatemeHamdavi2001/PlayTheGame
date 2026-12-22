@@ -1,8 +1,8 @@
 /* Shared accessible confirmation, prompt, and notice dialog. */
 #ov-login .ptg-remember-row{display:flex;align-items:center;justify-content:flex-start;gap:9px;width:max-content;max-width:100%;margin:10px 0 0!important;color:#645b7e!important;font-size:.84em!important;line-height:1.5;cursor:pointer}
 #ov-login .access-form #pane-login .ptg-remember-row input[type=checkbox]{appearance:auto;flex:0 0 18px;width:18px!important;height:18px!important;min-height:18px!important;margin:0!important;padding:0!important;border:0!important;border-radius:4px!important;background:transparent!important;box-shadow:none!important;accent-color:#5627ae;cursor:pointer}
-#ov-login .access-form input:-webkit-autofill,#ov-login .access-form input:-webkit-autofill:hover,#ov-login .access-form input:-webkit-autofill:focus,#ov-login .access-form input:-webkit-autofill:active{ -webkit-text-fill-color:#281942!important;-webkit-box-shadow:0 0 0 1000px #faf9ff inset!important;box-shadow:0 0 0 1000px #faf9ff inset!important;caret-color:#281942!important }
-#ov-login .access-form input:autofill{background:#faf9ff!important;color:#281942!important;box-shadow:0 0 0 1000px #faf9ff inset!important}
+#ov-login .access-form input:-webkit-autofill,#ov-login .access-form input:-webkit-autofill:hover,#ov-login .access-form input:-webkit-autofill:focus,#ov-login .access-form input:-webkit-autofill:active{ -webkit-text-fill-color:var(--ptg-ui-ink,#281942)!important;-webkit-box-shadow:0 0 0 1000px var(--ptg-ui-surface-2,#faf9ff) inset!important;box-shadow:0 0 0 1000px var(--ptg-ui-surface-2,#faf9ff) inset!important;caret-color:var(--ptg-ui-ink,#281942)!important }
+#ov-login .access-form input:autofill{background:var(--ptg-ui-surface-2,#faf9ff)!important;color:var(--ptg-ui-ink,#281942)!important;box-shadow:0 0 0 1000px var(--ptg-ui-surface-2,#faf9ff) inset!important}
 #ov-login .pw-strength{height:5px;margin-top:6px;overflow:hidden;border-radius:999px;background:#e7def4}
 #ov-login .pw-strength[hidden],#ov-profile #pf-other-major-wrap[hidden]{display:none!important}
 #ov-login .pw-strength #pw-bar{width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ff3d7f,#b04cff,#30f0ff);transition:width .25s}
@@ -50,3 +50,88 @@
 #ptg-finish-recovery-switch:focus-visible{outline:2px solid #fff;outline-offset:3px}
 @media(max-width:520px){#ptg-action-dialog,#ptg-finish-recovery-dialog{border-radius:16px}#ptg-action-dialog .ptg-action-buttons .ptg-action-button,#ptg-finish-recovery-retry,#ptg-finish-recovery-switch{width:100%}}
 @media(prefers-reduced-motion:reduce){#ptg-action-dialog .ptg-action-button{transition:none}}
+
+/* Theme-aware shared player dialogs, including logout and recovery prompts. */
+html[data-ptg-appearance] body #ptg-action-dialog,
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog {
+  border-color: var(--ptg-ui-border);
+  border-radius: 16px;
+  background: var(--ptg-ui-surface);
+  color: var(--ptg-ui-ink);
+  box-shadow: var(--ptg-ui-shadow);
+}
+html[data-ptg-appearance] body #ptg-action-dialog::backdrop,
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog::backdrop {
+  background: var(--ptg-ui-overlay);
+  backdrop-filter: blur(4px);
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-kicker { color: var(--ptg-ui-accent); }
+html[data-ptg-appearance] body #ptg-action-dialog :is(h2, p),
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog :is(h2, p) { color: var(--ptg-ui-ink); }
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-icon {
+  border-color: var(--ptg-ui-border);
+  background: var(--ptg-ui-accent-soft);
+  color: var(--ptg-ui-accent-strong);
+}
+html[data-ptg-appearance] body #ptg-action-dialog[data-tone="danger"] .ptg-action-icon {
+  border-color: var(--ptg-ui-danger);
+  background: var(--ptg-ui-danger-soft);
+  color: var(--ptg-ui-danger);
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-input {
+  border-color: var(--ptg-ui-border-strong);
+  background: var(--ptg-ui-surface-2);
+  color: var(--ptg-ui-ink);
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-input:focus-visible,
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog :focus-visible {
+  outline: 2px solid var(--ptg-ui-focus);
+  outline-offset: 3px;
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-button.primary,
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog #ptg-finish-recovery-retry {
+  border: 1px solid var(--ptg-ui-accent);
+  background: var(--ptg-ui-accent);
+  color: var(--ptg-ui-on-accent);
+}
+html[data-ptg-appearance] body #ptg-action-dialog[data-tone="danger"] .ptg-action-button.primary {
+  border-color: var(--ptg-ui-danger);
+  background: var(--ptg-ui-danger);
+  color: #fff;
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-button.ghost,
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog #ptg-finish-recovery-switch {
+  border: 1px solid var(--ptg-ui-border-strong);
+  background: var(--ptg-ui-surface-2);
+  color: var(--ptg-ui-ink);
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-button:focus-visible,
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog button:focus-visible {
+  outline: 2px solid var(--ptg-ui-focus);
+  outline-offset: 3px;
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-button:hover,
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog button:hover:not(:disabled) {
+  transform: none;
+  filter: none;
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-button.primary:hover:not(:disabled),
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog #ptg-finish-recovery-retry:hover:not(:disabled) {
+  border-color: var(--ptg-ui-accent-strong);
+  background: var(--ptg-ui-accent-strong);
+}
+html[data-ptg-appearance] body #ptg-action-dialog[data-tone="danger"] .ptg-action-button.primary {
+  border-color: var(--ptg-ui-danger);
+  background: var(--ptg-ui-danger-soft);
+  color: var(--ptg-ui-danger);
+}
+html[data-ptg-appearance] body #ptg-action-dialog[data-tone="danger"] .ptg-action-button.primary:hover:not(:disabled) {
+  border-color: var(--ptg-ui-danger);
+  background: color-mix(in srgb, var(--ptg-ui-danger-soft) 82%, var(--ptg-ui-danger) 18%);
+  color: var(--ptg-ui-danger);
+}
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-button.ghost:hover:not(:disabled),
+html[data-ptg-appearance] body #ptg-finish-recovery-dialog #ptg-finish-recovery-switch:hover:not(:disabled) {
+  border-color: var(--ptg-ui-border-strong);
+  background: var(--ptg-ui-bg-soft);
+}

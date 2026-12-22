@@ -23,6 +23,15 @@
   if (meta) meta.content = theme === "midnight-mascot" ? "#111827" : "#fff8fc";
 })();
 </script>
+<style id="ptg-boot-screen-style">
+  body.auth-pending { overflow: hidden; background: var(--ptg-ui-bg, #fff8fc); }
+  .ptg-boot-screen { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; background: var(--ptg-ui-bg, #fff8fc); color: var(--ptg-ui-ink, #3d2441); font-family: "Vazirmatn", system-ui, sans-serif; text-align: center; }
+  .ptg-boot-card { display: grid; justify-items: center; gap: 12px; width: min(360px, 100%); padding: 30px 24px; border: 1px solid var(--ptg-ui-border, #ead8e8); border-radius: 24px; background: var(--ptg-ui-surface, #fff); box-shadow: var(--ptg-ui-shadow, 0 16px 40px rgba(76,40,91,.08)); }
+  .ptg-boot-robot { width: 112px; height: 112px; }
+  .ptg-boot-card strong { font-size: 1rem; line-height: 1.7; }
+  .ptg-boot-card span { color: var(--ptg-ui-muted, #735b77); font-size: .86rem; line-height: 1.8; }
+  @media (prefers-reduced-motion: reduce) { .ptg-boot-screen *, .ptg-boot-screen *::before, .ptg-boot-screen *::after { animation: none !important; transition: none !important; } }
+</style>
 <title>PLAY THE GAME — Computer Science Association, Malayer University</title>
 <link rel="preload" href="/fonts/Lalezar-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/Orbitron-var.woff2" as="font" type="font/woff2" crossorigin>

@@ -136,6 +136,25 @@ function dateTime(value) {
   const timestamp = Number(value || 0);
   return timestamp > 0 ? adminDateTimeFormat.format(new Date(timestamp * 1000)) : '—';
 }
+const adminClockDateFormat = new Intl.DateTimeFormat('fa-IR', {
+  calendar: 'persian', timeZone: ADMIN_TIME_ZONE, weekday: 'long',
+  year: 'numeric', month: 'long', day: 'numeric',
+});
+const adminClockTimeFormat = new Intl.DateTimeFormat('fa-IR', {
+  timeZone: ADMIN_TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+function paintAdminClock() {
+  const date = document.getElementById('admin-tehran-date');
+  const time = document.getElementById('admin-tehran-time');
+  if (!date || !time) return;
+  const now = new Date();
+  const iso = now.toISOString();
+  date.textContent = adminClockDateFormat.format(now);
+  time.textContent = adminClockTimeFormat.format(now);
+  date.dateTime = time.dateTime = iso;
+}
+paintAdminClock();
+window.setInterval(paintAdminClock, 30_000);
 function tehranDateTimeInput(value) {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: ADMIN_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',

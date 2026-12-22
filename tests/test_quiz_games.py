@@ -744,6 +744,8 @@ class QuizApiTest(unittest.TestCase):
             })
             other_accounts.append(self.api("profile", token=response["player_token"], method="GET"))
         mine = self.api("profile", token=self.player, method="GET")
+        avatar_update = self.api("profile", {"player_token": self.player, "avatar": "avatar:rocket"})
+        self.assertEqual(avatar_update["avatar"], "avatar:rocket")
         database = Path(self.data.name) / "ptg.sqlite3"
         timestamp = int(time.time())
         current_rows = [(mine["id"], mine["name"], 50),
@@ -774,6 +776,7 @@ class QuizApiTest(unittest.TestCase):
         board = self.api("scores", token=self.player, method="GET")
         profile = self.api("profile", token=self.player, method="GET")
         self.assertEqual([row["score"] for row in board], [100, 50, 25])
+        self.assertEqual(board[1]["avatar"], "avatar:rocket")
         self.assertEqual(profile["rank"], 2)
         self.assertEqual(profile["ranked_players"], len(board))
         self.assertEqual(board[profile["rank"] - 1]["name"], profile["name"])
