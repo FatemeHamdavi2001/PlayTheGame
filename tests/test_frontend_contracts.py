@@ -49,8 +49,6 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("input:autofill", DIALOGS_CSS)
 
     def test_auth_autofill_inline_signup_errors_and_phone_hint_are_explicit(self):
-        self.assertIn('loginSubmit.disabled = !username || !password', ONLINE)
-        self.assertIn('window.setInterval(() => {\n      syncAutofilledLogin();', ONLINE)
         self.assertIn('aria-describedby="su-phone-hint su-phone-error"', ONLINE)
         self.assertIn('<bdi dir="ltr">+98 9123456789</bdi>', ONLINE)
         self.assertIn('aria-invalid', ONLINE)
@@ -58,6 +56,35 @@ class FrontendContractTest(unittest.TestCase):
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
         self.assertIn(".access-field-error {", appearance)
         self.assertIn(".access-form .btn[type=\"submit\"]:disabled", appearance)
+
+    def test_prefilled_or_autofilled_login_keeps_submit_state_in_sync(self):
+        login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
+        self.assertIn("loginSubmit.disabled = !username || !password", login_sheet)
+        self.assertIn("const syncAutofilledLogin = () => {", login_sheet)
+        self.assertIn("syncLoginFormState();\n      syncAccessSubmitButtons();", login_sheet)
+        self.assertIn("syncAutofilledLogin();\n\n    // قدرت رمز", login_sheet)
+        self.assertIn('["input", "change", "keyup", "paste", "focusin", "focusout", "animationstart"]', login_sheet)
+        self.assertIn("el._ptgAutofillTimer = window.setInterval(() => {\n      if (!el.isConnected) {", login_sheet)
+        self.assertIn("syncAutofilledLogin();\n    }, 150);", login_sheet)
+        self.assertNotIn("autofillPolls", login_sheet)
+
+    def test_password_eye_toggles_all_player_fields_accessibly_and_stays_centered(self):
+        start = ONLINE.index("function installPasswordVisibilityControls(root = document)")
+        end = ONLINE.index("window.PTGInstallPasswordVisibilityControls = installPasswordVisibilityControls;", start)
+        controls = ONLINE[start:end]
+        self.assertIn("event.preventDefault();", controls)
+        self.assertIn("event.stopPropagation();", controls)
+        self.assertIn('input.type = visible ? "text" : "password";', controls)
+        self.assertIn('toggle.setAttribute("aria-pressed", String(visible));', controls)
+        self.assertIn('visible ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"', controls)
+        self.assertIn('ptgIcon(visible ? "eyeOff" : "eye")', controls)
+        for input_id in ("in-pass", "su-pass", "pf-cur", "pf-new", "pf-new-confirm"):
+            with self.subTest(input_id=input_id):
+                self.assertIn(f'id="{input_id}"', ONLINE)
+        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
+        eye_css = appearance[appearance.index(".ptg-password-toggle {"):appearance.index(".ptg-password-toggle:hover")]
+        self.assertIn("top: 50%;", eye_css)
+        self.assertIn("transform: translateY(-50%);", eye_css)
 
     def test_other_major_ui_is_conditional_required_and_sent_to_the_server(self):
         self.assertIn('id="su-other-major-wrap"', ONLINE)

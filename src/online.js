@@ -191,7 +191,9 @@
       toggle.setAttribute("aria-label", "نمایش رمز عبور");
       toggle.title = "نمایش رمز عبور";
       toggle.innerHTML = ptgIcon("eye");
-      toggle.addEventListener("click", () => {
+      toggle.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
         const visible = input.type === "password";
         input.type = visible ? "text" : "password";
         toggle.setAttribute("aria-pressed", String(visible));
@@ -621,15 +623,8 @@
         error.hidden = !visible;
       });
     };
-    loginForm.addEventListener("input", syncAccessSubmitButtons);
-    loginForm.addEventListener("change", syncAccessSubmitButtons);
-    loginForm.addEventListener("focusout", syncAccessSubmitButtons, true);
-    loginForm.addEventListener("animationstart", syncAccessSubmitButtons, true);
-    ["in-user", "in-pass"].forEach((id) => {
-      const input = loginForm.querySelector(`#${id}`);
-      input?.addEventListener("input", syncAccessSubmitButtons);
-      input?.addEventListener("change", syncAccessSubmitButtons);
-      input?.addEventListener("focus", syncAccessSubmitButtons);
+    ["input", "change", "keyup", "paste", "focusin", "focusout", "animationstart"].forEach(eventName => {
+      loginForm.addEventListener(eventName, () => syncAccessSubmitButtons(), true);
     });
     signupForm.addEventListener("input", (event) => {
       if (event.target.matches("input,select,textarea")) event.target.dataset.ptgTouched = "true";
@@ -694,14 +689,13 @@
     window.setTimeout(syncAutofilledLogin, 40);
     window.addEventListener("pageshow", syncAutofilledLogin, { once: true });
     window.addEventListener("focus", syncAutofilledLogin);
-    let autofillPolls = 0;
     el._ptgAutofillTimer = window.setInterval(() => {
-      syncAutofilledLogin();
-      autofillPolls += 1;
-      if (autofillPolls >= 34) {
+      if (!el.isConnected) {
         clearInterval(el._ptgAutofillTimer);
         el._ptgAutofillTimer = 0;
+        return;
       }
+      syncAutofilledLogin();
     }, 150);
     syncAutofilledLogin();
 
