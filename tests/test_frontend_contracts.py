@@ -60,6 +60,7 @@ class FrontendContractTest(unittest.TestCase):
     def test_prefilled_or_autofilled_login_keeps_submit_state_in_sync(self):
         login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
         self.assertIn("const readLoginCredentials = form => {", login_sheet)
+        self.assertIn('Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.get', login_sheet)
         self.assertIn("new FormData(form)", login_sheet)
         self.assertIn("const browserAutofilled = input => {", login_sheet)
         self.assertIn('input.matches(":autofill")', login_sheet)
@@ -68,11 +69,13 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("const syncAutofilledLogin = () => {", login_sheet)
         self.assertIn("syncLoginFormState();\n      syncAccessSubmitButtons();", login_sheet)
         self.assertIn("syncAutofilledLogin();\n\n    // قدرت رمز", login_sheet)
-        self.assertIn('["input", "change", "keyup", "paste", "focusin", "focusout", "animationstart"]', login_sheet)
+        self.assertIn('["input", "change", "keyup", "paste", "focusin", "focusout", "animationstart", "transitionstart"]', login_sheet)
         self.assertIn('window.addEventListener("pageshow", syncAutofilledLogin);', login_sheet)
+        self.assertIn('window.addEventListener("popstate", syncAutofilledLogin);', login_sheet)
         self.assertIn('document.addEventListener("visibilitychange", syncAutofilledLogin);', login_sheet)
         self.assertIn("el._ptgAutofillTimer = window.setInterval(() => {\n      if (!el.isConnected) {", login_sheet)
-        self.assertIn("syncAutofilledLogin();\n    }, 150);", login_sheet)
+        self.assertIn("syncAutofilledLogin();\n    }, 100);", login_sheet)
+        self.assertIn("@keyframes ptg-login-autofill-detected", DIALOGS_CSS)
         self.assertIn("await new Promise((resolve) => requestAnimationFrame(resolve));", ONLINE)
         self.assertNotIn("autofillPolls", login_sheet)
 
@@ -535,6 +538,25 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn(".ptg-action-layout", dialogs)
         self.assertIn('class="ptg-free-play-mascot"', ONLINE)
         self.assertIn(".ptg-free-play-head", appearance)
+
+    def test_avatar_presets_use_illustrated_svg_and_square_circle_frames(self):
+        self.assertIn("const AVATAR_ILLUSTRATIONS = Object.freeze({", ONLINE)
+        self.assertIn("const illustration = AVATAR_ILLUSTRATIONS[iconName];", ONLINE)
+        self.assertIn('class="ptg-avatar-illustration" viewBox="0 0 64 64"', ONLINE)
+        for preset in (
+            "gamepad", "robot", "rocket", "orbit", "code", "flask", "paw", "leaf",
+            "moon", "star", "bolt", "brain", "target", "crown", "headphones",
+            "spark", "telescope", "coffee", "book", "camera",
+        ):
+            with self.subTest(preset=preset):
+                self.assertIn(f"    {preset}: `", ONLINE)
+        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
+        self.assertIn("aspect-ratio: 1 / 1;", appearance)
+        self.assertIn(".ptg-avatar-art.is-monogram", appearance)
+        self.assertIn(".ptg-avatar-photo", appearance)
+        self.assertIn("object-fit: cover;", appearance)
+        self.assertIn(".rank-avatar > .ptg-avatar-art > svg.ptg-avatar-illustration", appearance)
+        self.assertIn(".pf-av-opt > .ptg-avatar-art > svg.ptg-avatar-illustration", appearance)
 
     def test_gallery_avatar_upload_is_image_only_cropped_compressed_and_previewed(self):
         uploader = ONLINE[ONLINE.index("const AVATAR_UPLOAD_MAX_FILE_BYTES"):ONLINE.index("function shell(html)")]

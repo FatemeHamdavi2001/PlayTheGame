@@ -3382,3 +3382,188 @@ html[data-ptg-appearance] body #ov-profile .pf-upload-preview-copy small {
 @media (max-width: 520px) {
   html[data-ptg-appearance] body #ov-profile .pf-upload-preview { max-width: 100%; }
 }
+
+/* Avatar surfaces keep their own square frame; inner artwork and photos never stretch. */
+html[data-ptg-appearance] body #ov-profile .pf-av,
+html[data-ptg-appearance] body #scr-setup .rank-avatar,
+html[data-ptg-appearance] body #scr-setup.lobby-active .profile-avatar {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.ptg-avatar-art {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  aspect-ratio: 1 / 1;
+  max-width: 100%;
+  border-radius: 50%;
+}
+.ptg-avatar-art.is-monogram {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
+  line-height: 1;
+}
+.ptg-avatar-photo {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  aspect-ratio: 1 / 1;
+  max-width: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center;
+}
+.ptg-avatar-illustration .av-shadow { fill: hsl(var(--ptg-avatar-hue, 210) 38% 30% / .2); }
+.ptg-avatar-illustration .av-shell {
+  fill: hsl(var(--ptg-avatar-hue, 210) 72% 58%);
+  stroke: hsl(var(--ptg-avatar-hue, 210) 48% 25%);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ptg-avatar-illustration .av-main { fill: hsl(var(--ptg-avatar-hue, 210) 72% 58%); }
+.ptg-avatar-illustration .av-light { fill: hsl(var(--ptg-avatar-hue, 210) 88% 88%); }
+.ptg-avatar-illustration .av-mid { fill: hsl(var(--ptg-avatar-hue, 210) 66% 73%); }
+.ptg-avatar-illustration .av-deep { fill: hsl(var(--ptg-avatar-hue, 210) 48% 26%); }
+.ptg-avatar-illustration .av-accent { fill: hsl(calc(var(--ptg-avatar-hue, 210) + 122) 72% 57%); }
+.ptg-avatar-illustration .av-warm { fill: #f2bd63; }
+.ptg-avatar-illustration .av-pink { fill: #ee8eaa; }
+.ptg-avatar-illustration .av-paper { fill: #fffdf8; }
+.ptg-avatar-illustration .av-line {
+  fill: none;
+  stroke: hsl(var(--ptg-avatar-hue, 210) 48% 25%);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+html[data-ptg-appearance] body #ov-profile .pf-av > .ptg-avatar-art > svg.ptg-avatar-illustration,
+html[data-ptg-appearance] body #ov-profile .pf-av-opt > .ptg-avatar-art > svg.ptg-avatar-illustration,
+html[data-ptg-appearance] body #scr-setup .rank-avatar > .ptg-avatar-art > svg.ptg-avatar-illustration,
+html[data-ptg-appearance] body #scr-setup.lobby-active .profile-avatar > .ptg-avatar-art > svg.ptg-avatar-illustration {
+  width: 76% !important;
+  height: 76% !important;
+  max-width: none;
+  fill: none !important;
+  stroke: none !important;
+  stroke-width: 0;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--ptg-ui-ink) 18%, transparent));
+}
+html[data-ptg-appearance] body #ov-profile .pf-av-opt > .ptg-avatar-art {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  overflow: hidden;
+}
+html[data-ptg-appearance] body #ov-profile .pf-av-opt > .ptg-avatar-art.is-monogram { font-size: .78rem; }
+html[data-ptg-appearance] body #ov-profile .pf-av > .ptg-avatar-art.is-monogram { font-size: 1.12rem; }
+html[data-ptg-appearance] body #scr-setup .rank-avatar > .ptg-avatar-art.is-monogram { font-size: .72rem; }
+html[data-ptg-appearance] body #scr-setup.lobby-active .profile-avatar > .ptg-avatar-art.is-monogram { font-size: .78rem; }
+html[data-ptg-appearance] body #scr-setup .rank-avatar { position: relative; }
+html[data-ptg-appearance] body #scr-setup .rank-avatar > .ptg-avatar-art {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+}
+@media (max-width: 760px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active #btn-profile .profile-avatar {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
+    flex: 0 0 30px;
+  }
+}
+
+/* Keep the Persian theme label clearly separated from the actual selector on every width. */
+html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker {
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker > .ptg-theme-label {
+  box-sizing: border-box;
+  align-items: center;
+  min-height: 1.7em;
+  margin-inline-end: 4px;
+  padding-inline-end: 9px;
+  border-inline-end: 1px solid var(--ptg-ui-border-strong);
+  line-height: 1.7;
+}
+@media (max-width: 390px) {
+  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker { gap: 6px; }
+  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker > .ptg-theme-label {
+    margin-inline-end: 2px;
+    padding-inline-end: 7px;
+  }
+}
+
+/* A compact promo panel gives the login form equal visual weight and balances the footer. */
+@media (min-width: 761px) {
+  html[data-ptg-appearance] body #ov-login {
+    justify-content: center;
+    gap: 10px;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    width: min(960px, 100%);
+  }
+  html[data-ptg-appearance] body #ov-login .access-footer { width: min(960px, 100%); }
+  html[data-ptg-appearance] body #ov-login .access-art {
+    justify-content: center;
+    gap: 18px;
+    padding: 26px clamp(24px, 3vw, 34px);
+  }
+  html[data-ptg-appearance] body #ov-login .ptg-mascot-stage {
+    width: min(100%, 178px);
+    margin: 0 auto;
+  }
+  html[data-ptg-appearance] body #ov-login .ptg-robot-access {
+    width: min(100%, 168px);
+    max-height: none;
+  }
+  html[data-ptg-appearance] body #ov-login .access-contest { padding: 15px 17px; }
+  html[data-ptg-appearance] body #ov-login #access-contest-title { margin: 8px 0 4px; }
+  html[data-ptg-appearance] body #ov-login .access-contest-games { margin-top: 10px; }
+  html[data-ptg-appearance] body #ov-login .access-form { padding: clamp(24px, 2.7vw, 34px); }
+  html[data-ptg-appearance] body #ov-login #pane-login button[type="submit"] { margin-top: 10px !important; }
+}
+@media (max-width: 760px) {
+  html[data-ptg-appearance] body #ov-login .access-art {
+    gap: 10px;
+    padding: 12px clamp(14px, 4vw, 20px);
+  }
+  html[data-ptg-appearance] body #ov-login .ptg-mascot-stage {
+    width: min(100%, 146px);
+    margin: 0 auto;
+    flex: 0 0 auto;
+  }
+  html[data-ptg-appearance] body #ov-login .ptg-robot-access {
+    width: min(100%, 142px);
+    max-height: none;
+  }
+  html[data-ptg-appearance] body #ov-login .access-contest { padding: 11px 12px; }
+  html[data-ptg-appearance] body #ov-login #access-contest-title { margin: 6px 0 4px; font-size: 1.1rem; }
+  html[data-ptg-appearance] body #ov-login .access-contest-time { line-height: 1.65; }
+  html[data-ptg-appearance] body #ov-login .access-contest-games { gap: 6px; margin-top: 8px; }
+  html[data-ptg-appearance] body #ov-login .access-form { padding-top: 9px; }
+  html[data-ptg-appearance] body #ov-login .access-footer { margin: 0 auto auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ptg-appearance] body #ov-login .access-form .btn[type="submit"]:not(:disabled) {
+    cursor: pointer;
+    transition: background-color .14s ease, border-color .14s ease, transform .14s ease;
+  }
+  html[data-ptg-appearance] body #ov-login .access-form .btn[type="submit"]:not(:disabled):hover {
+    transform: translateY(-1px);
+    filter: brightness(1.04);
+  }
+}

@@ -3,6 +3,9 @@
 #ov-login .access-form #pane-login .ptg-remember-row input[type=checkbox]{appearance:auto;flex:0 0 18px;width:18px!important;height:18px!important;min-height:18px!important;margin:0!important;padding:0!important;border:0!important;border-radius:4px!important;background:transparent!important;box-shadow:none!important;accent-color:#5627ae;cursor:pointer}
 #ov-login .access-form input:-webkit-autofill,#ov-login .access-form input:-webkit-autofill:hover,#ov-login .access-form input:-webkit-autofill:focus,#ov-login .access-form input:-webkit-autofill:active{ -webkit-text-fill-color:var(--ptg-ui-ink,#281942)!important;-webkit-box-shadow:0 0 0 1000px var(--ptg-ui-surface-2,#faf9ff) inset!important;box-shadow:0 0 0 1000px var(--ptg-ui-surface-2,#faf9ff) inset!important;caret-color:var(--ptg-ui-ink,#281942)!important }
 #ov-login .access-form input:autofill{background:var(--ptg-ui-surface-2,#faf9ff)!important;color:var(--ptg-ui-ink,#281942)!important;box-shadow:0 0 0 1000px var(--ptg-ui-surface-2,#faf9ff) inset!important}
+@keyframes ptg-login-autofill-detected{from{opacity:.999}to{opacity:1}}
+#ov-login .access-form input:-webkit-autofill{animation:ptg-login-autofill-detected .01s}
+#ov-login .access-form input:autofill{animation:ptg-login-autofill-detected .01s}
 #ov-login .pw-strength{height:5px;margin-top:6px;overflow:hidden;border-radius:999px;background:#e7def4}
 #ov-login .pw-strength[hidden],#ov-profile #pf-other-major-wrap[hidden]{display:none!important}
 #ov-login .pw-strength #pw-bar{width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ff3d7f,#b04cff,#30f0ff);transition:width .25s}

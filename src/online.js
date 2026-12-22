@@ -716,8 +716,18 @@
     const readLoginCredentials = form => {
       const usernameInput = form.elements.namedItem("username");
       const passwordInput = form.elements.namedItem("password");
-      let username = String(usernameInput?.value ?? "");
-      let password = String(passwordInput?.value ?? "");
+      const readValue = input => {
+        let value = String(input?.value ?? "");
+        if (!value && input) {
+          try {
+            const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.get;
+            value = String(nativeValue?.call(input) ?? "");
+          } catch {}
+        }
+        return value;
+      };
+      let username = readValue(usernameInput);
+      let password = readValue(passwordInput);
       if (!username || !password) {
         const values = new FormData(form);
         if (!username) username = String(values.get("username") ?? "");
@@ -751,7 +761,7 @@
         error.hidden = !visible;
       });
     };
-    ["input", "change", "keyup", "paste", "focusin", "focusout", "animationstart"].forEach(eventName => {
+    ["input", "change", "keyup", "paste", "focusin", "focusout", "animationstart", "transitionstart"].forEach(eventName => {
       loginForm.addEventListener(eventName, () => syncAccessSubmitButtons(), true);
     });
     signupForm.addEventListener("input", (event) => {
@@ -812,6 +822,7 @@
     requestAnimationFrame(syncAutofilledLogin);
     window.setTimeout(syncAutofilledLogin, 40);
     window.addEventListener("pageshow", syncAutofilledLogin);
+    window.addEventListener("popstate", syncAutofilledLogin);
     window.addEventListener("focus", syncAutofilledLogin);
     document.addEventListener("visibilitychange", syncAutofilledLogin);
     el._ptgAutofillTimer = window.setInterval(() => {
@@ -821,7 +832,7 @@
         return;
       }
       syncAutofilledLogin();
-    }, 150);
+    }, 100);
     syncAutofilledLogin();
 
     // قدرت رمز
@@ -911,6 +922,7 @@
         if (el._ptgAutofillSync) {
           window.removeEventListener("focus", el._ptgAutofillSync);
           window.removeEventListener("pageshow", el._ptgAutofillSync);
+          window.removeEventListener("popstate", el._ptgAutofillSync);
           document.removeEventListener("visibilitychange", el._ptgAutofillSync);
         }
         el._ptgAutofillTimer = 0;
@@ -2262,6 +2274,33 @@
     code: 276, flask: 154, paw: 37, headphones: 205, spark: 48,
     crown: 39, bookmark: 218,
   };
+  // Presets are small, layered SVG illustrations rather than emoji or bare icon-font strokes.
+  // Keep the saved avatar ids stable; only their presentation is upgraded here.
+  const AVATAR_ILLUSTRATIONS = Object.freeze({
+    gamepad: `<ellipse class="av-shadow" cx="32" cy="51" rx="20" ry="4"/><path class="av-shell" d="M17 24q2-5 9-5h12q7 0 9 5l5 17q1 5-3 7t-7-1l-5-5H27l-5 5q-3 3-7 1t-3-7l5-17Z"/><path class="av-light" d="M19 27q2-4 7-4h12q5 0 7 4l3 11H16l3-11Z"/><path class="av-line" d="M22 30v8m-4-4h8"/><circle class="av-warm" cx="41" cy="31" r="2.7"/><circle class="av-pink" cx="46" cy="36" r="2.7"/><path class="av-line" d="M28 29h8m-8 4h6"/>`,
+    robot: `<path class="av-line" d="M32 15V9"/><circle class="av-warm" cx="32" cy="8" r="3.5"/><path class="av-shell" d="M13 27q0-7 7-7h24q7 0 7 7v19q0 7-7 7H20q-7 0-7-7V27Z"/><path class="av-deep" d="M10 31h3v12h-3q-3 0-3-3v-6q0-3 3-3Zm41 0h3q3 0 3 3v6q0 3-3 3h-3V31Z"/><rect class="av-light" x="18" y="25" width="28" height="19" rx="7"/><circle class="av-deep" cx="26" cy="33" r="2"/><circle class="av-deep" cx="38" cy="33" r="2"/><path class="av-line" d="M27 38q5 5 10 0"/><circle class="av-pink" cx="21" cy="39" r="2"/><circle class="av-pink" cx="43" cy="39" r="2"/><rect class="av-accent" x="26" y="47" width="12" height="4" rx="2"/>`,
+    rocket: `<ellipse class="av-shadow" cx="32" cy="51" rx="17" ry="4"/><g transform="rotate(38 32 31)"><path class="av-warm" d="M29 42q3 8 6 0l-3-6-3 6Z"/><path class="av-pink" d="M31 40q1 5 2 0l-1-3-1 3Z"/><path class="av-shell" d="M32 10q10 9 10 23l-6 9h-8l-6-9q0-14 10-23Z"/><path class="av-accent" d="M22 29 15 35l2 9 8-5m17-10 7 6-2 9-8-5"/><circle class="av-light" cx="32" cy="27" r="5"/><circle class="av-deep" cx="32" cy="27" r="2.3"/><path class="av-line" d="M28 17q4-4 8 0"/></g>`,
+    orbit: `<ellipse class="av-shadow" cx="32" cy="48" rx="19" ry="4"/><ellipse class="av-line" cx="32" cy="31" rx="23" ry="10" transform="rotate(-28 32 31)"/><ellipse class="av-line" cx="32" cy="31" rx="23" ry="10" transform="rotate(28 32 31)"/><circle class="av-shell" cx="32" cy="31" r="10"/><path class="av-accent" d="M25 29q3-5 8-4l4 4-3 3-3-1-3 4-4-2 1-4Z"/><circle class="av-warm" cx="51" cy="17" r="3"/><path class="av-pink" d="m14 17 1.5 3.5L19 22l-3.5 1.5L14 27l-1.5-3.5L9 22l3.5-1.5L14 17Z"/>`,
+    code: `<ellipse class="av-shadow" cx="32" cy="50" rx="22" ry="4"/><rect class="av-shell" x="12" y="14" width="40" height="29" rx="5"/><rect class="av-light" x="16" y="18" width="32" height="21" rx="2.5"/><path class="av-line" d="m27 24-5 4 5 4m10-8 5 4-5 4m-2-10-4 12" stroke-width="2.5"/><path class="av-accent" d="M9 44h46l-4 5H13l-4-5Z"/><circle class="av-warm" cx="32" cy="16" r="1.2"/>`,
+    flask: `<ellipse class="av-shadow" cx="32" cy="52" rx="16" ry="3.5"/><path class="av-shell" d="M26 12h12v4l-2 2v8l11 17q3 5-3 7H20q-6-2-3-7l11-17v-8l-2-2v-4Z"/><path class="av-accent" d="m23 36 18 0 6 9q1 2-2 3H20q-3-1-2-3l5-9Z"/><path class="av-line" d="M28 12h8m-7 13h6"/><circle class="av-paper" cx="27" cy="40" r="1.6"/><circle class="av-warm" cx="35" cy="43" r="2"/><circle class="av-paper" cx="39" cy="39" r="1.2"/>`,
+    paw: `<ellipse class="av-shadow" cx="32" cy="51" rx="19" ry="4"/><path class="av-warm" d="M15 29 18 12q1-4 5-1l8 7 10-7q4-3 5 2l3 16q0 16-17 20-17-4-17-20Z"/><path class="av-deep" d="m20 19 2-5 6 7-5 2Zm24 0-2-5-6 7 5 2Z"/><path class="av-paper" d="M20 31q0-4 4-4t4 4q-1 3-4 3t-4-3Zm16 0q0-4 4-4t4 4q-1 3-4 3t-4-3Z"/><path class="av-light" d="M22 39q1-5 10-5t10 5q-1 7-10 7t-10-7Z"/><path class="av-pink" d="m29 37 3-2 3 2-3 3-3-3Z"/><path class="av-line" d="M32 40v3m-4-1-5 1m13-1 5 1"/>`,
+    leaf: `<ellipse class="av-shadow" cx="32" cy="51" rx="18" ry="4"/><path class="av-shell" d="M49 12Q20 11 15 31q-3 14 11 18 22 2 23-37Z"/><path class="av-light" d="M44 18Q22 18 19 32q-2 10 8 13 15 0 17-27Z"/><path class="av-line" d="M15 50q10-17 27-28M24 39l-1-10m9 3 8 1m-14 7 1 8"/><circle class="av-warm" cx="49" cy="15" r="3"/>`,
+    moon: `<ellipse class="av-shadow" cx="32" cy="51" rx="17" ry="3.5"/><path class="av-shell" d="M43 13q-4 3-4 9a16 16 0 0 0 16 16q-5 12-18 12a20 20 0 1 1 6-37Z"/><path class="av-light" d="M38 17a16 16 0 0 0 16 18q-4 10-15 10a16 16 0 0 1-1-28Z"/><path class="av-warm" d="m17 17 1.6 3.7 3.7 1.6-3.7 1.6-1.6 3.7-1.6-3.7-3.7-1.6 3.7-1.6 1.6-3.7Z"/><circle class="av-pink" cx="24" cy="37" r="2"/><circle class="av-paper" cx="46" cy="13" r="1.6"/>`,
+    star: `<ellipse class="av-shadow" cx="32" cy="52" rx="18" ry="4"/><path class="av-shell" d="m32 10 6.3 12.8 14.1 2-10.2 10 2.4 14L32 42.2l-12.6 6.6 2.4-14-10.2-10 14.1-2L32 10Z"/><path class="av-warm" d="m32 16 4.4 9 9.9 1.4-7.1 6.9 1.7 9.8-8.9-4.7-8.9 4.7 1.7-9.8-7.1-6.9 9.9-1.4 4.4-9Z"/><circle class="av-paper" cx="32" cy="30" r="3.2"/><path class="av-pink" d="m48 13 1.4 3.2 3.2 1.4-3.2 1.4-1.4 3.2-1.4-3.2-3.2-1.4 3.2-1.4 1.4-3.2Z"/>`,
+    bolt: `<ellipse class="av-shadow" cx="32" cy="51" rx="17" ry="4"/><path class="av-shell" d="M36 8 17 34h12l-2 22 20-29H35l1-19Z"/><path class="av-warm" d="M34 15 22 32h12l-2 15 11-17H32l2-15Z"/><path class="av-accent" d="M14 19h6m-3-3v6m31 17h6m-3-3v6"/>`,
+    brain: `<ellipse class="av-shadow" cx="32" cy="51" rx="19" ry="4"/><path class="av-shell" d="M31 15q-6-7-11 0-7 0-7 8-5 5 0 11-2 8 6 10 3 7 11 3l2-3V17l-1-2Zm2 0q6-7 11 0 7 0 7 8 5 5 0 11 2 8-6 10-3 7-11 3l-2-3V17l1-2Z"/><path class="av-light" d="M30 20q-5-4-8 1-5 0-4 6-4 4 1 8-1 5 6 7 3 4 7 1V20Zm4 0q5-4 8 1 5 0 4 6 4 4-1 8 1 5-6 7-3 4-7 1V20Z"/><path class="av-line" d="M32 16v28m-9-21q5 0 5 5m-7 8q5-1 6 4m14-17q-5 0-5 5m7 8q-5-1-6 4"/><circle class="av-pink" cx="24" cy="17" r="2"/><circle class="av-warm" cx="42" cy="17" r="2"/>`,
+    target: `<ellipse class="av-shadow" cx="32" cy="51" rx="18" ry="4"/><circle class="av-shell" cx="31" cy="31" r="20"/><circle class="av-paper" cx="31" cy="31" r="14"/><circle class="av-pink" cx="31" cy="31" r="8"/><circle class="av-warm" cx="31" cy="31" r="3.5"/><path class="av-deep" d="m37 26 14-13-2 9-8 8-4-4Z"/><path class="av-line" d="m47 16 4-4m-3 7 5 1"/>`,
+    crown: `<ellipse class="av-shadow" cx="32" cy="51" rx="18" ry="4"/><path class="av-shell" d="m12 20 13 8 7-15 7 15 13-8-4 27H16l-4-27Z"/><path class="av-warm" d="m17 27 9 5 6-12 6 12 9-5-3 16H20l-3-16Z"/><path class="av-line" d="M20 45h24"/><circle class="av-pink" cx="12" cy="19" r="3.5"/><circle class="av-accent" cx="32" cy="13" r="3.5"/><circle class="av-pink" cx="52" cy="19" r="3.5"/><path class="av-paper" d="m32 29 3 3-3 3-3-3 3-3Z"/>`,
+    headphones: `<ellipse class="av-shadow" cx="32" cy="51" rx="19" ry="4"/><path class="av-line" d="M14 34v-4a18 18 0 0 1 36 0v4" stroke-width="5"/><path class="av-shell" d="M12 31q0-4 4-4h5v18h-5q-4 0-4-4V31Zm40 0q0-4-4-4h-5v18h5q4 0 4-4V31Z"/><rect class="av-accent" x="16" y="30" width="3" height="11" rx="1.5"/><rect class="av-pink" x="45" y="30" width="3" height="11" rx="1.5"/><path class="av-warm" d="M25 46q7 5 14 0"/>`,
+    spark: `<ellipse class="av-shadow" cx="31" cy="51" rx="19" ry="4"/><path class="av-shell" d="M13 27q0-5 5-5h28q5 0 5 5v19q0 5-5 5H18q-5 0-5-5V27Z"/><path class="av-light" d="M18 26h28q2 0 2 2v15q0 2-2 2H18q-2 0-2-2V28q0-2 2-2Z"/><circle class="av-pink" cx="24" cy="33" r="4"/><circle class="av-warm" cx="36" cy="31" r="4"/><circle class="av-accent" cx="43" cy="38" r="4"/><circle class="av-deep" cx="29" cy="40" r="3.5"/><path class="av-paper" d="m49 12 2 4 4 2-4 2-2 4-2-4-4-2 4-2 2-4Z"/>`,
+    telescope: `<ellipse class="av-shadow" cx="32" cy="52" rx="18" ry="4"/><path class="av-shell" d="m16 21 24-9 7 18-24 9-7-18Z"/><path class="av-light" d="m20 23 18-7 4 10-18 7-4-10Z"/><path class="av-accent" d="m40 12 7-3 7 18-7 3-7-18Z"/><path class="av-line" d="m28 37 8 9m-4-5-13 10m16-8 12 8m-22-6 13-5"/><circle class="av-warm" cx="49" cy="13" r="2"/>`,
+    coffee: `<ellipse class="av-shadow" cx="30" cy="51" rx="18" ry="4"/><path class="av-shell" d="M14 25h30v17q0 8-8 8h-9q-13 0-13-12V25Z"/><path class="av-light" d="M18 29h22v12q0 5-5 5h-6q-11 0-11-9V29Z"/><path class="av-line" d="M44 30h4q7 0 7 7t-7 7h-5"/><path class="av-accent" d="M19 34h20v7q0 4-5 4h-5q-10 0-10-8v-3Z"/><path class="av-line" d="M23 21q-3-4 0-7m8 7q-3-4 0-7m8 7q-3-4 0-7"/><circle class="av-warm" cx="28" cy="36" r="1.5"/>`,
+    book: `<ellipse class="av-shadow" cx="32" cy="51" rx="20" ry="4"/><path class="av-shell" d="M11 18q10-4 21 3 11-7 21-3v29q-11-4-21 3-11-7-21-3V18Z"/><path class="av-light" d="M15 22q8-2 15 3v20q-7-5-15-3V22Zm34 0q-8-2-15 3v20q7-5 15-3V22Z"/><path class="av-line" d="M32 22v27m-13-22 8 2m-8 4 8 2m10-8 8-2m-8 6 8-2"/><path class="av-accent" d="M28 18q4 3 8 0v4q-4 3-8 0v-4Z"/>`,
+    camera: `<ellipse class="av-shadow" cx="32" cy="51" rx="20" ry="4"/><path class="av-shell" d="M10 23q0-4 4-4h8l4-6h13l4 6h7q4 0 4 4v23q0 4-4 4H14q-4 0-4-4V23Z"/><path class="av-light" d="M14 23h36v20H14V23Z"/><circle class="av-deep" cx="32" cy="33" r="11"/><circle class="av-accent" cx="32" cy="33" r="8"/><circle class="av-light" cx="32" cy="33" r="5"/><circle class="av-paper" cx="34" cy="31" r="2"/><rect class="av-warm" x="17" y="22" width="5" height="3" rx="1.5"/><circle class="av-pink" cx="46" cy="23" r="1.6"/>`,
+    person: `<ellipse class="av-shadow" cx="32" cy="52" rx="18" ry="4"/><path class="av-shell" d="M17 51q1-13 15-13t15 13H17Z"/><path class="av-accent" d="M22 49q2-8 10-8t10 8H22Z"/><circle class="av-shell" cx="32" cy="25" r="12"/><path class="av-light" d="M21 24q1-10 11-10 10 0 11 10-5-4-11-4t-11 4Z"/><path class="av-pink" d="M28 29q4 3 8 0"/><circle class="av-deep" cx="28" cy="26" r="1.5"/><circle class="av-deep" cx="36" cy="26" r="1.5"/>`,
+    diamond: `<ellipse class="av-shadow" cx="32" cy="51" rx="17" ry="4"/><path class="av-shell" d="m18 15 28 0 9 13-23 25L9 28l9-13Z"/><path class="av-light" d="m20 19 24 0 6 9-18 19-18-19 6-9Z"/><path class="av-line" d="m20 19 6 9 6 19 6-19 6-9M12 28h40" stroke-width="2"/>`,
+    bookmark: `<ellipse class="av-shadow" cx="32" cy="51" rx="17" ry="4"/><path class="av-shell" d="M19 13h26v39L32 43 19 52V13Z"/><path class="av-light" d="M23 17h18v28l-9-6-9 6V17Z"/><path class="av-line" d="M27 23h10m-10 5h10" stroke-width="2.2"/>`,
+  });
 
   function renderAvatar(el, player = {}) {
     if (!el) return;
@@ -2292,7 +2331,11 @@
       const glyph = window.PTGIconHas?.(iconName) ? iconName : "bookmark";
       const kind = Object.prototype.hasOwnProperty.call(AVATAR_HUES, savedIconName) ? savedIconName : glyph;
       const hue = AVATAR_HUES[kind] || AVATAR_HUES.bookmark;
-      el.innerHTML = `<span class="ptg-avatar-art" data-avatar-kind="${kind}" style="--ptg-avatar-hue:${hue}" aria-hidden="true">${window.PTGIcon(glyph)}</span>`;
+      const illustration = AVATAR_ILLUSTRATIONS[iconName];
+      const artwork = illustration
+        ? `<svg class="ptg-avatar-illustration" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${illustration}</svg>`
+        : window.PTGIcon(glyph);
+      el.innerHTML = `<span class="ptg-avatar-art" data-avatar-kind="${kind}" style="--ptg-avatar-hue:${hue}" aria-hidden="true">${artwork}</span>`;
       return;
     }
     const initials = (player.first_name || player.name || "؟").trim().slice(0, 2) || "؟";
