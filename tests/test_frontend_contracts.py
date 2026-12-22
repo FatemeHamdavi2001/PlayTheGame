@@ -59,19 +59,34 @@ class FrontendContractTest(unittest.TestCase):
 
     def test_prefilled_or_autofilled_login_keeps_submit_state_in_sync(self):
         login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
-        self.assertIn("loginSubmit.disabled = !username || !password", login_sheet)
+        self.assertIn("const readLoginCredentials = form => {", login_sheet)
+        self.assertIn("new FormData(form)", login_sheet)
+        self.assertIn("const browserAutofilled = input => {", login_sheet)
+        self.assertIn('input.matches(":autofill")', login_sheet)
+        self.assertIn('input.matches(":-webkit-autofill")', login_sheet)
+        self.assertIn("loginSubmit.disabled = !usernameReady || !passwordReady", login_sheet)
         self.assertIn("const syncAutofilledLogin = () => {", login_sheet)
         self.assertIn("syncLoginFormState();\n      syncAccessSubmitButtons();", login_sheet)
         self.assertIn("syncAutofilledLogin();\n\n    // قدرت رمز", login_sheet)
         self.assertIn('["input", "change", "keyup", "paste", "focusin", "focusout", "animationstart"]', login_sheet)
+        self.assertIn('window.addEventListener("pageshow", syncAutofilledLogin);', login_sheet)
+        self.assertIn('document.addEventListener("visibilitychange", syncAutofilledLogin);', login_sheet)
         self.assertIn("el._ptgAutofillTimer = window.setInterval(() => {\n      if (!el.isConnected) {", login_sheet)
         self.assertIn("syncAutofilledLogin();\n    }, 150);", login_sheet)
+        self.assertIn("await new Promise((resolve) => requestAnimationFrame(resolve));", ONLINE)
         self.assertNotIn("autofillPolls", login_sheet)
 
     def test_password_eye_toggles_all_player_fields_accessibly_and_stays_centered(self):
         start = ONLINE.index("function installPasswordVisibilityControls(root = document)")
         end = ONLINE.index("window.PTGInstallPasswordVisibilityControls = installPasswordVisibilityControls;", start)
         controls = ONLINE[start:end]
+        self.assertIn('toggle.addEventListener("keydown", event => {', controls)
+        self.assertIn('event.key === " " || event.code === "Space"', controls)
+        self.assertIn('toggle.addEventListener("pointerdown", event => {', controls)
+        self.assertIn('toggle.addEventListener("pointerup", () => {', controls)
+        self.assertIn('toggle.addEventListener("pointercancel", () => {', controls)
+        self.assertIn('toggle.addEventListener("click", event => {', controls)
+        self.assertIn("if (pointerActivation)", controls)
         self.assertIn("event.preventDefault();", controls)
         self.assertIn("event.stopPropagation();", controls)
         self.assertIn('input.type = visible ? "text" : "password";', controls)
@@ -83,8 +98,10 @@ class FrontendContractTest(unittest.TestCase):
                 self.assertIn(f'id="{input_id}"', ONLINE)
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
         eye_css = appearance[appearance.index(".ptg-password-toggle {"):appearance.index(".ptg-password-toggle:hover")]
-        self.assertIn("top: 50%;", eye_css)
-        self.assertIn("transform: translateY(-50%);", eye_css)
+        self.assertIn("top: 2px;", eye_css)
+        self.assertIn("bottom: 2px;", eye_css)
+        self.assertIn("place-items: center;", eye_css)
+        self.assertNotIn("transform: translateY(-50%)", eye_css)
 
     def test_other_major_ui_is_conditional_required_and_sent_to_the_server(self):
         self.assertIn('id="su-other-major-wrap"', ONLINE)

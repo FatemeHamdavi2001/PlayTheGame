@@ -29,14 +29,14 @@ html[data-ptg-appearance] body :focus-visible {
 .ptg-password-toggle {
   position: absolute;
   inset-inline-end: 4px;
-  top: 50%;
+  top: 2px;
+  bottom: 2px;
   z-index: 2;
   display: grid;
   place-items: center;
   width: 42px;
-  height: 42px;
+  height: auto;
   padding: 0;
-  transform: translateY(-50%);
   border: 0;
   border-radius: 9px;
   background: transparent;

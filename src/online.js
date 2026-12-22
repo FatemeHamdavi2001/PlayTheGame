@@ -191,9 +191,10 @@
       toggle.setAttribute("aria-label", "نمایش رمز عبور");
       toggle.title = "نمایش رمز عبور";
       toggle.innerHTML = ptgIcon("eye");
-      toggle.addEventListener("click", event => {
-        event.preventDefault();
-        event.stopPropagation();
+      toggle.addEventListener("keydown", event => {
+        if (event.key === " " || event.code === "Space") event.stopPropagation();
+      });
+      const toggleVisibility = () => {
         const visible = input.type === "password";
         input.type = visible ? "text" : "password";
         toggle.setAttribute("aria-pressed", String(visible));
@@ -201,6 +202,41 @@
         toggle.title = visible ? "پنهان کردن رمز عبور" : "نمایش رمز عبور";
         toggle.innerHTML = ptgIcon(visible ? "eyeOff" : "eye");
         input.focus({ preventScroll: true });
+      };
+      // Toggle on pointerdown for a responsive tap, then consume its matching click.
+      let pointerActivation = false;
+      let pointerActivationTimer = 0;
+      toggle.addEventListener("pointerdown", event => {
+        if (event.isPrimary === false || (event.button !== undefined && event.button !== 0)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        pointerActivation = true;
+        clearTimeout(pointerActivationTimer);
+        pointerActivationTimer = 0;
+        toggleVisibility();
+      });
+      toggle.addEventListener("pointerup", () => {
+        clearTimeout(pointerActivationTimer);
+        pointerActivationTimer = window.setTimeout(() => {
+          pointerActivation = false;
+          pointerActivationTimer = 0;
+        }, 1000);
+      });
+      toggle.addEventListener("pointercancel", () => {
+        pointerActivation = false;
+        clearTimeout(pointerActivationTimer);
+        pointerActivationTimer = 0;
+      });
+      toggle.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (pointerActivation) {
+          pointerActivation = false;
+          clearTimeout(pointerActivationTimer);
+          pointerActivationTimer = 0;
+          return;
+        }
+        toggleVisibility();
       });
       wrapper.append(toggle);
     });
@@ -604,10 +640,29 @@
     const signupForm = el.querySelector("#pane-signup");
     const loginSubmit = loginForm.querySelector('button[type="submit"]');
     const signupSubmit = signupForm.querySelector('button[type="submit"]');
+    const readLoginCredentials = form => {
+      const usernameInput = form.elements.namedItem("username");
+      const passwordInput = form.elements.namedItem("password");
+      let username = String(usernameInput?.value ?? "");
+      let password = String(passwordInput?.value ?? "");
+      if (!username || !password) {
+        const values = new FormData(form);
+        if (!username) username = String(values.get("username") ?? "");
+        if (!password) password = String(values.get("password") ?? "");
+      }
+      return { username, password, usernameInput, passwordInput };
+    };
+    const browserAutofilled = input => {
+      if (!input?.matches) return false;
+      try { if (input.matches(":autofill")) return true; } catch {}
+      try { if (input.matches(":-webkit-autofill")) return true; } catch {}
+      return false;
+    };
     const syncAccessSubmitButtons = (forceSignupErrors = false) => {
-      const username = String(loginForm.querySelector("#in-user")?.value || "").trim();
-      const password = String(loginForm.querySelector("#in-pass")?.value || "");
-      loginSubmit.disabled = !username || !password;
+      const credentials = readLoginCredentials(loginForm);
+      const usernameReady = !!credentials.username.trim() || browserAutofilled(credentials.usernameInput);
+      const passwordReady = !!credentials.password || browserAutofilled(credentials.passwordInput);
+      loginSubmit.disabled = !usernameReady || !passwordReady;
       const signupData = collectSignup();
       const errors = signupFieldErrors(signupData);
       signupSubmit.disabled = validateSignup(signupData) !== null;
@@ -670,14 +725,10 @@
     const rememberInput = loginForm.querySelector("#remember-me");
     if (rememberInput) rememberInput.checked = !!ON.remember;
     const syncLoginFormState = () => {
-      const username = loginForm.querySelector("#in-user");
-      const password = loginForm.querySelector("#in-pass");
-      LOGIN_FORM_STATE = {
-        username: username ? String(username.value || "") : "",
-        password: password ? String(password.value || "") : "",
-      };
+      const credentials = readLoginCredentials(loginForm);
+      LOGIN_FORM_STATE = { username: credentials.username, password: credentials.password };
     };
-    ["input", "change", "focusout", "animationstart"].forEach((eventName) => {
+    ["input", "change", "focusout", "animationstart", "transitionstart"].forEach((eventName) => {
       loginForm.addEventListener(eventName, syncLoginFormState, true);
     });
     const syncAutofilledLogin = () => {
@@ -687,8 +738,9 @@
     el._ptgAutofillSync = syncAutofilledLogin;
     requestAnimationFrame(syncAutofilledLogin);
     window.setTimeout(syncAutofilledLogin, 40);
-    window.addEventListener("pageshow", syncAutofilledLogin, { once: true });
+    window.addEventListener("pageshow", syncAutofilledLogin);
     window.addEventListener("focus", syncAutofilledLogin);
+    document.addEventListener("visibilitychange", syncAutofilledLogin);
     el._ptgAutofillTimer = window.setInterval(() => {
       if (!el.isConnected) {
         clearInterval(el._ptgAutofillTimer);
@@ -783,7 +835,11 @@
       const done = (d) => {
         LOGIN_FORM_STATE = { username: "", password: "" };
         if (el._ptgAutofillTimer) clearInterval(el._ptgAutofillTimer);
-        if (el._ptgAutofillSync) window.removeEventListener("focus", el._ptgAutofillSync);
+        if (el._ptgAutofillSync) {
+          window.removeEventListener("focus", el._ptgAutofillSync);
+          window.removeEventListener("pageshow", el._ptgAutofillSync);
+          document.removeEventListener("visibilitychange", el._ptgAutofillSync);
+        }
         el._ptgAutofillTimer = 0;
         el.remove(); resolve(d);
       };
