@@ -228,9 +228,12 @@
       <path class="pta-gridline" d="M27 67h58M27 53h58M27 39h58"/>
       <path class="pta-line" d="m29 65 15-13 12 5 16-20 12 6"/><circle class="pta-node" cx="29" cy="65" r="3"/><circle class="pta-node-alt" cx="44" cy="52" r="3"/><circle class="pta-node" cx="56" cy="57" r="3"/><circle class="pta-node-alt" cx="72" cy="37" r="3"/>
       <path class="pta-line pta-detail" d="M69 37h7v7"/><path class="pta-stand" d="M47 87v7m18-7v7m-25 1h32"/>`,
-    emptyBoard: `<path class="pta-empty-sheet" d="M28 21h44l13 13v37q0 6-6 6H28q-6 0-6-6V27q0-6 6-6Z"/>
-      <path class="pta-fold" d="M72 21v13h13"/><path class="pta-line" d="M36 45h31m-31 10h23"/>
-      <path class="pta-line pta-dash" d="M44 65h15"/><circle class="pta-node" cx="78" cy="73" r="7"/><path class="pta-check" d="m75 73 2 2 4-5"/>`,
+    emptyBoard: `<ellipse class="pta-ground" cx="56" cy="94" rx="39" ry="6"/>
+      <path class="pta-ribbon" d="m41 62-5 28 20-10 20 10-5-28"/>
+      <path class="pta-empty-sheet" d="M34 19h44v17c0 16-9 27-22 33-13-6-22-17-22-33V19Z"/>
+      <path class="pta-line" d="M34 29H22v9c0 11 8 18 17 18m39-27h12v9c0 11-8 18-17 18M56 69v14m-18 1h36"/>
+      <path class="pta-line pta-detail" d="M49 86h14"/>
+      <path class="pta-dot" d="m84 12 2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Z"/><circle class="pta-node" cx="20" cy="71" r="3"/>`,
     emptyBadges: `<path class="pta-medal-empty" d="M56 17c5 0 8 5 13 7 4 2 11-1 14 3 3 4 0 9 2 14 2 5 7 8 7 13s-5 8-7 13c-2 5 1 10-2 14-3 4-10 1-14 3-5 2-8 7-13 7s-8-5-13-7c-4-2-11 1-14-3-3-4 0-9-2-14-2-5-7-8-7-13s5-8 7-13c2-5-1-10 2-14 3-4 10-1 14-3 5-2 8-7 13-7Z"/>
       <circle class="pta-medal-face" cx="56" cy="54" r="22"/><path class="pta-line pta-dash" d="M46 54h20m-10-10v20"/>
       <path class="pta-ribbon" d="m39 84-4 20 21-12 21 12-4-20"/>`,
@@ -355,7 +358,12 @@
   window.PTGCreateSiteFooter = () => {
     const footer = document.createElement("footer");
     footer.className = "ptg-site-footer";
-    footer.innerHTML = `<span class="ptg-footer-brand"><span class="ptg-footer-mark" aria-hidden="true">${robotSvg("ptg-robot-footer")}</span><b dir="ltr">PLAY THE GAME</b></span><span class="ptg-footer-line">بازی، یادگیری و رقابت</span>`;
+    footer.innerHTML = `<div class="ptg-footer-inner">
+      <span class="ptg-footer-brand"><span class="ptg-footer-mark" aria-hidden="true">${robotSvg("ptg-robot-footer")}</span>
+        <span class="ptg-footer-brand-copy"><b class="ptg-footer-brand-name" dir="ltr">PLAY THE GAME</b><small>انجمن علمی علوم کامپیوتر دانشگاه ملایر</small></span></span>
+      <span class="ptg-footer-line">بازی، یادگیری و رقابت</span>
+      <span class="ptg-footer-emblem" aria-hidden="true">${ptgArtworkSvg("learning")}</span>
+    </div>`;
     return footer;
   };
   const PRACTICE_TOKEN_KEY = "ptg.practiceToken";
@@ -629,6 +637,7 @@
       else el.textContent = title;
       el.setAttribute("aria-label", `بازگشت به صفحهٔ اصلی ${title}`);
     });
+    document.querySelectorAll(".ptg-footer-brand-name").forEach((el) => { el.textContent = title; });
     paintAccessContest(site.contest);
     const authSubtitle = document.getElementById("site-auth-subtitle");
     if (authSubtitle) authSubtitle.textContent = subtitle;
@@ -1515,10 +1524,13 @@
     if (!rows?.length) {
       const empty = document.createElement("div");
       empty.className = rows ? "rank-empty" : "rank-empty rank-error";
-      empty.innerHTML = `<span class="rank-empty-icon" aria-hidden="true">${ptgArtworkSvg("emptyBoard")}</span>
-        <span class="rank-empty-kicker">جدول افتخار</span>
-        <h2>${rows ? "هنوز نتیجه‌ای برای این مرحله ثبت نشده است" : "دریافت رتبه‌ها ممکن نشد"}</h2>
-        <p>${rows ? "پس از ثبت نخستین بازی، رتبه‌ها و امتیازها در این بخش نمایش داده می‌شوند." : "اتصال را بررسی کن و دوباره تلاش کن."}</p>`;
+      empty.innerHTML = `<div class="rank-empty-scene" aria-hidden="true">
+          <span class="rank-empty-icon">${ptgArtworkSvg("emptyBoard")}</span>
+          <span class="rank-empty-robot">${robotSvg("ptg-robot-board")}</span>
+        </div>
+        <div class="rank-empty-copy"><span class="rank-empty-kicker">جدول افتخار</span>
+          <h2>${rows ? "هنوز نتیجه‌ای برای این مرحله ثبت نشده است" : "دریافت رتبه‌ها ممکن نشد"}</h2>
+          <p>${rows ? "پس از ثبت نخستین بازی، رتبه‌ها و امتیازها در این بخش نمایش داده می‌شوند." : "اتصال را بررسی کن و دوباره تلاش کن."}</p></div>`;
       if (!rows) {
         const retry = document.createElement("button");
         retry.className = "rank-retry";
@@ -1566,8 +1578,8 @@
       <section class="feedback-sheet" role="dialog" aria-modal="true" aria-labelledby="feedback-title" tabindex="-1">
         <header><div><span class="feedback-kicker">صدای تو مهم است</span><h2 id="feedback-title">بازخورد برای برگزارکننده</h2></div>
           <div class="feedback-head-actions"><button type="button" class="feedback-close" aria-label="بستن">×</button></div></header>
-        <div class="feedback-mascot" aria-hidden="true">${robotSvg("ptg-robot-feedback")}</div>
-        <p class="feedback-intro">ایده، انتقاد یا گزارش باگت را بنویس؛ پیام با نام حسابت به پنل مدیریت می‌رسد.</p>
+        <div class="feedback-hero"><div class="feedback-mascot" aria-hidden="true">${robotSvg("ptg-robot-feedback")}</div>
+          <p class="feedback-intro">ایده، انتقاد یا گزارش باگت را بنویس؛ پیام با نام حسابت به پنل مدیریت می‌رسد.</p></div>
         <form id="feedback-form">
           <label for="feedback-kind">موضوع پیام</label>
           <select id="feedback-kind" required><option value="bug">گزارش باگ</option><option value="idea">پیشنهاد</option><option value="other">انتقاد یا پیام دیگر</option></select>
@@ -1910,7 +1922,7 @@
     brand.className = "lobby-brand";
     brand.dir = "ltr";
     brand.setAttribute("aria-label", "بازگشت به صفحهٔ اصلی PLAY THE GAME");
-    brand.innerHTML = `<span class="lobby-brand-mark" aria-hidden="true">${robotSvg("ptg-robot-header")}</span><span class="lobby-brand-name">PLAY THE GAME</span>`;
+    brand.innerHTML = `<span class="lobby-brand-mark" aria-hidden="true">${robotSvg("ptg-robot-header")}</span><span class="lobby-brand-copy"><span class="lobby-brand-name">PLAY THE GAME</span><small>بازی، یادگیری و رقابت</small></span>`;
     const tehranClock = document.createElement("div");
     tehranClock.id = "ptg-tehran-clock";
     tehranClock.className = "lobby-clock";
@@ -2659,7 +2671,7 @@
   }
 
   function shell(html) {
-    const el = window.PTG_API.sectionPage("پروفایل من", "ov-profile");
+    const el = window.PTG_API.sectionPage("پروفایل من", "ov-profile", true);
     el.insertAdjacentHTML("beforeend", `<section class="member-card pf-sheet" aria-busy="true">${html}</section>`);
     window.PTGInstallPasswordVisibilityControls?.(el);
     return el;
@@ -2680,6 +2692,7 @@
           <span id="pf-un">…</span>
           <small id="pf-major-display" class="pf-major-display"></small>
         </div>
+        <span class="pf-profile-scene" aria-hidden="true">${robotSvg("ptg-robot-profile")}</span>
       </div>
       <div id="pf-load-status" class="pf-load-status" role="status" aria-live="polite">
         <span class="pf-load-mascot" aria-hidden="true">${robotSvg("ptg-robot-status")}</span>
