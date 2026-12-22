@@ -9066,6 +9066,280 @@ html[data-ptg-appearance] body #ov-profile .pf-medal {
   html[data-ptg-appearance] body #ov-profile .pf-b-ico { width: 52px; height: 60px; }
 }
 
+/* Lobby pass three: a still, lightweight game-world scene built from CSS and SVG masks. */
+html[data-ptg-appearance] body #scr-setup.lobby-active::before,
+html[data-ptg-appearance] body #scr-setup.lobby-active::after {
+  content: "" !important;
+  display: block !important;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none !important;
+  animation: none !important;
+  filter: none !important;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active::before {
+  background:
+    radial-gradient(ellipse 52rem 18rem at 5% 91%, color-mix(in srgb, var(--ptg-ui-accent) 12%, transparent), transparent 72%),
+    radial-gradient(ellipse 38rem 27rem at 96% 28%, color-mix(in srgb, var(--ptg-ui-accent-2) 11%, transparent), transparent 72%),
+    radial-gradient(ellipse 54rem 13rem at 52% 100%, color-mix(in srgb, var(--ptg-ui-accent-soft) 48%, transparent), transparent 74%),
+    radial-gradient(ellipse 24rem 14rem at 30% 47%, color-mix(in srgb, var(--ptg-ui-accent) 5%, transparent), transparent 78%);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active::after {
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--ptg-ui-accent) 15%, transparent),
+    color-mix(in srgb, var(--ptg-ui-accent-2) 13%, transparent));
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20480%20300'%3E%3Cg%20fill='none'%20stroke='white'%20stroke-width='1.35'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M14%2052h53q16%200%2016%2016v22q0%2016%2016%2016h62m-78-54h28V30h74m-102%2076v34h28l18%2018h48M288%2070h63v38h-43l-20%2020v40h71m-71-98V38h44m-44%20128v-24h31l19-19h48'/%3E%3Cpath%20d='M205%2037v14m-7-7h14m101%20195v12m-6-6h12'/%3E%3C/g%3E%3Cg%20fill='white'%3E%3Ccircle%20cx='14'%20cy='52'%20r='3'/%3E%3Ccircle%20cx='163'%20cy='105'%20r='2.7'/%3E%3Ccircle%20cx='105'%20cy='30'%20r='2.4'/%3E%3Ccircle%20cx='288'%20cy='70'%20r='3'/%3E%3Ccircle%20cx='359'%20cy='208'%20r='2.7'/%3E%3Ccircle%20cx='351'%20cy='38'%20r='2.4'/%3E%3C/g%3E%3Cpath%20d='m228%2016%202%205%205%202-5%202-2%205-2-5-5-2%205-2%202-5Zm155%20156%201.7%204.4%204.3%201.6-4.3%201.6-1.7%204.4-1.7-4.4-4.3-1.6%204.3-1.6%201.7-4.4Z'%20fill='white'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20480%20300'%3E%3Cg%20fill='none'%20stroke='white'%20stroke-width='1.35'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M14%2052h53q16%200%2016%2016v22q0%2016%2016%2016h62m-78-54h28V30h74m-102%2076v34h28l18%2018h48M288%2070h63v38h-43l-20%2020v40h71m-71-98V38h44m-44%20128v-24h31l19-19h48'/%3E%3Cpath%20d='M205%2037v14m-7-7h14m101%20195v12m-6-6h12'/%3E%3C/g%3E%3Cg%20fill='white'%3E%3Ccircle%20cx='14'%20cy='52'%20r='3'/%3E%3Ccircle%20cx='163'%20cy='105'%20r='2.7'/%3E%3Ccircle%20cx='105'%20cy='30'%20r='2.4'/%3E%3Ccircle%20cx='288'%20cy='70'%20r='3'/%3E%3Ccircle%20cx='359'%20cy='208'%20r='2.7'/%3E%3Ccircle%20cx='351'%20cy='38'%20r='2.4'/%3E%3C/g%3E%3Cpath%20d='m228%2016%202%205%205%202-5%202-2%205-2-5-5-2%205-2%202-5Zm155%20156%201.7%204.4%204.3%201.6-4.3%201.6-1.7%204.4-1.7-4.4-4.3-1.6%204.3-1.6%201.7-4.4Z'%20fill='white'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-size: 480px 300px;
+  mask-size: 480px 300px;
+  opacity: .4;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active > :is(.lobby-nav, .lobby-main, .ptg-site-footer, .member-page) {
+  position: relative;
+  z-index: 1;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-main::before { opacity: .25; }
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-main::after { opacity: .4; }
+
+/* Layered surfaces and small illustrated details make the three lobby cards feel like one world. */
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card {
+  border-color: color-mix(in srgb, var(--ptg-ui-accent) 30%, var(--ptg-ui-border));
+  background:
+    radial-gradient(ellipse 24rem 18rem at 3% 50%, color-mix(in srgb, var(--ptg-ui-accent) 9%, transparent), transparent 75%),
+    linear-gradient(145deg,
+      color-mix(in srgb, var(--ptg-ui-surface) 91%, var(--ptg-ui-accent) 9%),
+      var(--ptg-ui-surface) 54%,
+      color-mix(in srgb, var(--ptg-ui-surface) 95%, var(--ptg-ui-accent-2) 5%));
+  box-shadow: 0 24px 56px color-mix(in srgb, var(--ptg-ui-ink) 13%, transparent),
+    0 5px 16px color-mix(in srgb, var(--ptg-ui-accent) 9%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--ptg-ui-surface) 82%, white);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card::before,
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card::before {
+  inset: 10px;
+  border: 1px solid color-mix(in srgb, var(--ptg-ui-accent) 13%, var(--ptg-ui-border));
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 4% 50%, color-mix(in srgb, var(--ptg-ui-accent) 7%, transparent), transparent 72%);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card::after {
+  top: 0;
+  inset-inline-start: 28px;
+  width: min(136px, 36%);
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, var(--ptg-ui-accent), var(--ptg-ui-accent-2));
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-mascot { z-index: 1; }
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-mascot::before {
+  width: min(100%, 174px);
+  border-color: color-mix(in srgb, var(--ptg-ui-accent) 19%, var(--ptg-ui-border));
+  background:
+    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--ptg-ui-accent) 13%, transparent), transparent 69%),
+    radial-gradient(circle at 50% 50%, transparent 0 63%, color-mix(in srgb, var(--ptg-ui-accent-2) 9%, transparent) 64% 65%, transparent 66%);
+  box-shadow: inset 0 0 28px color-mix(in srgb, var(--ptg-ui-surface) 26%, transparent);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-mascot::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset-inline: 13%;
+  bottom: 15%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ptg-ui-accent) 22%, transparent), transparent);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview {
+  border-color: color-mix(in srgb, var(--ptg-ui-accent) 27%, var(--ptg-ui-border));
+  background:
+    radial-gradient(ellipse 12rem 10rem at 100% 0%, color-mix(in srgb, var(--ptg-ui-accent) 9%, transparent), transparent 73%),
+    linear-gradient(145deg,
+      color-mix(in srgb, var(--ptg-ui-surface) 93%, var(--ptg-ui-accent) 7%),
+      var(--ptg-ui-surface) 62%,
+      color-mix(in srgb, var(--ptg-ui-surface) 94%, var(--ptg-ui-accent-2) 6%));
+  box-shadow: 0 18px 38px color-mix(in srgb, var(--ptg-ui-ink) 10%, transparent),
+    0 3px 10px color-mix(in srgb, var(--ptg-ui-accent) 8%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--ptg-ui-surface) 85%, white);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview::before,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview::before {
+  inset-inline-end: -28px;
+  top: -34px;
+  width: 118px;
+  height: 118px;
+  border: 1px solid color-mix(in srgb, var(--ptg-ui-accent-2) 16%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--ptg-ui-accent) 3%, transparent),
+    0 0 0 22px color-mix(in srgb, var(--ptg-ui-accent) 2%, transparent);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview::after {
+  inset-inline-start: 18px;
+  bottom: 16px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid color-mix(in srgb, var(--ptg-ui-accent) 16%, transparent);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ptg-ui-accent) 1px, transparent 1.7px) 0 0 / 8px 8px;
+  opacity: .36;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-icon { position: relative; z-index: 1; }
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-icon > .ptg-lobby-emblem {
+  width: 72px;
+  height: 82px;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .practice-preview .practice-action {
+  min-width: 112px;
+  border-color: color-mix(in srgb, var(--ptg-ui-accent) 65%, var(--ptg-ui-border));
+  background: linear-gradient(145deg, var(--ptg-ui-surface), var(--ptg-ui-accent-soft));
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--ptg-ui-accent) 11%, transparent),
+    0 10px 20px color-mix(in srgb, var(--ptg-ui-ink) 8%, transparent);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .practice-preview .practice-action:hover {
+  transform: translateY(-1px);
+  border-color: var(--ptg-ui-accent);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-coming-soon .learning-soon {
+  border-color: color-mix(in srgb, var(--ptg-ui-accent-2) 29%, var(--ptg-ui-border));
+  background: linear-gradient(145deg, var(--ptg-ui-surface), var(--ptg-ui-accent-soft));
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--ptg-ui-ink) 6%, transparent);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active > .ptg-site-footer {
+  position: relative;
+  z-index: 1;
+  border-top-color: color-mix(in srgb, var(--ptg-ui-accent) 19%, var(--ptg-ui-border));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ptg-ui-surface) 0%, transparent), color-mix(in srgb, var(--ptg-ui-surface) 56%, transparent));
+}
+
+/* Multi-stop vector emblems: shared geometry, individual silhouettes and theme-colored details. */
+.ptg-lobby-emblem .ptg-emblem-stop-a { stop-color: var(--ptg-ui-accent); }
+.ptg-lobby-emblem .ptg-emblem-stop-b { stop-color: var(--ptg-ui-accent-2); }
+.ptg-lobby-emblem .ptg-emblem-face-a { stop-color: var(--ptg-ui-surface); }
+.ptg-lobby-emblem .ptg-emblem-face-b { stop-color: var(--ptg-ui-accent-soft); }
+.ptg-lobby-emblem .ptg-emblem-shadow { fill: color-mix(in srgb, var(--ptg-ui-ink) 17%, transparent); }
+.ptg-lobby-emblem .ptg-emblem-shell {
+  stroke: color-mix(in srgb, var(--ptg-ui-accent-strong) 70%, var(--ptg-ui-accent-2));
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.ptg-lobby-emblem .ptg-emblem-inset {
+  stroke: color-mix(in srgb, var(--ptg-ui-surface) 80%, var(--ptg-ui-accent));
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+.ptg-lobby-emblem .ptg-emblem-inner-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ptg-ui-accent) 19%, var(--ptg-ui-border));
+  stroke-width: .75;
+}
+.ptg-lobby-emblem .ptg-emblem-highlight {
+  fill: none;
+  stroke: var(--ptg-ui-surface);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: .78;
+}
+.ptg-lobby-emblem .ptg-lobby-emblem-glyph {
+  fill: none;
+  stroke: var(--ptg-ui-accent-strong);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ptg-lobby-emblem .ptg-emblem-ornament {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ptg-ui-accent-2) 72%, var(--ptg-ui-accent-strong));
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .88;
+}
+.ptg-lobby-emblem .ptg-emblem-spark { fill: var(--ptg-ui-surface); opacity: .98; }
+.ptg-lobby-emblem .ptg-emblem-node { fill: var(--ptg-ui-accent-2); stroke: var(--ptg-ui-surface); stroke-width: .65; }
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-state-emblem > .ptg-lobby-emblem,
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-board-emblem > .ptg-lobby-emblem,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-icon > .ptg-lobby-emblem {
+  overflow: visible;
+}
+html[data-ptg-appearance] body #ov-profile .pf-b-ico > .ptg-lobby-emblem {
+  stroke: none;
+}
+html[data-ptg-appearance] body #ov-profile .pf-empty-mascot > .ptg-lobby-emblem {
+  display: block;
+  width: 64px;
+  height: 73px;
+  max-width: none;
+  overflow: visible;
+}
+html[data-ptg-appearance] body #scr-setup .rank-empty-icon:has(> .ptg-lobby-emblem) {
+  width: 72px;
+  height: 78px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+html[data-ptg-appearance] body #scr-setup .rank-empty-icon > .ptg-lobby-emblem {
+  width: 66px;
+  height: 75px;
+  max-width: none;
+  overflow: visible;
+}
+
+/* Keep the profile's sole theme control fully labelled and let its heading wrap cleanly. */
+html[data-ptg-appearance] body #scr-setup.lobby-active #ov-profile .member-page-heading > div {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #ov-profile .member-page-kicker {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #ov-profile .member-page-heading h1 {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker > .ptg-theme-label {
+  display: inline-flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  flex: 0 0 auto;
+  max-width: none;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  html[data-ptg-appearance] body #ov-profile .pf-theme-settings { align-items: stretch; }
+  html[data-ptg-appearance] body #ov-profile .pf-theme-settings-copy { flex-basis: 100%; }
+  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker {
+    width: max-content;
+    max-width: 100%;
+  }
+  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker select {
+    flex: 0 1 150px;
+    width: 150px !important;
+    max-width: calc(100vw - 125px);
+  }
+}
+
 /* ================= PTG EIGHT-THEME TOKENS ================= */
 /* Shared eight-palette design tokens used by the player app and organizer. */
 html[data-ptg-theme="candy-robot"] {
@@ -11217,16 +11491,62 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     <path class="ptg-robot-spark" d="m151 34 3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z"/>
   </svg>`;
   window.PTGRobotSvg = robotSvg;
-  const lobbyEmblemSvg = (name, variant = "") => {
+  let lobbyEmblemSequence = 0;
+  const LOBBY_EMBLEM_PLATES = {
+    contest: {
+      shell: "M44 4 78 17v29c0 24-13 42-34 53C23 88 10 70 10 46V17L44 4Z",
+      inset: "M44 12 70 22v23c0 18-10 32-26 41-16-9-26-23-26-41V22l26-10Z",
+      ornament: '<path d="M20 42c-4 4-5 10-3 15m51-15c4 4 5 10 3 15"/><circle cx="18" cy="61" r="1.8"/><circle cx="70" cy="61" r="1.8"/>',
+    },
+    "free-play": {
+      shell: "M44 4 78 23v38L44 96 10 61V23L44 4Z",
+      inset: "M44 13 70 28v30L44 85 18 58V28l26-15Z",
+      ornament: '<path d="M21 68h13m20 0h13"/><circle cx="22" cy="43" r="1.8"/><circle cx="66" cy="43" r="1.8"/>',
+    },
+    learning: {
+      shell: "M44 5 77 22v31c0 20-12 35-33 46C23 88 11 73 11 53V22L44 5Z",
+      inset: "M44 14 69 27v26c0 15-9 27-25 36-16-9-25-21-25-36V27l25-13Z",
+      ornament: '<path d="M20 68h17m14 0h17M44 66v6"/>',
+    },
+    leaderboard: {
+      shell: "M44 4 78 17v29c0 24-13 42-34 53C23 88 10 70 10 46V17L44 4Z",
+      inset: "M44 12 70 22v23c0 18-10 32-26 41-16-9-26-23-26-41V22l26-10Z",
+      ornament: '<path d="M22 72V64h6v8m5 0V58h6v14m5 0V62h6v10m5 0V55h6v17"/>',
+    },
+    badge: {
+      shell: "M44 3 79 17v30c0 25-12 42-35 54C21 89 9 72 9 47V17L44 3Z",
+      inset: "M44 12 71 23v24c0 18-10 32-27 41-17-9-27-23-27-41V23l27-11Z",
+      ornament: '<path d="m34 75-2 16 12-7 12 7-2-16"/>',
+    },
+    empty: {
+      shell: "M44 5 77 23v38L44 95 11 61V23L44 5Z",
+      inset: "M44 14 69 28v29L44 84 19 57V28l25-14Z",
+      ornament: '<ellipse cx="44" cy="48" rx="27" ry="14" transform="rotate(-28 44 48)"/><circle cx="67" cy="36" r="2.1"/>',
+    },
+  };
+  const lobbyEmblemSvg = (name, variant = "badge") => {
+    const plate = LOBBY_EMBLEM_PLATES[variant] || LOBBY_EMBLEM_PLATES.badge;
     const glyph = ICONS[name] || ICONS.spark;
-    const modifier = ["contest", "free-play", "learning", "leaderboard", "badge"].includes(variant) ? ` is-${variant}` : "";
-    return `<svg class="ptg-lobby-emblem${modifier}" viewBox="0 0 72 82" aria-hidden="true" focusable="false">
-      <path class="ptg-lobby-emblem-shadow" d="M36 3 66 14v23c0 19-11 33-30 42C17 70 6 56 6 37V14L36 3Z"/>
-      <path class="ptg-lobby-emblem-shell" d="M36 3 66 14v23c0 19-11 33-30 42C17 70 6 56 6 37V14L36 3Z"/>
-      <path class="ptg-lobby-emblem-inset" d="M36 10 59 19v18c0 14-8 25-23 33C21 62 13 51 13 37V19l23-9Z"/>
-      <g class="ptg-lobby-emblem-glyph" transform="translate(24 27)">${glyph}</g>
-      <path class="ptg-lobby-emblem-spark" d="m57 7 1.6 4.2 4.4 1.6-4.4 1.6L57 19l-1.6-4.6-4.4-1.6 4.4-1.6L57 7Z"/>
-      <circle class="ptg-lobby-emblem-node" cx="15" cy="58" r="2.2"/>
+    const modifier = LOBBY_EMBLEM_PLATES[variant] ? ` is-${variant}` : " is-badge";
+    const id = `ptg-emblem-${++lobbyEmblemSequence}`;
+    return `<svg class="ptg-lobby-emblem${modifier}" viewBox="0 0 88 100" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="${id}-shell" x1="4" y1="2" x2="78" y2="96" gradientUnits="userSpaceOnUse">
+          <stop class="ptg-emblem-stop-a" offset="0"/><stop class="ptg-emblem-stop-b" offset="1"/>
+        </linearGradient>
+        <linearGradient id="${id}-face" x1="14" y1="12" x2="72" y2="86" gradientUnits="userSpaceOnUse">
+          <stop class="ptg-emblem-face-a" offset="0"/><stop class="ptg-emblem-face-b" offset="1"/>
+        </linearGradient>
+      </defs>
+      <path class="ptg-emblem-shadow" d="${plate.shell}" transform="translate(0 2)"/>
+      <path class="ptg-emblem-shell" d="${plate.shell}" fill="url(#${id}-shell)"/>
+      <path class="ptg-emblem-inset" d="${plate.inset}" fill="url(#${id}-face)"/>
+      <path class="ptg-emblem-inner-line" d="${plate.inset}"/>
+      <path class="ptg-emblem-highlight" d="M18 22 44 12l25 9M18 30v14"/>
+      <g class="ptg-lobby-emblem-glyph" transform="translate(29 34) scale(1.25)">${glyph}</g>
+      <g class="ptg-emblem-ornament">${plate.ornament}</g>
+      <path class="ptg-emblem-spark" d="m69 9 2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Z"/>
+      <circle class="ptg-emblem-node" cx="18" cy="68" r="2.2"/>
     </svg>`;
   };
   window.PTGLobbyEmblemSvg = lobbyEmblemSvg;
@@ -12382,7 +12702,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     if (!rows?.length) {
       const empty = document.createElement("div");
       empty.className = rows ? "rank-empty" : "rank-empty rank-error";
-      empty.innerHTML = `<span class="rank-empty-icon" aria-hidden="true">${robotSvg("ptg-robot-empty")}</span>
+      empty.innerHTML = `<span class="rank-empty-icon" aria-hidden="true">${lobbyEmblemSvg("board", "empty")}</span>
         <h2>${rows ? "هنوز نتیجه‌ای برای این مرحله ثبت نشده است" : "دریافت رتبه‌ها ممکن نشد"}</h2>
         <p>${rows ? "پس از ثبت نخستین بازی، رتبه‌ها و امتیازها در این بخش نمایش داده می‌شوند." : "اتصال را بررسی کن و دوباره تلاش کن."}</p>`;
       if (!rows) {
@@ -13522,7 +13842,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
           ? `${Number(record.plays || 0).toLocaleString("fa-IR")} تمرین · رکورد شخصی ${Number(record.best_score || 0).toLocaleString("fa-IR")} امتیاز${record.best_win ? ` · بهترین برد ${Number(record.best_win).toLocaleString("fa-IR")}` : ""}`
           : "هنوز تمرینی برای این بازی ثبت نشده است";
         return `<div class="pf-practice-record"><b>${esc(name)}</b><span>${esc(line)}</span></div>`;
-      }).join("") || `<p class="pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${robotSvg("ptg-robot-empty")}</span>فهرست بازی‌های تمرینی خالی است.</p>`;
+      }).join("") || `<p class="pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${window.PTGLobbyEmblemSvg("spark", "empty")}</span>فهرست بازی‌های تمرینی خالی است.</p>`;
     }
 
     // Only earned, admin-activated game badges are returned by the server.
@@ -13556,7 +13876,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
         <span class="pf-b-sc">${esc(detail)}</span>
         ${medals.length ? `<span class="pf-medals">${medals.join("")}</span>` : ""}
       </div>`;
-    }).join("") : `<p class="pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${robotSvg("ptg-robot-empty")}</span>هنوز نشانی نگرفته‌ای؛ پس از نخستین برد، دستاوردها در این بخش نمایش داده می‌شوند.</p>`;
+    }).join("") : `<p class="pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${window.PTGLobbyEmblemSvg("spark", "empty")}</span>هنوز نشانی نگرفته‌ای؛ پس از نخستین برد، دستاوردها در این بخش نمایش داده می‌شوند.</p>`;
 
     const earnedRewards = Array.isArray(d.rewards) ? d.rewards : [];
     const rewardSection = el.querySelector("#pf-rewards-section");

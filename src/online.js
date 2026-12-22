@@ -144,16 +144,62 @@
     <path class="ptg-robot-spark" d="m151 34 3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z"/>
   </svg>`;
   window.PTGRobotSvg = robotSvg;
-  const lobbyEmblemSvg = (name, variant = "") => {
+  let lobbyEmblemSequence = 0;
+  const LOBBY_EMBLEM_PLATES = {
+    contest: {
+      shell: "M44 4 78 17v29c0 24-13 42-34 53C23 88 10 70 10 46V17L44 4Z",
+      inset: "M44 12 70 22v23c0 18-10 32-26 41-16-9-26-23-26-41V22l26-10Z",
+      ornament: '<path d="M20 42c-4 4-5 10-3 15m51-15c4 4 5 10 3 15"/><circle cx="18" cy="61" r="1.8"/><circle cx="70" cy="61" r="1.8"/>',
+    },
+    "free-play": {
+      shell: "M44 4 78 23v38L44 96 10 61V23L44 4Z",
+      inset: "M44 13 70 28v30L44 85 18 58V28l26-15Z",
+      ornament: '<path d="M21 68h13m20 0h13"/><circle cx="22" cy="43" r="1.8"/><circle cx="66" cy="43" r="1.8"/>',
+    },
+    learning: {
+      shell: "M44 5 77 22v31c0 20-12 35-33 46C23 88 11 73 11 53V22L44 5Z",
+      inset: "M44 14 69 27v26c0 15-9 27-25 36-16-9-25-21-25-36V27l25-13Z",
+      ornament: '<path d="M20 68h17m14 0h17M44 66v6"/>',
+    },
+    leaderboard: {
+      shell: "M44 4 78 17v29c0 24-13 42-34 53C23 88 10 70 10 46V17L44 4Z",
+      inset: "M44 12 70 22v23c0 18-10 32-26 41-16-9-26-23-26-41V22l26-10Z",
+      ornament: '<path d="M22 72V64h6v8m5 0V58h6v14m5 0V62h6v10m5 0V55h6v17"/>',
+    },
+    badge: {
+      shell: "M44 3 79 17v30c0 25-12 42-35 54C21 89 9 72 9 47V17L44 3Z",
+      inset: "M44 12 71 23v24c0 18-10 32-27 41-17-9-27-23-27-41V23l27-11Z",
+      ornament: '<path d="m34 75-2 16 12-7 12 7-2-16"/>',
+    },
+    empty: {
+      shell: "M44 5 77 23v38L44 95 11 61V23L44 5Z",
+      inset: "M44 14 69 28v29L44 84 19 57V28l25-14Z",
+      ornament: '<ellipse cx="44" cy="48" rx="27" ry="14" transform="rotate(-28 44 48)"/><circle cx="67" cy="36" r="2.1"/>',
+    },
+  };
+  const lobbyEmblemSvg = (name, variant = "badge") => {
+    const plate = LOBBY_EMBLEM_PLATES[variant] || LOBBY_EMBLEM_PLATES.badge;
     const glyph = ICONS[name] || ICONS.spark;
-    const modifier = ["contest", "free-play", "learning", "leaderboard", "badge"].includes(variant) ? ` is-${variant}` : "";
-    return `<svg class="ptg-lobby-emblem${modifier}" viewBox="0 0 72 82" aria-hidden="true" focusable="false">
-      <path class="ptg-lobby-emblem-shadow" d="M36 3 66 14v23c0 19-11 33-30 42C17 70 6 56 6 37V14L36 3Z"/>
-      <path class="ptg-lobby-emblem-shell" d="M36 3 66 14v23c0 19-11 33-30 42C17 70 6 56 6 37V14L36 3Z"/>
-      <path class="ptg-lobby-emblem-inset" d="M36 10 59 19v18c0 14-8 25-23 33C21 62 13 51 13 37V19l23-9Z"/>
-      <g class="ptg-lobby-emblem-glyph" transform="translate(24 27)">${glyph}</g>
-      <path class="ptg-lobby-emblem-spark" d="m57 7 1.6 4.2 4.4 1.6-4.4 1.6L57 19l-1.6-4.6-4.4-1.6 4.4-1.6L57 7Z"/>
-      <circle class="ptg-lobby-emblem-node" cx="15" cy="58" r="2.2"/>
+    const modifier = LOBBY_EMBLEM_PLATES[variant] ? ` is-${variant}` : " is-badge";
+    const id = `ptg-emblem-${++lobbyEmblemSequence}`;
+    return `<svg class="ptg-lobby-emblem${modifier}" viewBox="0 0 88 100" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="${id}-shell" x1="4" y1="2" x2="78" y2="96" gradientUnits="userSpaceOnUse">
+          <stop class="ptg-emblem-stop-a" offset="0"/><stop class="ptg-emblem-stop-b" offset="1"/>
+        </linearGradient>
+        <linearGradient id="${id}-face" x1="14" y1="12" x2="72" y2="86" gradientUnits="userSpaceOnUse">
+          <stop class="ptg-emblem-face-a" offset="0"/><stop class="ptg-emblem-face-b" offset="1"/>
+        </linearGradient>
+      </defs>
+      <path class="ptg-emblem-shadow" d="${plate.shell}" transform="translate(0 2)"/>
+      <path class="ptg-emblem-shell" d="${plate.shell}" fill="url(#${id}-shell)"/>
+      <path class="ptg-emblem-inset" d="${plate.inset}" fill="url(#${id}-face)"/>
+      <path class="ptg-emblem-inner-line" d="${plate.inset}"/>
+      <path class="ptg-emblem-highlight" d="M18 22 44 12l25 9M18 30v14"/>
+      <g class="ptg-lobby-emblem-glyph" transform="translate(29 34) scale(1.25)">${glyph}</g>
+      <g class="ptg-emblem-ornament">${plate.ornament}</g>
+      <path class="ptg-emblem-spark" d="m69 9 2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Z"/>
+      <circle class="ptg-emblem-node" cx="18" cy="68" r="2.2"/>
     </svg>`;
   };
   window.PTGLobbyEmblemSvg = lobbyEmblemSvg;
@@ -1309,7 +1355,7 @@
     if (!rows?.length) {
       const empty = document.createElement("div");
       empty.className = rows ? "rank-empty" : "rank-empty rank-error";
-      empty.innerHTML = `<span class="rank-empty-icon" aria-hidden="true">${robotSvg("ptg-robot-empty")}</span>
+      empty.innerHTML = `<span class="rank-empty-icon" aria-hidden="true">${lobbyEmblemSvg("board", "empty")}</span>
         <h2>${rows ? "هنوز نتیجه‌ای برای این مرحله ثبت نشده است" : "دریافت رتبه‌ها ممکن نشد"}</h2>
         <p>${rows ? "پس از ثبت نخستین بازی، رتبه‌ها و امتیازها در این بخش نمایش داده می‌شوند." : "اتصال را بررسی کن و دوباره تلاش کن."}</p>`;
       if (!rows) {
@@ -2449,7 +2495,7 @@
           ? `${Number(record.plays || 0).toLocaleString("fa-IR")} تمرین · رکورد شخصی ${Number(record.best_score || 0).toLocaleString("fa-IR")} امتیاز${record.best_win ? ` · بهترین برد ${Number(record.best_win).toLocaleString("fa-IR")}` : ""}`
           : "هنوز تمرینی برای این بازی ثبت نشده است";
         return `<div class="pf-practice-record"><b>${esc(name)}</b><span>${esc(line)}</span></div>`;
-      }).join("") || `<p class="pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${robotSvg("ptg-robot-empty")}</span>فهرست بازی‌های تمرینی خالی است.</p>`;
+      }).join("") || `<p class="pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${window.PTGLobbyEmblemSvg("spark", "empty")}</span>فهرست بازی‌های تمرینی خالی است.</p>`;
     }
 
     // Only earned, admin-activated game badges are returned by the server.
@@ -2483,7 +2529,7 @@
         <span class="pf-b-sc">${esc(detail)}</span>
         ${medals.length ? `<span class="pf-medals">${medals.join("")}</span>` : ""}
       </div>`;
-    }).join("") : `<p class="pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${robotSvg("ptg-robot-empty")}</span>هنوز نشانی نگرفته‌ای؛ پس از نخستین برد، دستاوردها در این بخش نمایش داده می‌شوند.</p>`;
+    }).join("") : `<p class="pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${window.PTGLobbyEmblemSvg("spark", "empty")}</span>هنوز نشانی نگرفته‌ای؛ پس از نخستین برد، دستاوردها در این بخش نمایش داده می‌شوند.</p>`;
 
     const earnedRewards = Array.isArray(d.rewards) ? d.rewards : [];
     const rewardSection = el.querySelector("#pf-rewards-section");
