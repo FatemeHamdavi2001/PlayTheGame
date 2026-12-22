@@ -173,7 +173,32 @@ class FrontendContractTest(unittest.TestCase):
         self.assertNotIn("requestAnimationFrame(clearSignupCredentials)", login_sheet)
         self.assertNotIn("setTimeout(clearSignupCredentials", login_sheet)
         self.assertIn('signupForm.addEventListener("input", (event) => {', login_sheet)
-        self.assertIn("signupSubmit.disabled = validateSignup(signupData) !== null;", login_sheet)
+        self.assertIn("signupSubmit.disabled = signupState.pending;", login_sheet)
+        self.assertIn('signupContinue.addEventListener("click", advanceSignup);', login_sheet)
+        self.assertIn('signupBack.addEventListener("click", () => setSignupStep(1, true));', login_sheet)
+
+    def test_signup_is_a_validated_two_step_flow_with_preserved_values(self):
+        login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
+        first_step = login_sheet[login_sheet.index('id="signup-step-identity"'):login_sheet.index('id="signup-step-details"')]
+        second_step = login_sheet[login_sheet.index('id="signup-step-details"'):login_sheet.index('class="signup-actions"')]
+        self.assertLess(first_step.index('id="su-first"'), first_step.index('id="su-last"'))
+        self.assertLess(first_step.index('id="su-last"'), first_step.index('id="su-user"'))
+        for field_id in ("su-sid", "su-phone", "su-major", "su-pass"):
+            self.assertIn(f'id="{field_id}"', second_step)
+        self.assertIn('id="signup-continue" type="button"', login_sheet)
+        self.assertIn('id="signup-back" type="button"', login_sheet)
+        self.assertIn('id="signup-submit" type="submit"', login_sheet)
+        self.assertIn('const invalidField = firstSignupErrorField(1);', login_sheet)
+        self.assertIn('const invalidDetailsField = el._ptgFindSignupErrorField(2);', ONLINE)
+        self.assertIn('const setSignupStep = (step, focus = false) => {', login_sheet)
+        set_step = login_sheet[login_sheet.index('const setSignupStep = (step, focus = false) => {'):login_sheet.index('const advanceSignup = () => {')]
+        self.assertNotIn(".value =", set_step, "step navigation must leave entered values intact")
+        self.assertIn('signupStepIdentity.hidden = isDetails;', login_sheet)
+        self.assertIn('signupStepDetails.hidden = !isDetails;', login_sheet)
+        self.assertIn('const activeStepFields = new Set(signupStepFields[signupState.step]);', login_sheet)
+        self.assertIn('role="status" aria-live="polite"', login_sheet)
+        self.assertIn('role="alert" hidden', login_sheet)
+        self.assertNotIn("ptg-theme-picker", login_sheet, "themes remain available only in profile settings")
 
     def test_other_major_ui_is_conditional_required_and_sent_to_the_server(self):
         self.assertIn('id="su-other-major-wrap"', ONLINE)
@@ -212,6 +237,13 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn(".access-form {\n  min-height: 0;\n  max-height: none;\n  overflow: visible;", auth_layout)
         self.assertIn("margin: auto;", auth_layout)
         self.assertIn("width: 100%;", auth_layout)
+        signup_wizard = design[design.index("/* Signup-only compact wizard:"):]
+        self.assertIn("height: min(700px, calc(100dvh - 150px));", signup_wizard)
+        self.assertIn("grid-template-rows: auto minmax(0, 1fr);", signup_wizard)
+        self.assertIn(".signup-step[hidden]", signup_wizard)
+        self.assertIn("overflow: clip;", signup_wizard)
+        self.assertIn("min-height: 72px;", signup_wizard)
+        self.assertIn("min-height: 0 !important;", signup_wizard)
 
     def test_shared_eight_theme_and_password_controls_are_site_wide(self):
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")

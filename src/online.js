@@ -709,36 +709,48 @@
 
         <!-- ثبت‌نام -->
         <form id="pane-signup" class="signup-form" autocomplete="off" novalidate style="display:none;grid-template-columns:1fr 1fr;gap:0 10px">
-          <div class="access-field"><label for="su-first" style="${labelCss}">نام <span aria-hidden="true">*</span></label>
-            <input id="su-first" name="register-first-name" autocomplete="off" autocapitalize="words" maxlength="24" placeholder="نام" required aria-describedby="su-first-hint su-first-error" aria-invalid="false" style="${inputCss}">
-            <small id="su-first-hint" class="access-field-hint">نام را با دست‌کم ۲ نویسه بنویس.</small><small id="su-first-error" class="access-field-error" hidden></small></div>
-          <div class="access-field"><label for="su-last" style="${labelCss}">نام خانوادگی <span aria-hidden="true">*</span></label>
-            <input id="su-last" name="register-last-name" autocomplete="off" autocapitalize="words" maxlength="32" placeholder="نام خانوادگی" required aria-describedby="su-last-hint su-last-error" aria-invalid="false" style="${inputCss}">
-            <small id="su-last-hint" class="access-field-hint">نام خانوادگی را با دست‌کم ۲ نویسه بنویس.</small><small id="su-last-error" class="access-field-error" hidden></small></div>
-          <div class="access-field span-all"><label for="su-user" style="${labelCss}">نام کاربری برای ورود بعدی <span aria-hidden="true">*</span></label>
-            <input id="su-user" name="register-handle" type="text" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="negar.a" dir="ltr" required aria-describedby="su-user-hint su-user-error" aria-invalid="false" style="${inputCss}">
-            <small id="su-user-hint" class="access-field-hint">۳ تا ۲۰ نویسه: حروف انگلیسی، عدد، نقطه یا زیرخط.</small><small id="su-user-error" class="access-field-error" hidden></small></div>
-          <div class="access-field"><label for="su-sid" style="${labelCss}">شمارهٔ دانشجویی <span aria-hidden="true">*</span></label>
-            <input id="su-sid" name="register-student-id" autocomplete="off" inputmode="numeric" placeholder="۴۰۰۱۲۳۴۵" dir="ltr" required aria-describedby="su-sid-hint su-sid-error" aria-invalid="false" style="${inputCss}">
-            <small id="su-sid-hint" class="access-field-hint">۶ تا ۱۲ رقم وارد کن.</small><small id="su-sid-error" class="access-field-error" hidden></small></div>
-          <div class="access-field"><label for="su-phone" style="${labelCss}">شمارهٔ تلفن <span aria-hidden="true">*</span></label>
-            <input id="su-phone" name="register-phone" inputmode="tel" autocomplete="off" placeholder="09123456789" dir="ltr" required aria-describedby="su-phone-hint su-phone-error" aria-invalid="false" style="${inputCss}">
-            <small id="su-phone-hint" class="access-field-hint">نمونه: <bdi dir="ltr">09123456789</bdi></small><small id="su-phone-error" class="access-field-error" hidden></small></div>
-          <div class="access-field span-all"><label for="su-major" style="${labelCss}">رشتهٔ تحصیلی <span aria-hidden="true">*</span></label>
-            <select id="su-major" name="register-major" required aria-describedby="su-major-hint su-major-error" aria-invalid="false" style="${inputCss};appearance:none;text-align-last:right">
-              <option value="">— انتخاب رشته —</option>
-              ${MAJORS.map(m => `<option value="${htmlEscape(m)}">${htmlEscape(m)}</option>`).join("")}
-            </select><small id="su-major-hint" class="access-field-hint">رشتهٔ تحصیلی را انتخاب کن.</small><small id="su-major-error" class="access-field-error" hidden></small></div>
-          <div id="su-other-major-wrap" class="access-field span-all" hidden>
-            <label for="su-other-major" style="${labelCss}">نام رشتهٔ تحصیلی <span id="su-other-major-required" class="ptg-required-mark" aria-hidden="true" hidden>*</span></label>
-            <input id="su-other-major" name="register-other-major" type="text" autocomplete="off" maxlength="40" placeholder="نام دقیق رشته را بنویس" aria-describedby="su-other-major-hint su-other-major-error" aria-invalid="false" style="${inputCss}">
-            <small id="su-other-major-hint" class="access-field-hint">۲ تا ۴۰ نویسه.</small><small id="su-other-major-error" class="access-field-error" hidden></small>
+          <div id="signup-stepper" class="signup-stepper" role="status" aria-live="polite" aria-atomic="true">
+            <span id="signup-step-caption">مرحلهٔ ۱ از ۲ · مشخصات فردی</span>
+            <span class="signup-step-indicators" aria-hidden="true"><i class="is-current"></i><i></i></span>
           </div>
-          <div class="access-field span-all"><label for="su-pass" style="${labelCss}">رمز عبور <span aria-hidden="true">*</span></label>
-            <input id="su-pass" name="register-secret" type="password" autocomplete="new-password" autocapitalize="off" data-lpignore="true" data-1p-ignore="true" placeholder="حداقل ۸ نویسه" dir="ltr" required aria-describedby="su-pass-hint su-pass-error" aria-invalid="false" style="${inputCss}">
-            <small id="su-pass-hint" class="access-field-hint">دست‌کم ۸ نویسه و ترکیبی از حروف یا نشانه‌ها؛ فقط عدد نباشد.</small><small id="su-pass-error" class="access-field-error" hidden></small>
-            <div id="pw-strength" class="pw-strength" hidden><div id="pw-bar"></div></div></div>
-          <button class="btn span-all" type="submit" disabled style="width:100%;margin-top:4px">ساخت حساب</button>
+          <section id="signup-step-identity" class="signup-step" data-signup-step="1" aria-labelledby="signup-step-caption">
+            <div class="access-field"><label for="su-first" style="${labelCss}">نام <span aria-hidden="true">*</span></label>
+              <input id="su-first" name="register-first-name" autocomplete="off" autocapitalize="words" maxlength="24" placeholder="نام" required aria-describedby="su-first-hint su-first-error" aria-invalid="false" style="${inputCss}">
+              <small id="su-first-hint" class="access-field-hint">نام را با دست‌کم ۲ نویسه بنویس.</small><small id="su-first-error" class="access-field-error" role="alert" hidden></small></div>
+            <div class="access-field"><label for="su-last" style="${labelCss}">نام خانوادگی <span aria-hidden="true">*</span></label>
+              <input id="su-last" name="register-last-name" autocomplete="off" autocapitalize="words" maxlength="32" placeholder="نام خانوادگی" required aria-describedby="su-last-hint su-last-error" aria-invalid="false" style="${inputCss}">
+              <small id="su-last-hint" class="access-field-hint">نام خانوادگی را با دست‌کم ۲ نویسه بنویس.</small><small id="su-last-error" class="access-field-error" role="alert" hidden></small></div>
+            <div class="access-field span-all"><label for="su-user" style="${labelCss}">نام کاربری برای ورود بعدی <span aria-hidden="true">*</span></label>
+              <input id="su-user" name="register-handle" type="text" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="negar.a" dir="ltr" required aria-describedby="su-user-hint su-user-error" aria-invalid="false" style="${inputCss}">
+              <small id="su-user-hint" class="access-field-hint">۳ تا ۲۰ نویسه: حروف انگلیسی، عدد، نقطه یا زیرخط.</small><small id="su-user-error" class="access-field-error" role="alert" hidden></small></div>
+          </section>
+          <section id="signup-step-details" class="signup-step" data-signup-step="2" aria-labelledby="signup-step-caption" hidden>
+            <div class="access-field"><label for="su-sid" style="${labelCss}">شمارهٔ دانشجویی <span aria-hidden="true">*</span></label>
+              <input id="su-sid" name="register-student-id" autocomplete="off" inputmode="numeric" placeholder="۴۰۰۱۲۳۴۵" dir="ltr" required aria-describedby="su-sid-hint su-sid-error" aria-invalid="false" style="${inputCss}">
+              <small id="su-sid-hint" class="access-field-hint">۶ تا ۱۲ رقم وارد کن.</small><small id="su-sid-error" class="access-field-error" role="alert" hidden></small></div>
+            <div class="access-field"><label for="su-phone" style="${labelCss}">شمارهٔ تلفن <span aria-hidden="true">*</span></label>
+              <input id="su-phone" name="register-phone" inputmode="tel" autocomplete="off" placeholder="09123456789" dir="ltr" required aria-describedby="su-phone-hint su-phone-error" aria-invalid="false" style="${inputCss}">
+              <small id="su-phone-hint" class="access-field-hint">نمونه: <bdi dir="ltr">09123456789</bdi></small><small id="su-phone-error" class="access-field-error" role="alert" hidden></small></div>
+            <div class="access-field"><label for="su-major" style="${labelCss}">رشتهٔ تحصیلی <span aria-hidden="true">*</span></label>
+              <select id="su-major" name="register-major" required aria-describedby="su-major-hint su-major-error" aria-invalid="false" style="${inputCss};appearance:none;text-align-last:right">
+                <option value="">— انتخاب رشته —</option>
+                ${MAJORS.map(m => `<option value="${htmlEscape(m)}">${htmlEscape(m)}</option>`).join("")}
+              </select><small id="su-major-hint" class="access-field-hint">رشتهٔ تحصیلی را انتخاب کن.</small><small id="su-major-error" class="access-field-error" role="alert" hidden></small></div>
+            <div class="access-field"><label for="su-pass" style="${labelCss}">رمز عبور <span aria-hidden="true">*</span></label>
+              <input id="su-pass" name="register-secret" type="password" autocomplete="new-password" autocapitalize="off" data-lpignore="true" data-1p-ignore="true" placeholder="حداقل ۸ نویسه" dir="ltr" required aria-describedby="su-pass-hint su-pass-error" aria-invalid="false" style="${inputCss}">
+              <small id="su-pass-hint" class="access-field-hint">دست‌کم ۸ نویسه و ترکیبی از حروف یا نشانه‌ها؛ فقط عدد نباشد.</small><small id="su-pass-error" class="access-field-error" role="alert" hidden></small>
+              <div id="pw-strength" class="pw-strength" hidden><div id="pw-bar"></div></div></div>
+            <div id="su-other-major-wrap" class="access-field span-all" hidden>
+              <label for="su-other-major" style="${labelCss}">نام رشتهٔ تحصیلی <span id="su-other-major-required" class="ptg-required-mark" aria-hidden="true" hidden>*</span></label>
+              <input id="su-other-major" name="register-other-major" type="text" autocomplete="off" maxlength="40" placeholder="نام دقیق رشته را بنویس" aria-describedby="su-other-major-hint su-other-major-error" aria-invalid="false" style="${inputCss}">
+              <small id="su-other-major-hint" class="access-field-hint">۲ تا ۴۰ نویسه.</small><small id="su-other-major-error" class="access-field-error" role="alert" hidden></small>
+            </div>
+          </section>
+          <div class="signup-actions">
+            <button class="btn ghost" id="signup-back" type="button" hidden>بازگشت</button>
+            <button class="btn" id="signup-continue" type="button">ادامه</button>
+            <button class="btn" id="signup-submit" type="submit" hidden>ساخت حساب</button>
+          </div>
         </form>
 
         <div id="lg-err" role="alert" aria-live="assertive" style="color:#ff7a9a;font-size:.85em;min-height:1.4em;margin-top:10px;text-align:center"></div>
@@ -810,7 +822,18 @@
     const loginForm = el.querySelector("#pane-login");
     const signupForm = el.querySelector("#pane-signup");
     const loginSubmit = loginForm.querySelector('button[type="submit"]');
-    const signupSubmit = signupForm.querySelector('button[type="submit"]');
+    const signupSubmit = signupForm.querySelector("#signup-submit");
+    const signupContinue = signupForm.querySelector("#signup-continue");
+    const signupBack = signupForm.querySelector("#signup-back");
+    const signupStepIdentity = signupForm.querySelector("#signup-step-identity");
+    const signupStepDetails = signupForm.querySelector("#signup-step-details");
+    const signupStepCaption = signupForm.querySelector("#signup-step-caption");
+    const signupStepIndicators = signupForm.querySelectorAll(".signup-step-indicators i");
+    const signupStepFields = {
+      1: ["su-first", "su-last", "su-user"],
+      2: ["su-sid", "su-phone", "su-major", "su-other-major", "su-pass"],
+    };
+    const signupState = { step: 1, pending: false };
     const loginFieldRefs = {
       username: { input: loginForm.elements.namedItem("username"), error: loginForm.querySelector("#in-user-error") },
       password: { input: loginForm.elements.namedItem("password"), error: loginForm.querySelector("#in-pass-error") },
@@ -880,13 +903,18 @@
       loginSubmit.disabled = loginState.pending;
       const signupData = collectSignup();
       const errors = signupFieldErrors(signupData);
-      signupSubmit.disabled = validateSignup(signupData) !== null;
+      signupSubmit.disabled = signupState.pending;
+      signupContinue.disabled = signupState.pending;
+      signupBack.disabled = signupState.pending;
+      const activeStepFields = new Set(signupStepFields[signupState.step]);
       Object.entries(errors).forEach(([id, message]) => {
         const field = signupForm.querySelector(`#${id}`);
         const error = signupForm.querySelector(`#${id}-error`);
         if (!field || !error) return;
-        const touched = forceSignupErrors || field.dataset.ptgTouched === "true" || String(field.value || "").length > 0;
-        const visible = !!message && touched && !(field.type === "hidden" || field.closest("[hidden]"));
+        if (forceSignupErrors && activeStepFields.has(id)) field.dataset.ptgTouched = "true";
+        const touched = field.dataset.ptgTouched === "true" || String(field.value || "").length > 0;
+        const visible = activeStepFields.has(id) && !!message && touched
+          && !(field.type === "hidden" || field.closest("[hidden]"));
         field.setAttribute("aria-invalid", String(visible));
         field.classList.toggle("is-invalid", visible);
         error.textContent = visible ? message : "";
@@ -915,6 +943,55 @@
       syncAccessSubmitButtons();
     }, true);
     signupForm.addEventListener("submit", () => syncAccessSubmitButtons(true));
+    const firstSignupErrorField = (step) => {
+      const errors = signupFieldErrors(collectSignup());
+      return signupStepFields[step].find(id => errors[id]) || "";
+    };
+    const focusSignupField = (id) => {
+      const field = signupForm.querySelector(`#${id}`);
+      if (field && !field.closest("[hidden]")) field.focus({ preventScroll: true });
+    };
+    const setSignupStep = (step, focus = false) => {
+      signupState.step = step === 2 ? 2 : 1;
+      const isDetails = signupState.step === 2;
+      signupForm.dataset.step = String(signupState.step);
+      signupStepIdentity.hidden = isDetails;
+      signupStepDetails.hidden = !isDetails;
+      signupStepCaption.textContent = isDetails
+        ? "مرحلهٔ ۲ از ۲ · اطلاعات دانشگاهی و امنیتی"
+        : "مرحلهٔ ۱ از ۲ · مشخصات فردی";
+      signupStepIndicators.forEach((indicator, index) => {
+        indicator.classList.toggle("is-current", index === signupState.step - 1);
+        indicator.classList.toggle("is-complete", index < signupState.step - 1);
+      });
+      signupBack.hidden = !isDetails;
+      signupContinue.hidden = isDetails;
+      signupSubmit.hidden = !isDetails;
+      errBox.textContent = "";
+      syncAccessSubmitButtons();
+      if (focus) requestAnimationFrame(() => {
+        const firstField = signupStepFields[signupState.step].find(id => {
+          const field = signupForm.querySelector(`#${id}`);
+          return field && !field.closest("[hidden]");
+        });
+        if (firstField) focusSignupField(firstField);
+      });
+    };
+    const advanceSignup = () => {
+      const invalidField = firstSignupErrorField(1);
+      syncAccessSubmitButtons(true);
+      if (invalidField) {
+        focusSignupField(invalidField);
+        return;
+      }
+      setSignupStep(2, true);
+    };
+    el._ptgSignupState = signupState;
+    el._ptgFindSignupErrorField = firstSignupErrorField;
+    el._ptgFocusSignupField = focusSignupField;
+    el._ptgSetSignupStep = setSignupStep;
+    signupContinue.addEventListener("click", advanceSignup);
+    signupBack.addEventListener("click", () => setSignupStep(1, true));
     const showTab = (which) => {
       const isLogin = which === "login" || (SITE_INFO && SITE_INFO.registration_open === false);
       paneLogin.style.display = isLogin ? "grid" : "none";
@@ -1188,16 +1265,57 @@
 
       el.querySelector("#pane-signup").onsubmit = async (ev) => {
         ev.preventDefault();
+        const signupState = el._ptgSignupState;
+        if (signupState.pending) return;
+        if (signupState.step === 1) {
+          const invalidField = el._ptgFindSignupErrorField(1);
+          el._ptgSyncAccessSubmitButtons(true);
+          if (invalidField) el._ptgFocusSignupField(invalidField);
+          else el._ptgSetSignupStep(2, true);
+          return;
+        }
+        const invalidIdentityField = el._ptgFindSignupErrorField(1);
+        if (invalidIdentityField) {
+          el._ptgSetSignupStep(1);
+          el._ptgSyncAccessSubmitButtons(true);
+          el._ptgFocusSignupField(invalidIdentityField);
+          return;
+        }
+        const invalidDetailsField = el._ptgFindSignupErrorField(2);
+        if (invalidDetailsField) {
+          el._ptgSyncAccessSubmitButtons(true);
+          el._ptgFocusSignupField(invalidDetailsField);
+          return;
+        }
         const d = collectSignup();
         const err = validateSignup(d);
-        if (err) return fieldError(err);
-        const btn = ev.target.querySelector('button[type="submit"]');
-        btn.disabled = true; btn.textContent = "در حال ساخت…";
+        if (err) {
+          const errorMap = signupFieldErrors(d);
+          const invalidField = Object.keys(errorMap).find(id => errorMap[id]) || "";
+          const invalidStep = ["su-first", "su-last", "su-user"].includes(invalidField) ? 1 : 2;
+          el._ptgSetSignupStep(invalidStep);
+          el._ptgSyncAccessSubmitButtons(true);
+          el._ptgFocusSignupField(invalidField);
+          return;
+        }
+        const btn = ev.currentTarget.querySelector("#signup-submit");
+        signupState.pending = true;
+        btn.setAttribute("aria-busy", "true");
+        btn.textContent = "در حال ساخت…";
+        fieldError("");
+        el._ptgSyncAccessSubmitButtons();
         try {
           const res = await api("/api/register", d);
           if (!el.isConnected) return;
           saveSession(res); done(res);
-        } catch (e) { btn.disabled = false; btn.textContent = "ساخت حساب"; fail(e); }
+        } catch (e) {
+          if (!el.isConnected) return;
+          signupState.pending = false;
+          btn.removeAttribute("aria-busy");
+          btn.textContent = "ساخت حساب";
+          el._ptgSyncAccessSubmitButtons();
+          fail(e);
+        }
       };
     });
   }

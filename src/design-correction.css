@@ -2969,3 +2969,277 @@ html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="d
   html[data-ptg-appearance] body #ov-login .access-art { padding-block: 6px; }
   html[data-ptg-appearance] body #ov-login .access-form { padding-block: 8px 9px; }
 }
+
+/* Signup-only compact wizard: keep both stages contained in the auth card. */
+html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) {
+  box-sizing: border-box;
+  flex: 0 1 auto;
+  width: min(1320px, calc(100vw - clamp(32px, 8vw, 150px)));
+  height: min(700px, calc(100dvh - 150px));
+  min-height: 0;
+  max-height: calc(100dvh - 150px);
+  margin: auto;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: clip;
+}
+html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) > .access-form {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px clamp(18px, 2vw, 28px);
+  overflow: visible;
+}
+html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) .access-toolbar {
+  margin-bottom: 3px;
+}
+html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) #site-auth-subtitle {
+  margin: 0 0 4px !important;
+}
+html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) > div:has(> #tab-login) {
+  margin: 6px 0 4px !important;
+}
+html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) > div:has(> #tab-login) .btn {
+  min-height: 38px !important;
+  padding-block: 5px !important;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup[style*="display: grid"] {
+  display: flex !important;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 22px;
+  color: var(--ptg-ui-muted);
+  font-size: .72rem;
+  font-weight: 750;
+  line-height: 1.4;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step-indicators {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step-indicators i {
+  display: block;
+  width: 16px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--ptg-ui-border-strong);
+  transition: width .16s ease, background-color .16s ease;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step-indicators i.is-current {
+  width: 25px;
+  background: var(--ptg-ui-accent);
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step-indicators i.is-complete {
+  background: var(--ptg-ui-accent-strong);
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 5px 10px;
+  min-width: 0;
+  min-height: 0;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step[hidden],
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-actions button[hidden] {
+  display: none !important;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step > .access-field {
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  margin: 0 !important;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step > .access-field.span-all {
+  grid-column: 1 / -1;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step .access-field label {
+  min-height: 0 !important;
+  font-size: .77rem;
+  line-height: 1.4;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step :is(input, select) {
+  min-height: 40px !important;
+  padding-block: 6px !important;
+  padding-inline: 9px !important;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step :is(.access-field-hint, .access-field-error) {
+  font-size: .67rem;
+  line-height: 1.4;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step .access-field:has(.access-field-error:not([hidden])) .access-field-hint {
+  display: none !important;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin-top: 1px;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-actions #signup-continue[hidden] + #signup-submit {
+  grid-column: 2;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-actions #signup-continue:not([hidden]) {
+  grid-column: 1 / -1;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-actions .btn {
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 6px 12px !important;
+  font-size: .82rem !important;
+}
+html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) #lg-err {
+  min-height: 0 !important;
+  margin-top: 4px !important;
+  font-size: .72rem !important;
+  line-height: 1.4;
+}
+html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) .access-feedback-note {
+  margin-block: 3px 0;
+  font-size: .68rem;
+  line-height: 1.4;
+}
+html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) .access-credit {
+  margin-block: 2px 0;
+  font-size: .68rem;
+  line-height: 1.35;
+}
+html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .access-footer {
+  min-height: 72px;
+  padding: 8px clamp(16px, 3vw, 36px);
+}
+
+@media (max-width: 760px) {
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) {
+    width: calc(100vw - 16px);
+    height: min(700px, calc(100dvh - 150px));
+    max-height: calc(100dvh - 150px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-art {
+    grid-template-columns: minmax(0, 1fr) 58px;
+    grid-template-rows: auto auto;
+    gap: 3px 7px;
+    padding: 6px 9px;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-brand-lockup { gap: 7px; }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-brand-mark svg { width: 19px; height: 19px; }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .login-brand { font-size: .78rem; }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-organization {
+    margin-top: 1px;
+    font-size: .58rem;
+    line-height: 1.35;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .ptg-mascot-stage {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 54px;
+    height: 52px;
+    margin: 0;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .ptg-robot-access {
+    width: 50px;
+    max-height: 52px;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-contest {
+    grid-column: 1;
+    grid-row: 2;
+    padding: 5px 7px;
+    border-radius: 9px;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-contest-top { gap: 3px; font-size: .57rem; }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) #access-contest-title {
+    margin: 1px 0;
+    font-size: .8rem;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-contest-time {
+    font-size: .6rem;
+    line-height: 1.35;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-form {
+    padding: 8px 11px 7px;
+  }
+  html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) > div:has(> #tab-login) {
+    margin: 5px 0 3px !important;
+  }
+  html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) > div:has(> #tab-login) .btn {
+    min-height: 36px !important;
+  }
+  html[data-ptg-appearance] body #ov-login #pane-signup[style*="display: grid"] {
+    gap: 5px;
+  }
+  html[data-ptg-appearance] body #ov-login #pane-signup .signup-step {
+    gap: 4px 8px;
+  }
+  html[data-ptg-appearance] body #ov-login #pane-signup .signup-step > .access-field { gap: 2px; }
+  html[data-ptg-appearance] body #ov-login #pane-signup .signup-step .access-field label { font-size: .72rem; }
+  html[data-ptg-appearance] body #ov-login #pane-signup .signup-step :is(input, select) {
+    min-height: 38px !important;
+    padding-block: 5px !important;
+    padding-inline: 8px !important;
+  }
+  html[data-ptg-appearance] body #ov-login #pane-signup .signup-step :is(.access-field-hint, .access-field-error) {
+    font-size: .63rem;
+    line-height: 1.35;
+  }
+  html[data-ptg-appearance] body #ov-login #pane-signup .signup-actions { gap: 6px; }
+  html[data-ptg-appearance] body #ov-login #pane-signup .signup-actions .btn {
+    min-height: 38px !important;
+    padding-inline: 8px !important;
+  }
+  html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) .access-feedback-note { font-size: .62rem; }
+  html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) .access-credit { font-size: .62rem; }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .access-footer {
+    min-height: 0 !important;
+    padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+  }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-inner {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 3px 6px;
+  }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-mark {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+  }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-mark .ptg-robot-footer {
+    width: 27px;
+    height: 29px;
+  }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-brand-copy b { font-size: .68rem; }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-brand-copy small { font-size: .58rem; }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-learning { width: 44px; gap: 1px; }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-emblem {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+  }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-learning-copy b { font-size: .58rem; }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-learning-copy small { font-size: .5rem; }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-line {
+    padding: 3px 8px;
+    font-size: .66rem;
+  }
+}

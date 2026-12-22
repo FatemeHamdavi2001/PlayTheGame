@@ -14318,6 +14318,280 @@ html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="d
   html[data-ptg-appearance] body #ov-login .access-form { padding-block: 8px 9px; }
 }
 
+/* Signup-only compact wizard: keep both stages contained in the auth card. */
+html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) {
+  box-sizing: border-box;
+  flex: 0 1 auto;
+  width: min(1320px, calc(100vw - clamp(32px, 8vw, 150px)));
+  height: min(700px, calc(100dvh - 150px));
+  min-height: 0;
+  max-height: calc(100dvh - 150px);
+  margin: auto;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: clip;
+}
+html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) > .access-form {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px clamp(18px, 2vw, 28px);
+  overflow: visible;
+}
+html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) .access-toolbar {
+  margin-bottom: 3px;
+}
+html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) #site-auth-subtitle {
+  margin: 0 0 4px !important;
+}
+html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) > div:has(> #tab-login) {
+  margin: 6px 0 4px !important;
+}
+html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) > div:has(> #tab-login) .btn {
+  min-height: 38px !important;
+  padding-block: 5px !important;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup[style*="display: grid"] {
+  display: flex !important;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 22px;
+  color: var(--ptg-ui-muted);
+  font-size: .72rem;
+  font-weight: 750;
+  line-height: 1.4;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step-indicators {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step-indicators i {
+  display: block;
+  width: 16px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--ptg-ui-border-strong);
+  transition: width .16s ease, background-color .16s ease;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step-indicators i.is-current {
+  width: 25px;
+  background: var(--ptg-ui-accent);
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step-indicators i.is-complete {
+  background: var(--ptg-ui-accent-strong);
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 5px 10px;
+  min-width: 0;
+  min-height: 0;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step[hidden],
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-actions button[hidden] {
+  display: none !important;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step > .access-field {
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  margin: 0 !important;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step > .access-field.span-all {
+  grid-column: 1 / -1;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step .access-field label {
+  min-height: 0 !important;
+  font-size: .77rem;
+  line-height: 1.4;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step :is(input, select) {
+  min-height: 40px !important;
+  padding-block: 6px !important;
+  padding-inline: 9px !important;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step :is(.access-field-hint, .access-field-error) {
+  font-size: .67rem;
+  line-height: 1.4;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step .access-field:has(.access-field-error:not([hidden])) .access-field-hint {
+  display: none !important;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin-top: 1px;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-actions #signup-continue[hidden] + #signup-submit {
+  grid-column: 2;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-actions #signup-continue:not([hidden]) {
+  grid-column: 1 / -1;
+}
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-actions .btn {
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 6px 12px !important;
+  font-size: .82rem !important;
+}
+html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) #lg-err {
+  min-height: 0 !important;
+  margin-top: 4px !important;
+  font-size: .72rem !important;
+  line-height: 1.4;
+}
+html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) .access-feedback-note {
+  margin-block: 3px 0;
+  font-size: .68rem;
+  line-height: 1.4;
+}
+html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) .access-credit {
+  margin-block: 2px 0;
+  font-size: .68rem;
+  line-height: 1.35;
+}
+html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .access-footer {
+  min-height: 72px;
+  padding: 8px clamp(16px, 3vw, 36px);
+}
+
+@media (max-width: 760px) {
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) {
+    width: calc(100vw - 16px);
+    height: min(700px, calc(100dvh - 150px));
+    max-height: calc(100dvh - 150px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-art {
+    grid-template-columns: minmax(0, 1fr) 58px;
+    grid-template-rows: auto auto;
+    gap: 3px 7px;
+    padding: 6px 9px;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-brand-lockup { gap: 7px; }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-brand-mark svg { width: 19px; height: 19px; }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .login-brand { font-size: .78rem; }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-organization {
+    margin-top: 1px;
+    font-size: .58rem;
+    line-height: 1.35;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .ptg-mascot-stage {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 54px;
+    height: 52px;
+    margin: 0;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .ptg-robot-access {
+    width: 50px;
+    max-height: 52px;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-contest {
+    grid-column: 1;
+    grid-row: 2;
+    padding: 5px 7px;
+    border-radius: 9px;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-contest-top { gap: 3px; font-size: .57rem; }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) #access-contest-title {
+    margin: 1px 0;
+    font-size: .8rem;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-contest-time {
+    font-size: .6rem;
+    line-height: 1.35;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-form {
+    padding: 8px 11px 7px;
+  }
+  html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) > div:has(> #tab-login) {
+    margin: 5px 0 3px !important;
+  }
+  html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) > div:has(> #tab-login) .btn {
+    min-height: 36px !important;
+  }
+  html[data-ptg-appearance] body #ov-login #pane-signup[style*="display: grid"] {
+    gap: 5px;
+  }
+  html[data-ptg-appearance] body #ov-login #pane-signup .signup-step {
+    gap: 4px 8px;
+  }
+  html[data-ptg-appearance] body #ov-login #pane-signup .signup-step > .access-field { gap: 2px; }
+  html[data-ptg-appearance] body #ov-login #pane-signup .signup-step .access-field label { font-size: .72rem; }
+  html[data-ptg-appearance] body #ov-login #pane-signup .signup-step :is(input, select) {
+    min-height: 38px !important;
+    padding-block: 5px !important;
+    padding-inline: 8px !important;
+  }
+  html[data-ptg-appearance] body #ov-login #pane-signup .signup-step :is(.access-field-hint, .access-field-error) {
+    font-size: .63rem;
+    line-height: 1.35;
+  }
+  html[data-ptg-appearance] body #ov-login #pane-signup .signup-actions { gap: 6px; }
+  html[data-ptg-appearance] body #ov-login #pane-signup .signup-actions .btn {
+    min-height: 38px !important;
+    padding-inline: 8px !important;
+  }
+  html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) .access-feedback-note { font-size: .62rem; }
+  html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) .access-credit { font-size: .62rem; }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .access-footer {
+    min-height: 0 !important;
+    padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+  }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-inner {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 3px 6px;
+  }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-mark {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+  }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-mark .ptg-robot-footer {
+    width: 27px;
+    height: 29px;
+  }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-brand-copy b { font-size: .68rem; }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-brand-copy small { font-size: .58rem; }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-learning { width: 44px; gap: 1px; }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-emblem {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+  }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-learning-copy b { font-size: .58rem; }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-learning-copy small { font-size: .5rem; }
+  html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="display: grid"]) .ptg-footer-line {
+    padding: 3px 8px;
+    font-size: .66rem;
+  }
+}
+
 </style>
 <script>
 /* ================= PTG GALAXY ================= */
@@ -16764,36 +17038,48 @@ html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="d
 
         <!-- ثبت‌نام -->
         <form id="pane-signup" class="signup-form" autocomplete="off" novalidate style="display:none;grid-template-columns:1fr 1fr;gap:0 10px">
-          <div class="access-field"><label for="su-first" style="${labelCss}">نام <span aria-hidden="true">*</span></label>
-            <input id="su-first" name="register-first-name" autocomplete="off" autocapitalize="words" maxlength="24" placeholder="نام" required aria-describedby="su-first-hint su-first-error" aria-invalid="false" style="${inputCss}">
-            <small id="su-first-hint" class="access-field-hint">نام را با دست‌کم ۲ نویسه بنویس.</small><small id="su-first-error" class="access-field-error" hidden></small></div>
-          <div class="access-field"><label for="su-last" style="${labelCss}">نام خانوادگی <span aria-hidden="true">*</span></label>
-            <input id="su-last" name="register-last-name" autocomplete="off" autocapitalize="words" maxlength="32" placeholder="نام خانوادگی" required aria-describedby="su-last-hint su-last-error" aria-invalid="false" style="${inputCss}">
-            <small id="su-last-hint" class="access-field-hint">نام خانوادگی را با دست‌کم ۲ نویسه بنویس.</small><small id="su-last-error" class="access-field-error" hidden></small></div>
-          <div class="access-field span-all"><label for="su-user" style="${labelCss}">نام کاربری برای ورود بعدی <span aria-hidden="true">*</span></label>
-            <input id="su-user" name="register-handle" type="text" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="negar.a" dir="ltr" required aria-describedby="su-user-hint su-user-error" aria-invalid="false" style="${inputCss}">
-            <small id="su-user-hint" class="access-field-hint">۳ تا ۲۰ نویسه: حروف انگلیسی، عدد، نقطه یا زیرخط.</small><small id="su-user-error" class="access-field-error" hidden></small></div>
-          <div class="access-field"><label for="su-sid" style="${labelCss}">شمارهٔ دانشجویی <span aria-hidden="true">*</span></label>
-            <input id="su-sid" name="register-student-id" autocomplete="off" inputmode="numeric" placeholder="۴۰۰۱۲۳۴۵" dir="ltr" required aria-describedby="su-sid-hint su-sid-error" aria-invalid="false" style="${inputCss}">
-            <small id="su-sid-hint" class="access-field-hint">۶ تا ۱۲ رقم وارد کن.</small><small id="su-sid-error" class="access-field-error" hidden></small></div>
-          <div class="access-field"><label for="su-phone" style="${labelCss}">شمارهٔ تلفن <span aria-hidden="true">*</span></label>
-            <input id="su-phone" name="register-phone" inputmode="tel" autocomplete="off" placeholder="09123456789" dir="ltr" required aria-describedby="su-phone-hint su-phone-error" aria-invalid="false" style="${inputCss}">
-            <small id="su-phone-hint" class="access-field-hint">نمونه: <bdi dir="ltr">09123456789</bdi></small><small id="su-phone-error" class="access-field-error" hidden></small></div>
-          <div class="access-field span-all"><label for="su-major" style="${labelCss}">رشتهٔ تحصیلی <span aria-hidden="true">*</span></label>
-            <select id="su-major" name="register-major" required aria-describedby="su-major-hint su-major-error" aria-invalid="false" style="${inputCss};appearance:none;text-align-last:right">
-              <option value="">— انتخاب رشته —</option>
-              ${MAJORS.map(m => `<option value="${htmlEscape(m)}">${htmlEscape(m)}</option>`).join("")}
-            </select><small id="su-major-hint" class="access-field-hint">رشتهٔ تحصیلی را انتخاب کن.</small><small id="su-major-error" class="access-field-error" hidden></small></div>
-          <div id="su-other-major-wrap" class="access-field span-all" hidden>
-            <label for="su-other-major" style="${labelCss}">نام رشتهٔ تحصیلی <span id="su-other-major-required" class="ptg-required-mark" aria-hidden="true" hidden>*</span></label>
-            <input id="su-other-major" name="register-other-major" type="text" autocomplete="off" maxlength="40" placeholder="نام دقیق رشته را بنویس" aria-describedby="su-other-major-hint su-other-major-error" aria-invalid="false" style="${inputCss}">
-            <small id="su-other-major-hint" class="access-field-hint">۲ تا ۴۰ نویسه.</small><small id="su-other-major-error" class="access-field-error" hidden></small>
+          <div id="signup-stepper" class="signup-stepper" role="status" aria-live="polite" aria-atomic="true">
+            <span id="signup-step-caption">مرحلهٔ ۱ از ۲ · مشخصات فردی</span>
+            <span class="signup-step-indicators" aria-hidden="true"><i class="is-current"></i><i></i></span>
           </div>
-          <div class="access-field span-all"><label for="su-pass" style="${labelCss}">رمز عبور <span aria-hidden="true">*</span></label>
-            <input id="su-pass" name="register-secret" type="password" autocomplete="new-password" autocapitalize="off" data-lpignore="true" data-1p-ignore="true" placeholder="حداقل ۸ نویسه" dir="ltr" required aria-describedby="su-pass-hint su-pass-error" aria-invalid="false" style="${inputCss}">
-            <small id="su-pass-hint" class="access-field-hint">دست‌کم ۸ نویسه و ترکیبی از حروف یا نشانه‌ها؛ فقط عدد نباشد.</small><small id="su-pass-error" class="access-field-error" hidden></small>
-            <div id="pw-strength" class="pw-strength" hidden><div id="pw-bar"></div></div></div>
-          <button class="btn span-all" type="submit" disabled style="width:100%;margin-top:4px">ساخت حساب</button>
+          <section id="signup-step-identity" class="signup-step" data-signup-step="1" aria-labelledby="signup-step-caption">
+            <div class="access-field"><label for="su-first" style="${labelCss}">نام <span aria-hidden="true">*</span></label>
+              <input id="su-first" name="register-first-name" autocomplete="off" autocapitalize="words" maxlength="24" placeholder="نام" required aria-describedby="su-first-hint su-first-error" aria-invalid="false" style="${inputCss}">
+              <small id="su-first-hint" class="access-field-hint">نام را با دست‌کم ۲ نویسه بنویس.</small><small id="su-first-error" class="access-field-error" role="alert" hidden></small></div>
+            <div class="access-field"><label for="su-last" style="${labelCss}">نام خانوادگی <span aria-hidden="true">*</span></label>
+              <input id="su-last" name="register-last-name" autocomplete="off" autocapitalize="words" maxlength="32" placeholder="نام خانوادگی" required aria-describedby="su-last-hint su-last-error" aria-invalid="false" style="${inputCss}">
+              <small id="su-last-hint" class="access-field-hint">نام خانوادگی را با دست‌کم ۲ نویسه بنویس.</small><small id="su-last-error" class="access-field-error" role="alert" hidden></small></div>
+            <div class="access-field span-all"><label for="su-user" style="${labelCss}">نام کاربری برای ورود بعدی <span aria-hidden="true">*</span></label>
+              <input id="su-user" name="register-handle" type="text" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="negar.a" dir="ltr" required aria-describedby="su-user-hint su-user-error" aria-invalid="false" style="${inputCss}">
+              <small id="su-user-hint" class="access-field-hint">۳ تا ۲۰ نویسه: حروف انگلیسی، عدد، نقطه یا زیرخط.</small><small id="su-user-error" class="access-field-error" role="alert" hidden></small></div>
+          </section>
+          <section id="signup-step-details" class="signup-step" data-signup-step="2" aria-labelledby="signup-step-caption" hidden>
+            <div class="access-field"><label for="su-sid" style="${labelCss}">شمارهٔ دانشجویی <span aria-hidden="true">*</span></label>
+              <input id="su-sid" name="register-student-id" autocomplete="off" inputmode="numeric" placeholder="۴۰۰۱۲۳۴۵" dir="ltr" required aria-describedby="su-sid-hint su-sid-error" aria-invalid="false" style="${inputCss}">
+              <small id="su-sid-hint" class="access-field-hint">۶ تا ۱۲ رقم وارد کن.</small><small id="su-sid-error" class="access-field-error" role="alert" hidden></small></div>
+            <div class="access-field"><label for="su-phone" style="${labelCss}">شمارهٔ تلفن <span aria-hidden="true">*</span></label>
+              <input id="su-phone" name="register-phone" inputmode="tel" autocomplete="off" placeholder="09123456789" dir="ltr" required aria-describedby="su-phone-hint su-phone-error" aria-invalid="false" style="${inputCss}">
+              <small id="su-phone-hint" class="access-field-hint">نمونه: <bdi dir="ltr">09123456789</bdi></small><small id="su-phone-error" class="access-field-error" role="alert" hidden></small></div>
+            <div class="access-field"><label for="su-major" style="${labelCss}">رشتهٔ تحصیلی <span aria-hidden="true">*</span></label>
+              <select id="su-major" name="register-major" required aria-describedby="su-major-hint su-major-error" aria-invalid="false" style="${inputCss};appearance:none;text-align-last:right">
+                <option value="">— انتخاب رشته —</option>
+                ${MAJORS.map(m => `<option value="${htmlEscape(m)}">${htmlEscape(m)}</option>`).join("")}
+              </select><small id="su-major-hint" class="access-field-hint">رشتهٔ تحصیلی را انتخاب کن.</small><small id="su-major-error" class="access-field-error" role="alert" hidden></small></div>
+            <div class="access-field"><label for="su-pass" style="${labelCss}">رمز عبور <span aria-hidden="true">*</span></label>
+              <input id="su-pass" name="register-secret" type="password" autocomplete="new-password" autocapitalize="off" data-lpignore="true" data-1p-ignore="true" placeholder="حداقل ۸ نویسه" dir="ltr" required aria-describedby="su-pass-hint su-pass-error" aria-invalid="false" style="${inputCss}">
+              <small id="su-pass-hint" class="access-field-hint">دست‌کم ۸ نویسه و ترکیبی از حروف یا نشانه‌ها؛ فقط عدد نباشد.</small><small id="su-pass-error" class="access-field-error" role="alert" hidden></small>
+              <div id="pw-strength" class="pw-strength" hidden><div id="pw-bar"></div></div></div>
+            <div id="su-other-major-wrap" class="access-field span-all" hidden>
+              <label for="su-other-major" style="${labelCss}">نام رشتهٔ تحصیلی <span id="su-other-major-required" class="ptg-required-mark" aria-hidden="true" hidden>*</span></label>
+              <input id="su-other-major" name="register-other-major" type="text" autocomplete="off" maxlength="40" placeholder="نام دقیق رشته را بنویس" aria-describedby="su-other-major-hint su-other-major-error" aria-invalid="false" style="${inputCss}">
+              <small id="su-other-major-hint" class="access-field-hint">۲ تا ۴۰ نویسه.</small><small id="su-other-major-error" class="access-field-error" role="alert" hidden></small>
+            </div>
+          </section>
+          <div class="signup-actions">
+            <button class="btn ghost" id="signup-back" type="button" hidden>بازگشت</button>
+            <button class="btn" id="signup-continue" type="button">ادامه</button>
+            <button class="btn" id="signup-submit" type="submit" hidden>ساخت حساب</button>
+          </div>
         </form>
 
         <div id="lg-err" role="alert" aria-live="assertive" style="color:#ff7a9a;font-size:.85em;min-height:1.4em;margin-top:10px;text-align:center"></div>
@@ -16865,7 +17151,18 @@ html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="d
     const loginForm = el.querySelector("#pane-login");
     const signupForm = el.querySelector("#pane-signup");
     const loginSubmit = loginForm.querySelector('button[type="submit"]');
-    const signupSubmit = signupForm.querySelector('button[type="submit"]');
+    const signupSubmit = signupForm.querySelector("#signup-submit");
+    const signupContinue = signupForm.querySelector("#signup-continue");
+    const signupBack = signupForm.querySelector("#signup-back");
+    const signupStepIdentity = signupForm.querySelector("#signup-step-identity");
+    const signupStepDetails = signupForm.querySelector("#signup-step-details");
+    const signupStepCaption = signupForm.querySelector("#signup-step-caption");
+    const signupStepIndicators = signupForm.querySelectorAll(".signup-step-indicators i");
+    const signupStepFields = {
+      1: ["su-first", "su-last", "su-user"],
+      2: ["su-sid", "su-phone", "su-major", "su-other-major", "su-pass"],
+    };
+    const signupState = { step: 1, pending: false };
     const loginFieldRefs = {
       username: { input: loginForm.elements.namedItem("username"), error: loginForm.querySelector("#in-user-error") },
       password: { input: loginForm.elements.namedItem("password"), error: loginForm.querySelector("#in-pass-error") },
@@ -16935,13 +17232,18 @@ html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="d
       loginSubmit.disabled = loginState.pending;
       const signupData = collectSignup();
       const errors = signupFieldErrors(signupData);
-      signupSubmit.disabled = validateSignup(signupData) !== null;
+      signupSubmit.disabled = signupState.pending;
+      signupContinue.disabled = signupState.pending;
+      signupBack.disabled = signupState.pending;
+      const activeStepFields = new Set(signupStepFields[signupState.step]);
       Object.entries(errors).forEach(([id, message]) => {
         const field = signupForm.querySelector(`#${id}`);
         const error = signupForm.querySelector(`#${id}-error`);
         if (!field || !error) return;
-        const touched = forceSignupErrors || field.dataset.ptgTouched === "true" || String(field.value || "").length > 0;
-        const visible = !!message && touched && !(field.type === "hidden" || field.closest("[hidden]"));
+        if (forceSignupErrors && activeStepFields.has(id)) field.dataset.ptgTouched = "true";
+        const touched = field.dataset.ptgTouched === "true" || String(field.value || "").length > 0;
+        const visible = activeStepFields.has(id) && !!message && touched
+          && !(field.type === "hidden" || field.closest("[hidden]"));
         field.setAttribute("aria-invalid", String(visible));
         field.classList.toggle("is-invalid", visible);
         error.textContent = visible ? message : "";
@@ -16970,6 +17272,55 @@ html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="d
       syncAccessSubmitButtons();
     }, true);
     signupForm.addEventListener("submit", () => syncAccessSubmitButtons(true));
+    const firstSignupErrorField = (step) => {
+      const errors = signupFieldErrors(collectSignup());
+      return signupStepFields[step].find(id => errors[id]) || "";
+    };
+    const focusSignupField = (id) => {
+      const field = signupForm.querySelector(`#${id}`);
+      if (field && !field.closest("[hidden]")) field.focus({ preventScroll: true });
+    };
+    const setSignupStep = (step, focus = false) => {
+      signupState.step = step === 2 ? 2 : 1;
+      const isDetails = signupState.step === 2;
+      signupForm.dataset.step = String(signupState.step);
+      signupStepIdentity.hidden = isDetails;
+      signupStepDetails.hidden = !isDetails;
+      signupStepCaption.textContent = isDetails
+        ? "مرحلهٔ ۲ از ۲ · اطلاعات دانشگاهی و امنیتی"
+        : "مرحلهٔ ۱ از ۲ · مشخصات فردی";
+      signupStepIndicators.forEach((indicator, index) => {
+        indicator.classList.toggle("is-current", index === signupState.step - 1);
+        indicator.classList.toggle("is-complete", index < signupState.step - 1);
+      });
+      signupBack.hidden = !isDetails;
+      signupContinue.hidden = isDetails;
+      signupSubmit.hidden = !isDetails;
+      errBox.textContent = "";
+      syncAccessSubmitButtons();
+      if (focus) requestAnimationFrame(() => {
+        const firstField = signupStepFields[signupState.step].find(id => {
+          const field = signupForm.querySelector(`#${id}`);
+          return field && !field.closest("[hidden]");
+        });
+        if (firstField) focusSignupField(firstField);
+      });
+    };
+    const advanceSignup = () => {
+      const invalidField = firstSignupErrorField(1);
+      syncAccessSubmitButtons(true);
+      if (invalidField) {
+        focusSignupField(invalidField);
+        return;
+      }
+      setSignupStep(2, true);
+    };
+    el._ptgSignupState = signupState;
+    el._ptgFindSignupErrorField = firstSignupErrorField;
+    el._ptgFocusSignupField = focusSignupField;
+    el._ptgSetSignupStep = setSignupStep;
+    signupContinue.addEventListener("click", advanceSignup);
+    signupBack.addEventListener("click", () => setSignupStep(1, true));
     const showTab = (which) => {
       const isLogin = which === "login" || (SITE_INFO && SITE_INFO.registration_open === false);
       paneLogin.style.display = isLogin ? "grid" : "none";
@@ -17243,16 +17594,57 @@ html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="d
 
       el.querySelector("#pane-signup").onsubmit = async (ev) => {
         ev.preventDefault();
+        const signupState = el._ptgSignupState;
+        if (signupState.pending) return;
+        if (signupState.step === 1) {
+          const invalidField = el._ptgFindSignupErrorField(1);
+          el._ptgSyncAccessSubmitButtons(true);
+          if (invalidField) el._ptgFocusSignupField(invalidField);
+          else el._ptgSetSignupStep(2, true);
+          return;
+        }
+        const invalidIdentityField = el._ptgFindSignupErrorField(1);
+        if (invalidIdentityField) {
+          el._ptgSetSignupStep(1);
+          el._ptgSyncAccessSubmitButtons(true);
+          el._ptgFocusSignupField(invalidIdentityField);
+          return;
+        }
+        const invalidDetailsField = el._ptgFindSignupErrorField(2);
+        if (invalidDetailsField) {
+          el._ptgSyncAccessSubmitButtons(true);
+          el._ptgFocusSignupField(invalidDetailsField);
+          return;
+        }
         const d = collectSignup();
         const err = validateSignup(d);
-        if (err) return fieldError(err);
-        const btn = ev.target.querySelector('button[type="submit"]');
-        btn.disabled = true; btn.textContent = "در حال ساخت…";
+        if (err) {
+          const errorMap = signupFieldErrors(d);
+          const invalidField = Object.keys(errorMap).find(id => errorMap[id]) || "";
+          const invalidStep = ["su-first", "su-last", "su-user"].includes(invalidField) ? 1 : 2;
+          el._ptgSetSignupStep(invalidStep);
+          el._ptgSyncAccessSubmitButtons(true);
+          el._ptgFocusSignupField(invalidField);
+          return;
+        }
+        const btn = ev.currentTarget.querySelector("#signup-submit");
+        signupState.pending = true;
+        btn.setAttribute("aria-busy", "true");
+        btn.textContent = "در حال ساخت…";
+        fieldError("");
+        el._ptgSyncAccessSubmitButtons();
         try {
           const res = await api("/api/register", d);
           if (!el.isConnected) return;
           saveSession(res); done(res);
-        } catch (e) { btn.disabled = false; btn.textContent = "ساخت حساب"; fail(e); }
+        } catch (e) {
+          if (!el.isConnected) return;
+          signupState.pending = false;
+          btn.removeAttribute("aria-busy");
+          btn.textContent = "ساخت حساب";
+          el._ptgSyncAccessSubmitButtons();
+          fail(e);
+        }
       };
     });
   }
