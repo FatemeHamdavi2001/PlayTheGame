@@ -257,6 +257,21 @@ class FrontendContractTest(unittest.TestCase):
         self.assertNotIn("a", tags)
         self.assertNotIn("button", tags)
 
+    def test_lobby_uses_theme_aware_vector_emblems_and_compact_mobile_cards(self):
+        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
+        self.assertIn("const lobbyEmblemSvg = (name, variant = \"\") =>", ONLINE)
+        self.assertIn('lobbyEmblemSvg("gamepad", "free-play")', ONLINE)
+        self.assertIn('lobbyEmblemSvg("book", "learning")', ONLINE)
+        self.assertIn('lobbyEmblemSvg("award", "contest")', ONLINE)
+        self.assertIn("window.PTGLobbyEmblemSvg = lobbyEmblemSvg;", ONLINE)
+        self.assertIn("window.PTGLobbyEmblemSvg(GAME_BADGE_ICONS[mode] || \"code\", \"badge\")", ONLINE)
+        self.assertIn("--ptg-ui-accent-soft", appearance)
+        self.assertIn(".lobby-main::before", appearance)
+        self.assertIn("grid-template-columns: minmax(0, 1fr)", appearance)
+        self.assertIn("width: min(100%, 142px)", appearance)
+        self.assertIn("@media (max-width: 420px)", appearance)
+        self.assertNotIn(chr(0x1F3C6), ONLINE)
+
     def test_profile_logout_requires_custom_confirmation_before_clearing_session(self):
         start = ONLINE.index('el.querySelector("#pf-logout").onclick')
         end = ONLINE.index("const d = await fetchProfile();", start)

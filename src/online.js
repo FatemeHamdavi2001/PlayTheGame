@@ -144,6 +144,19 @@
     <path class="ptg-robot-spark" d="m151 34 3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z"/>
   </svg>`;
   window.PTGRobotSvg = robotSvg;
+  const lobbyEmblemSvg = (name, variant = "") => {
+    const glyph = ICONS[name] || ICONS.spark;
+    const modifier = ["contest", "free-play", "learning", "leaderboard", "badge"].includes(variant) ? ` is-${variant}` : "";
+    return `<svg class="ptg-lobby-emblem${modifier}" viewBox="0 0 72 82" aria-hidden="true" focusable="false">
+      <path class="ptg-lobby-emblem-shadow" d="M36 3 66 14v23c0 19-11 33-30 42C17 70 6 56 6 37V14L36 3Z"/>
+      <path class="ptg-lobby-emblem-shell" d="M36 3 66 14v23c0 19-11 33-30 42C17 70 6 56 6 37V14L36 3Z"/>
+      <path class="ptg-lobby-emblem-inset" d="M36 10 59 19v18c0 14-8 25-23 33C21 62 13 51 13 37V19l23-9Z"/>
+      <g class="ptg-lobby-emblem-glyph" transform="translate(24 27)">${glyph}</g>
+      <path class="ptg-lobby-emblem-spark" d="m57 7 1.6 4.2 4.4 1.6-4.4 1.6L57 19l-1.6-4.6-4.4-1.6 4.4-1.6L57 7Z"/>
+      <circle class="ptg-lobby-emblem-node" cx="15" cy="58" r="2.2"/>
+    </svg>`;
+  };
+  window.PTGLobbyEmblemSvg = lobbyEmblemSvg;
   window.PTGTheme = {
     themes: PTG_THEMES.map(theme => ({ ...theme })),
     aliases: { ...PTG_THEME_ALIASES },
@@ -1668,7 +1681,7 @@
     setup.closest(".wrap")?.classList.add("lobby-layout");
     const board = document.getElementById("btn-board-top");
     board.className = "lobby-action";
-    board.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2v2q0 5 6 6m10-8h4v2q0 5-6 6m-4 2v5m-4 1h8"/></svg><span class="board-wide">جدول افتخار</span><span class="board-short">رتبه‌ها</span>`;
+    board.innerHTML = `<span class="lobby-board-emblem" aria-hidden="true">${lobbyEmblemSvg("board", "leaderboard")}</span><span class="board-wide">جدول افتخار</span><span class="board-short">رتبه‌ها</span>`;
     const nav = document.createElement("nav");
     nav.className = "lobby-nav";
     nav.setAttribute("aria-label", "ناوبری اصلی");
@@ -1679,7 +1692,7 @@
       <button id="btn-feedback" class="lobby-action" type="button" title="ارسال بازخورد" aria-label="ارسال بازخورد">
         ${ptgIcon("feedback")}<span>بازخورد</span></button>`;
     board.className = "lobby-action";
-    board.innerHTML = `${ptgIcon("board")}<span class="board-wide">جدول افتخار</span><span class="board-short">رتبه‌ها</span>`;
+    board.innerHTML = `<span class="lobby-board-emblem" aria-hidden="true">${lobbyEmblemSvg("board", "leaderboard")}</span><span class="board-wide">جدول افتخار</span><span class="board-short">رتبه‌ها</span>`;
     board.title = "جدول افتخار";
     board.setAttribute("aria-label", "جدول افتخار");
     board.onclick = refreshBoard;
@@ -1724,7 +1737,7 @@
       <section id="today-card" class="is-loading" aria-labelledby="act-mode" aria-busy="true">
         <div class="lobby-mascot" aria-hidden="true">${robotSvg("ptg-robot-lobby")}</div>
         <div class="lobby-details">
-        <div class="lobby-state"><span id="act-stage"></span><span id="act-open" role="status">در حال دریافت مرحله…</span></div>
+        <div class="lobby-state"><span class="lobby-state-emblem" aria-hidden="true">${lobbyEmblemSvg("award", "contest")}</span><span id="act-stage"></span><span id="act-open" role="status">در حال دریافت مرحله…</span></div>
         <h2 id="act-mode"></h2>
         <div id="act-games" class="lobby-games" aria-label="بازی‌های مسابقه"></div>
         <div class="lobby-facts">
@@ -1738,13 +1751,13 @@
       </section>
       <div class="lobby-side-cards">
         <section class="learning-preview practice-preview" aria-labelledby="free-play-title-card">
-          <div class="learning-icon" aria-hidden="true">${ptgIcon("gamepad")}</div>
+          <div class="learning-icon" aria-hidden="true">${lobbyEmblemSvg("gamepad", "free-play")}</div>
           <div class="learning-copy"><span class="learning-kicker">تمرین بدون رتبه</span><h2 id="free-play-title-card">بازی آزاد</h2>
             <p>بازی‌های الگوریتمی و محاسباتی را بدون زمان مسابقه تمرین کن؛ امتیاز تمرین از جدول جداست.</p></div>
           <button id="btn-open-free-play" class="practice-action" type="button">انتخاب بازی</button>
         </section>
         <section class="learning-preview learning-coming-soon" aria-labelledby="learning-coming-title">
-          <div class="learning-icon" aria-hidden="true">${ptgIcon("book")}</div>
+          <div class="learning-icon" aria-hidden="true">${lobbyEmblemSvg("book", "learning")}</div>
           <div class="learning-copy"><span class="learning-kicker">مسیرهای آموزشی</span><h2 id="learning-coming-title">یادگیری</h2>
             <p>درس‌های کوتاه و تمرین‌های مرحله‌به‌مرحله برای ساختن مهارت‌های تازه در راه‌اند.</p></div>
           <span class="learning-soon">به‌زودی</span>
@@ -2229,6 +2242,11 @@
 
   /* ---------- صفحهٔ پروفایل ---------- */
   const BADGE_ICONS = { gold: "award", silver: "award", bronze: "award" };
+  const GAME_BADGE_ICONS = {
+    sort: "code", predict: "target", flash: "brain", graph: "orbit", tree: "tree",
+    stack: "code", paging: "laptop", huffman: "diamond", dfa: "orbit", sortlive: "bolt",
+    knapsack: "diamond", konigsberg: "orbit", schedule: "clock", math: "flask", trivia: "book",
+  };
   const LEGACY_REWARD_ICONS = new Map([
     ["\u{1F381}", "gift"], ["\u{1F3C6}", "award"], ["\u{2728}", "spark"],
     ["\u{1F3AF}", "target"], ["\u{1F382}", "star"], ["\u{1F31F}", "star"],
@@ -2460,7 +2478,7 @@
       if (row.flawless) medals.push(`<span class="pf-medal flawless" title="یک برد را بدون هیچ اشتباهی تمام کردی.">${window.PTGIcon("brain")} بی‌خطا</span>`);
       const detail = `${faNumber(row.best_score)} امتیاز برتر · ${faNumber(row.wins)} برد`;
       return `<div class="pf-badge ${bg.key}" title="${esc(bg.label)}">
-        <span class="pf-b-ico">${bg.icon}</span>
+        <span class="pf-b-ico">${window.PTGLobbyEmblemSvg(GAME_BADGE_ICONS[mode] || "code", "badge")}</span>
         <span class="pf-b-nm">${esc(nm)}</span>
         <span class="pf-b-sc">${esc(detail)}</span>
         ${medals.length ? `<span class="pf-medals">${medals.join("")}</span>` : ""}
