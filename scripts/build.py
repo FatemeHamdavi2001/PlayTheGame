@@ -37,6 +37,7 @@ def patch(html: str) -> str:
     dialogs_css = (SRC / "dialogs.css").read_text(encoding="utf-8")
     appearance_css = (SRC / "appearance.css").read_text(encoding="utf-8")
     theme_css = (SRC / "theme.css").read_text(encoding="utf-8")
+    design_pass_css = (SRC / "design-pass.css").read_text(encoding="utf-8")
     galaxy_js = (SRC / "galaxy.js").read_text(encoding="utf-8")
 
     # 2) جایگزینی تابع‌های محلی با نسخهٔ سروری
@@ -70,6 +71,8 @@ def patch(html: str) -> str:
 {appearance_css}
 /* ================= PTG EIGHT-THEME TOKENS ================= */
 {theme_css}
+/* ================= PTG PLAYER DESIGN PASS ================= */
+{design_pass_css}
 </style>
 <script>
 /* ================= PTG GALAXY ================= */

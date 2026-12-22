@@ -203,6 +203,51 @@
     </svg>`;
   };
   window.PTGLobbyEmblemSvg = lobbyEmblemSvg;
+  const PTG_ARTWORK = Object.freeze({
+    contest: `<ellipse class="pta-ground" cx="56" cy="92" rx="34" ry="5"/>
+      <path class="pta-track" d="M20 78V39q0-8 8-8h11m45 0h8q8 0 8 8v39"/>
+      <rect class="pta-panel" x="35" y="21" width="42" height="39" rx="11"/>
+      <path class="pta-line" d="m49 34-6 6 6 6m14-12 6 6-6 6m-5-16-4 20"/>
+      <path class="pta-line" d="M29 70h54M43 77v-8m26 8v-8"/>
+      <circle class="pta-node" cx="20" cy="82" r="4"/><circle class="pta-node pta-node-alt" cx="92" cy="82" r="4"/>`,
+    freePlay: `<path class="pta-halo" d="M56 9 70 15l12-2 7 11 11 7-2 13 6 12-7 11 2 13-13 4-9 10-13-4-12 4-8-10-13-4 2-13-7-11 6-12-2-13 11-7 7-11 12 2 13-6Z"/>
+      <path class="pta-controller" d="M27 41q2-8 10-8h38q8 0 10 8l6 25q2 10-7 13-5 2-10-3l-7-7H45l-7 7q-5 5-10 3-9-3-7-13l6-25Z"/>
+      <path class="pta-line" d="M39 47v14m-7-7h14"/><circle class="pta-node" cx="70" cy="49" r="3.5"/><circle class="pta-node-alt" cx="80" cy="58" r="3.5"/>
+      <path class="pta-line pta-detail" d="M56 52h.1"/><circle class="pta-dot" cx="28" cy="84" r="2"/><circle class="pta-dot" cx="88" cy="28" r="2"/>`,
+    learning: `<path class="pta-book" d="M16 25q19-8 40 4 21-12 40-4v54q-20-7-40 5-21-12-40-5V25Z"/>
+      <path class="pta-page" d="M22 31q15-5 29 3v42q-15-8-29-3V31Zm68 0q-15-5-29 3v42q15-8 29-3V31Z"/>
+      <path class="pta-line" d="M56 29v54m-28-41q10-3 18 1m-18 8q10-3 18 1m20-10q8-4 18-1m-18 10q8-4 18-1"/>
+      <path class="pta-ribbon" d="M48 24q8 5 16 0v9q-8 5-16 0v-9Z"/><circle class="pta-node" cx="82" cy="17" r="4"/>`,
+    leaderboard: `<path class="pta-axis" d="M18 83h76M25 83V61h17v22m7 0V44h18v39m8 0V29h18v54"/>
+      <path class="pta-line" d="m27 52 18-12 15 7 22-26"/><circle class="pta-node" cx="27" cy="52" r="3.5"/><circle class="pta-node-alt" cx="45" cy="40" r="3.5"/><circle class="pta-node" cx="60" cy="47" r="3.5"/><circle class="pta-node-alt" cx="82" cy="21" r="3.5"/>
+      <path class="pta-line pta-detail" d="M76 21h6v6"/><ellipse class="pta-ground" cx="56" cy="92" rx="37" ry="4"/>`,
+    badge: `<path class="pta-ribbon" d="m38 58-7 35 25-14 25 14-7-35"/>
+      <path class="pta-medal" d="M56 12c5 0 8 6 13 7 5 2 12-1 15 3 3 4 0 10 2 15 2 5 8 9 7 14-1 5-7 8-9 13-2 5 1 12-3 15-4 3-10 0-15 2-5 2-9 8-14 8s-9-6-14-8c-5-2-11 1-15-2-4-3-1-10-3-15-2-5-8-8-9-13-1-5 5-9 7-14 2-5-1-11 2-15 3-4 10-1 15-3 5-1 8-7 13-7Z"/>
+      <circle class="pta-medal-face" cx="56" cy="47" r="22"/><path class="pta-stitch" d="M40 48q2-14 16-16 14 2 16 16-2 14-16 16-14-2-16-16Z"/>`,
+    record: `<path class="pta-record-card" d="M19 18h74q6 0 6 6v56q0 6-6 6H19q-6 0-6-6V24q0-6 6-6Z"/>
+      <path class="pta-gridline" d="M27 67h58M27 53h58M27 39h58"/>
+      <path class="pta-line" d="m29 65 15-13 12 5 16-20 12 6"/><circle class="pta-node" cx="29" cy="65" r="3"/><circle class="pta-node-alt" cx="44" cy="52" r="3"/><circle class="pta-node" cx="56" cy="57" r="3"/><circle class="pta-node-alt" cx="72" cy="37" r="3"/>
+      <path class="pta-line pta-detail" d="M69 37h7v7"/><path class="pta-stand" d="M47 87v7m18-7v7m-25 1h32"/>`,
+    emptyBoard: `<path class="pta-empty-sheet" d="M28 21h44l13 13v37q0 6-6 6H28q-6 0-6-6V27q0-6 6-6Z"/>
+      <path class="pta-fold" d="M72 21v13h13"/><path class="pta-line" d="M36 45h31m-31 10h23"/>
+      <path class="pta-line pta-dash" d="M44 65h15"/><circle class="pta-node" cx="78" cy="73" r="7"/><path class="pta-check" d="m75 73 2 2 4-5"/>`,
+    emptyBadges: `<path class="pta-medal-empty" d="M56 17c5 0 8 5 13 7 4 2 11-1 14 3 3 4 0 9 2 14 2 5 7 8 7 13s-5 8-7 13c-2 5 1 10-2 14-3 4-10 1-14 3-5 2-8 7-13 7s-8-5-13-7c-4-2-11 1-14-3-3-4 0-9-2-14-2-5-7-8-7-13s5-8 7-13c2-5-1-10 2-14 3-4 10-1 14-3 5-2 8-7 13-7Z"/>
+      <circle class="pta-medal-face" cx="56" cy="54" r="22"/><path class="pta-line pta-dash" d="M46 54h20m-10-10v20"/>
+      <path class="pta-ribbon" d="m39 84-4 20 21-12 21 12-4-20"/>`,
+    emptyRecords: `<path class="pta-empty-chart" d="M25 19h58q6 0 6 6v48q0 6-6 6H25q-6 0-6-6V25q0-6 6-6Z"/>
+      <path class="pta-gridline" d="M29 61h50M29 47h50M29 33h50"/><path class="pta-line pta-dash" d="M32 61 45 51l11 5 14-17"/>
+      <circle class="pta-node-soft" cx="71" cy="39" r="5"/><path class="pta-stand" d="M47 79v8m14-8v8m-23 1h32"/>
+      <path class="pta-dot" d="m82 17 2.2 4.5 5 .8-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.8 2.2-4.5Z"/>`,
+  });
+  const ptgArtworkSvg = (kind, detail = "") => {
+    const safeKind = Object.prototype.hasOwnProperty.call(PTG_ARTWORK, kind) ? kind : "emptyBoard";
+    const safeClass = safeKind.replace(/[^a-z0-9-]/gi, "");
+    const glyph = typeof detail === "string" ? ICONS[detail] : "";
+    const glyphMarkup = glyph
+      ? `<g class="pta-glyph" transform="translate(44 35) scale(1)">${glyph}</g>` : "";
+    return `<svg class="ptg-artwork ptg-artwork-${safeClass}" viewBox="0 0 112 112" aria-hidden="true" focusable="false">${PTG_ARTWORK[safeKind]}${glyphMarkup}</svg>`;
+  };
+  window.PTGArtworkSvg = ptgArtworkSvg;
   window.PTGTheme = {
     themes: PTG_THEMES.map(theme => ({ ...theme })),
     aliases: { ...PTG_THEME_ALIASES },
@@ -639,7 +684,7 @@
           </div>
           <div class="access-field">
             <label for="in-pass" style="${labelCss}">رمز عبور</label>
-            <input id="in-pass" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required aria-describedby="in-pass-hint in-pass-error" aria-invalid="false" style="${inputCss}" dir="ltr">
+            <input id="in-pass" name="password" type="password" autocomplete="current-password" placeholder="رمز عبور حساب" required aria-describedby="in-pass-hint in-pass-error" aria-invalid="false" style="${inputCss}" dir="ltr">
             <small id="in-pass-hint" class="access-field-hint">رمز حساب خود را وارد کن.</small>
             <small id="in-pass-error" class="access-field-error" hidden></small>
           </div>
@@ -751,10 +796,12 @@
     const syncAccessSubmitButtons = (forceSignupErrors = false) => {
       const credentials = readLoginCredentials(loginForm);
       const browserCredentialAutofill = browserAutofilled(credentials.usernameInput) || browserAutofilled(credentials.passwordInput);
-      // Some managers expose the autofill state on only one control; keep the submit tappable,
-      // then re-read both native values before any request is sent.
       const credentialsReady = (!!credentials.username.trim() && !!credentials.password) || browserCredentialAutofill;
-      loginSubmit.disabled = loginState.pending || !credentialsReady;
+      // Keep the empty state actionable too: some password providers write only at submit time
+      // and never expose a value or emit a DOM event. Submission re-reads native values before
+      // it reaches the API; the loading state still locks duplicate requests.
+      loginSubmit.dataset.state = loginState.pending ? "pending" : credentialsReady ? "ready" : "empty";
+      loginSubmit.disabled = loginState.pending;
       const signupData = collectSignup();
       const errors = signupFieldErrors(signupData);
       signupSubmit.disabled = validateSignup(signupData) !== null;
@@ -813,8 +860,6 @@
           if (signupPass) signupPass.value = "";
         };
         clearSignupCredentials();
-        requestAnimationFrame(clearSignupCredentials);
-        window.setTimeout(clearSignupCredentials, 120);
       }
       showTab("signup");
     };
@@ -833,8 +878,30 @@
       syncLoginFormState();
       syncAccessSubmitButtons();
     };
+    let nativeCredentialRequest = null;
+    const requestNativeCredential = () => {
+      const manager = navigator.credentials;
+      if (!window.isSecureContext || typeof manager?.get !== "function"
+        || typeof window.PasswordCredential !== "function") return Promise.resolve(null);
+      if (nativeCredentialRequest) return nativeCredentialRequest;
+      nativeCredentialRequest = Promise.resolve()
+        .then(() => manager.get({ password: true, mediation: "silent" }))
+        .then((credential) => {
+          if (!el.isConnected || credential?.type !== "password") return null;
+          const current = readLoginCredentials(loginForm);
+          const nativeSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+          if (!current.username.trim() && credential.id) nativeSetter?.call(current.usernameInput, String(credential.id));
+          if (!current.password && credential.password) nativeSetter?.call(current.passwordInput, String(credential.password));
+          syncAutofilledLogin();
+          return readLoginCredentials(loginForm);
+        })
+        .catch(() => null)
+        .finally(() => { nativeCredentialRequest = null; });
+      return nativeCredentialRequest;
+    };
     el._ptgAutofillSync = syncAutofilledLogin;
-    requestAnimationFrame(syncAutofilledLogin);
+    el._ptgNativeCredentialSync = requestNativeCredential;
+    requestAnimationFrame(() => { syncAutofilledLogin(); requestNativeCredential(); });
     window.setTimeout(syncAutofilledLogin, 40);
     window.addEventListener("pageshow", syncAutofilledLogin);
     window.addEventListener("popstate", syncAutofilledLogin);
@@ -985,15 +1052,25 @@
         };
         try {
           captureLoginValues();
-          // Some password managers update autofilled controls without dispatching
-          // input/change. Re-read the actual form controls on the next paint.
-          await new Promise((resolve) => requestAnimationFrame(resolve));
+          // A few browser stores do not expose a silent credential until a form
+          // submission starts. Query the native credential store where supported,
+          // then sample the real controls for a short, bounded window without
+          // stealing focus or asking the user to touch either field.
+          await Promise.race([
+            el._ptgNativeCredentialSync?.() || Promise.resolve(null),
+            new Promise((resolve) => window.setTimeout(resolve, 350)),
+          ]);
+          for (let frame = 0; frame < 8 && !(LOGIN_FORM_STATE.username.trim() && LOGIN_FORM_STATE.password); frame += 1) {
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+            if (!el.isConnected) return;
+            captureLoginValues();
+          }
           if (!el.isConnected) return;
           captureLoginValues();
           const username = LOGIN_FORM_STATE.username.trim();
           const password = LOGIN_FORM_STATE.password;
           if (!username || !password) {
-            fieldError("نام کاربری و رمز را بنویس");
+            fieldError("نام کاربری و رمز عبور در دسترس نیست؛ اطلاعات را بررسی و دوباره تلاش کن.");
             releaseSubmit();
             return;
           }
@@ -1393,6 +1470,7 @@
     window.PTGClearProfileThemeSync?.();
     setup.querySelector(".member-page")?.remove();
     setup.querySelector(":scope > .ptg-site-footer")?.setAttribute("hidden", "");
+    setup.querySelector(":scope > .lobby-nav")?.setAttribute("hidden", "");
     setup.classList.add("lobby-active");
     setup.querySelector(".lobby-main").hidden = true;
     const page = document.createElement("main");
@@ -1411,6 +1489,7 @@
     document.querySelector(".member-page")?.remove();
     const setup = document.getElementById("scr-setup");
     setup.classList.add("lobby-active");
+    setup.querySelector(":scope > .lobby-nav")?.removeAttribute("hidden");
     setup.querySelector(".lobby-main").hidden = false;
     setup.querySelector(":scope > .ptg-site-footer")?.removeAttribute("hidden");
     fetchActive().then(paintActiveCard);
@@ -1432,7 +1511,7 @@
     if (!rows?.length) {
       const empty = document.createElement("div");
       empty.className = rows ? "rank-empty" : "rank-empty rank-error";
-      empty.innerHTML = `<span class="rank-empty-icon" aria-hidden="true">${lobbyEmblemSvg("board", "empty")}</span>
+      empty.innerHTML = `<span class="rank-empty-icon" aria-hidden="true">${ptgArtworkSvg("emptyBoard")}</span>
         <span class="rank-empty-kicker">جدول افتخار</span>
         <h2>${rows ? "هنوز نتیجه‌ای برای این مرحله ثبت نشده است" : "دریافت رتبه‌ها ممکن نشد"}</h2>
         <p>${rows ? "پس از ثبت نخستین بازی، رتبه‌ها و امتیازها در این بخش نمایش داده می‌شوند." : "اتصال را بررسی کن و دوباره تلاش کن."}</p>`;
@@ -1806,7 +1885,7 @@
     setup.closest(".wrap")?.classList.add("lobby-layout");
     const board = document.getElementById("btn-board-top");
     board.className = "lobby-action";
-    board.innerHTML = `<span class="lobby-board-emblem" aria-hidden="true">${lobbyEmblemSvg("board", "leaderboard")}</span><span class="board-wide">جدول افتخار</span><span class="board-short">رتبه‌ها</span>`;
+    board.innerHTML = `<span class="lobby-board-emblem" aria-hidden="true">${ptgArtworkSvg("leaderboard")}</span><span class="board-wide">جدول افتخار</span><span class="board-short">رتبه‌ها</span>`;
     const nav = document.createElement("nav");
     nav.className = "lobby-nav";
     nav.setAttribute("aria-label", "ناوبری اصلی");
@@ -1817,7 +1896,7 @@
       <button id="btn-feedback" class="lobby-action" type="button" title="ارسال بازخورد" aria-label="ارسال بازخورد">
         ${ptgIcon("feedback")}<span>بازخورد</span></button>`;
     board.className = "lobby-action";
-    board.innerHTML = `<span class="lobby-board-emblem" aria-hidden="true">${lobbyEmblemSvg("board", "leaderboard")}</span><span class="board-wide">جدول افتخار</span><span class="board-short">رتبه‌ها</span>`;
+    board.innerHTML = `<span class="lobby-board-emblem" aria-hidden="true">${ptgArtworkSvg("leaderboard")}</span><span class="board-wide">جدول افتخار</span><span class="board-short">رتبه‌ها</span>`;
     board.title = "جدول افتخار";
     board.setAttribute("aria-label", "جدول افتخار");
     board.onclick = refreshBoard;
@@ -1862,7 +1941,7 @@
       <section id="today-card" class="is-loading" aria-labelledby="act-mode" aria-busy="true">
         <div class="lobby-mascot" aria-hidden="true">${robotSvg("ptg-robot-lobby")}</div>
         <div class="lobby-details">
-        <div class="lobby-state"><span class="lobby-state-emblem" aria-hidden="true">${lobbyEmblemSvg("award", "contest")}</span><span id="act-stage"></span><span id="act-open" role="status">در حال دریافت مرحله…</span></div>
+        <div class="lobby-state"><span class="lobby-state-emblem" aria-hidden="true">${ptgArtworkSvg("contest")}</span><span id="act-stage"></span><span id="act-open" role="status">در حال دریافت مرحله…</span></div>
         <h2 id="act-mode"></h2>
         <div id="act-games" class="lobby-games" aria-label="بازی‌های مسابقه"></div>
         <div class="lobby-facts">
@@ -1876,13 +1955,13 @@
       </section>
       <div class="lobby-side-cards">
         <section class="learning-preview practice-preview" aria-labelledby="free-play-title-card">
-          <div class="learning-icon" aria-hidden="true">${lobbyEmblemSvg("gamepad", "free-play")}</div>
+          <div class="learning-icon" aria-hidden="true">${ptgArtworkSvg("freePlay")}</div>
           <div class="learning-copy"><span class="learning-kicker">تمرین بدون رتبه</span><h2 id="free-play-title-card">بازی آزاد</h2>
             <p>بازی‌های الگوریتمی و محاسباتی را بدون زمان مسابقه تمرین کن؛ امتیاز تمرین از جدول جداست.</p></div>
           <button id="btn-open-free-play" class="practice-action" type="button">انتخاب بازی</button>
         </section>
         <section class="learning-preview learning-coming-soon" aria-labelledby="learning-coming-title">
-          <div class="learning-icon" aria-hidden="true">${lobbyEmblemSvg("book", "learning")}</div>
+          <div class="learning-icon" aria-hidden="true">${ptgArtworkSvg("learning")}</div>
           <div class="learning-copy"><span class="learning-kicker">مسیرهای آموزشی</span><h2 id="learning-coming-title">یادگیری</h2>
             <p>درس‌های کوتاه و تمرین‌های مرحله‌به‌مرحله برای ساختن مهارت‌های تازه در راه‌اند.</p></div>
           <span class="learning-soon">به‌زودی</span>
@@ -2770,8 +2849,8 @@
       practiceList.innerHTML = playedRecords.map(([mode, name]) => {
         const record = practiceRecords[mode];
         const line = `${Number(record.plays || 0).toLocaleString("fa-IR")} تمرین · رکورد شخصی ${Number(record.best_score || 0).toLocaleString("fa-IR")} امتیاز${record.best_win ? ` · بهترین برد ${Number(record.best_win).toLocaleString("fa-IR")}` : ""}`;
-        return `<div class="pf-practice-record"><b>${esc(name)}</b><span>${esc(line)}</span></div>`;
-      }).join("") || `<div class="pf-empty-state pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${window.PTGLobbyEmblemSvg("gamepad", "free-play")}</span><div class="pf-empty-copy"><b>هنوز رکورد تمرینی نداری</b><span>پس از انجام بازی آزاد، بهترین نتیجه‌هایت در این بخش نمایش داده می‌شوند.</span></div></div>`;
+        return `<div class="pf-practice-record"><span class="pf-record-art" aria-hidden="true">${window.PTGArtworkSvg("record", GAME_BADGE_ICONS[mode] || "code")}</span><span class="pf-record-copy"><b>${esc(name)}</b><span>${esc(line)}</span></span></div>`;
+      }).join("") || `<div class="pf-empty-state pf-empty-records"><span class="pf-empty-mascot" aria-hidden="true">${window.PTGArtworkSvg("emptyRecords")}</span><div class="pf-empty-copy"><b>هنوز رکورد تمرینی نداری</b><span>پس از انجام بازی آزاد، بهترین نتیجه‌هایت در این بخش نمایش داده می‌شوند.</span></div></div>`;
     }
 
     // Only earned, admin-activated game badges are returned by the server.
@@ -2800,12 +2879,12 @@
       if (row.flawless) medals.push(`<span class="pf-medal flawless" title="یک برد را بدون هیچ اشتباهی تمام کردی.">${window.PTGIcon("brain")} بی‌خطا</span>`);
       const detail = `${faNumber(row.best_score)} امتیاز برتر · ${faNumber(row.wins)} برد`;
       return `<div class="pf-badge ${bg.key}" title="${esc(bg.label)}">
-        <span class="pf-b-ico">${window.PTGLobbyEmblemSvg(GAME_BADGE_ICONS[mode] || "code", "badge")}</span>
+        <span class="pf-b-ico">${window.PTGArtworkSvg("badge", GAME_BADGE_ICONS[mode] || "code")}</span>
         <span class="pf-b-nm">${esc(nm)}</span>
         <span class="pf-b-sc">${esc(detail)}</span>
         ${medals.length ? `<span class="pf-medals">${medals.join("")}</span>` : ""}
       </div>`;
-    }).join("") : `<div class="pf-empty-state pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${window.PTGLobbyEmblemSvg("award", "empty")}</span><div class="pf-empty-copy"><b>هنوز نشانی نگرفته‌ای</b><span>پس از نخستین برد معتبر، دستاوردها و نشان‌ها در این بخش نمایش داده می‌شوند.</span></div></div>`;
+    }).join("") : `<div class="pf-empty-state pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${window.PTGArtworkSvg("emptyBadges")}</span><div class="pf-empty-copy"><b>هنوز نشانی نگرفته‌ای</b><span>پس از نخستین برد معتبر، دستاوردها و نشان‌ها در این بخش نمایش داده می‌شوند.</span></div></div>`;
 
     const earnedRewards = Array.isArray(d.rewards) ? d.rewards : [];
     const rewardSection = el.querySelector("#pf-rewards-section");
@@ -2993,7 +3072,14 @@
       return button;
     };
     avrow.append(avatarChoice("", "حروف نام", true), ...AVATARS.map(([value, label]) => avatarChoice(value, label)));
-    el.querySelector("#pf-avatar-count").textContent = `· ${avrow.querySelectorAll(".pf-av-opt").length.toLocaleString("fa-IR")} گزینه`;
+    const avatarOptionCount = avrow.querySelectorAll(".pf-av-opt").length;
+    const chooseAvatarColumns = (preference) => preference.find(columns => avatarOptionCount % columns !== 1)
+      || Math.min(avatarOptionCount, 2);
+    const mobileAvatarColumns = chooseAvatarColumns([3, 4, 2]);
+    const desktopAvatarColumns = chooseAvatarColumns([7, 6, 5, 4]);
+    avrow.style.setProperty("--pf-avatar-columns-mobile", String(mobileAvatarColumns));
+    avrow.style.setProperty("--pf-avatar-columns-desktop", String(desktopAvatarColumns));
+    el.querySelector("#pf-avatar-count").textContent = `· ${avatarOptionCount.toLocaleString("fa-IR")} گزینه`;
     const setAvatarStatus = (message, error = false) => {
       avatarStatus.textContent = message;
       avatarStatus.classList.toggle("is-error", error);

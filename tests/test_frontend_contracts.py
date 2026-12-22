@@ -69,7 +69,8 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('input.matches(":-webkit-autofill")', login_sheet)
         self.assertIn("const browserCredentialAutofill = browserAutofilled(credentials.usernameInput) || browserAutofilled(credentials.passwordInput);", login_sheet)
         self.assertIn("const credentialsReady = (!!credentials.username.trim() && !!credentials.password) || browserCredentialAutofill;", login_sheet)
-        self.assertIn("loginSubmit.disabled = loginState.pending || !credentialsReady", login_sheet)
+        self.assertIn('loginSubmit.dataset.state = loginState.pending ? "pending" : credentialsReady ? "ready" : "empty";', login_sheet)
+        self.assertIn("loginSubmit.disabled = loginState.pending;", login_sheet)
         self.assertIn("const syncAutofilledLogin = () => {", login_sheet)
         self.assertIn("syncLoginFormState();\n      syncAccessSubmitButtons();", login_sheet)
         self.assertIn("syncAutofilledLogin();\n\n    // قدرت رمز", login_sheet)
@@ -83,12 +84,28 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("await new Promise((resolve) => requestAnimationFrame(resolve));", ONLINE)
         self.assertNotIn("autofillPolls", login_sheet)
 
+    def test_login_keeps_silent_saved_credentials_actionable_and_retries_native_reads(self):
+        login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
+        ask_login = ONLINE[ONLINE.index("function askLogin() {"):ONLINE.index("function showAdminShellError")]
+        self.assertIn('manager.get({ password: true, mediation: "silent" })', login_sheet)
+        self.assertIn("window.PasswordCredential", login_sheet)
+        self.assertIn("loginSubmit.disabled = loginState.pending;", login_sheet)
+        self.assertIn('loginSubmit.dataset.state = loginState.pending ? "pending" : credentialsReady ? "ready" : "empty";', login_sheet)
+        self.assertIn("for (let frame = 0; frame < 8", ask_login)
+        self.assertIn("Promise.race([", ask_login)
+        self.assertIn('fieldError("نام کاربری و رمز عبور در دسترس نیست؛ اطلاعات را بررسی و دوباره تلاش کن.")', ask_login)
+        design = (ROOT / "src/design-pass.css").read_text(encoding="utf-8")
+        self.assertIn('#pane-login button[type="submit"][data-state="empty"]', design)
+        self.assertIn('#pane-login button[type="submit"][data-state="ready"]', design)
+        self.assertIn('#pane-login button[type="submit"][aria-busy="true"]', design)
+
     def test_login_submit_shares_autofill_reader_and_has_visible_guarded_outcomes(self):
         login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
         ask_login = ONLINE[ONLINE.index("function askLogin() {"):ONLINE.index("function showAdminShellError")]
         self.assertIn("el._ptgReadLoginCredentials = readLoginCredentials;", login_sheet)
         self.assertIn("el._ptgLoginState = loginState;", login_sheet)
-        self.assertIn("loginSubmit.disabled = loginState.pending || !credentialsReady;", login_sheet)
+        self.assertIn("loginSubmit.disabled = loginState.pending;", login_sheet)
+        self.assertIn("el._ptgNativeCredentialSync?.()", ask_login)
         self.assertIn("el._ptgReadLoginCredentials(form)", ask_login)
         self.assertIn("if (el._ptgLoginState.pending) return;", ask_login)
         self.assertIn('btn.setAttribute("aria-busy", "true")', ask_login)
@@ -140,6 +157,14 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("place-items: center;", eye_css)
         self.assertNotIn("transform: translateY(-50%)", eye_css)
 
+    def test_signup_first_open_clears_browser_injected_values_without_erasing_typing(self):
+        login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
+        self.assertIn("clearSignupCredentials();", login_sheet)
+        self.assertNotIn("requestAnimationFrame(clearSignupCredentials)", login_sheet)
+        self.assertNotIn("setTimeout(clearSignupCredentials", login_sheet)
+        self.assertIn('signupForm.addEventListener("input", (event) => {', login_sheet)
+        self.assertIn("signupSubmit.disabled = validateSignup(signupData) !== null;", login_sheet)
+
     def test_other_major_ui_is_conditional_required_and_sent_to_the_server(self):
         self.assertIn('id="su-other-major-wrap"', ONLINE)
         self.assertIn('id="pf-other-major-wrap"', ONLINE)
@@ -174,6 +199,8 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("hasStoredPreference: hasStoredThemePreference", ONLINE)
         self.assertIn("window.PTGTheme?.hasStoredPreference?.()", ONLINE)
         self.assertIn('id="ptg-appearance-style"', BUILD)
+        self.assertIn('design_pass_css = (SRC / "design-pass.css")', BUILD)
+        self.assertIn("{design_pass_css}", BUILD)
         self.assertIn('html[data-ptg-appearance="light"]', appearance)
         self.assertIn('html[data-ptg-appearance="dark"]', appearance)
         self.assertIn('localStorage.getItem("ptg.theme")', ADMIN_API)
@@ -320,15 +347,27 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('<linearGradient id="${id}-shell"', ONLINE)
         self.assertIn('class="ptg-emblem-inner-line"', ONLINE)
         self.assertIn('class="ptg-emblem-ornament"', ONLINE)
-        self.assertIn('lobbyEmblemSvg("gamepad", "free-play")', ONLINE)
-        self.assertIn('lobbyEmblemSvg("book", "learning")', ONLINE)
-        self.assertIn('lobbyEmblemSvg("award", "contest")', ONLINE)
-        self.assertIn('lobbyEmblemSvg("board", "empty")', ONLINE)
-        self.assertIn('window.PTGLobbyEmblemSvg("award", "empty")', ONLINE)
-        self.assertIn('window.PTGLobbyEmblemSvg("gamepad", "free-play")', ONLINE)
+        self.assertIn("const PTG_ARTWORK = Object.freeze({", ONLINE)
+        for art in ('contest: `', 'freePlay: `', 'learning: `', 'leaderboard: `', 'badge: `', 'record: `', 'emptyBoard: `', 'emptyBadges: `', 'emptyRecords: `'):
+            self.assertIn(art, ONLINE)
+        self.assertIn('ptgArtworkSvg("contest")', ONLINE)
+        self.assertIn('ptgArtworkSvg("freePlay")', ONLINE)
+        self.assertIn('ptgArtworkSvg("learning")', ONLINE)
+        self.assertIn('ptgArtworkSvg("leaderboard")', ONLINE)
+        self.assertIn('ptgArtworkSvg("emptyBoard")', ONLINE)
+        self.assertIn('window.PTGArtworkSvg("record", GAME_BADGE_ICONS[mode] || "code")', ONLINE)
+        self.assertIn('window.PTGArtworkSvg("badge", GAME_BADGE_ICONS[mode] || "code")', ONLINE)
+        self.assertIn('window.PTGArtworkSvg("emptyRecords")', ONLINE)
+        self.assertIn('window.PTGArtworkSvg("emptyBadges")', ONLINE)
         self.assertIn("window.PTGLobbyEmblemSvg = lobbyEmblemSvg;", ONLINE)
-        self.assertIn("window.PTGLobbyEmblemSvg(GAME_BADGE_ICONS[mode] || \"code\", \"badge\")", ONLINE)
+        self.assertNotIn("window.PTGLobbyEmblemSvg(", ONLINE)
         self.assertIn("--ptg-ui-accent-soft", appearance)
+        design = (ROOT / "src/design-pass.css").read_text(encoding="utf-8")
+        self.assertIn(".ptg-artwork .pta-node", design)
+        self.assertIn("#scr-setup.lobby-active .lobby-side-cards", design)
+        self.assertIn("--pf-avatar-columns-mobile", design)
+        self.assertIn("grid-template-columns: repeat(var(--pf-avatar-columns-mobile, 3)", design)
+        self.assertIn("flex: 1 0 auto;", design)
         self.assertIn("position: fixed;", appearance)
         self.assertIn("animation: none !important;", appearance)
         self.assertIn("mask-image: url(\"data:image/svg+xml", appearance)
