@@ -1,82 +1,4 @@
-/*
- * Shared appearance system.
- * This preference is intentionally separate from the per-player game palette
- * (body[data-ptg-theme]), so a player can change day/night without changing
- * their saved game colors.
- */
-html[data-ptg-appearance="light"] {
-  color-scheme: light;
-  --ptg-ui-bg: #f3f5f7;
-  --ptg-ui-bg-soft: #edf1f5;
-  --ptg-ui-surface: #ffffff;
-  --ptg-ui-surface-2: #f8fafc;
-  --ptg-ui-ink: #202b36;
-  --ptg-ui-muted: #5d6b79;
-  --ptg-ui-subtle: #74818e;
-  --ptg-ui-border: #d8e0e8;
-  --ptg-ui-border-strong: #bdc9d5;
-  --ptg-ui-accent: #345d82;
-  --ptg-ui-on-accent: #ffffff;
-  --ptg-ui-accent-strong: #284b6a;
-  --ptg-ui-accent-soft: #e8eff5;
-  --ptg-ui-focus: #3d709a;
-  --ptg-ui-success: #237457;
-  --ptg-ui-success-soft: #eaf5ef;
-  --ptg-ui-danger: #a63b4b;
-  --ptg-ui-danger-soft: #fbf0f1;
-  --ptg-ui-warn: #89611e;
-  --ptg-ui-warn-soft: #fbf5e8;
-  --ptg-ui-overlay: rgba(24, 36, 49, .48);
-  --ptg-ui-shadow: 0 12px 32px rgba(30, 45, 60, .08);
-  --bg: var(--ptg-ui-bg);
-  --panel: var(--ptg-ui-surface);
-  --panel2: var(--ptg-ui-surface-2);
-  --line: var(--ptg-ui-border);
-  --txt: var(--ptg-ui-ink);
-  --muted: var(--ptg-ui-muted);
-  --green: var(--ptg-ui-accent);
-  --green-d: var(--ptg-ui-accent-strong);
-  --blue: var(--ptg-ui-accent);
-  --violet: var(--ptg-ui-accent);
-  --amber: var(--ptg-ui-warn);
-}
-html[data-ptg-appearance="dark"] {
-  color-scheme: dark;
-  --ptg-ui-bg: #111820;
-  --ptg-ui-bg-soft: #17212b;
-  --ptg-ui-surface: #1b2631;
-  --ptg-ui-surface-2: #202d39;
-  --ptg-ui-ink: #e8edf2;
-  --ptg-ui-muted: #b2bec9;
-  --ptg-ui-subtle: #93a2af;
-  --ptg-ui-border: #354451;
-  --ptg-ui-border-strong: #4a5b69;
-  --ptg-ui-accent: #a6c2da;
-  --ptg-ui-on-accent: #15222c;
-  --ptg-ui-accent-strong: #c5d9e8;
-  --ptg-ui-accent-soft: #263746;
-  --ptg-ui-focus: #a8d4f2;
-  --ptg-ui-success: #82c6a8;
-  --ptg-ui-success-soft: #20382f;
-  --ptg-ui-danger: #ee9ba5;
-  --ptg-ui-danger-soft: #40282d;
-  --ptg-ui-warn: #e5c17d;
-  --ptg-ui-warn-soft: #3b3324;
-  --ptg-ui-overlay: rgba(0, 0, 0, .64);
-  --ptg-ui-shadow: 0 12px 32px rgba(0, 0, 0, .25);
-  --bg: var(--ptg-ui-bg);
-  --panel: var(--ptg-ui-surface);
-  --panel2: var(--ptg-ui-surface-2);
-  --line: var(--ptg-ui-border);
-  --txt: var(--ptg-ui-ink);
-  --muted: var(--ptg-ui-muted);
-  --green: var(--ptg-ui-accent);
-  --green-d: var(--ptg-ui-accent-strong);
-  --blue: var(--ptg-ui-accent);
-  --violet: var(--ptg-ui-accent);
-  --amber: var(--ptg-ui-warn);
-}
-
+/* Palette tokens and compatibility aliases are supplied by src/theme.css. */
 html[data-ptg-appearance] {
   min-height: 100%;
   background: var(--ptg-ui-bg);
@@ -88,44 +10,6 @@ html[data-ptg-appearance] body {
 html[data-ptg-appearance] body :focus-visible {
   outline: 2px solid var(--ptg-ui-focus) !important;
   outline-offset: 3px;
-}
-
-/* A compact, explicitly labelled switch used across player and admin pages. */
-.ptg-appearance-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-width: 82px;
-  min-height: 40px;
-  padding: 6px 10px;
-  border: 1px solid var(--ptg-ui-border);
-  border-radius: 10px;
-  background: var(--ptg-ui-surface);
-  color: var(--ptg-ui-ink);
-  font: 700 .76rem/1.2 var(--f-body, inherit);
-  white-space: nowrap;
-  cursor: pointer;
-  box-shadow: none;
-  transition: border-color .14s ease, background-color .14s ease, color .14s ease;
-  touch-action: manipulation;
-}
-.ptg-appearance-toggle:hover {
-  border-color: var(--ptg-ui-border-strong);
-  background: var(--ptg-ui-bg-soft);
-}
-.ptg-appearance-toggle[aria-checked="true"] {
-  border-color: var(--ptg-ui-accent);
-}
-.ptg-appearance-toggle svg {
-  width: 17px;
-  height: 17px;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 /* Consistent touch-sized password visibility control. */
@@ -169,6 +53,29 @@ html[data-ptg-appearance] body :focus-visible {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* Keep the shared theme picker compact inside legacy form-control rules on mobile. */
+html[data-ptg-appearance] body #ov-login .ptg-theme-picker select,
+html[data-ptg-appearance] body #scr-setup .ptg-theme-picker select {
+  width: 150px !important;
+  min-height: 30px !important;
+  padding: 4px 6px 4px 23px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  appearance: none !important;
+  background: transparent !important;
+  color: var(--ptg-ui-ink) !important;
+  font: 700 .7rem/1.3 var(--f-body, inherit) !important;
+  box-shadow: none !important;
+}
+@media (max-width: 390px) {
+  html[data-ptg-appearance] body #ov-login .ptg-theme-picker select,
+  html[data-ptg-appearance] body #scr-setup .ptg-theme-picker select {
+    width: 150px !important;
+    min-height: 28px !important;
+    font-size: .66rem !important;
+  }
 }
 
 /* ------------------------------ Home ------------------------------ */
@@ -237,13 +144,6 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-zone {
   color: var(--ptg-ui-subtle);
   font-size: .65rem;
   font-weight: 700;
-}
-html[data-ptg-appearance] body #scr-setup.lobby-active #ptg-tehran-clock .ptg-appearance-toggle {
-  min-width: 70px;
-  min-height: 38px;
-  margin-inline-start: 2px;
-  padding: 5px 8px;
-  background: var(--ptg-ui-bg-soft);
 }
 html[data-ptg-appearance] body #scr-setup.lobby-active #btn-profile,
 html[data-ptg-appearance] body #scr-setup.lobby-active #btn-board-top,
@@ -439,11 +339,11 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-game-chip {
   font-size: .74rem;
 }
 html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-game-chip.done {
-  border-color: #b8d8c7;
+  border-color: var(--ptg-ui-success);
   background: var(--ptg-ui-success-soft);
   color: var(--ptg-ui-success);
 }
-html[data-ptg-appearance="dark"] body #scr-setup.lobby-active .lobby-game-chip.done { border-color: #466c5a; }
+
 html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-facts { gap: 8px; margin-top: 16px; }
 html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-facts span {
   min-height: 38px;
@@ -481,12 +381,12 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #btn-play-now {
   border: 1px solid var(--ptg-ui-accent);
   border-radius: 9px;
   background: var(--ptg-ui-accent);
-  color: #fff;
+  color: var(--ptg-ui-on-accent);
   font: 700 1rem var(--f-body, inherit);
   box-shadow: none;
   transition: background-color .14s ease, border-color .14s ease;
 }
-html[data-ptg-appearance="dark"] body #scr-setup.lobby-active #btn-play-now { color: #15222c; }
+
 html[data-ptg-appearance] body #scr-setup.lobby-active #btn-play-now::before { content: none !important; }
 html[data-ptg-appearance] body #scr-setup.lobby-active #btn-play-now:enabled:hover {
   transform: none;
@@ -652,6 +552,9 @@ html[data-ptg-appearance] body #scr-setup .rank-retry {
   cursor: pointer;
 }
 html[data-ptg-appearance] body #scr-setup .rank-retry:hover { background: var(--ptg-ui-bg-soft); }
+html[data-ptg-appearance] body #scr-setup > .lobby-nav[hidden] {
+  display: none !important;
+}
 html[data-ptg-appearance] body #scr-setup .member-page {
   width: min(780px, 100%);
   margin: 0 auto;
@@ -814,20 +717,6 @@ html[data-ptg-appearance] body #ov-profile .pf-edit summary {
   color: var(--ptg-ui-ink);
   font-family: var(--f-body, inherit);
 }
-html[data-ptg-appearance] body #ov-profile .pf-theme-field {
-  min-width: 0;
-  margin: 14px 0;
-  padding: 14px;
-  border: 1px solid var(--ptg-ui-border);
-  border-radius: 12px;
-  background: var(--ptg-ui-surface-2);
-}
-html[data-ptg-appearance] body #ov-profile .pf-theme-field legend {
-  padding: 0 6px;
-  color: var(--ptg-ui-ink);
-  font-size: .88rem;
-  font-weight: 800;
-}
 html[data-ptg-appearance] body #ov-profile .pf-field-hint,
 html[data-ptg-appearance] body #ov-profile .pf-muted,
 html[data-ptg-appearance] body #ov-profile .pf-badge-help {
@@ -835,32 +724,6 @@ html[data-ptg-appearance] body #ov-profile .pf-badge-help {
   font-size: .75rem;
   line-height: 1.75;
 }
-html[data-ptg-appearance] body #ov-profile .pf-theme-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-  gap: 8px;
-}
-html[data-ptg-appearance] body #ov-profile .pf-theme-opt {
-  min-height: 58px;
-  padding: 8px 10px;
-  border: 1px solid var(--ptg-ui-border);
-  border-radius: 9px;
-  background: var(--ptg-ui-surface);
-  color: var(--ptg-ui-ink);
-  box-shadow: none;
-  text-align: right;
-  transition: border-color .14s ease, background-color .14s ease;
-}
-html[data-ptg-appearance] body #ov-profile .pf-theme-opt:hover,
-html[data-ptg-appearance] body #ov-profile .pf-theme-opt[aria-pressed="true"] {
-  border-color: var(--ptg-ui-accent);
-  background: var(--ptg-ui-accent-soft);
-  box-shadow: none;
-  transform: none;
-}
-html[data-ptg-appearance] body #ov-profile .pf-theme-copy b { color: var(--ptg-ui-ink); }
-html[data-ptg-appearance] body #ov-profile .pf-theme-copy small { color: var(--ptg-ui-muted); }
-html[data-ptg-appearance] body #ov-profile .pf-theme-preview { border-radius: 6px; box-shadow: none; }
 html[data-ptg-appearance] body #ov-profile .pf-avrow {
   grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
   max-height: 220px;
@@ -911,7 +774,6 @@ html[data-ptg-appearance] body #ov-profile .pf-edit summary {
   cursor: pointer;
 }
 html[data-ptg-appearance] body #ov-profile .pf-edit[hidden],
-html[data-ptg-appearance] body #ov-profile .pf-theme-field[hidden],
 html[data-ptg-appearance] body #ov-profile #pf-load-status[hidden],
 html[data-ptg-appearance] body #ov-profile #pf-practice-status[hidden],
 html[data-ptg-appearance] body #ov-profile #pf-practice-retry[hidden] { display: none !important; }
@@ -1090,17 +952,16 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
   background: var(--ptg-ui-bg-soft);
   color: var(--ptg-ui-muted);
 }
-html[data-ptg-appearance] body #ov-profile .pf-msg,
-html[data-ptg-appearance] body #ov-profile #pf-theme-status { color: var(--ptg-ui-accent-strong); }
+html[data-ptg-appearance] body #ov-profile .pf-msg { color: var(--ptg-ui-accent-strong); }
 html[data-ptg-appearance] body #ov-profile .btn:not(.ghost) {
   min-height: 44px;
   border: 1px solid var(--ptg-ui-accent);
   border-radius: 8px !important;
   background: var(--ptg-ui-accent) !important;
-  color: #fff !important;
+  color: var(--ptg-ui-on-accent) !important;
   box-shadow: none !important;
 }
-html[data-ptg-appearance="dark"] body #ov-profile .btn:not(.ghost) { color: #15222c !important; }
+
 html[data-ptg-appearance] body #ov-profile .btn.ghost {
   min-height: 44px;
   border: 1px solid var(--ptg-ui-border-strong) !important;
@@ -1276,10 +1137,6 @@ html[data-ptg-appearance] body #ov-login .access-toolbar {
   color: var(--ptg-ui-muted);
   font-size: .75rem;
 }
-html[data-ptg-appearance] body #ov-login .access-toolbar .ptg-appearance-toggle {
-  min-height: 38px;
-  padding: 5px 9px;
-}
 html[data-ptg-appearance] body #ov-login .access-signature {
   display: block;
   margin: 18px 0 0;
@@ -1321,12 +1178,12 @@ html[data-ptg-appearance] body #ov-login .access-form .btn {
   border: 1px solid var(--ptg-ui-accent) !important;
   border-radius: 8px !important;
   background: var(--ptg-ui-accent) !important;
-  color: #fff !important;
+  color: var(--ptg-ui-on-accent) !important;
   font: 700 .9rem var(--f-body, inherit) !important;
   text-shadow: none !important;
   box-shadow: none !important;
 }
-html[data-ptg-appearance="dark"] body #ov-login .access-form .btn { color: #15222c !important; }
+
 html[data-ptg-appearance] body #ov-login .access-form .btn.ghost {
   border-color: var(--ptg-ui-border-strong) !important;
   background: var(--ptg-ui-surface) !important;
@@ -1334,10 +1191,10 @@ html[data-ptg-appearance] body #ov-login .access-form .btn.ghost {
 }
 html[data-ptg-appearance] body #ov-login .access-form .btn[type="submit"] {
   background: var(--ptg-ui-accent) !important;
-  color: #fff !important;
+  color: var(--ptg-ui-on-accent) !important;
   box-shadow: none !important;
 }
-html[data-ptg-appearance="dark"] body #ov-login .access-form .btn[type="submit"] { color: #15222c !important; }
+
 html[data-ptg-appearance] body #ov-login #lg-err { color: var(--ptg-ui-danger) !important; }
 html[data-ptg-appearance] body #ov-login .pw-strength { background: var(--ptg-ui-border); }
 html[data-ptg-appearance] body #ov-login .pw-strength #pw-bar { background: var(--ptg-ui-accent); }
@@ -1402,10 +1259,10 @@ html[data-ptg-appearance] body #ov-feedback .feedback-submit {
   border: 1px solid var(--ptg-ui-accent);
   border-radius: 8px;
   background: var(--ptg-ui-accent);
-  color: #fff;
+  color: var(--ptg-ui-on-accent);
   box-shadow: none;
 }
-html[data-ptg-appearance="dark"] body #ov-feedback .feedback-submit { color: #15222c; }
+
 html[data-ptg-appearance] body #ov-feedback .feedback-submit:disabled {
   opacity: .58;
   cursor: not-allowed;
@@ -1413,11 +1270,6 @@ html[data-ptg-appearance] body #ov-feedback .feedback-submit:disabled {
 }
 html[data-ptg-appearance] body #ov-feedback .feedback-status.success { color: var(--ptg-ui-success); }
 html[data-ptg-appearance] body #ov-feedback .feedback-status.error { color: var(--ptg-ui-danger); }
-html[data-ptg-appearance] body #ov-feedback .feedback-sheet .ptg-appearance-toggle {
-  min-width: 70px;
-  min-height: 38px;
-  padding: 5px 8px;
-}
 
 /* --------------------------- Game and contest --------------------------- */
 html[data-ptg-appearance] body #scr-game {
@@ -1707,10 +1559,9 @@ html[data-ptg-appearance] body #ptg-quiz .q-button {
   border: 1px solid var(--ptg-ui-accent);
   border-radius: 8px;
   background: var(--ptg-ui-accent);
-  color: #fff;
+  color: var(--ptg-ui-on-accent);
   box-shadow: none;
 }
-html[data-ptg-appearance="dark"] body #ptg-quiz .q-button { color: #15222c; }
 html[data-ptg-appearance] body #ptg-quiz .q-button.secondary {
   border-color: var(--ptg-ui-border-strong);
   background: var(--ptg-ui-surface);
@@ -1869,7 +1720,6 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
   }
   html[data-ptg-appearance] body #ov-profile .pf-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-ptg-appearance] body #ov-profile .pf-2col { grid-template-columns: 1fr; }
-  html[data-ptg-appearance] body #ov-profile .pf-theme-grid { grid-template-columns: 1fr; }
   html[data-ptg-appearance] body #ov-profile .pf-badges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-ptg-appearance] body #ov-login { gap: 10px; padding: 12px; }
   html[data-ptg-appearance] body #ov-login .access-card {
@@ -1906,10 +1756,6 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
   html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock { gap: 5px; }
   html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock time:first-child { font-size: .6rem; }
   html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-zone { display: none; }
-  html[data-ptg-appearance] body #scr-setup.lobby-active #ptg-tehran-clock .ptg-appearance-toggle {
-    min-width: 65px;
-    padding-inline: 6px;
-  }
   html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-action { font-size: .62rem; }
   html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-brand { font-size: clamp(12px, 3.5vw, 15px); }
   html[data-ptg-appearance] body #scr-setup .rank-row { grid-template-columns: 34px minmax(0, 1fr) 17% 19%; font-size: .7rem; }

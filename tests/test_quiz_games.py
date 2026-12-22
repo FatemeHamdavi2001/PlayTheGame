@@ -249,6 +249,18 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual(updated["theme"], "ocean")
         self.assertEqual(self.api("profile", token=self.player, method="GET")["theme"], "ocean")
 
+        modern_themes = (
+            "candy-robot", "mint-playground", "lavender-dream", "sky-quest",
+            "peach-soda", "forest-buddy", "midnight-mascot", "royal-game",
+        )
+        for theme in modern_themes:
+            with self.subTest(theme=theme):
+                saved = self.api("profile", {"player_token": self.player, "theme": theme})
+                self.assertEqual(saved["theme"], theme)
+                self.assertEqual(self.api("profile", token=self.player, method="GET")["theme"], theme)
+
+        # Legacy identifiers remain readable and valid for existing accounts.
+        self.api("profile", {"player_token": self.player, "theme": "ocean"})
         webp = b"RIFF" + (16).to_bytes(4, "little") + b"WEBPVP8 PTG0"
         avatar = "data:image/webp;base64," + base64.b64encode(webp).decode("ascii")
         photo = self.api("profile", {"player_token": self.player, "avatar": avatar})

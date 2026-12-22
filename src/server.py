@@ -73,7 +73,11 @@ if not GAME_FILE.exists():
 PLAYER_TOKEN_TTL = 12 * 3600      # اعتبار توکن شرکت‌کننده
 ROUND_TOKEN_TTL = 15 * 60         # اعتبار توکن دور
 RATE = {"per_min": 600, "per_player_min": 240}  # چندین بازیکن می‌توانند هم‌زمان پشت یک IP باشند
-PROFILE_THEMES = frozenset({"brand", "violet", "ocean", "mint", "sunset"})
+PROFILE_THEMES = frozenset({
+    "brand", "violet", "ocean", "mint", "sunset",
+    "candy-robot", "mint-playground", "lavender-dream", "sky-quest",
+    "peach-soda", "forest-buddy", "midnight-mascot", "royal-game",
+})
 
 _lock = threading.Lock()
 _free_play_lock = threading.Lock()

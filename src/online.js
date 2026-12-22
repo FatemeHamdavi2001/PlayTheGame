@@ -11,10 +11,11 @@
 
   const API = (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "";
   const PLAYER_SESSION_KEYS = ["player", "name", "sid", "un", "major"];
-  const APPEARANCE_KEY = "ptg.appearance";
+  const THEME_KEY = "ptg.theme";
   const ICONS = {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
     moon: '<path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.7 8.7 0 1 0 20.2 15.1Z"/><path d="M16.5 4.5v3m-1.5-1.5h3"/>',
+    palette: '<path d="M12 3a9 9 0 1 0 0 18h1.2a1.8 1.8 0 0 0 1.2-3.1 1.6 1.6 0 0 1 1.1-2.8H18a3 3 0 0 0 3-3C21 7 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/><circle cx="17" cy="11" r="1"/>',
     person: '<circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
     board: '<path d="M7 3h10v5a5 5 0 0 1-10 0zM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 3v5m-4 1h8"/>',
     feedback: '<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/>',
@@ -52,47 +53,107 @@
   const ptgIcon = (name, className = "") => `<svg${className ? ` class="${className}"` : ""} viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name] || ICONS.spark}</svg>`;
   window.PTGIcon = ptgIcon;
 
-  function currentAppearance() {
+  const PTG_THEMES = [
+    { id: "candy-robot", label: "Candy Robot" },
+    { id: "mint-playground", label: "Mint Playground" },
+    { id: "lavender-dream", label: "Lavender Dream" },
+    { id: "sky-quest", label: "Sky Quest" },
+    { id: "peach-soda", label: "Peach Soda" },
+    { id: "forest-buddy", label: "Forest Buddy" },
+    { id: "midnight-mascot", label: "Midnight Mascot" },
+    { id: "royal-game", label: "Royal Game" },
+  ];
+  const PTG_THEME_IDS = new Set(PTG_THEMES.map(theme => theme.id));
+  const PTG_THEME_ALIASES = Object.freeze({
+    brand: "candy-robot", violet: "lavender-dream", ocean: "sky-quest",
+    mint: "mint-playground", sunset: "peach-soda",
+  });
+  function normalizeSiteTheme(theme) {
+    const value = String(theme || "");
+    return PTG_THEME_IDS.has(value) ? value : (PTG_THEME_ALIASES[value] || "candy-robot");
+  }
+  function currentSiteTheme() {
     try {
-      const saved = localStorage.getItem(APPEARANCE_KEY);
-      if (saved === "light" || saved === "dark") return saved;
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved) return normalizeSiteTheme(saved);
     } catch {}
-    return document.documentElement.dataset.ptgAppearance === "dark" ? "dark" : "light";
+    return normalizeSiteTheme(document.documentElement.dataset.ptgTheme);
   }
-  function paintAppearanceControl(button, appearance = currentAppearance()) {
-    const isDark = appearance === "dark";
-    button.setAttribute("role", "switch");
-    button.setAttribute("aria-checked", String(isDark));
-    button.setAttribute("aria-label", `تم ${isDark ? "تیره" : "روشن"}`);
-    button.title = `تم فعلی: ${isDark ? "تیره" : "روشن"} — برای تغییر لمس کن`;
-    button.innerHTML = `${ptgIcon(isDark ? "moon" : "sun")}<span>${isDark ? "تیره" : "روشن"}</span>`;
+  function hasStoredThemePreference() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      return PTG_THEME_IDS.has(saved) || Object.prototype.hasOwnProperty.call(PTG_THEME_ALIASES, saved);
+    } catch { return false; }
   }
-  function applyAppearance(appearance, persist = true) {
-    const selected = appearance === "dark" ? "dark" : "light";
-    document.documentElement.dataset.ptgAppearance = selected;
-    if (document.body) document.body.dataset.ptgAppearance = selected;
-    if (persist) {
-      try { localStorage.setItem(APPEARANCE_KEY, selected); } catch {}
+  function applySiteTheme(theme, persist = true) {
+    const selected = normalizeSiteTheme(theme);
+    const appearance = selected === "midnight-mascot" ? "dark" : "light";
+    document.documentElement.dataset.ptgTheme = selected;
+    document.documentElement.dataset.ptgAppearance = appearance;
+    if (document.body) {
+      document.body.dataset.ptgTheme = selected;
+      document.body.dataset.ptgAppearance = appearance;
     }
-    document.querySelectorAll("[data-ptg-appearance-toggle]").forEach(button => paintAppearanceControl(button, selected));
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_KEY, selected);
+        localStorage.setItem("ptg.appearance", appearance);
+      } catch {}
+    }
+    document.querySelectorAll("[data-ptg-theme-select]").forEach(select => { select.value = selected; });
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = selected === "dark" ? "#111820" : "#f3f5f7";
+    if (meta) meta.content = selected === "midnight-mascot" ? "#111827" : "#fff8fc";
     return selected;
   }
-  function createAppearanceControl(extraClass = "") {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `ptg-appearance-toggle${extraClass ? ` ${extraClass}` : ""}`;
-    button.dataset.ptgAppearanceToggle = "true";
-    paintAppearanceControl(button);
-    return button;
+  function createThemeControl() {
+    const label = document.createElement("label");
+    label.className = "ptg-theme-picker";
+    label.innerHTML = `${ptgIcon("palette")}<span class="ptg-theme-label">تم</span><span class="ptg-theme-swatch" aria-hidden="true"></span>`;
+    const select = document.createElement("select");
+    select.dataset.ptgThemeSelect = "true";
+    select.setAttribute("aria-label", "انتخاب یکی از هشت تم رنگی");
+    select.title = "رنگ‌بندی همهٔ بخش‌های سایت";
+    select.dir = "ltr";
+    select.replaceChildren(...PTG_THEMES.map(theme => new Option(theme.label, theme.id)));
+    select.value = currentSiteTheme();
+    label.append(select);
+    return label;
   }
-  window.PTGCreateAppearanceControl = createAppearanceControl;
-  applyAppearance(currentAppearance(), false);
-  document.addEventListener("click", event => {
-    const button = event.target.closest?.("[data-ptg-appearance-toggle]");
-    if (!button) return;
-    applyAppearance(currentAppearance() === "dark" ? "light" : "dark");
+  const robotSvg = (className = "") => `<svg class="ptg-robot-svg${className ? ` ${className}` : ""}" viewBox="0 0 180 190" aria-hidden="true" focusable="false">
+    <ellipse class="ptg-robot-ground" cx="90" cy="178" rx="48" ry="7"/>
+    <path class="ptg-robot-shell" d="M90 34V19"/><circle class="ptg-robot-trim" cx="90" cy="14" r="8"/>
+    <path class="ptg-robot-shell" d="M43 79 25 91v32l20-8m92-36 18 12v32l-20-8"/>
+    <rect class="ptg-robot-shell" x="29" y="46" width="122" height="112" rx="34"/>
+    <rect class="ptg-robot-screen" x="43" y="62" width="94" height="57" rx="20"/>
+    <circle class="ptg-robot-face" cx="69" cy="88" r="5"/><circle class="ptg-robot-face" cx="111" cy="88" r="5"/>
+    <circle class="ptg-robot-cheek" cx="55" cy="101" r="6"/><circle class="ptg-robot-cheek" cx="125" cy="101" r="6"/>
+    <path class="ptg-robot-smile" d="M76 103q14 12 28 0"/>
+    <rect class="ptg-robot-trim" x="74" y="130" width="32" height="12" rx="6"/>
+    <circle class="ptg-robot-spark" cx="84" cy="136" r="2"/><circle class="ptg-robot-spark" cx="96" cy="136" r="2"/>
+    <path class="ptg-robot-shell" d="M60 157v10m60-10v10"/><path class="ptg-robot-shell" d="M49 168h22m38 0h22"/>
+    <path class="ptg-robot-spark" d="m151 34 3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z"/>
+  </svg>`;
+  window.PTGRobotSvg = robotSvg;
+  window.PTGTheme = {
+    themes: PTG_THEMES.map(theme => ({ ...theme })),
+    aliases: { ...PTG_THEME_ALIASES },
+    normalize: normalizeSiteTheme,
+    current: currentSiteTheme,
+    hasStoredPreference: hasStoredThemePreference,
+    apply: applySiteTheme,
+    createControl: createThemeControl,
+  };
+  applySiteTheme(currentSiteTheme(), false);
+  let themeSaveQueue = Promise.resolve();
+  document.addEventListener("change", event => {
+    const select = event.target.closest?.("[data-ptg-theme-select]");
+    if (!select) return;
+    const selected = applySiteTheme(select.value);
+    if (ON.playerToken) {
+      themeSaveQueue = themeSaveQueue.catch(() => {}).then(() => api("/api/profile", {
+        player_token: ON.playerToken, theme: selected,
+      })).catch(() => {});
+    }
   });
 
   let passwordToggleSequence = 0;
@@ -427,6 +488,7 @@
             <div><div class="login-brand" dir="ltr">PLAY THE GAME</div>
               <p class="access-organization">انجمن علمی علوم کامپیوتر دانشگاه ملایر</p></div>
           </div>
+          <div class="ptg-mascot-stage" aria-hidden="true">${robotSvg("ptg-robot-access")}</div>
           <div class="access-contest" aria-labelledby="access-contest-title">
             <div class="access-contest-top"><span>مسابقهٔ برنامه‌نویسی</span><span id="access-contest-stage">مرحلهٔ مسابقه</span></div>
             <h1 id="access-contest-title">جزئیات مسابقه</h1>
@@ -489,7 +551,7 @@
       </main>
       <footer class="ptg-site-footer access-footer"><span><b>PLAY THE GAME</b></span><span>انجمن علمی علوم کامپیوتر · دانشگاه ملایر</span></footer>`;
     document.body.appendChild(el);
-    el.querySelector("#ptg-access-theme").append(createAppearanceControl());
+    el.querySelector("#ptg-access-theme").append(createThemeControl());
     installPasswordVisibilityControls(el);
     if (SITE_INFO) applySiteSettings(SITE_INFO);
 
@@ -1047,13 +1109,15 @@
     setup.querySelector(".member-page")?.remove();
     setup.classList.remove("lobby-active");
     setup.querySelector(".lobby-main").hidden = true;
+    const lobbyNav = setup.querySelector(".lobby-nav");
+    if (lobbyNav) lobbyNav.hidden = true;
     const page = document.createElement("main");
     page.className = "member-page";
     page.id = id;
-    page.innerHTML = `<header><h1></h1><div class="member-head-actions"><span class="ptg-appearance-slot"></span><button id="btn-back-home" type="button">بازگشت به مسابقه</button></div></header>`;
+    page.innerHTML = `<header><h1></h1><div class="member-head-actions"><span class="ptg-theme-slot"></span><button id="btn-back-home" type="button">بازگشت به مسابقه</button></div></header>`;
     page.querySelector("h1").textContent = title;
     page.querySelector("#btn-back-home").onclick = home;
-    page.querySelector(".ptg-appearance-slot").append(createAppearanceControl());
+    page.querySelector(".ptg-theme-slot").append(createThemeControl());
     setup.append(page);
     setup.scrollTop = 0;
     return page;
@@ -1064,6 +1128,8 @@
     const setup = document.getElementById("scr-setup");
     setup.classList.add("lobby-active");
     setup.querySelector(".lobby-main").hidden = false;
+    const lobbyNav = setup.querySelector(".lobby-nav");
+    if (lobbyNav) lobbyNav.hidden = false;
     fetchActive().then(paintActiveCard);
   }
 
@@ -1073,6 +1139,7 @@
     card.className = "member-card rank-card";
     card.setAttribute("aria-busy", "true");
     card.innerHTML = `<div class="rank-loading" role="status" aria-label="در حال دریافت رتبه‌ها">
+      <span class="rank-loading-mascot" aria-hidden="true">${robotSvg("ptg-robot-status")}</span>
       <span class="rank-skeleton rank-skeleton-title"></span>
       <span class="rank-skeleton"></span><span class="rank-skeleton"></span><span class="rank-skeleton"></span>
     </div>`;
@@ -1082,7 +1149,7 @@
     if (!rows?.length) {
       const empty = document.createElement("div");
       empty.className = rows ? "rank-empty" : "rank-empty rank-error";
-      empty.innerHTML = `<span class="rank-empty-icon" aria-hidden="true">${window.PTGIcon(rows ? "award" : "orbit")}</span>
+      empty.innerHTML = `<span class="rank-empty-icon" aria-hidden="true">${robotSvg("ptg-robot-empty")}</span>
         <h2>${rows ? "هنوز نتیجه‌ای برای این مرحله ثبت نشده است" : "دریافت رتبه‌ها ممکن نشد"}</h2>
         <p>${rows ? "پس از ثبت نخستین بازی، رتبه‌ها و امتیازها در این بخش نمایش داده می‌شوند." : "اتصال را بررسی کن و دوباره تلاش کن."}</p>`;
       if (!rows) {
@@ -1121,6 +1188,7 @@
       <section class="feedback-sheet" role="dialog" aria-modal="true" aria-labelledby="feedback-title" tabindex="-1">
         <header><div><span class="feedback-kicker">صدای تو مهم است</span><h2 id="feedback-title">بازخورد برای برگزارکننده</h2></div>
           <div class="feedback-head-actions"><button type="button" class="feedback-close" aria-label="بستن">×</button></div></header>
+        <div class="feedback-mascot" aria-hidden="true">${robotSvg("ptg-robot-feedback")}</div>
         <p class="feedback-intro">ایده، انتقاد یا گزارش باگت را بنویس؛ پیام با نام حسابت به پنل مدیریت می‌رسد.</p>
         <form id="feedback-form">
           <label for="feedback-kind">موضوع پیام</label>
@@ -1213,7 +1281,9 @@
       card.setAttribute("aria-busy", "false");
     }
     if (!a) {
-      document.getElementById("act-open").textContent = "ارتباط با سرور برقرار نشد";
+      const openEl = document.getElementById("act-open");
+      openEl.textContent = "ارتباط با سرور برقرار نشد";
+      openEl.dataset.state = "error";
       const start = document.getElementById("btn-play-now");
       if (start) start.disabled = true;
       return;
@@ -1222,12 +1292,12 @@
     set("act-stage", a.title || ("مرحلهٔ " + a.stage));
     const gameNames = Array.isArray(a.games_names) && a.games_names.length
       ? a.games_names : [a.mode_name || "—"];
-    set("act-mode", gameNames.length > 1 ? `${gameNames.length} بازی در این مسابقه` : gameNames[0]);
+    set("act-mode", gameNames.length > 1 ? `${gameNames.length.toLocaleString("fa-IR")} بازی در این مسابقه` : gameNames[0]);
     const gameList = document.getElementById("act-games");
     if (gameList) {
       gameList.replaceChildren(...gameNames.map((name, i) => {
         const chip = document.createElement("span");
-        chip.className = "lobby-game-chip"; chip.textContent = `${i + 1}. ${name}`;
+        chip.className = "lobby-game-chip"; chip.textContent = `${(i + 1).toLocaleString("fa-IR")}. ${name}`;
         return chip;
       }));
     }
@@ -1242,15 +1312,15 @@
 
     document.getElementById("act-played").hidden = true;
     if (a.state === "soon" && a.starts_in > 0) {
-      if (openEl) { openEl.textContent = "به‌زودی"; openEl.style.color = "#7841bc"; }
+      if (openEl) { openEl.textContent = "به‌زودی"; openEl.dataset.state = "soon"; }
       if (btn) { btn.disabled = true; btn.textContent = "در انتظار شروع…"; }
       if (cd) { cd.hidden = false; startCountdown(cd, a.now + a.starts_in); }
     } else if (a.open) {
-      if (openEl) { openEl.textContent = "فعال"; openEl.style.color = "#08785b"; }
+      if (openEl) { openEl.textContent = "فعال"; openEl.dataset.state = "active"; }
       if (btn) { btn.disabled = false; btn.textContent = "شروع مسابقه"; }
       if (cd) cd.hidden = true;
     } else {
-      if (openEl) { openEl.textContent = "پایان یافته"; openEl.style.color = "#9c3650"; }
+      if (openEl) { openEl.textContent = "پایان یافته"; openEl.dataset.state = "closed"; }
       if (btn) { btn.disabled = true; btn.textContent = "این مرحله بسته است"; }
       if (cd) cd.hidden = true;
     }
@@ -1277,7 +1347,7 @@
       if (d.played) {
         if (btn) { btn.disabled = true; btn.textContent = "همهٔ بازی‌ها ثبت شد"; }
         const state = document.getElementById("act-open");
-        if (state) state.textContent = "مسابقه تکمیل شد";
+        if (state) { state.textContent = "مسابقه تکمیل شد"; state.dataset.state = "complete"; }
       } else if (btn && open) {
         btn.disabled = false;
         btn.textContent = d.games_played
@@ -1292,7 +1362,7 @@
         const item = progress[i];
         const name = (_activeCache?.games_names || [])[i] || "";
         el.classList.toggle("done", !!item?.played);
-        el.textContent = `${i + 1}. ${name}${item?.played ? " · انجام شد" : ""}`;
+        el.textContent = `${(i + 1).toLocaleString("fa-IR")}. ${name}${item?.played ? " · انجام شد" : ""}`;
       });
       return d;
     } catch { return null; }
@@ -1461,7 +1531,7 @@
     tehranClock.setAttribute("aria-label", "تاریخ شمسی و ساعت به وقت تهران");
     tehranClock.setAttribute("aria-live", "off");
     tehranClock.innerHTML = `<time id="ptg-tehran-date"></time><span class="lobby-clock-label">ساعت</span><time id="ptg-tehran-time" dir="ltr"></time><span class="lobby-clock-zone">تهران</span>`;
-    tehranClock.append(createAppearanceControl());
+    tehranClock.append(createThemeControl());
     nav.append(tehranClock);
     const tehranDateFormat = new Intl.DateTimeFormat("fa-IR", {
       calendar: "persian", timeZone: "Asia/Tehran", weekday: "long",
@@ -1487,6 +1557,7 @@
       <h1 class="lobby-title">آمادهٔ <span>رقابتی؟</span></h1>
       <p id="site-subtitle" class="lobby-subtitle"></p>
       <section id="today-card" class="is-loading" aria-labelledby="act-mode" aria-busy="true">
+        <div class="lobby-mascot" aria-hidden="true">${robotSvg("ptg-robot-lobby")}</div>
         <div class="lobby-details">
         <div class="lobby-state"><span id="act-stage"></span><span id="act-open" role="status">در حال دریافت مرحله…</span></div>
         <h2 id="act-mode"></h2>
@@ -1861,21 +1932,12 @@
 
   const API = (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "";
   const ON = window.PTG_ON || {};
-  const PROFILE_THEMES = [
-    { id: "brand", label: "آبی", detail: "پالت اصلی" },
-    { id: "violet", label: "بنفش", detail: "بنفش و سرخابی" },
-    { id: "ocean", label: "اقیانوسی", detail: "فیروزه‌ای و آبی" },
-    { id: "mint", label: "نعنایی", detail: "سبز و فیروزه‌ای" },
-    { id: "sunset", label: "مرجانی", detail: "نارنجی و مرجانی" },
-  ];
-  const PROFILE_THEME_IDS = new Set(PROFILE_THEMES.map(theme => theme.id));
-
+  const robotSvg = window.PTGRobotSvg || (() => "");
   function applyGameTheme(theme) {
-    const selected = PROFILE_THEME_IDS.has(theme) ? theme : "brand";
-    document.body.dataset.ptgTheme = selected;
-    return selected;
+    if (window.PTGTheme?.hasStoredPreference?.()) return window.PTGTheme.current();
+    return window.PTGTheme?.apply(theme) || "candy-robot";
   }
-  applyGameTheme("brand");
+  applyGameTheme(window.PTGTheme?.current?.() || "candy-robot");
 
   /* ---------- دکمهٔ «پروفایل» در هدر ---------- */
   function me() { return { name: ON.playerName || "", username: ON.username || "", major: ON.major || "" }; }
@@ -1956,10 +2018,7 @@
   function renderAvatar(el, player) {
     const value = String(player.avatar || "");
     if (value.startsWith("data:image/")) {
-      const img = new Image();
-      img.alt = "";
-      img.src = value;
-      el.replaceChildren(img);
+      el.innerHTML = window.PTGIcon("robot");
       return;
     }
     const savedIconName = value.startsWith("avatar:") ? value.slice("avatar:".length) : LEGACY_AVATAR_ICONS.get(value);
@@ -2045,17 +2104,12 @@
         </div>
       </div>
       <div id="pf-load-status" class="pf-load-status" role="status" aria-live="polite">
+        <span class="pf-load-mascot" aria-hidden="true">${robotSvg("ptg-robot-status")}</span>
         <span id="pf-load-message">در حال دریافت اطلاعات پروفایل…</span>
         <button id="pf-load-retry" type="button" hidden>تلاش دوباره</button>
       </div>
       <p id="pf-bio-display" class="pf-bio-display" hidden></p>
       <div class="pf-stats" id="pf-stats"></div>
-      <fieldset class="pf-theme-field pf-theme-feature" hidden>
-        <legend>رنگ‌بندی بازی</legend>
-        <p class="pf-field-hint">رنگ دلخواهت را انتخاب کن؛ تغییر فوراً پیش‌نمایش و خودکار ذخیره می‌شود.</p>
-        <div class="pf-theme-grid" id="pf-theme-grid" aria-label="انتخاب تم بازی"></div>
-        <p id="pf-theme-status" class="pf-field-hint" role="status" aria-live="polite">در حال دریافت تم حساب…</p>
-      </fieldset>
       <details class="pf-edit" id="pf-edit" hidden>
         <summary>ویرایش پروفایل</summary>
         <form id="pf-form" style="display:grid;gap:8px;margin-top:10px">
@@ -2080,12 +2134,8 @@
           </label>
           <div class="pf-avatar-field">
             <span class="pf-label">آواتار <small id="pf-avatar-count" class="pf-field-hint"></small></span>
-            <div class="pf-avrow" id="pf-avrow" aria-label="انتخاب آواتار"></div>
-            <div class="pf-upload-row">
-              <input id="pf-avatar-upload" class="pf-file-input" type="file" accept="image/png,image/jpeg,image/webp">
-              <label for="pf-avatar-upload" class="pf-upload-btn">بارگذاری تصویر دلخواه</label>
-              <span id="pf-avatar-status" class="pf-field-hint">PNG، JPG یا WebP · حداکثر ۸ مگابایت؛ تصویر پیش از ارسال کوچک می‌شود.</span>
-            </div>
+            <div class="pf-avrow" id="pf-avrow" role="group" aria-label="انتخاب یکی از آواتارهای برداری"></div>
+            <p id="pf-avatar-status" class="pf-field-hint" role="status" aria-live="polite">یک آواتار برداری انتخاب کن.</p>
           </div>
           <div class="row" style="margin:6px 0 0"><button class="btn" type="submit" id="pf-save" disabled>ذخیرهٔ پروفایل</button></div>
           <div class="pf-msg" id="pf-msg" role="status" aria-live="polite"></div>
@@ -2198,7 +2248,7 @@
           ? `${Number(record.plays || 0).toLocaleString("fa-IR")} تمرین · رکورد شخصی ${Number(record.best_score || 0).toLocaleString("fa-IR")} امتیاز${record.best_win ? ` · بهترین برد ${Number(record.best_win).toLocaleString("fa-IR")}` : ""}`
           : "هنوز تمرینی برای این بازی ثبت نشده است";
         return `<div class="pf-practice-record"><b>${esc(name)}</b><span>${esc(line)}</span></div>`;
-      }).join("") || '<p class="pf-empty-badges">فهرست بازی‌های تمرینی خالی است.</p>';
+      }).join("") || `<p class="pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${robotSvg("ptg-robot-empty")}</span>فهرست بازی‌های تمرینی خالی است.</p>`;
     }
 
     // Only earned, admin-activated game badges are returned by the server.
@@ -2233,7 +2283,7 @@
         <span class="pf-b-sc">${esc(detail)}</span>
         ${medals.length ? `<span class="pf-medals">${medals.join("")}</span>` : ""}
       </div>`;
-    }).join("") : '<p class="pf-empty-badges">هنوز نشانی نگرفته‌ای؛ اولین بردت را ثبت کن تا اینجا بدرخشد.</p>';
+    }).join("") : `<p class="pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${robotSvg("ptg-robot-empty")}</span>هنوز نشانی نگرفته‌ای؛ پس از نخستین برد، دستاوردها در این بخش نمایش داده می‌شوند.</p>`;
 
     const earnedRewards = Array.isArray(d.rewards) ? d.rewards : [];
     const rewardSection = el.querySelector("#pf-rewards-section");
@@ -2280,8 +2330,6 @@
     syncProfileOtherMajor();
 
     let chosenTheme = applyGameTheme(d.theme || "brand");
-    let savedTheme = chosenTheme;
-    let themeSaving = false;
     const profileForm = el.querySelector("#pf-form");
     const profileSaveButton = el.querySelector("#pf-save");
     const latinDigits = value => String(value || "")
@@ -2311,7 +2359,7 @@
         && bio.length <= 160 && !/[<>]/.test(bio);
     };
     const syncProfileSaveButton = () => {
-      profileSaveButton.disabled = themeSaving || !profileFormIsValid();
+      profileSaveButton.disabled = !profileFormIsValid();
     };
     profileForm.addEventListener("input", syncProfileSaveButton);
     profileForm.addEventListener("change", syncProfileSaveButton);
@@ -2337,54 +2385,6 @@
     };
     passwordForm.addEventListener("input", syncPasswordButton);
     passwordForm.addEventListener("change", syncPasswordButton);
-    const themeGrid = el.querySelector("#pf-theme-grid");
-    const themeStatus = el.querySelector("#pf-theme-status");
-    const paintThemeChoice = () => {
-      themeGrid.querySelectorAll("[data-theme]").forEach(button => {
-        const active = button.dataset.theme === chosenTheme;
-        button.setAttribute("aria-pressed", String(active));
-        button.disabled = themeSaving;
-      });
-    };
-    themeGrid.innerHTML = PROFILE_THEMES.map(theme => `
-      <button type="button" class="pf-theme-opt" data-theme="${theme.id}" aria-pressed="${theme.id === chosenTheme}" title="${theme.detail}">
-        <span class="pf-theme-preview theme-preview-${theme.id}" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="pf-theme-copy"><b>${theme.label}</b><small>${theme.detail}</small></span>
-      </button>`).join("");
-    const currentTheme = PROFILE_THEMES.find(theme => theme.id === chosenTheme);
-    themeStatus.textContent = `تم فعلی: ${currentTheme?.label || "آبی نئونی"} · با انتخاب، خودکار ذخیره می‌شود.`;
-    themeGrid.addEventListener("click", async event => {
-      const option = event.target.closest("[data-theme]");
-      if (!option || themeSaving || option.dataset.theme === savedTheme) return;
-      const nextTheme = PROFILE_THEMES.find(theme => theme.id === option.dataset.theme);
-      if (!nextTheme) return;
-      const previousTheme = savedTheme;
-      chosenTheme = applyGameTheme(nextTheme.id);
-      themeSaving = true;
-      paintThemeChoice();
-      syncProfileSaveButton();
-      themeStatus.textContent = `در حال ذخیرهٔ تم «${nextTheme.label}»…`;
-      try {
-        const result = await window.PTG_API.api("/api/profile", {
-          player_token: ON.playerToken, theme: nextTheme.id,
-        });
-        if (!result?.ok) throw new Error(result?.error || "تم ذخیره نشد");
-        chosenTheme = applyGameTheme(result.theme || nextTheme.id);
-        savedTheme = chosenTheme;
-        paintThemeChoice();
-        const confirmedTheme = PROFILE_THEMES.find(theme => theme.id === chosenTheme);
-        themeStatus.textContent = `تم «${confirmedTheme?.label || nextTheme.label}» ذخیره شد و روی همهٔ بخش‌ها اعمال شد.`;
-      } catch (error) {
-        chosenTheme = applyGameTheme(previousTheme);
-        paintThemeChoice();
-        themeStatus.textContent = `ذخیرهٔ تم انجام نشد؛ تم قبلی برگشت. ${error.message || "اتصال را بررسی کن."}`;
-      } finally {
-        themeSaving = false;
-        paintThemeChoice();
-        syncProfileSaveButton();
-      }
-    });
-
     // Unified vector avatars; legacy selections remain selectable without changing saved values.
     const AVATARS = [
       ["avatar:gamepad", "کنترلر", "gamepad"], ["avatar:robot", "ربات", "robot"],
@@ -2404,11 +2404,14 @@
     }
     const avrow = el.querySelector("#pf-avrow");
     const avatarStatus = el.querySelector("#pf-avatar-status");
-    const fileInput = el.querySelector("#pf-avatar-upload");
-    el.querySelector("#pf-avatar-count").textContent = `· ${standardAvatarCount} نماد + عکس دلخواه`;
+    el.querySelector("#pf-avatar-count").textContent = `· ${standardAvatarCount.toLocaleString("fa-IR")} آواتار برداری`;
     avrow.innerHTML = `<button type="button" class="pf-av-opt" data-av="" title="حروف نام" aria-label="نمایش حروف اول نام" aria-pressed="false">${esc(initial)}</button>` +
       AVATARS.map(([value, label, icon]) => `<button type="button" class="pf-av-opt" data-av="${esc(value)}" title="${esc(label)}" aria-label="آواتار ${esc(label)}" aria-pressed="false">${window.PTGIcon(icon)}</button>`).join("");
     let chosen = d.avatar || "";
+    const activeAvatarChoice = String(chosen).startsWith("data:image/") ? "avatar:robot" : chosen;
+    if (String(chosen).startsWith("data:image/")) {
+      avatarStatus.textContent = "آواتار تصویری قبلی حفظ می‌شود و در رابط با ربات برداری نمایش داده می‌شود.";
+    }
     function selectAvatar(value, message = "آواتار انتخاب شد؛ برای ثبت، پروفایل را ذخیره کن.") {
       chosen = value;
       avrow.querySelectorAll(".pf-av-opt").forEach(button => {
@@ -2420,68 +2423,16 @@
       avatarStatus.textContent = message;
     }
     avrow.querySelectorAll(".pf-av-opt").forEach(button => {
-      if (!chosen.startsWith("data:image/") && button.dataset.av === chosen) {
+      if (button.dataset.av === activeAvatarChoice) {
         button.classList.add("on");
         button.setAttribute("aria-pressed", "true");
       }
       button.onclick = () => selectAvatar(button.dataset.av);
     });
-    if (chosen.startsWith("data:image/")) avatarStatus.textContent = "تصویر سفارشی فعلی؛ با انتخاب گزینه‌ای دیگر می‌توانی آن را عوض کنی.";
-
-    async function encodeAvatar(file) {
-      if (!file || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-        throw new Error("فقط فایل PNG، JPG یا WebP انتخاب کن.");
-      }
-      if (file.size > 8 * 1024 * 1024) throw new Error("حجم تصویر باید کمتر از ۸ مگابایت باشد.");
-      const objectUrl = URL.createObjectURL(file);
-      try {
-        const image = await new Promise((resolve, reject) => {
-          const img = new Image();
-          img.onload = () => resolve(img);
-          img.onerror = () => reject(new Error("خواندن تصویر ممکن نشد؛ فایل دیگری را امتحان کن."));
-          img.src = objectUrl;
-        });
-        if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > 40_000_000) {
-          throw new Error("ابعاد تصویر معتبر نیست یا بیش از حد بزرگ است.");
-        }
-        const canvas = document.createElement("canvas");
-        const fit = size => {
-          const scale = Math.min(1, size / Math.max(image.naturalWidth, image.naturalHeight));
-          canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-          canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-          canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
-        };
-        fit(320);
-        let blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.82));
-        if (!blob || blob.size > 120 * 1024) {
-          fit(240);
-          blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.68));
-        }
-        if (!blob || blob.size > 120 * 1024) throw new Error("حجم تصویر پس از فشرده‌سازی هنوز زیاد است.");
-        return await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result));
-          reader.onerror = () => reject(new Error("آماده‌سازی تصویر ناموفق بود."));
-          reader.readAsDataURL(blob);
-        });
-      } finally { URL.revokeObjectURL(objectUrl); }
-    }
-    fileInput.addEventListener("change", async () => {
-      const file = fileInput.files?.[0];
-      if (!file) return;
-      avatarStatus.textContent = "در حال آماده‌سازی تصویر…";
-      try {
-        const dataUrl = await encodeAvatar(file);
-        selectAvatar(dataUrl, "تصویر آماده شد؛ برای ثبت در پروفایل، ذخیره را بزن.");
-      } catch (error) { avatarStatus.textContent = error.message || "آماده‌سازی تصویر ناموفق بود."; }
-      finally { fileInput.value = ""; }
-    });
-
     el.querySelector("#pf-form").onsubmit = async (ev) => {
       ev.preventDefault();
       const msg = el.querySelector("#pf-msg");
       const btn = el.querySelector("#pf-save");
-      if (themeSaving) { msg.textContent = "صبر کن تا ذخیرهٔ تم کامل شود."; return; }
       if (!profileFormIsValid()) { syncProfileSaveButton(); msg.textContent = "فیلدهای لازم را کامل و معتبر وارد کن."; return; }
       btn.disabled = true; msg.textContent = "در حال ذخیرهٔ پروفایل…";
       try {
@@ -2497,7 +2448,7 @@
             other_major: el.querySelector("#pf-other-major")?.value.trim() || "",
             bio: el.querySelector("#pf-bio") ? el.querySelector("#pf-bio").value : "",
             avatar: chosen,
-            theme: chosenTheme,
+            theme: window.PTGTheme?.current?.() || chosenTheme,
           }),
         }).then(r => r.json());
         if (!res.ok) throw new Error(res.error || "ذخیره نشد");
@@ -2510,10 +2461,9 @@
         bioDisplay.textContent = res.bio || "";
         bioDisplay.hidden = !res.bio;
         chosenTheme = applyGameTheme(res.theme || chosenTheme);
-        savedTheme = chosenTheme;
-        paintThemeChoice();
-        themeStatus.textContent = "تم بازی برای حسابت ذخیره است.";
-        avatarStatus.textContent = "آواتار در پروفایلت ذخیره شد.";
+        avatarStatus.textContent = String(res.avatar || "").startsWith("data:image/")
+          ? "آواتار تصویری قبلی حفظ شد؛ در این رابط با ربات برداری نمایش داده می‌شود."
+          : "آواتار برداری در پروفایلت ذخیره شد.";
         renderAvatar(av, res);
         paintProfileButton(res);
       } catch (e) {
@@ -2552,7 +2502,6 @@
 
     el.querySelector(".pf-sheet").setAttribute("aria-busy", "false");
     el.querySelector("#pf-load-status").hidden = true;
-    el.querySelector(".pf-theme-field").hidden = false;
     el.querySelectorAll(".pf-edit:not(#pf-rewards-section)").forEach(section => { section.hidden = false; });
     syncProfileSaveButton();
     syncPasswordButton();

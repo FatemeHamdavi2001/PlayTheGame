@@ -524,42 +524,41 @@ html, body { scroll-behavior: auto !important; }
   #ptg-admin-root #panel .game-checks{grid-template-columns:1fr}
 }
 
-/* Readable neutral cancel controls on dark admin confirmation surfaces. */
-#ptg-admin-root #panel :is(.manage-editor,.result-editor) .btn.ghost{
-  color:#102b4b!important;background:#dcecff!important;border:1px solid #a8c6e6!important
-}
-#ptg-admin-root #panel :is(.manage-editor,.result-editor) .btn.ghost:hover{
-  color:#071a31!important;background:#c6def8!important;border-color:#83b3e3!important
-}
+/* Neutral cancel controls remain readable on every theme surface. */
+#ptg-admin-root #panel :is(.manage-editor,.result-editor) .btn.ghost,
 .admin-confirm-dialog .btn.ghost{
-  color:#102b4b!important;background:#dcecff!important;border:1px solid #a8c6e6!important
+  color:var(--ptg-ui-ink)!important;background:var(--ptg-ui-surface-2)!important;
+  border:1px solid var(--ptg-ui-border-strong)!important
 }
-.admin-confirm-dialog .btn.ghost:hover{color:#071a31!important;background:#c6def8!important;border-color:#83b3e3!important}
+#ptg-admin-root #panel :is(.manage-editor,.result-editor) .btn.ghost:hover,
+.admin-confirm-dialog .btn.ghost:hover{
+  color:var(--ptg-ui-ink)!important;background:var(--ptg-ui-bg-soft)!important;border-color:var(--ptg-ui-focus)!important
+}
 #ptg-admin-root #panel .stat b{
-  min-height:1.3em;color:#7ceaff!important;font-family:'Vazir Code','PTG Game','Vazirmatn',monospace!important;
+  min-height:1.3em;color:var(--ptg-ui-accent)!important;font-family:'Vazir Code','PTG Game','Vazirmatn',monospace!important;
   font-variant-numeric:tabular-nums;unicode-bidi:isolate
 }
 
 /* Persistent day/night appearance shared with the player site. */
-html[data-ptg-appearance="light"]{color-scheme:light}
-html[data-ptg-appearance="dark"]{color-scheme:dark}
-html[data-ptg-appearance="light"] body.admin-page #ptg-admin-root{
-  --surface:#fff;--surface2:#f8fafc;--line:#d8e0e8;--line2:#e2e8ee;
-  --txt:#202b36;--muted:#5d6b79;--muted2:#74818e;
-  --violet:#345d82;--cyan:#345d82;--green:#237457;--ember:#345d82;
-  --admin-bg:#f3f5f7;--admin-soft:#edf1f5;--admin-border:#d8e0e8;
-  --admin-ink:#202b36;--admin-muted:#5d6b79;--admin-accent:#345d82;
-  --admin-accent-soft:#e8eff5;--admin-danger:#a63b4b;--admin-danger-soft:#fbf0f1;
-  color:#202b36!important;background:#f3f5f7!important;font-family:var(--f-body)!important
+/* Shared eight-theme tokens: admin is a view of the same site, not a separate palette. */
+html[data-ptg-theme] body.admin-page #ptg-admin-root{
+  --surface:var(--ptg-ui-surface);--surface2:var(--ptg-ui-surface-2);
+  --line:var(--ptg-ui-border);--line2:var(--ptg-ui-border);
+  --txt:var(--ptg-ui-ink);--muted:var(--ptg-ui-muted);--muted2:var(--ptg-ui-subtle);
+  --violet:var(--ptg-ui-focus);--cyan:var(--ptg-ui-accent);--green:var(--ptg-ui-success);--ember:var(--ptg-ui-accent);
+  --admin-bg:var(--ptg-ui-bg);--admin-soft:var(--ptg-ui-bg-soft);--admin-border:var(--ptg-ui-border);
+  --admin-ink:var(--ptg-ui-ink);--admin-muted:var(--ptg-ui-muted);--admin-accent:var(--ptg-ui-accent);
+  --admin-accent-soft:var(--ptg-ui-accent-soft);--admin-danger:var(--ptg-ui-danger);--admin-danger-soft:var(--ptg-ui-danger-soft);
+  --admin-on-accent:var(--ptg-ui-on-accent);--ptg-admin-shadow:var(--ptg-ui-shadow);
+  --ptg-admin-success-soft:var(--ptg-ui-success-soft);
+  color:var(--ptg-ui-ink)!important;background:var(--ptg-ui-bg)!important;font-family:var(--f-body)!important
 }
-html[data-ptg-appearance="dark"] body.admin-page #ptg-admin-root{
-  --surface:#1b2631;--surface2:#202d39;--line:#354451;--line2:#354451;
-  --txt:#e8edf2;--muted:#b2bec9;--muted2:#93a2af;
-  --violet:#a6c2da;--cyan:#a6c2da;--green:#82c6a8;--ember:#a6c2da;
-  --admin-bg:#111820;--admin-soft:#17212b;--admin-border:#354451;
-  --admin-ink:#e8edf2;--admin-muted:#b2bec9;--admin-accent:#a6c2da;
-  --admin-accent-soft:#263746;--admin-danger:#ee9ba5;--admin-danger-soft:#40282d;
-  color:#e8edf2!important;background:#111820!important;font-family:var(--f-body)!important
+html[data-ptg-theme] body.admin-page .admin-confirm-dialog{
+  --surface:var(--ptg-ui-surface);--surface2:var(--ptg-ui-surface-2);
+  --admin-ink:var(--ptg-ui-ink);--admin-muted:var(--ptg-ui-muted);--admin-border:var(--ptg-ui-border);
+  --admin-accent:var(--ptg-ui-accent);--admin-danger:var(--ptg-ui-danger);
+  --admin-danger-soft:var(--ptg-ui-danger-soft);--admin-on-accent:var(--ptg-ui-on-accent);
+  --ptg-admin-shadow:var(--ptg-ui-shadow)
 }
 html[data-ptg-appearance] body.admin-page{background:var(--admin-bg)!important;color:var(--admin-ink)!important}
 html[data-ptg-appearance] body.admin-page #ptg-admin-root{min-height:100dvh}
@@ -654,14 +653,16 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .manage-close{b
 html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel :is(.manage-editor,.result-editor)::backdrop,
 html[data-ptg-appearance] body.admin-page .admin-confirm-dialog::backdrop{background:rgba(15,25,35,.52)!important;backdrop-filter:none!important}
 html[data-ptg-appearance] body.admin-page #ptg-admin-root .toast{background:var(--surface)!important;color:var(--admin-ink)!important;border-color:var(--admin-border)!important}
-html[data-ptg-appearance] body.admin-page #ptg-admin-root .ptg-appearance-toggle{
-  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:78px;min-height:38px;
-  padding:5px 9px;border:1px solid var(--admin-border);border-radius:9px;background:var(--surface);
-  color:var(--admin-ink);font:700 .76rem/1.2 var(--f-body);white-space:nowrap;cursor:pointer;box-shadow:none
+html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-picker{
+  display:inline-flex;align-items:center;gap:6px;min-height:38px;margin:0;padding:4px 7px;
+  border:1px solid var(--admin-border);border-radius:9px;background:var(--surface);color:var(--admin-ink)
 }
-html[data-ptg-appearance] body.admin-page #ptg-admin-root .ptg-appearance-toggle[aria-checked="true"]{border-color:var(--admin-accent)}
-html[data-ptg-appearance] body.admin-page #ptg-admin-root .ptg-appearance-toggle svg,
-html[data-ptg-appearance] body.admin-page #ptg-admin-root .ptg-password-toggle svg{
+html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-picker select{
+  width:150px;min-height:30px;padding:4px 6px 4px 23px;border:0;border-radius:6px;
+  background-color:transparent;color:var(--admin-ink);font:700 .7rem/1.3 var(--f-body);box-shadow:none
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-picker > svg,
+html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-password-toggle svg{
   width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round
 }
 html[data-ptg-appearance] body.admin-page #ptg-admin-root .ptg-password-control{
@@ -683,7 +684,6 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-login-card{
   width:min(460px,100%);border:1px solid var(--admin-border);border-radius:14px;background:var(--surface)!important;
   color:var(--admin-ink)!important;box-shadow:var(--ptg-admin-shadow,0 12px 32px rgba(30,45,60,.08))
 }
-html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-login-card .mark{display:none}
 html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-kicker{color:var(--admin-muted)!important}
 html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-login-card h1{color:var(--admin-ink)!important}
 html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-login-card label{color:var(--admin-ink)!important}
@@ -707,14 +707,142 @@ html[data-ptg-appearance] body.admin-page .admin-confirm-dialog :is(h2,p,.admin-
 html[data-ptg-appearance] body.admin-page .admin-confirm-dialog .admin-confirm-input{
   background:var(--surface2)!important;color:var(--admin-ink)!important;border-color:var(--admin-border)!important
 }
-html[data-ptg-appearance="light"] body.admin-page #ptg-admin-root{--admin-on-accent:#fff;--ptg-admin-shadow:0 12px 32px rgba(30,45,60,.08)}
-html[data-ptg-appearance="dark"] body.admin-page #ptg-admin-root{--admin-on-accent:#15222c;--ptg-admin-shadow:0 14px 36px rgba(0,0,0,.28)}
-html[data-ptg-appearance="light"] body.admin-page .admin-confirm-dialog{--admin-ink:#202b36;--surface:#fff;--surface2:#f8fafc;--admin-border:#d8e0e8;--admin-muted:#5d6b79;--admin-accent:#345d82;--admin-danger:#a63b4b;--ptg-admin-shadow:0 12px 32px rgba(30,45,60,.08)}
-html[data-ptg-appearance="dark"] body.admin-page .admin-confirm-dialog{--admin-ink:#e8edf2;--surface:#1b2631;--surface2:#202d39;--admin-border:#354451;--admin-muted:#b2bec9;--admin-accent:#a6c2da;--admin-danger:#ee9ba5;--ptg-admin-shadow:0 14px 36px rgba(0,0,0,.28)}
-html[data-ptg-appearance="light"] body.admin-page #ptg-admin-root{--ptg-admin-success-soft:#eaf5ef}
-html[data-ptg-appearance="dark"] body.admin-page #ptg-admin-root{--ptg-admin-success-soft:#20382f}
 @media(max-width:520px){
   html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-login-card{padding:22px 18px}
   html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-access-toolbar{gap:8px}
   html[data-ptg-appearance] body.admin-page #ptg-admin-root .ptg-site-footer{gap:6px;flex-wrap:wrap}
 }
+
+/* Make every organizer surface and action consume the exact same selected palette. */
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel{color:var(--ptg-ui-ink)!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .topbar,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .card,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .stat{
+  background:var(--ptg-ui-surface)!important;border-color:var(--ptg-ui-border)!important;color:var(--ptg-ui-ink)!important
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .btn.primary,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .tabs button.on{
+  background:var(--ptg-ui-accent)!important;border-color:var(--ptg-ui-accent)!important;color:var(--ptg-ui-on-accent)!important
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .btn.ghost,
+html[data-ptg-theme] body.admin-page .admin-confirm-dialog .btn.ghost{
+  background:var(--ptg-ui-surface-2)!important;border-color:var(--ptg-ui-border-strong)!important;color:var(--ptg-ui-ink)!important
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .btn.danger{
+  background:var(--ptg-ui-danger-soft)!important;border-color:color-mix(in srgb,var(--ptg-ui-danger),transparent 68%)!important;color:var(--ptg-ui-danger)!important
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel :is(input:not([type=checkbox]),select,textarea),
+html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-login-card input,
+html[data-ptg-theme] body.admin-page .admin-confirm-dialog .admin-confirm-input{
+  background:var(--ptg-ui-surface-2)!important;border-color:var(--ptg-ui-border)!important;color:var(--ptg-ui-ink)!important
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel :is(input,select,textarea)::placeholder{color:var(--ptg-ui-subtle)!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel :is(input,select,textarea):focus-visible,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel :is(button,summary):focus-visible,
+html[data-ptg-theme] body.admin-page .admin-confirm-dialog :is(button,input):focus-visible{
+  outline:2px solid var(--ptg-ui-focus)!important;outline-offset:3px!important
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .save-status,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .game-option,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .game-move,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .seg,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .audit-item,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .feedback-card,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .admin-reward-row,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .result-editor,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .manage-editor{
+  background:var(--ptg-ui-surface-2)!important;border-color:var(--ptg-ui-border)!important;color:var(--ptg-ui-ink)!important
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .save-status[data-state="success"]{background:var(--ptg-ui-success-soft)!important;color:var(--ptg-ui-ink)!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .save-status[data-state="error"]{background:var(--ptg-ui-danger-soft)!important;color:var(--ptg-ui-danger)!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel :is(.hint,.muted,.admin-section-title .admin-kicker,.brand span){color:var(--ptg-ui-muted)!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel :is(h1,h2,h3,h4,.field label,.game-picker legend,td,th){color:var(--ptg-ui-ink)!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .stat b,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .admin-kicker,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .admin-reward-icon{color:var(--ptg-ui-accent)!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .pill{background:var(--ptg-ui-accent-soft)!important;color:var(--ptg-ui-accent-strong)!important;border-color:var(--ptg-ui-border)!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .pill.off{background:var(--ptg-ui-danger-soft)!important;color:var(--ptg-ui-danger)!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .game-option:has(input:checked),
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .game-option:focus-within{background:var(--ptg-ui-accent-soft)!important;border-color:var(--ptg-ui-accent)!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel :is(td,th,.audit-item,.feedback-message),
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .feedback-meta time,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .admin-reward-copy :is(p,small){color:var(--ptg-ui-muted)!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .manage-close{background:var(--ptg-ui-bg-soft)!important;color:var(--ptg-ui-ink)!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel :is(.manage-editor,.result-editor)::backdrop,
+html[data-ptg-theme] body.admin-page .admin-confirm-dialog::backdrop{background:var(--ptg-ui-overlay)!important;backdrop-filter:none!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .toast{background:var(--ptg-ui-surface)!important;color:var(--ptg-ui-ink)!important;border-color:var(--ptg-ui-border)!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-login-card{
+  background:var(--ptg-ui-surface)!important;border-color:var(--ptg-ui-border)!important;color:var(--ptg-ui-ink)!important;box-shadow:var(--ptg-ui-shadow)!important
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-login-card :is(h1,label,.hint,.admin-kicker){color:var(--ptg-ui-ink)!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-login-card .admin-mascot,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .brand .admin-mascot{
+  display:grid!important;place-items:center;background:transparent!important;color:var(--ptg-ui-accent)!important;box-shadow:none!important
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-mascot svg{display:block;width:100%;height:100%;overflow:visible}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-login-card .admin-mascot{width:46px;height:46px;margin:0}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-access-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-access-toolbar .admin-kicker{margin:0;text-align:right}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-slot{display:inline-flex;min-width:0}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-picker{font:700 .7rem/1.3 var(--f-body);white-space:nowrap}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-picker > svg{width:17px;height:17px;fill:none;stroke:var(--ptg-ui-accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-picker select{width:150px;min-height:30px;font-size:.7rem}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-password-toggle{color:var(--ptg-ui-muted)}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-password-toggle:hover{background:var(--ptg-ui-bg-soft);color:var(--ptg-ui-ink)}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-site-footer{border-color:var(--ptg-ui-border);color:var(--ptg-ui-muted)}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-site-footer b{color:var(--ptg-ui-ink)}
+@media(max-width:520px){
+  html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-login-card{padding:22px 18px}
+  html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-access-toolbar{gap:8px}
+  html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-picker{gap:4px;padding:3px 5px}
+  html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-picker select{width:150px;font-size:.66rem}
+  html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-site-footer{gap:6px;flex-wrap:wrap}
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .ptg-theme-picker select{
+  width:150px!important;min-height:30px!important;padding:4px 6px 4px 23px!important;
+  border:0!important;border-radius:6px!important;background-color:transparent!important;
+  color:var(--ptg-ui-ink)!important;font:700 .7rem/1.3 var(--f-body)!important;box-shadow:none!important
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-login-card .ptg-theme-picker{
+  display:inline-flex;margin:0;min-height:38px;color:var(--ptg-ui-ink)
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .acts{align-items:center;flex-wrap:wrap}
+html[data-ptg-theme] body.admin-page #ptg-admin-root :is(.admin-login-card #admin-login-status,.err){color:var(--ptg-ui-danger)!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-login-card .admin-kicker,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .admin-kicker{color:var(--ptg-ui-accent)!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-mascot .ptg-robot-mark{
+  width:100%;height:100%;overflow:visible
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .reward-player-picker,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .reward-rank-help{
+  background:var(--ptg-ui-surface-2)!important;border-color:var(--ptg-ui-border)!important;color:var(--ptg-ui-ink)!important
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .reward-player-option{
+  background:var(--ptg-ui-surface)!important;border-color:var(--ptg-ui-border)!important;color:var(--ptg-ui-ink)!important
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .reward-player-option:has(input:checked){
+  background:var(--ptg-ui-accent-soft)!important;border-color:var(--ptg-ui-accent)!important
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .reward-player-option input{accent-color:var(--ptg-ui-accent)}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .reward-player-option small,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .reward-rank-help p,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel #admin-rewards-table td small{color:var(--ptg-ui-muted)!important}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .reward-player-check{
+  background:var(--ptg-ui-accent-soft)!important;color:var(--ptg-ui-accent)!important
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel :is(.reward-value,.reward-secret code){
+  background:var(--ptg-ui-bg-soft)!important;border-color:var(--ptg-ui-border)!important;color:var(--ptg-ui-ink)!important
+}
+html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .purge-warning,
+html[data-ptg-theme] body.admin-page #ptg-admin-root #results-reset-dialog .purge-warning{
+  background:var(--ptg-ui-danger-soft)!important;border-color:var(--ptg-ui-danger)!important;color:var(--ptg-ui-danger)!important
+}
+html[data-ptg-theme] body.admin-page .admin-confirm-dialog .btn.primary{
+  background:var(--ptg-ui-accent)!important;border-color:var(--ptg-ui-accent)!important;color:var(--ptg-ui-on-accent)!important
+}
+html[data-ptg-theme] body.admin-page .admin-confirm-dialog .btn.danger{
+  background:var(--ptg-ui-danger-soft)!important;border-color:var(--ptg-ui-danger)!important;color:var(--ptg-ui-danger)!important
+}
+html[data-ptg-theme] body.admin-page .admin-mount-error{background:var(--ptg-ui-bg)!important;color:var(--ptg-ui-ink)!important}
+html[data-ptg-theme] body.admin-page .admin-mount-error-card{background:var(--ptg-ui-surface)!important;border-color:var(--ptg-ui-border)!important;color:var(--ptg-ui-ink)!important;box-shadow:var(--ptg-ui-shadow)!important}
+html[data-ptg-theme] body.admin-page .admin-mount-error-card :is(h1,p){color:var(--ptg-ui-ink)!important}

@@ -7,15 +7,20 @@
 <meta name="theme-color" content="#f3f5f7" id="ptg-theme-color" />
 <script>
 (() => {
-  let appearance = "light";
+  const themes = ["candy-robot", "mint-playground", "lavender-dream", "sky-quest", "peach-soda", "forest-buddy", "midnight-mascot", "royal-game"];
+  const legacy = { brand: "candy-robot", violet: "lavender-dream", ocean: "sky-quest", mint: "mint-playground", sunset: "peach-soda" };
+  let theme = "candy-robot";
   try {
-    const saved = localStorage.getItem("ptg.appearance");
-    if (saved === "light" || saved === "dark") appearance = saved;
-    else if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) appearance = "dark";
+    const saved = localStorage.getItem("ptg.theme");
+    if (themes.includes(saved)) theme = saved;
+    else if (legacy[saved]) theme = legacy[saved];
+    else if (localStorage.getItem("ptg.appearance") === "dark") theme = "midnight-mascot";
   } catch {}
-  document.documentElement.dataset.ptgAppearance = appearance;
+  const root = document.documentElement;
+  root.dataset.ptgTheme = theme;
+  root.dataset.ptgAppearance = theme === "midnight-mascot" ? "dark" : "light";
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = appearance === "dark" ? "#111820" : "#f3f5f7";
+  if (meta) meta.content = theme === "midnight-mascot" ? "#111827" : "#fff8fc";
 })();
 </script>
 <title>PLAY THE GAME — Computer Science Association, Malayer University</title>

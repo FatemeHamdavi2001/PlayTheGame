@@ -27,6 +27,16 @@ from urllib.parse import parse_qs
 from src import antifraud, auth, state
 from src.passwords import hash_password, password_problem, verify_password
 
+SHARED_THEME_CSS = (Path(__file__).resolve().with_name("theme.css")).read_text(encoding="utf-8")
+ADMIN_ROBOT_MARK = '''<svg class="ptg-robot-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+  <path d="M24 10V6" stroke="var(--ptg-robot-outline)" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="24" cy="5" r="3" fill="var(--ptg-robot-accent)"/>
+  <rect x="8" y="12" width="32" height="29" rx="10" fill="var(--ptg-robot-shell)" stroke="var(--ptg-robot-outline)" stroke-width="2.5"/>
+  <rect x="13" y="18" width="22" height="14" rx="5" fill="var(--ptg-robot-screen)"/>
+  <circle cx="19" cy="24" r="1.8" fill="var(--ptg-robot-face)"/><circle cx="29" cy="24" r="1.8" fill="var(--ptg-robot-face)"/>
+  <path d="M20 28q4 3 8 0" fill="none" stroke="var(--ptg-robot-face)" stroke-width="1.5" stroke-linecap="round"/>
+</svg>'''
+
 REWARD_TYPES = {
     "recharge_code": "کد شارژ",
     "educational_subscription": "اشتراک آموزشی",
@@ -56,17 +66,23 @@ ADMIN_HTML = r'''<!DOCTYPE html>
 <meta name="theme-color" content="#f3f5f7" id="ptg-theme-color">
 <script>
 (() => {
-  let appearance = "light";
+  const themes = ["candy-robot", "mint-playground", "lavender-dream", "sky-quest", "peach-soda", "forest-buddy", "midnight-mascot", "royal-game"];
+  const legacy = { brand: "candy-robot", violet: "lavender-dream", ocean: "sky-quest", mint: "mint-playground", sunset: "peach-soda" };
+  let theme = "candy-robot";
   try {
-    const saved = localStorage.getItem("ptg.appearance");
-    if (saved === "light" || saved === "dark") appearance = saved;
-    else if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) appearance = "dark";
+    const saved = localStorage.getItem("ptg.theme");
+    if (themes.includes(saved)) theme = saved;
+    else if (legacy[saved]) theme = legacy[saved];
+    else if (localStorage.getItem("ptg.appearance") === "dark") theme = "midnight-mascot";
   } catch {}
-  document.documentElement.dataset.ptgAppearance = appearance;
+  const root = document.documentElement;
+  root.dataset.ptgTheme = theme;
+  root.dataset.ptgAppearance = theme === "midnight-mascot" ? "dark" : "light";
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = appearance === "dark" ? "#111820" : "#f3f5f7";
+  if (meta) meta.content = theme === "midnight-mascot" ? "#111827" : "#fff8fc";
 })();
 </script>
+<style id="ptg-shared-theme-css">__PTG_SHARED_THEME_CSS__</style>
 <title>پنل مدیریت — PLAY THE GAME</title>
 <link rel="stylesheet" href="/admin.css">
 </head>
@@ -74,8 +90,8 @@ ADMIN_HTML = r'''<!DOCTYPE html>
 <div id="ptg-admin-root">
 <section id="admin-login" class="admin-login" aria-labelledby="admin-login-title" hidden>
   <form id="admin-login-form" class="admin-login-card" autocomplete="on">
-    <div class="mark sm" aria-hidden="true">PTG</div>
-    <div class="admin-access-toolbar"><p class="admin-kicker">ADMIN ACCESS</p><button type="button" class="ptg-appearance-toggle" data-ptg-appearance-toggle></button></div>
+    <div class="mark sm admin-mascot" aria-hidden="true">__PTG_ADMIN_ROBOT__</div>
+    <div class="admin-access-toolbar"><p class="admin-kicker">ADMIN ACCESS</p><span class="ptg-theme-slot"></span></div>
     <h1 id="admin-login-title">ورود برگزارکننده</h1>
     <p class="hint">این درگاه فقط برای مدیریت مسابقه است؛ صفحهٔ بازیکنان جدا می‌ماند.</p>
     <label for="admin-login-password">رمز عبور ادمین</label>
@@ -88,7 +104,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
 <section id="panel" class="panel" hidden>
   <header class="topbar">
     <div class="brand">
-      <div class="mark sm">PTG</div>
+      <div class="mark sm admin-mascot" aria-hidden="true">__PTG_ADMIN_ROBOT__</div>
       <div><b>PLAY THE GAME</b><span>پنل برگزارکننده</span></div>
     </div>
     <nav class="tabs">
@@ -101,7 +117,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <button data-tab="settings">تنظیمات</button>
     </nav>
     <div class="acts">
-      <button type="button" class="ptg-appearance-toggle" data-ptg-appearance-toggle></button>
+      <span class="ptg-theme-slot"></span>
       <button id="logout" class="btn danger sm" title="بازگشت به صفحهٔ ورود">خروج از مدیریت</button>
     </div>
   </header>
@@ -405,6 +421,9 @@ ADMIN_HTML = r'''<!DOCTYPE html>
 </body>
 </html>'''
 
+
+ADMIN_HTML = ADMIN_HTML.replace("__PTG_SHARED_THEME_CSS__", SHARED_THEME_CSS)
+ADMIN_HTML = ADMIN_HTML.replace("__PTG_ADMIN_ROBOT__", ADMIN_ROBOT_MARK)
 
 _ADMIN_ASSET_DIR = Path(__file__).resolve().parent
 _ADMIN_CSS_URL = "/admin.css?v=" + hashlib.sha256((_ADMIN_ASSET_DIR / "admin.css").read_bytes()).hexdigest()[:12]

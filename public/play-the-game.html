@@ -7,15 +7,20 @@
 <meta name="theme-color" content="#f3f5f7" id="ptg-theme-color" />
 <script>
 (() => {
-  let appearance = "light";
+  const themes = ["candy-robot", "mint-playground", "lavender-dream", "sky-quest", "peach-soda", "forest-buddy", "midnight-mascot", "royal-game"];
+  const legacy = { brand: "candy-robot", violet: "lavender-dream", ocean: "sky-quest", mint: "mint-playground", sunset: "peach-soda" };
+  let theme = "candy-robot";
   try {
-    const saved = localStorage.getItem("ptg.appearance");
-    if (saved === "light" || saved === "dark") appearance = saved;
-    else if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) appearance = "dark";
+    const saved = localStorage.getItem("ptg.theme");
+    if (themes.includes(saved)) theme = saved;
+    else if (legacy[saved]) theme = legacy[saved];
+    else if (localStorage.getItem("ptg.appearance") === "dark") theme = "midnight-mascot";
   } catch {}
-  document.documentElement.dataset.ptgAppearance = appearance;
+  const root = document.documentElement;
+  root.dataset.ptgTheme = theme;
+  root.dataset.ptgAppearance = theme === "midnight-mascot" ? "dark" : "light";
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = appearance === "dark" ? "#111820" : "#f3f5f7";
+  if (meta) meta.content = theme === "midnight-mascot" ? "#111827" : "#fff8fc";
 })();
 </script>
 <title>PLAY THE GAME — Computer Science Association, Malayer University</title>
@@ -6339,85 +6344,7 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
 </style>
 <style id="ptg-appearance-style">
 /* ================= PTG APPEARANCE AND SHARED UI ================= */
-/*
- * Shared appearance system.
- * This preference is intentionally separate from the per-player game palette
- * (body[data-ptg-theme]), so a player can change day/night without changing
- * their saved game colors.
- */
-html[data-ptg-appearance="light"] {
-  color-scheme: light;
-  --ptg-ui-bg: #f3f5f7;
-  --ptg-ui-bg-soft: #edf1f5;
-  --ptg-ui-surface: #ffffff;
-  --ptg-ui-surface-2: #f8fafc;
-  --ptg-ui-ink: #202b36;
-  --ptg-ui-muted: #5d6b79;
-  --ptg-ui-subtle: #74818e;
-  --ptg-ui-border: #d8e0e8;
-  --ptg-ui-border-strong: #bdc9d5;
-  --ptg-ui-accent: #345d82;
-  --ptg-ui-on-accent: #ffffff;
-  --ptg-ui-accent-strong: #284b6a;
-  --ptg-ui-accent-soft: #e8eff5;
-  --ptg-ui-focus: #3d709a;
-  --ptg-ui-success: #237457;
-  --ptg-ui-success-soft: #eaf5ef;
-  --ptg-ui-danger: #a63b4b;
-  --ptg-ui-danger-soft: #fbf0f1;
-  --ptg-ui-warn: #89611e;
-  --ptg-ui-warn-soft: #fbf5e8;
-  --ptg-ui-overlay: rgba(24, 36, 49, .48);
-  --ptg-ui-shadow: 0 12px 32px rgba(30, 45, 60, .08);
-  --bg: var(--ptg-ui-bg);
-  --panel: var(--ptg-ui-surface);
-  --panel2: var(--ptg-ui-surface-2);
-  --line: var(--ptg-ui-border);
-  --txt: var(--ptg-ui-ink);
-  --muted: var(--ptg-ui-muted);
-  --green: var(--ptg-ui-accent);
-  --green-d: var(--ptg-ui-accent-strong);
-  --blue: var(--ptg-ui-accent);
-  --violet: var(--ptg-ui-accent);
-  --amber: var(--ptg-ui-warn);
-}
-html[data-ptg-appearance="dark"] {
-  color-scheme: dark;
-  --ptg-ui-bg: #111820;
-  --ptg-ui-bg-soft: #17212b;
-  --ptg-ui-surface: #1b2631;
-  --ptg-ui-surface-2: #202d39;
-  --ptg-ui-ink: #e8edf2;
-  --ptg-ui-muted: #b2bec9;
-  --ptg-ui-subtle: #93a2af;
-  --ptg-ui-border: #354451;
-  --ptg-ui-border-strong: #4a5b69;
-  --ptg-ui-accent: #a6c2da;
-  --ptg-ui-on-accent: #15222c;
-  --ptg-ui-accent-strong: #c5d9e8;
-  --ptg-ui-accent-soft: #263746;
-  --ptg-ui-focus: #a8d4f2;
-  --ptg-ui-success: #82c6a8;
-  --ptg-ui-success-soft: #20382f;
-  --ptg-ui-danger: #ee9ba5;
-  --ptg-ui-danger-soft: #40282d;
-  --ptg-ui-warn: #e5c17d;
-  --ptg-ui-warn-soft: #3b3324;
-  --ptg-ui-overlay: rgba(0, 0, 0, .64);
-  --ptg-ui-shadow: 0 12px 32px rgba(0, 0, 0, .25);
-  --bg: var(--ptg-ui-bg);
-  --panel: var(--ptg-ui-surface);
-  --panel2: var(--ptg-ui-surface-2);
-  --line: var(--ptg-ui-border);
-  --txt: var(--ptg-ui-ink);
-  --muted: var(--ptg-ui-muted);
-  --green: var(--ptg-ui-accent);
-  --green-d: var(--ptg-ui-accent-strong);
-  --blue: var(--ptg-ui-accent);
-  --violet: var(--ptg-ui-accent);
-  --amber: var(--ptg-ui-warn);
-}
-
+/* Palette tokens and compatibility aliases are supplied by src/theme.css. */
 html[data-ptg-appearance] {
   min-height: 100%;
   background: var(--ptg-ui-bg);
@@ -6429,44 +6356,6 @@ html[data-ptg-appearance] body {
 html[data-ptg-appearance] body :focus-visible {
   outline: 2px solid var(--ptg-ui-focus) !important;
   outline-offset: 3px;
-}
-
-/* A compact, explicitly labelled switch used across player and admin pages. */
-.ptg-appearance-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-width: 82px;
-  min-height: 40px;
-  padding: 6px 10px;
-  border: 1px solid var(--ptg-ui-border);
-  border-radius: 10px;
-  background: var(--ptg-ui-surface);
-  color: var(--ptg-ui-ink);
-  font: 700 .76rem/1.2 var(--f-body, inherit);
-  white-space: nowrap;
-  cursor: pointer;
-  box-shadow: none;
-  transition: border-color .14s ease, background-color .14s ease, color .14s ease;
-  touch-action: manipulation;
-}
-.ptg-appearance-toggle:hover {
-  border-color: var(--ptg-ui-border-strong);
-  background: var(--ptg-ui-bg-soft);
-}
-.ptg-appearance-toggle[aria-checked="true"] {
-  border-color: var(--ptg-ui-accent);
-}
-.ptg-appearance-toggle svg {
-  width: 17px;
-  height: 17px;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 /* Consistent touch-sized password visibility control. */
@@ -6510,6 +6399,29 @@ html[data-ptg-appearance] body :focus-visible {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* Keep the shared theme picker compact inside legacy form-control rules on mobile. */
+html[data-ptg-appearance] body #ov-login .ptg-theme-picker select,
+html[data-ptg-appearance] body #scr-setup .ptg-theme-picker select {
+  width: 150px !important;
+  min-height: 30px !important;
+  padding: 4px 6px 4px 23px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  appearance: none !important;
+  background: transparent !important;
+  color: var(--ptg-ui-ink) !important;
+  font: 700 .7rem/1.3 var(--f-body, inherit) !important;
+  box-shadow: none !important;
+}
+@media (max-width: 390px) {
+  html[data-ptg-appearance] body #ov-login .ptg-theme-picker select,
+  html[data-ptg-appearance] body #scr-setup .ptg-theme-picker select {
+    width: 150px !important;
+    min-height: 28px !important;
+    font-size: .66rem !important;
+  }
 }
 
 /* ------------------------------ Home ------------------------------ */
@@ -6578,13 +6490,6 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-zone {
   color: var(--ptg-ui-subtle);
   font-size: .65rem;
   font-weight: 700;
-}
-html[data-ptg-appearance] body #scr-setup.lobby-active #ptg-tehran-clock .ptg-appearance-toggle {
-  min-width: 70px;
-  min-height: 38px;
-  margin-inline-start: 2px;
-  padding: 5px 8px;
-  background: var(--ptg-ui-bg-soft);
 }
 html[data-ptg-appearance] body #scr-setup.lobby-active #btn-profile,
 html[data-ptg-appearance] body #scr-setup.lobby-active #btn-board-top,
@@ -6780,11 +6685,11 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-game-chip {
   font-size: .74rem;
 }
 html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-game-chip.done {
-  border-color: #b8d8c7;
+  border-color: var(--ptg-ui-success);
   background: var(--ptg-ui-success-soft);
   color: var(--ptg-ui-success);
 }
-html[data-ptg-appearance="dark"] body #scr-setup.lobby-active .lobby-game-chip.done { border-color: #466c5a; }
+
 html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-facts { gap: 8px; margin-top: 16px; }
 html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-facts span {
   min-height: 38px;
@@ -6822,12 +6727,12 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #btn-play-now {
   border: 1px solid var(--ptg-ui-accent);
   border-radius: 9px;
   background: var(--ptg-ui-accent);
-  color: #fff;
+  color: var(--ptg-ui-on-accent);
   font: 700 1rem var(--f-body, inherit);
   box-shadow: none;
   transition: background-color .14s ease, border-color .14s ease;
 }
-html[data-ptg-appearance="dark"] body #scr-setup.lobby-active #btn-play-now { color: #15222c; }
+
 html[data-ptg-appearance] body #scr-setup.lobby-active #btn-play-now::before { content: none !important; }
 html[data-ptg-appearance] body #scr-setup.lobby-active #btn-play-now:enabled:hover {
   transform: none;
@@ -6993,6 +6898,9 @@ html[data-ptg-appearance] body #scr-setup .rank-retry {
   cursor: pointer;
 }
 html[data-ptg-appearance] body #scr-setup .rank-retry:hover { background: var(--ptg-ui-bg-soft); }
+html[data-ptg-appearance] body #scr-setup > .lobby-nav[hidden] {
+  display: none !important;
+}
 html[data-ptg-appearance] body #scr-setup .member-page {
   width: min(780px, 100%);
   margin: 0 auto;
@@ -7155,20 +7063,6 @@ html[data-ptg-appearance] body #ov-profile .pf-edit summary {
   color: var(--ptg-ui-ink);
   font-family: var(--f-body, inherit);
 }
-html[data-ptg-appearance] body #ov-profile .pf-theme-field {
-  min-width: 0;
-  margin: 14px 0;
-  padding: 14px;
-  border: 1px solid var(--ptg-ui-border);
-  border-radius: 12px;
-  background: var(--ptg-ui-surface-2);
-}
-html[data-ptg-appearance] body #ov-profile .pf-theme-field legend {
-  padding: 0 6px;
-  color: var(--ptg-ui-ink);
-  font-size: .88rem;
-  font-weight: 800;
-}
 html[data-ptg-appearance] body #ov-profile .pf-field-hint,
 html[data-ptg-appearance] body #ov-profile .pf-muted,
 html[data-ptg-appearance] body #ov-profile .pf-badge-help {
@@ -7176,32 +7070,6 @@ html[data-ptg-appearance] body #ov-profile .pf-badge-help {
   font-size: .75rem;
   line-height: 1.75;
 }
-html[data-ptg-appearance] body #ov-profile .pf-theme-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-  gap: 8px;
-}
-html[data-ptg-appearance] body #ov-profile .pf-theme-opt {
-  min-height: 58px;
-  padding: 8px 10px;
-  border: 1px solid var(--ptg-ui-border);
-  border-radius: 9px;
-  background: var(--ptg-ui-surface);
-  color: var(--ptg-ui-ink);
-  box-shadow: none;
-  text-align: right;
-  transition: border-color .14s ease, background-color .14s ease;
-}
-html[data-ptg-appearance] body #ov-profile .pf-theme-opt:hover,
-html[data-ptg-appearance] body #ov-profile .pf-theme-opt[aria-pressed="true"] {
-  border-color: var(--ptg-ui-accent);
-  background: var(--ptg-ui-accent-soft);
-  box-shadow: none;
-  transform: none;
-}
-html[data-ptg-appearance] body #ov-profile .pf-theme-copy b { color: var(--ptg-ui-ink); }
-html[data-ptg-appearance] body #ov-profile .pf-theme-copy small { color: var(--ptg-ui-muted); }
-html[data-ptg-appearance] body #ov-profile .pf-theme-preview { border-radius: 6px; box-shadow: none; }
 html[data-ptg-appearance] body #ov-profile .pf-avrow {
   grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
   max-height: 220px;
@@ -7252,7 +7120,6 @@ html[data-ptg-appearance] body #ov-profile .pf-edit summary {
   cursor: pointer;
 }
 html[data-ptg-appearance] body #ov-profile .pf-edit[hidden],
-html[data-ptg-appearance] body #ov-profile .pf-theme-field[hidden],
 html[data-ptg-appearance] body #ov-profile #pf-load-status[hidden],
 html[data-ptg-appearance] body #ov-profile #pf-practice-status[hidden],
 html[data-ptg-appearance] body #ov-profile #pf-practice-retry[hidden] { display: none !important; }
@@ -7431,17 +7298,16 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
   background: var(--ptg-ui-bg-soft);
   color: var(--ptg-ui-muted);
 }
-html[data-ptg-appearance] body #ov-profile .pf-msg,
-html[data-ptg-appearance] body #ov-profile #pf-theme-status { color: var(--ptg-ui-accent-strong); }
+html[data-ptg-appearance] body #ov-profile .pf-msg { color: var(--ptg-ui-accent-strong); }
 html[data-ptg-appearance] body #ov-profile .btn:not(.ghost) {
   min-height: 44px;
   border: 1px solid var(--ptg-ui-accent);
   border-radius: 8px !important;
   background: var(--ptg-ui-accent) !important;
-  color: #fff !important;
+  color: var(--ptg-ui-on-accent) !important;
   box-shadow: none !important;
 }
-html[data-ptg-appearance="dark"] body #ov-profile .btn:not(.ghost) { color: #15222c !important; }
+
 html[data-ptg-appearance] body #ov-profile .btn.ghost {
   min-height: 44px;
   border: 1px solid var(--ptg-ui-border-strong) !important;
@@ -7617,10 +7483,6 @@ html[data-ptg-appearance] body #ov-login .access-toolbar {
   color: var(--ptg-ui-muted);
   font-size: .75rem;
 }
-html[data-ptg-appearance] body #ov-login .access-toolbar .ptg-appearance-toggle {
-  min-height: 38px;
-  padding: 5px 9px;
-}
 html[data-ptg-appearance] body #ov-login .access-signature {
   display: block;
   margin: 18px 0 0;
@@ -7662,12 +7524,12 @@ html[data-ptg-appearance] body #ov-login .access-form .btn {
   border: 1px solid var(--ptg-ui-accent) !important;
   border-radius: 8px !important;
   background: var(--ptg-ui-accent) !important;
-  color: #fff !important;
+  color: var(--ptg-ui-on-accent) !important;
   font: 700 .9rem var(--f-body, inherit) !important;
   text-shadow: none !important;
   box-shadow: none !important;
 }
-html[data-ptg-appearance="dark"] body #ov-login .access-form .btn { color: #15222c !important; }
+
 html[data-ptg-appearance] body #ov-login .access-form .btn.ghost {
   border-color: var(--ptg-ui-border-strong) !important;
   background: var(--ptg-ui-surface) !important;
@@ -7675,10 +7537,10 @@ html[data-ptg-appearance] body #ov-login .access-form .btn.ghost {
 }
 html[data-ptg-appearance] body #ov-login .access-form .btn[type="submit"] {
   background: var(--ptg-ui-accent) !important;
-  color: #fff !important;
+  color: var(--ptg-ui-on-accent) !important;
   box-shadow: none !important;
 }
-html[data-ptg-appearance="dark"] body #ov-login .access-form .btn[type="submit"] { color: #15222c !important; }
+
 html[data-ptg-appearance] body #ov-login #lg-err { color: var(--ptg-ui-danger) !important; }
 html[data-ptg-appearance] body #ov-login .pw-strength { background: var(--ptg-ui-border); }
 html[data-ptg-appearance] body #ov-login .pw-strength #pw-bar { background: var(--ptg-ui-accent); }
@@ -7743,10 +7605,10 @@ html[data-ptg-appearance] body #ov-feedback .feedback-submit {
   border: 1px solid var(--ptg-ui-accent);
   border-radius: 8px;
   background: var(--ptg-ui-accent);
-  color: #fff;
+  color: var(--ptg-ui-on-accent);
   box-shadow: none;
 }
-html[data-ptg-appearance="dark"] body #ov-feedback .feedback-submit { color: #15222c; }
+
 html[data-ptg-appearance] body #ov-feedback .feedback-submit:disabled {
   opacity: .58;
   cursor: not-allowed;
@@ -7754,11 +7616,6 @@ html[data-ptg-appearance] body #ov-feedback .feedback-submit:disabled {
 }
 html[data-ptg-appearance] body #ov-feedback .feedback-status.success { color: var(--ptg-ui-success); }
 html[data-ptg-appearance] body #ov-feedback .feedback-status.error { color: var(--ptg-ui-danger); }
-html[data-ptg-appearance] body #ov-feedback .feedback-sheet .ptg-appearance-toggle {
-  min-width: 70px;
-  min-height: 38px;
-  padding: 5px 8px;
-}
 
 /* --------------------------- Game and contest --------------------------- */
 html[data-ptg-appearance] body #scr-game {
@@ -8048,10 +7905,9 @@ html[data-ptg-appearance] body #ptg-quiz .q-button {
   border: 1px solid var(--ptg-ui-accent);
   border-radius: 8px;
   background: var(--ptg-ui-accent);
-  color: #fff;
+  color: var(--ptg-ui-on-accent);
   box-shadow: none;
 }
-html[data-ptg-appearance="dark"] body #ptg-quiz .q-button { color: #15222c; }
 html[data-ptg-appearance] body #ptg-quiz .q-button.secondary {
   border-color: var(--ptg-ui-border-strong);
   background: var(--ptg-ui-surface);
@@ -8210,7 +8066,6 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
   }
   html[data-ptg-appearance] body #ov-profile .pf-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-ptg-appearance] body #ov-profile .pf-2col { grid-template-columns: 1fr; }
-  html[data-ptg-appearance] body #ov-profile .pf-theme-grid { grid-template-columns: 1fr; }
   html[data-ptg-appearance] body #ov-profile .pf-badges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-ptg-appearance] body #ov-login { gap: 10px; padding: 12px; }
   html[data-ptg-appearance] body #ov-login .access-card {
@@ -8247,10 +8102,6 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
   html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock { gap: 5px; }
   html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock time:first-child { font-size: .6rem; }
   html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-zone { display: none; }
-  html[data-ptg-appearance] body #scr-setup.lobby-active #ptg-tehran-clock .ptg-appearance-toggle {
-    min-width: 65px;
-    padding-inline: 6px;
-  }
   html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-action { font-size: .62rem; }
   html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-brand { font-size: clamp(12px, 3.5vw, 15px); }
   html[data-ptg-appearance] body #scr-setup .rank-row { grid-template-columns: 34px minmax(0, 1fr) 17% 19%; font-size: .7rem; }
@@ -8265,6 +8116,276 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
     animation-iteration-count: 1 !important;
     transition-duration: .001ms !important;
   }
+}
+
+/* ================= PTG EIGHT-THEME TOKENS ================= */
+/* Shared eight-palette design tokens used by the player app and organizer. */
+html[data-ptg-theme="candy-robot"] {
+  color-scheme: light;
+  --ptg-ui-bg: #fff8fc; --ptg-ui-bg-soft: #fff0f7;
+  --ptg-ui-surface: #ffffff; --ptg-ui-surface-2: #fff9fc;
+  --ptg-ui-ink: #3d2441; --ptg-ui-muted: #735b77; --ptg-ui-subtle: #826d86;
+  --ptg-ui-border: #ead8e8; --ptg-ui-border-strong: #d4b9d4;
+  --ptg-ui-accent: #74418f; --ptg-ui-accent-2: #a44c80; --ptg-ui-accent-strong: #58306f;
+  --ptg-ui-on-accent: #ffffff; --ptg-ui-accent-soft: #f4e8f8; --ptg-ui-focus: #8b57a7;
+  --ptg-ui-success: #24714e; --ptg-ui-success-soft: #eaf7ef;
+  --ptg-ui-danger: #a7344a; --ptg-ui-danger-soft: #fff0f1;
+  --ptg-ui-warn: #80550e; --ptg-ui-warn-soft: #fff6df;
+  --ptg-ui-overlay: rgba(55, 33, 63, .56); --ptg-ui-shadow: 0 16px 40px rgba(76, 40, 91, .08);
+  --ptg-robot-shell: #ffffff; --ptg-robot-outline: #73458c; --ptg-robot-screen: #f3e8f7;
+  --ptg-robot-face: #3d2441; --ptg-robot-cheek: #e28bb0; --ptg-robot-accent: #c46a9c;
+}
+html[data-ptg-theme="mint-playground"] {
+  color-scheme: light;
+  --ptg-ui-bg: #f2fbf7; --ptg-ui-bg-soft: #e9f6ef;
+  --ptg-ui-surface: #ffffff; --ptg-ui-surface-2: #f8fdf9;
+  --ptg-ui-ink: #173b30; --ptg-ui-muted: #536f62; --ptg-ui-subtle: #71887d;
+  --ptg-ui-border: #cfe5d8; --ptg-ui-border-strong: #b4d2c1;
+  --ptg-ui-accent: #28775c; --ptg-ui-accent-2: #2f8c82; --ptg-ui-accent-strong: #1c5d47;
+  --ptg-ui-on-accent: #ffffff; --ptg-ui-accent-soft: #dff2e8; --ptg-ui-focus: #26765a;
+  --ptg-ui-success: #216b47; --ptg-ui-success-soft: #e6f5eb;
+  --ptg-ui-danger: #a53d49; --ptg-ui-danger-soft: #fff0f0;
+  --ptg-ui-warn: #79540e; --ptg-ui-warn-soft: #fff6de;
+  --ptg-ui-overlay: rgba(23, 59, 48, .54); --ptg-ui-shadow: 0 16px 40px rgba(32, 91, 67, .08);
+  --ptg-robot-shell: #ffffff; --ptg-robot-outline: #28775c; --ptg-robot-screen: #e2f4e9;
+  --ptg-robot-face: #173b30; --ptg-robot-cheek: #75c3a3; --ptg-robot-accent: #68a98a;
+}
+html[data-ptg-theme="lavender-dream"] {
+  color-scheme: light;
+  --ptg-ui-bg: #f7f4ff; --ptg-ui-bg-soft: #eee9fb;
+  --ptg-ui-surface: #ffffff; --ptg-ui-surface-2: #fbf9ff;
+  --ptg-ui-ink: #35264b; --ptg-ui-muted: #6d617f; --ptg-ui-subtle: #7c708d;
+  --ptg-ui-border: #ddd3f0; --ptg-ui-border-strong: #c8b8e3;
+  --ptg-ui-accent: #7250a8; --ptg-ui-accent-2: #a44f91; --ptg-ui-accent-strong: #563a86;
+  --ptg-ui-on-accent: #ffffff; --ptg-ui-accent-soft: #eee7fa; --ptg-ui-focus: #805bb4;
+  --ptg-ui-success: #276d4d; --ptg-ui-success-soft: #eaf5ef;
+  --ptg-ui-danger: #a7364d; --ptg-ui-danger-soft: #fff0f2;
+  --ptg-ui-warn: #80570f; --ptg-ui-warn-soft: #fff6df;
+  --ptg-ui-overlay: rgba(42, 30, 62, .56); --ptg-ui-shadow: 0 16px 40px rgba(68, 48, 104, .09);
+  --ptg-robot-shell: #ffffff; --ptg-robot-outline: #7250a8; --ptg-robot-screen: #eee8fa;
+  --ptg-robot-face: #35264b; --ptg-robot-cheek: #c392db; --ptg-robot-accent: #9b73c8;
+}
+html[data-ptg-theme="sky-quest"] {
+  color-scheme: light;
+  --ptg-ui-bg: #f1f8ff; --ptg-ui-bg-soft: #e8f2ff;
+  --ptg-ui-surface: #ffffff; --ptg-ui-surface-2: #f8fbff;
+  --ptg-ui-ink: #1e354d; --ptg-ui-muted: #576f87; --ptg-ui-subtle: #71879c;
+  --ptg-ui-border: #ccdef1; --ptg-ui-border-strong: #b3cbe5;
+  --ptg-ui-accent: #286b9b; --ptg-ui-accent-2: #4777b8; --ptg-ui-accent-strong: #1b527a;
+  --ptg-ui-on-accent: #ffffff; --ptg-ui-accent-soft: #e1eefb; --ptg-ui-focus: #2c78ad;
+  --ptg-ui-success: #236d50; --ptg-ui-success-soft: #e9f6ef;
+  --ptg-ui-danger: #a7374b; --ptg-ui-danger-soft: #fff0f1;
+  --ptg-ui-warn: #79530e; --ptg-ui-warn-soft: #fff6de;
+  --ptg-ui-overlay: rgba(27, 54, 82, .55); --ptg-ui-shadow: 0 16px 40px rgba(37, 81, 123, .09);
+  --ptg-robot-shell: #ffffff; --ptg-robot-outline: #286b9b; --ptg-robot-screen: #e5f1fc;
+  --ptg-robot-face: #1e354d; --ptg-robot-cheek: #79b7da; --ptg-robot-accent: #5d9bc6;
+}
+html[data-ptg-theme="peach-soda"] {
+  color-scheme: light;
+  --ptg-ui-bg: #fff7f1; --ptg-ui-bg-soft: #ffede2;
+  --ptg-ui-surface: #ffffff; --ptg-ui-surface-2: #fffaf6;
+  --ptg-ui-ink: #4b3029; --ptg-ui-muted: #775b51; --ptg-ui-subtle: #8a6e63;
+  --ptg-ui-border: #efd6c8; --ptg-ui-border-strong: #dfbda9;
+  --ptg-ui-accent: #a94f38; --ptg-ui-accent-2: #bb5d68; --ptg-ui-accent-strong: #833e2d;
+  --ptg-ui-on-accent: #ffffff; --ptg-ui-accent-soft: #fce9df; --ptg-ui-focus: #b65a41;
+  --ptg-ui-success: #216b4a; --ptg-ui-success-soft: #e9f5ec;
+  --ptg-ui-danger: #a63143; --ptg-ui-danger-soft: #fff0f0;
+  --ptg-ui-warn: #80540f; --ptg-ui-warn-soft: #fff5dc;
+  --ptg-ui-overlay: rgba(70, 42, 32, .55); --ptg-ui-shadow: 0 16px 40px rgba(117, 71, 49, .09);
+  --ptg-robot-shell: #ffffff; --ptg-robot-outline: #a94f38; --ptg-robot-screen: #fce9df;
+  --ptg-robot-face: #4b3029; --ptg-robot-cheek: #e59077; --ptg-robot-accent: #c96b61;
+}
+html[data-ptg-theme="forest-buddy"] {
+  color-scheme: light;
+  --ptg-ui-bg: #f5f8f1; --ptg-ui-bg-soft: #eaf0e2;
+  --ptg-ui-surface: #ffffff; --ptg-ui-surface-2: #fafcf7;
+  --ptg-ui-ink: #2b3a2a; --ptg-ui-muted: #5d6c58; --ptg-ui-subtle: #74816e;
+  --ptg-ui-border: #d5dfcb; --ptg-ui-border-strong: #bdcbb0;
+  --ptg-ui-accent: #47663c; --ptg-ui-accent-2: #657b43; --ptg-ui-accent-strong: #34502d;
+  --ptg-ui-on-accent: #ffffff; --ptg-ui-accent-soft: #e5edda; --ptg-ui-focus: #54764a;
+  --ptg-ui-success: #286845; --ptg-ui-success-soft: #eaf4e8;
+  --ptg-ui-danger: #a53b47; --ptg-ui-danger-soft: #fff0f0;
+  --ptg-ui-warn: #77510e; --ptg-ui-warn-soft: #fff5dc;
+  --ptg-ui-overlay: rgba(35, 51, 32, .55); --ptg-ui-shadow: 0 16px 40px rgba(57, 79, 43, .09);
+  --ptg-robot-shell: #ffffff; --ptg-robot-outline: #47663c; --ptg-robot-screen: #e9efdf;
+  --ptg-robot-face: #2b3a2a; --ptg-robot-cheek: #96b16e; --ptg-robot-accent: #769051;
+}
+html[data-ptg-theme="midnight-mascot"] {
+  color-scheme: dark;
+  --ptg-ui-bg: #111827; --ptg-ui-bg-soft: #182235;
+  --ptg-ui-surface: #1c283b; --ptg-ui-surface-2: #223148;
+  --ptg-ui-ink: #eff3fb; --ptg-ui-muted: #bdc9dc; --ptg-ui-subtle: #99a9c2;
+  --ptg-ui-border: #34465f; --ptg-ui-border-strong: #506987;
+  --ptg-ui-accent: #84c4e8; --ptg-ui-accent-2: #b49ced; --ptg-ui-accent-strong: #b3def4;
+  --ptg-ui-on-accent: #122338; --ptg-ui-accent-soft: #273d56; --ptg-ui-focus: #9bd8fa;
+  --ptg-ui-success: #8bd4ad; --ptg-ui-success-soft: #203a33;
+  --ptg-ui-danger: #f29cab; --ptg-ui-danger-soft: #472c39;
+  --ptg-ui-warn: #efca79; --ptg-ui-warn-soft: #443a28;
+  --ptg-ui-overlay: rgba(3, 8, 18, .72); --ptg-ui-shadow: 0 20px 44px rgba(0, 0, 0, .3);
+  --ptg-robot-shell: #2a3b55; --ptg-robot-outline: #91c9ec; --ptg-robot-screen: #18263a;
+  --ptg-robot-face: #eff3fb; --ptg-robot-cheek: #e69ab2; --ptg-robot-accent: #b49ced;
+}
+html[data-ptg-theme="royal-game"] {
+  color-scheme: light;
+  --ptg-ui-bg: #f6f4ff; --ptg-ui-bg-soft: #eeebfb;
+  --ptg-ui-surface: #ffffff; --ptg-ui-surface-2: #fbfaff;
+  --ptg-ui-ink: #2f2949; --ptg-ui-muted: #615d79; --ptg-ui-subtle: #77728e;
+  --ptg-ui-border: #d9d4ec; --ptg-ui-border-strong: #c2bbdd;
+  --ptg-ui-accent: #59488d; --ptg-ui-accent-2: #85619e; --ptg-ui-accent-strong: #44356f;
+  --ptg-ui-on-accent: #ffffff; --ptg-ui-accent-soft: #ece8f8; --ptg-ui-focus: #69589c;
+  --ptg-ui-success: #286c4e; --ptg-ui-success-soft: #eaf5ef;
+  --ptg-ui-danger: #a5364b; --ptg-ui-danger-soft: #fff0f1;
+  --ptg-ui-warn: #7e5710; --ptg-ui-warn-soft: #fff6df;
+  --ptg-ui-overlay: rgba(40, 36, 67, .56); --ptg-ui-shadow: 0 16px 40px rgba(58, 49, 98, .1);
+  --ptg-robot-shell: #ffffff; --ptg-robot-outline: #59488d; --ptg-robot-screen: #eeeafb;
+  --ptg-robot-face: #2f2949; --ptg-robot-cheek: #b89bd8; --ptg-robot-accent: #8571bb;
+}
+
+html[data-ptg-theme] {
+  --bg: var(--ptg-ui-bg); --panel: var(--ptg-ui-surface); --panel2: var(--ptg-ui-surface-2);
+  --line: var(--ptg-ui-border); --txt: var(--ptg-ui-ink); --muted: var(--ptg-ui-muted);
+  --green: var(--ptg-ui-accent); --green-d: var(--ptg-ui-accent-strong);
+  --blue: var(--ptg-ui-accent); --violet: var(--ptg-ui-accent-2); --amber: var(--ptg-ui-warn);
+  --ptg-game-accent: var(--ptg-ui-accent); --ptg-game-accent-2: var(--ptg-ui-accent-2);
+  --ptg-member-bg: var(--ptg-ui-bg); --ptg-member-bg-2: var(--ptg-ui-bg-soft);
+  --ptg-member-surface: var(--ptg-ui-surface); --ptg-member-surface-2: var(--ptg-ui-surface-2);
+  --ptg-member-ink: var(--ptg-ui-ink); --ptg-member-muted: var(--ptg-ui-muted);
+  --ptg-member-accent: var(--ptg-ui-accent); --ptg-member-accent-2: var(--ptg-ui-accent-strong);
+  --ptg-member-border: var(--ptg-ui-border); --ptg-member-soft: var(--ptg-ui-accent-soft);
+  --ptg-member-input: var(--ptg-ui-surface-2); --ptg-member-overlay: var(--ptg-ui-overlay);
+}
+
+/* One compact, labelled native control; its options remain fully keyboard-accessible. */
+.ptg-theme-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 4px 8px;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 10px;
+  background: var(--ptg-ui-surface);
+  color: var(--ptg-ui-ink);
+  box-shadow: none;
+  vertical-align: middle;
+}
+.ptg-theme-picker > svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: var(--ptg-ui-accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ptg-theme-picker > span:not(.ptg-theme-swatch) {
+  flex: 0 0 auto;
+  color: var(--ptg-ui-muted);
+  font-size: .7rem;
+  font-weight: 800;
+}
+.ptg-theme-picker .ptg-theme-swatch {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--ptg-ui-accent) 0 48%, var(--ptg-ui-accent-2) 49% 72%, var(--ptg-ui-bg-soft) 73%);
+}
+.ptg-theme-picker select {
+  width: 150px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 6px 4px 23px;
+  border: 0;
+  border-radius: 6px;
+  appearance: none;
+  background-color: transparent;
+  background-image: none;
+  color: var(--ptg-ui-ink);
+  direction: ltr;
+  text-align: left;
+  font: 700 .7rem/1.3 var(--f-body, inherit);
+  cursor: pointer;
+}
+.ptg-theme-picker::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -5px;
+  border-right: 1.5px solid var(--ptg-ui-muted);
+  border-bottom: 1.5px solid var(--ptg-ui-muted);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.ptg-theme-picker select:focus-visible {
+  outline: 2px solid var(--ptg-ui-focus);
+  outline-offset: 2px;
+}
+.ptg-theme-picker select option { background: var(--ptg-ui-surface); color: var(--ptg-ui-ink); }
+.ptg-theme-picker:focus-within { border-color: var(--ptg-ui-focus); }
+
+/* Theme-aware vector mascot shared by sign-in, lobby, and status/empty states. */
+.ptg-robot-svg {
+  display: block;
+  width: min(100%, 220px);
+  height: auto;
+  overflow: visible;
+  color: var(--ptg-robot-outline);
+}
+.ptg-robot-svg .ptg-robot-ground { fill: color-mix(in srgb, var(--ptg-ui-accent), transparent 88%); }
+.ptg-robot-svg .ptg-robot-shell {
+  fill: var(--ptg-robot-shell); stroke: var(--ptg-robot-outline); stroke-width: 4;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.ptg-robot-svg .ptg-robot-trim { fill: var(--ptg-robot-accent); stroke: var(--ptg-robot-outline); stroke-width: 3; }
+.ptg-robot-svg .ptg-robot-screen { fill: var(--ptg-robot-screen); stroke: var(--ptg-robot-outline); stroke-width: 3; }
+.ptg-robot-svg .ptg-robot-face { fill: var(--ptg-robot-face); }
+.ptg-robot-svg .ptg-robot-smile {
+  fill: none; stroke: var(--ptg-robot-face); stroke-width: 3; stroke-linecap: round;
+}
+.ptg-robot-svg .ptg-robot-cheek { fill: var(--ptg-robot-cheek); opacity: .9; }
+.ptg-robot-svg .ptg-robot-spark { fill: var(--ptg-ui-accent-2); }
+.ptg-mascot-stage,
+.lobby-mascot,
+.feedback-mascot,
+.rank-loading-mascot,
+.pf-load-mascot,
+.pf-empty-mascot {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+.ptg-mascot-stage { width: min(100%, 248px); margin: auto; }
+.ptg-robot-access { width: min(100%, 230px); max-height: min(32vh, 260px); }
+.lobby-mascot { width: min(100%, 218px); margin: 0 auto -6px; }
+.ptg-robot-lobby { width: min(100%, 200px); }
+.feedback-mascot { width: 100%; margin: 4px auto 10px; }
+.ptg-robot-feedback { width: min(100%, 122px); }
+.rank-loading-mascot { width: min(100%, 76px); min-height: 68px; margin-inline: auto; }
+.pf-load-mascot { width: 52px; flex: 0 0 52px; }
+.ptg-robot-status { width: min(100%, 68px); }
+.pf-empty-mascot { width: 56px; }
+.ptg-robot-empty { width: min(100%, 60px); }
+html[data-ptg-appearance] body #scr-setup .rank-empty-icon .ptg-robot-empty { width: 30px; }
+html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+@media (max-width: 390px) {
+  .ptg-theme-picker { gap: 4px; min-height: 36px; padding: 3px 5px; }
+  .ptg-theme-picker > span:not(.ptg-theme-swatch) { display: none; }
+  .ptg-theme-picker select { width: 150px; min-height: 28px; font-size: .66rem; }
 }
 
 </style>
@@ -10013,10 +10134,11 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
 
   const API = (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "";
   const PLAYER_SESSION_KEYS = ["player", "name", "sid", "un", "major"];
-  const APPEARANCE_KEY = "ptg.appearance";
+  const THEME_KEY = "ptg.theme";
   const ICONS = {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
     moon: '<path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.7 8.7 0 1 0 20.2 15.1Z"/><path d="M16.5 4.5v3m-1.5-1.5h3"/>',
+    palette: '<path d="M12 3a9 9 0 1 0 0 18h1.2a1.8 1.8 0 0 0 1.2-3.1 1.6 1.6 0 0 1 1.1-2.8H18a3 3 0 0 0 3-3C21 7 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/><circle cx="17" cy="11" r="1"/>',
     person: '<circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
     board: '<path d="M7 3h10v5a5 5 0 0 1-10 0zM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 3v5m-4 1h8"/>',
     feedback: '<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/>',
@@ -10054,47 +10176,107 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
   const ptgIcon = (name, className = "") => `<svg${className ? ` class="${className}"` : ""} viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name] || ICONS.spark}</svg>`;
   window.PTGIcon = ptgIcon;
 
-  function currentAppearance() {
+  const PTG_THEMES = [
+    { id: "candy-robot", label: "Candy Robot" },
+    { id: "mint-playground", label: "Mint Playground" },
+    { id: "lavender-dream", label: "Lavender Dream" },
+    { id: "sky-quest", label: "Sky Quest" },
+    { id: "peach-soda", label: "Peach Soda" },
+    { id: "forest-buddy", label: "Forest Buddy" },
+    { id: "midnight-mascot", label: "Midnight Mascot" },
+    { id: "royal-game", label: "Royal Game" },
+  ];
+  const PTG_THEME_IDS = new Set(PTG_THEMES.map(theme => theme.id));
+  const PTG_THEME_ALIASES = Object.freeze({
+    brand: "candy-robot", violet: "lavender-dream", ocean: "sky-quest",
+    mint: "mint-playground", sunset: "peach-soda",
+  });
+  function normalizeSiteTheme(theme) {
+    const value = String(theme || "");
+    return PTG_THEME_IDS.has(value) ? value : (PTG_THEME_ALIASES[value] || "candy-robot");
+  }
+  function currentSiteTheme() {
     try {
-      const saved = localStorage.getItem(APPEARANCE_KEY);
-      if (saved === "light" || saved === "dark") return saved;
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved) return normalizeSiteTheme(saved);
     } catch {}
-    return document.documentElement.dataset.ptgAppearance === "dark" ? "dark" : "light";
+    return normalizeSiteTheme(document.documentElement.dataset.ptgTheme);
   }
-  function paintAppearanceControl(button, appearance = currentAppearance()) {
-    const isDark = appearance === "dark";
-    button.setAttribute("role", "switch");
-    button.setAttribute("aria-checked", String(isDark));
-    button.setAttribute("aria-label", `تم ${isDark ? "تیره" : "روشن"}`);
-    button.title = `تم فعلی: ${isDark ? "تیره" : "روشن"} — برای تغییر لمس کن`;
-    button.innerHTML = `${ptgIcon(isDark ? "moon" : "sun")}<span>${isDark ? "تیره" : "روشن"}</span>`;
+  function hasStoredThemePreference() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      return PTG_THEME_IDS.has(saved) || Object.prototype.hasOwnProperty.call(PTG_THEME_ALIASES, saved);
+    } catch { return false; }
   }
-  function applyAppearance(appearance, persist = true) {
-    const selected = appearance === "dark" ? "dark" : "light";
-    document.documentElement.dataset.ptgAppearance = selected;
-    if (document.body) document.body.dataset.ptgAppearance = selected;
-    if (persist) {
-      try { localStorage.setItem(APPEARANCE_KEY, selected); } catch {}
+  function applySiteTheme(theme, persist = true) {
+    const selected = normalizeSiteTheme(theme);
+    const appearance = selected === "midnight-mascot" ? "dark" : "light";
+    document.documentElement.dataset.ptgTheme = selected;
+    document.documentElement.dataset.ptgAppearance = appearance;
+    if (document.body) {
+      document.body.dataset.ptgTheme = selected;
+      document.body.dataset.ptgAppearance = appearance;
     }
-    document.querySelectorAll("[data-ptg-appearance-toggle]").forEach(button => paintAppearanceControl(button, selected));
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_KEY, selected);
+        localStorage.setItem("ptg.appearance", appearance);
+      } catch {}
+    }
+    document.querySelectorAll("[data-ptg-theme-select]").forEach(select => { select.value = selected; });
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = selected === "dark" ? "#111820" : "#f3f5f7";
+    if (meta) meta.content = selected === "midnight-mascot" ? "#111827" : "#fff8fc";
     return selected;
   }
-  function createAppearanceControl(extraClass = "") {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `ptg-appearance-toggle${extraClass ? ` ${extraClass}` : ""}`;
-    button.dataset.ptgAppearanceToggle = "true";
-    paintAppearanceControl(button);
-    return button;
+  function createThemeControl() {
+    const label = document.createElement("label");
+    label.className = "ptg-theme-picker";
+    label.innerHTML = `${ptgIcon("palette")}<span class="ptg-theme-label">تم</span><span class="ptg-theme-swatch" aria-hidden="true"></span>`;
+    const select = document.createElement("select");
+    select.dataset.ptgThemeSelect = "true";
+    select.setAttribute("aria-label", "انتخاب یکی از هشت تم رنگی");
+    select.title = "رنگ‌بندی همهٔ بخش‌های سایت";
+    select.dir = "ltr";
+    select.replaceChildren(...PTG_THEMES.map(theme => new Option(theme.label, theme.id)));
+    select.value = currentSiteTheme();
+    label.append(select);
+    return label;
   }
-  window.PTGCreateAppearanceControl = createAppearanceControl;
-  applyAppearance(currentAppearance(), false);
-  document.addEventListener("click", event => {
-    const button = event.target.closest?.("[data-ptg-appearance-toggle]");
-    if (!button) return;
-    applyAppearance(currentAppearance() === "dark" ? "light" : "dark");
+  const robotSvg = (className = "") => `<svg class="ptg-robot-svg${className ? ` ${className}` : ""}" viewBox="0 0 180 190" aria-hidden="true" focusable="false">
+    <ellipse class="ptg-robot-ground" cx="90" cy="178" rx="48" ry="7"/>
+    <path class="ptg-robot-shell" d="M90 34V19"/><circle class="ptg-robot-trim" cx="90" cy="14" r="8"/>
+    <path class="ptg-robot-shell" d="M43 79 25 91v32l20-8m92-36 18 12v32l-20-8"/>
+    <rect class="ptg-robot-shell" x="29" y="46" width="122" height="112" rx="34"/>
+    <rect class="ptg-robot-screen" x="43" y="62" width="94" height="57" rx="20"/>
+    <circle class="ptg-robot-face" cx="69" cy="88" r="5"/><circle class="ptg-robot-face" cx="111" cy="88" r="5"/>
+    <circle class="ptg-robot-cheek" cx="55" cy="101" r="6"/><circle class="ptg-robot-cheek" cx="125" cy="101" r="6"/>
+    <path class="ptg-robot-smile" d="M76 103q14 12 28 0"/>
+    <rect class="ptg-robot-trim" x="74" y="130" width="32" height="12" rx="6"/>
+    <circle class="ptg-robot-spark" cx="84" cy="136" r="2"/><circle class="ptg-robot-spark" cx="96" cy="136" r="2"/>
+    <path class="ptg-robot-shell" d="M60 157v10m60-10v10"/><path class="ptg-robot-shell" d="M49 168h22m38 0h22"/>
+    <path class="ptg-robot-spark" d="m151 34 3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z"/>
+  </svg>`;
+  window.PTGRobotSvg = robotSvg;
+  window.PTGTheme = {
+    themes: PTG_THEMES.map(theme => ({ ...theme })),
+    aliases: { ...PTG_THEME_ALIASES },
+    normalize: normalizeSiteTheme,
+    current: currentSiteTheme,
+    hasStoredPreference: hasStoredThemePreference,
+    apply: applySiteTheme,
+    createControl: createThemeControl,
+  };
+  applySiteTheme(currentSiteTheme(), false);
+  let themeSaveQueue = Promise.resolve();
+  document.addEventListener("change", event => {
+    const select = event.target.closest?.("[data-ptg-theme-select]");
+    if (!select) return;
+    const selected = applySiteTheme(select.value);
+    if (ON.playerToken) {
+      themeSaveQueue = themeSaveQueue.catch(() => {}).then(() => api("/api/profile", {
+        player_token: ON.playerToken, theme: selected,
+      })).catch(() => {});
+    }
   });
 
   let passwordToggleSequence = 0;
@@ -10429,6 +10611,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
             <div><div class="login-brand" dir="ltr">PLAY THE GAME</div>
               <p class="access-organization">انجمن علمی علوم کامپیوتر دانشگاه ملایر</p></div>
           </div>
+          <div class="ptg-mascot-stage" aria-hidden="true">${robotSvg("ptg-robot-access")}</div>
           <div class="access-contest" aria-labelledby="access-contest-title">
             <div class="access-contest-top"><span>مسابقهٔ برنامه‌نویسی</span><span id="access-contest-stage">مرحلهٔ مسابقه</span></div>
             <h1 id="access-contest-title">جزئیات مسابقه</h1>
@@ -10491,7 +10674,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
       </main>
       <footer class="ptg-site-footer access-footer"><span><b>PLAY THE GAME</b></span><span>انجمن علمی علوم کامپیوتر · دانشگاه ملایر</span></footer>`;
     document.body.appendChild(el);
-    el.querySelector("#ptg-access-theme").append(createAppearanceControl());
+    el.querySelector("#ptg-access-theme").append(createThemeControl());
     installPasswordVisibilityControls(el);
     if (SITE_INFO) applySiteSettings(SITE_INFO);
 
@@ -11049,13 +11232,15 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
     setup.querySelector(".member-page")?.remove();
     setup.classList.remove("lobby-active");
     setup.querySelector(".lobby-main").hidden = true;
+    const lobbyNav = setup.querySelector(".lobby-nav");
+    if (lobbyNav) lobbyNav.hidden = true;
     const page = document.createElement("main");
     page.className = "member-page";
     page.id = id;
-    page.innerHTML = `<header><h1></h1><div class="member-head-actions"><span class="ptg-appearance-slot"></span><button id="btn-back-home" type="button">بازگشت به مسابقه</button></div></header>`;
+    page.innerHTML = `<header><h1></h1><div class="member-head-actions"><span class="ptg-theme-slot"></span><button id="btn-back-home" type="button">بازگشت به مسابقه</button></div></header>`;
     page.querySelector("h1").textContent = title;
     page.querySelector("#btn-back-home").onclick = home;
-    page.querySelector(".ptg-appearance-slot").append(createAppearanceControl());
+    page.querySelector(".ptg-theme-slot").append(createThemeControl());
     setup.append(page);
     setup.scrollTop = 0;
     return page;
@@ -11066,6 +11251,8 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
     const setup = document.getElementById("scr-setup");
     setup.classList.add("lobby-active");
     setup.querySelector(".lobby-main").hidden = false;
+    const lobbyNav = setup.querySelector(".lobby-nav");
+    if (lobbyNav) lobbyNav.hidden = false;
     fetchActive().then(paintActiveCard);
   }
 
@@ -11075,6 +11262,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
     card.className = "member-card rank-card";
     card.setAttribute("aria-busy", "true");
     card.innerHTML = `<div class="rank-loading" role="status" aria-label="در حال دریافت رتبه‌ها">
+      <span class="rank-loading-mascot" aria-hidden="true">${robotSvg("ptg-robot-status")}</span>
       <span class="rank-skeleton rank-skeleton-title"></span>
       <span class="rank-skeleton"></span><span class="rank-skeleton"></span><span class="rank-skeleton"></span>
     </div>`;
@@ -11084,7 +11272,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
     if (!rows?.length) {
       const empty = document.createElement("div");
       empty.className = rows ? "rank-empty" : "rank-empty rank-error";
-      empty.innerHTML = `<span class="rank-empty-icon" aria-hidden="true">${window.PTGIcon(rows ? "award" : "orbit")}</span>
+      empty.innerHTML = `<span class="rank-empty-icon" aria-hidden="true">${robotSvg("ptg-robot-empty")}</span>
         <h2>${rows ? "هنوز نتیجه‌ای برای این مرحله ثبت نشده است" : "دریافت رتبه‌ها ممکن نشد"}</h2>
         <p>${rows ? "پس از ثبت نخستین بازی، رتبه‌ها و امتیازها در این بخش نمایش داده می‌شوند." : "اتصال را بررسی کن و دوباره تلاش کن."}</p>`;
       if (!rows) {
@@ -11123,6 +11311,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
       <section class="feedback-sheet" role="dialog" aria-modal="true" aria-labelledby="feedback-title" tabindex="-1">
         <header><div><span class="feedback-kicker">صدای تو مهم است</span><h2 id="feedback-title">بازخورد برای برگزارکننده</h2></div>
           <div class="feedback-head-actions"><button type="button" class="feedback-close" aria-label="بستن">×</button></div></header>
+        <div class="feedback-mascot" aria-hidden="true">${robotSvg("ptg-robot-feedback")}</div>
         <p class="feedback-intro">ایده، انتقاد یا گزارش باگت را بنویس؛ پیام با نام حسابت به پنل مدیریت می‌رسد.</p>
         <form id="feedback-form">
           <label for="feedback-kind">موضوع پیام</label>
@@ -11215,7 +11404,9 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
       card.setAttribute("aria-busy", "false");
     }
     if (!a) {
-      document.getElementById("act-open").textContent = "ارتباط با سرور برقرار نشد";
+      const openEl = document.getElementById("act-open");
+      openEl.textContent = "ارتباط با سرور برقرار نشد";
+      openEl.dataset.state = "error";
       const start = document.getElementById("btn-play-now");
       if (start) start.disabled = true;
       return;
@@ -11224,12 +11415,12 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
     set("act-stage", a.title || ("مرحلهٔ " + a.stage));
     const gameNames = Array.isArray(a.games_names) && a.games_names.length
       ? a.games_names : [a.mode_name || "—"];
-    set("act-mode", gameNames.length > 1 ? `${gameNames.length} بازی در این مسابقه` : gameNames[0]);
+    set("act-mode", gameNames.length > 1 ? `${gameNames.length.toLocaleString("fa-IR")} بازی در این مسابقه` : gameNames[0]);
     const gameList = document.getElementById("act-games");
     if (gameList) {
       gameList.replaceChildren(...gameNames.map((name, i) => {
         const chip = document.createElement("span");
-        chip.className = "lobby-game-chip"; chip.textContent = `${i + 1}. ${name}`;
+        chip.className = "lobby-game-chip"; chip.textContent = `${(i + 1).toLocaleString("fa-IR")}. ${name}`;
         return chip;
       }));
     }
@@ -11244,15 +11435,15 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
 
     document.getElementById("act-played").hidden = true;
     if (a.state === "soon" && a.starts_in > 0) {
-      if (openEl) { openEl.textContent = "به‌زودی"; openEl.style.color = "#7841bc"; }
+      if (openEl) { openEl.textContent = "به‌زودی"; openEl.dataset.state = "soon"; }
       if (btn) { btn.disabled = true; btn.textContent = "در انتظار شروع…"; }
       if (cd) { cd.hidden = false; startCountdown(cd, a.now + a.starts_in); }
     } else if (a.open) {
-      if (openEl) { openEl.textContent = "فعال"; openEl.style.color = "#08785b"; }
+      if (openEl) { openEl.textContent = "فعال"; openEl.dataset.state = "active"; }
       if (btn) { btn.disabled = false; btn.textContent = "شروع مسابقه"; }
       if (cd) cd.hidden = true;
     } else {
-      if (openEl) { openEl.textContent = "پایان یافته"; openEl.style.color = "#9c3650"; }
+      if (openEl) { openEl.textContent = "پایان یافته"; openEl.dataset.state = "closed"; }
       if (btn) { btn.disabled = true; btn.textContent = "این مرحله بسته است"; }
       if (cd) cd.hidden = true;
     }
@@ -11279,7 +11470,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
       if (d.played) {
         if (btn) { btn.disabled = true; btn.textContent = "همهٔ بازی‌ها ثبت شد"; }
         const state = document.getElementById("act-open");
-        if (state) state.textContent = "مسابقه تکمیل شد";
+        if (state) { state.textContent = "مسابقه تکمیل شد"; state.dataset.state = "complete"; }
       } else if (btn && open) {
         btn.disabled = false;
         btn.textContent = d.games_played
@@ -11294,7 +11485,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
         const item = progress[i];
         const name = (_activeCache?.games_names || [])[i] || "";
         el.classList.toggle("done", !!item?.played);
-        el.textContent = `${i + 1}. ${name}${item?.played ? " · انجام شد" : ""}`;
+        el.textContent = `${(i + 1).toLocaleString("fa-IR")}. ${name}${item?.played ? " · انجام شد" : ""}`;
       });
       return d;
     } catch { return null; }
@@ -11463,7 +11654,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
     tehranClock.setAttribute("aria-label", "تاریخ شمسی و ساعت به وقت تهران");
     tehranClock.setAttribute("aria-live", "off");
     tehranClock.innerHTML = `<time id="ptg-tehran-date"></time><span class="lobby-clock-label">ساعت</span><time id="ptg-tehran-time" dir="ltr"></time><span class="lobby-clock-zone">تهران</span>`;
-    tehranClock.append(createAppearanceControl());
+    tehranClock.append(createThemeControl());
     nav.append(tehranClock);
     const tehranDateFormat = new Intl.DateTimeFormat("fa-IR", {
       calendar: "persian", timeZone: "Asia/Tehran", weekday: "long",
@@ -11489,6 +11680,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
       <h1 class="lobby-title">آمادهٔ <span>رقابتی؟</span></h1>
       <p id="site-subtitle" class="lobby-subtitle"></p>
       <section id="today-card" class="is-loading" aria-labelledby="act-mode" aria-busy="true">
+        <div class="lobby-mascot" aria-hidden="true">${robotSvg("ptg-robot-lobby")}</div>
         <div class="lobby-details">
         <div class="lobby-state"><span id="act-stage"></span><span id="act-open" role="status">در حال دریافت مرحله…</span></div>
         <h2 id="act-mode"></h2>
@@ -11863,21 +12055,12 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
 
   const API = (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "";
   const ON = window.PTG_ON || {};
-  const PROFILE_THEMES = [
-    { id: "brand", label: "آبی", detail: "پالت اصلی" },
-    { id: "violet", label: "بنفش", detail: "بنفش و سرخابی" },
-    { id: "ocean", label: "اقیانوسی", detail: "فیروزه‌ای و آبی" },
-    { id: "mint", label: "نعنایی", detail: "سبز و فیروزه‌ای" },
-    { id: "sunset", label: "مرجانی", detail: "نارنجی و مرجانی" },
-  ];
-  const PROFILE_THEME_IDS = new Set(PROFILE_THEMES.map(theme => theme.id));
-
+  const robotSvg = window.PTGRobotSvg || (() => "");
   function applyGameTheme(theme) {
-    const selected = PROFILE_THEME_IDS.has(theme) ? theme : "brand";
-    document.body.dataset.ptgTheme = selected;
-    return selected;
+    if (window.PTGTheme?.hasStoredPreference?.()) return window.PTGTheme.current();
+    return window.PTGTheme?.apply(theme) || "candy-robot";
   }
-  applyGameTheme("brand");
+  applyGameTheme(window.PTGTheme?.current?.() || "candy-robot");
 
   /* ---------- دکمهٔ «پروفایل» در هدر ---------- */
   function me() { return { name: ON.playerName || "", username: ON.username || "", major: ON.major || "" }; }
@@ -11958,10 +12141,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
   function renderAvatar(el, player) {
     const value = String(player.avatar || "");
     if (value.startsWith("data:image/")) {
-      const img = new Image();
-      img.alt = "";
-      img.src = value;
-      el.replaceChildren(img);
+      el.innerHTML = window.PTGIcon("robot");
       return;
     }
     const savedIconName = value.startsWith("avatar:") ? value.slice("avatar:".length) : LEGACY_AVATAR_ICONS.get(value);
@@ -12047,17 +12227,12 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
         </div>
       </div>
       <div id="pf-load-status" class="pf-load-status" role="status" aria-live="polite">
+        <span class="pf-load-mascot" aria-hidden="true">${robotSvg("ptg-robot-status")}</span>
         <span id="pf-load-message">در حال دریافت اطلاعات پروفایل…</span>
         <button id="pf-load-retry" type="button" hidden>تلاش دوباره</button>
       </div>
       <p id="pf-bio-display" class="pf-bio-display" hidden></p>
       <div class="pf-stats" id="pf-stats"></div>
-      <fieldset class="pf-theme-field pf-theme-feature" hidden>
-        <legend>رنگ‌بندی بازی</legend>
-        <p class="pf-field-hint">رنگ دلخواهت را انتخاب کن؛ تغییر فوراً پیش‌نمایش و خودکار ذخیره می‌شود.</p>
-        <div class="pf-theme-grid" id="pf-theme-grid" aria-label="انتخاب تم بازی"></div>
-        <p id="pf-theme-status" class="pf-field-hint" role="status" aria-live="polite">در حال دریافت تم حساب…</p>
-      </fieldset>
       <details class="pf-edit" id="pf-edit" hidden>
         <summary>ویرایش پروفایل</summary>
         <form id="pf-form" style="display:grid;gap:8px;margin-top:10px">
@@ -12082,12 +12257,8 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
           </label>
           <div class="pf-avatar-field">
             <span class="pf-label">آواتار <small id="pf-avatar-count" class="pf-field-hint"></small></span>
-            <div class="pf-avrow" id="pf-avrow" aria-label="انتخاب آواتار"></div>
-            <div class="pf-upload-row">
-              <input id="pf-avatar-upload" class="pf-file-input" type="file" accept="image/png,image/jpeg,image/webp">
-              <label for="pf-avatar-upload" class="pf-upload-btn">بارگذاری تصویر دلخواه</label>
-              <span id="pf-avatar-status" class="pf-field-hint">PNG، JPG یا WebP · حداکثر ۸ مگابایت؛ تصویر پیش از ارسال کوچک می‌شود.</span>
-            </div>
+            <div class="pf-avrow" id="pf-avrow" role="group" aria-label="انتخاب یکی از آواتارهای برداری"></div>
+            <p id="pf-avatar-status" class="pf-field-hint" role="status" aria-live="polite">یک آواتار برداری انتخاب کن.</p>
           </div>
           <div class="row" style="margin:6px 0 0"><button class="btn" type="submit" id="pf-save" disabled>ذخیرهٔ پروفایل</button></div>
           <div class="pf-msg" id="pf-msg" role="status" aria-live="polite"></div>
@@ -12200,7 +12371,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
           ? `${Number(record.plays || 0).toLocaleString("fa-IR")} تمرین · رکورد شخصی ${Number(record.best_score || 0).toLocaleString("fa-IR")} امتیاز${record.best_win ? ` · بهترین برد ${Number(record.best_win).toLocaleString("fa-IR")}` : ""}`
           : "هنوز تمرینی برای این بازی ثبت نشده است";
         return `<div class="pf-practice-record"><b>${esc(name)}</b><span>${esc(line)}</span></div>`;
-      }).join("") || '<p class="pf-empty-badges">فهرست بازی‌های تمرینی خالی است.</p>';
+      }).join("") || `<p class="pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${robotSvg("ptg-robot-empty")}</span>فهرست بازی‌های تمرینی خالی است.</p>`;
     }
 
     // Only earned, admin-activated game badges are returned by the server.
@@ -12235,7 +12406,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
         <span class="pf-b-sc">${esc(detail)}</span>
         ${medals.length ? `<span class="pf-medals">${medals.join("")}</span>` : ""}
       </div>`;
-    }).join("") : '<p class="pf-empty-badges">هنوز نشانی نگرفته‌ای؛ اولین بردت را ثبت کن تا اینجا بدرخشد.</p>';
+    }).join("") : `<p class="pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${robotSvg("ptg-robot-empty")}</span>هنوز نشانی نگرفته‌ای؛ پس از نخستین برد، دستاوردها در این بخش نمایش داده می‌شوند.</p>`;
 
     const earnedRewards = Array.isArray(d.rewards) ? d.rewards : [];
     const rewardSection = el.querySelector("#pf-rewards-section");
@@ -12282,8 +12453,6 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
     syncProfileOtherMajor();
 
     let chosenTheme = applyGameTheme(d.theme || "brand");
-    let savedTheme = chosenTheme;
-    let themeSaving = false;
     const profileForm = el.querySelector("#pf-form");
     const profileSaveButton = el.querySelector("#pf-save");
     const latinDigits = value => String(value || "")
@@ -12313,7 +12482,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
         && bio.length <= 160 && !/[<>]/.test(bio);
     };
     const syncProfileSaveButton = () => {
-      profileSaveButton.disabled = themeSaving || !profileFormIsValid();
+      profileSaveButton.disabled = !profileFormIsValid();
     };
     profileForm.addEventListener("input", syncProfileSaveButton);
     profileForm.addEventListener("change", syncProfileSaveButton);
@@ -12339,54 +12508,6 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
     };
     passwordForm.addEventListener("input", syncPasswordButton);
     passwordForm.addEventListener("change", syncPasswordButton);
-    const themeGrid = el.querySelector("#pf-theme-grid");
-    const themeStatus = el.querySelector("#pf-theme-status");
-    const paintThemeChoice = () => {
-      themeGrid.querySelectorAll("[data-theme]").forEach(button => {
-        const active = button.dataset.theme === chosenTheme;
-        button.setAttribute("aria-pressed", String(active));
-        button.disabled = themeSaving;
-      });
-    };
-    themeGrid.innerHTML = PROFILE_THEMES.map(theme => `
-      <button type="button" class="pf-theme-opt" data-theme="${theme.id}" aria-pressed="${theme.id === chosenTheme}" title="${theme.detail}">
-        <span class="pf-theme-preview theme-preview-${theme.id}" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="pf-theme-copy"><b>${theme.label}</b><small>${theme.detail}</small></span>
-      </button>`).join("");
-    const currentTheme = PROFILE_THEMES.find(theme => theme.id === chosenTheme);
-    themeStatus.textContent = `تم فعلی: ${currentTheme?.label || "آبی نئونی"} · با انتخاب، خودکار ذخیره می‌شود.`;
-    themeGrid.addEventListener("click", async event => {
-      const option = event.target.closest("[data-theme]");
-      if (!option || themeSaving || option.dataset.theme === savedTheme) return;
-      const nextTheme = PROFILE_THEMES.find(theme => theme.id === option.dataset.theme);
-      if (!nextTheme) return;
-      const previousTheme = savedTheme;
-      chosenTheme = applyGameTheme(nextTheme.id);
-      themeSaving = true;
-      paintThemeChoice();
-      syncProfileSaveButton();
-      themeStatus.textContent = `در حال ذخیرهٔ تم «${nextTheme.label}»…`;
-      try {
-        const result = await window.PTG_API.api("/api/profile", {
-          player_token: ON.playerToken, theme: nextTheme.id,
-        });
-        if (!result?.ok) throw new Error(result?.error || "تم ذخیره نشد");
-        chosenTheme = applyGameTheme(result.theme || nextTheme.id);
-        savedTheme = chosenTheme;
-        paintThemeChoice();
-        const confirmedTheme = PROFILE_THEMES.find(theme => theme.id === chosenTheme);
-        themeStatus.textContent = `تم «${confirmedTheme?.label || nextTheme.label}» ذخیره شد و روی همهٔ بخش‌ها اعمال شد.`;
-      } catch (error) {
-        chosenTheme = applyGameTheme(previousTheme);
-        paintThemeChoice();
-        themeStatus.textContent = `ذخیرهٔ تم انجام نشد؛ تم قبلی برگشت. ${error.message || "اتصال را بررسی کن."}`;
-      } finally {
-        themeSaving = false;
-        paintThemeChoice();
-        syncProfileSaveButton();
-      }
-    });
-
     // Unified vector avatars; legacy selections remain selectable without changing saved values.
     const AVATARS = [
       ["avatar:gamepad", "کنترلر", "gamepad"], ["avatar:robot", "ربات", "robot"],
@@ -12406,11 +12527,14 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
     }
     const avrow = el.querySelector("#pf-avrow");
     const avatarStatus = el.querySelector("#pf-avatar-status");
-    const fileInput = el.querySelector("#pf-avatar-upload");
-    el.querySelector("#pf-avatar-count").textContent = `· ${standardAvatarCount} نماد + عکس دلخواه`;
+    el.querySelector("#pf-avatar-count").textContent = `· ${standardAvatarCount.toLocaleString("fa-IR")} آواتار برداری`;
     avrow.innerHTML = `<button type="button" class="pf-av-opt" data-av="" title="حروف نام" aria-label="نمایش حروف اول نام" aria-pressed="false">${esc(initial)}</button>` +
       AVATARS.map(([value, label, icon]) => `<button type="button" class="pf-av-opt" data-av="${esc(value)}" title="${esc(label)}" aria-label="آواتار ${esc(label)}" aria-pressed="false">${window.PTGIcon(icon)}</button>`).join("");
     let chosen = d.avatar || "";
+    const activeAvatarChoice = String(chosen).startsWith("data:image/") ? "avatar:robot" : chosen;
+    if (String(chosen).startsWith("data:image/")) {
+      avatarStatus.textContent = "آواتار تصویری قبلی حفظ می‌شود و در رابط با ربات برداری نمایش داده می‌شود.";
+    }
     function selectAvatar(value, message = "آواتار انتخاب شد؛ برای ثبت، پروفایل را ذخیره کن.") {
       chosen = value;
       avrow.querySelectorAll(".pf-av-opt").forEach(button => {
@@ -12422,68 +12546,16 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
       avatarStatus.textContent = message;
     }
     avrow.querySelectorAll(".pf-av-opt").forEach(button => {
-      if (!chosen.startsWith("data:image/") && button.dataset.av === chosen) {
+      if (button.dataset.av === activeAvatarChoice) {
         button.classList.add("on");
         button.setAttribute("aria-pressed", "true");
       }
       button.onclick = () => selectAvatar(button.dataset.av);
     });
-    if (chosen.startsWith("data:image/")) avatarStatus.textContent = "تصویر سفارشی فعلی؛ با انتخاب گزینه‌ای دیگر می‌توانی آن را عوض کنی.";
-
-    async function encodeAvatar(file) {
-      if (!file || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-        throw new Error("فقط فایل PNG، JPG یا WebP انتخاب کن.");
-      }
-      if (file.size > 8 * 1024 * 1024) throw new Error("حجم تصویر باید کمتر از ۸ مگابایت باشد.");
-      const objectUrl = URL.createObjectURL(file);
-      try {
-        const image = await new Promise((resolve, reject) => {
-          const img = new Image();
-          img.onload = () => resolve(img);
-          img.onerror = () => reject(new Error("خواندن تصویر ممکن نشد؛ فایل دیگری را امتحان کن."));
-          img.src = objectUrl;
-        });
-        if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > 40_000_000) {
-          throw new Error("ابعاد تصویر معتبر نیست یا بیش از حد بزرگ است.");
-        }
-        const canvas = document.createElement("canvas");
-        const fit = size => {
-          const scale = Math.min(1, size / Math.max(image.naturalWidth, image.naturalHeight));
-          canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-          canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-          canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
-        };
-        fit(320);
-        let blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.82));
-        if (!blob || blob.size > 120 * 1024) {
-          fit(240);
-          blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.68));
-        }
-        if (!blob || blob.size > 120 * 1024) throw new Error("حجم تصویر پس از فشرده‌سازی هنوز زیاد است.");
-        return await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result));
-          reader.onerror = () => reject(new Error("آماده‌سازی تصویر ناموفق بود."));
-          reader.readAsDataURL(blob);
-        });
-      } finally { URL.revokeObjectURL(objectUrl); }
-    }
-    fileInput.addEventListener("change", async () => {
-      const file = fileInput.files?.[0];
-      if (!file) return;
-      avatarStatus.textContent = "در حال آماده‌سازی تصویر…";
-      try {
-        const dataUrl = await encodeAvatar(file);
-        selectAvatar(dataUrl, "تصویر آماده شد؛ برای ثبت در پروفایل، ذخیره را بزن.");
-      } catch (error) { avatarStatus.textContent = error.message || "آماده‌سازی تصویر ناموفق بود."; }
-      finally { fileInput.value = ""; }
-    });
-
     el.querySelector("#pf-form").onsubmit = async (ev) => {
       ev.preventDefault();
       const msg = el.querySelector("#pf-msg");
       const btn = el.querySelector("#pf-save");
-      if (themeSaving) { msg.textContent = "صبر کن تا ذخیرهٔ تم کامل شود."; return; }
       if (!profileFormIsValid()) { syncProfileSaveButton(); msg.textContent = "فیلدهای لازم را کامل و معتبر وارد کن."; return; }
       btn.disabled = true; msg.textContent = "در حال ذخیرهٔ پروفایل…";
       try {
@@ -12499,7 +12571,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
             other_major: el.querySelector("#pf-other-major")?.value.trim() || "",
             bio: el.querySelector("#pf-bio") ? el.querySelector("#pf-bio").value : "",
             avatar: chosen,
-            theme: chosenTheme,
+            theme: window.PTGTheme?.current?.() || chosenTheme,
           }),
         }).then(r => r.json());
         if (!res.ok) throw new Error(res.error || "ذخیره نشد");
@@ -12512,10 +12584,9 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
         bioDisplay.textContent = res.bio || "";
         bioDisplay.hidden = !res.bio;
         chosenTheme = applyGameTheme(res.theme || chosenTheme);
-        savedTheme = chosenTheme;
-        paintThemeChoice();
-        themeStatus.textContent = "تم بازی برای حسابت ذخیره است.";
-        avatarStatus.textContent = "آواتار در پروفایلت ذخیره شد.";
+        avatarStatus.textContent = String(res.avatar || "").startsWith("data:image/")
+          ? "آواتار تصویری قبلی حفظ شد؛ در این رابط با ربات برداری نمایش داده می‌شود."
+          : "آواتار برداری در پروفایلت ذخیره شد.";
         renderAvatar(av, res);
         paintProfileButton(res);
       } catch (e) {
@@ -12554,7 +12625,6 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
 
     el.querySelector(".pf-sheet").setAttribute("aria-busy", "false");
     el.querySelector("#pf-load-status").hidden = true;
-    el.querySelector(".pf-theme-field").hidden = false;
     el.querySelectorAll(".pf-edit:not(#pf-rewards-section)").forEach(section => { section.hidden = false; });
     syncProfileSaveButton();
     syncPasswordButton();

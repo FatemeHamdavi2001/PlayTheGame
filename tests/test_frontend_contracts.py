@@ -58,26 +58,54 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("other_major: g(\"su-other-major\")", ONLINE)
         self.assertIn('other_major: el.querySelector("#pf-other-major")?.value.trim() || ""', ONLINE)
 
-    def test_shared_appearance_and_password_controls_are_site_wide_and_separate(self):
+    def test_shared_eight_theme_and_password_controls_are_site_wide(self):
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
-        self.assertIn('localStorage.getItem("ptg.appearance")', BASE_HTML)
-        self.assertIn('meta.content = appearance === "dark" ? "#111820" : "#f3f5f7"', BASE_HTML)
-        self.assertIn('const APPEARANCE_KEY = "ptg.appearance"', ONLINE)
+        theme_css = (ROOT / "src/theme.css").read_text(encoding="utf-8")
+        self.assertIn('localStorage.getItem("ptg.theme")', BASE_HTML)
+        self.assertIn('root.dataset.ptgTheme = theme', BASE_HTML)
+        self.assertIn('const THEME_KEY = "ptg.theme"', ONLINE)
         self.assertIn("document.body.dataset.ptgTheme = selected", ONLINE)
+        self.assertIn("hasStoredPreference: hasStoredThemePreference", ONLINE)
+        self.assertIn("window.PTGTheme?.hasStoredPreference?.()", ONLINE)
         self.assertIn('id="ptg-appearance-style"', BUILD)
         self.assertIn('html[data-ptg-appearance="light"]', appearance)
         self.assertIn('html[data-ptg-appearance="dark"]', appearance)
-        self.assertIn('meta.content = appearance === "dark" ? "#111820" : "#f3f5f7"', ADMIN_API)
-        self.assertIn('data-ptg-appearance-toggle', ADMIN_API)
-        self.assertIn('function applyAdminAppearance', ADMIN_JS)
-        self.assertIn('applyAdminAppearance(adminAppearance(), false)', ADMIN_JS)
-        self.assertIn('ptg-appearance-toggle', ADMIN_CSS)
-        self.assertIn('color-scheme:light', ADMIN_CSS)
-        self.assertIn('color-scheme:dark', ADMIN_CSS)
+        self.assertIn('localStorage.getItem("ptg.theme")', ADMIN_API)
+        self.assertIn("SHARED_THEME_CSS", ADMIN_API)
+        self.assertIn('class="ptg-theme-slot"', ADMIN_API)
+        self.assertNotIn("data-ptg-appearance-toggle", ADMIN_API)
+        self.assertIn("function applyAdminTheme", ADMIN_JS)
+        self.assertIn("mountAdminThemeControls()", ADMIN_JS)
+        self.assertIn("ptg-theme-picker", theme_css)
+        self.assertIn("color-scheme: light", theme_css)
+        self.assertIn("color-scheme: dark", theme_css)
+        themes = (
+            "candy-robot", "mint-playground", "lavender-dream", "sky-quest",
+            "peach-soda", "forest-buddy", "midnight-mascot", "royal-game",
+        )
+        for theme in themes:
+            with self.subTest(theme=theme):
+                self.assertIn(f'html[data-ptg-theme="{theme}"]', theme_css)
+                self.assertIn(f'[\'{theme}\'', ADMIN_JS)
         self.assertIn('function installPasswordVisibilityControls', ONLINE)
         self.assertIn('window.PTGInstallPasswordVisibilityControls?.(el)', ONLINE)
         self.assertIn('function installAdminPasswordVisibility', ADMIN_JS)
         self.assertIn('input.type = "password"', ONLINE)
+
+    def test_profile_theme_ui_uses_global_picker_without_stale_handlers(self):
+        self.assertNotIn("PROFILE_THEMES", ONLINE)
+        self.assertNotIn("themeSaving", ONLINE)
+        self.assertNotIn("#pf-theme-grid", ONLINE)
+        self.assertNotIn("#pf-avatar-upload", ONLINE)
+        self.assertIn('append(createThemeControl())', ONLINE)
+        self.assertIn('theme: window.PTGTheme?.current?.() || chosenTheme', ONLINE)
+        self.assertIn("activeAvatarChoice", ONLINE)
+        self.assertIn("آواتار تصویری قبلی حفظ می‌شود", ONLINE)
+        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
+        self.assertIn("#scr-setup > .lobby-nav[hidden]", appearance)
+        self.assertIn("display: none !important", appearance)
+        self.assertIn("#ov-login .ptg-theme-picker select", appearance)
+        self.assertIn("font-size: .66rem !important", appearance)
 
     def test_player_game_hud_overrides_legacy_neon_important_rules(self):
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
@@ -317,9 +345,9 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("grid-template-columns:max-content max-content minmax(0,1fr)", ADMIN_CSS)
         self.assertIn("white-space:normal;overflow-wrap:anywhere", ADMIN_CSS)
         self.assertIn("#ptg-admin-root #panel .stat b", ADMIN_CSS)
-        self.assertIn("#ptg-admin-root #panel :is(.manage-editor,.result-editor) .btn.ghost", ADMIN_CSS)
         self.assertIn(".admin-confirm-dialog .btn.ghost", ADMIN_CSS)
-        self.assertIn("background:#dcecff", ADMIN_CSS)
+        self.assertIn("background:var(--surface)!important", ADMIN_CSS)
+        self.assertIn("--admin-accent:var(--ptg-ui-accent)", ADMIN_CSS)
 
     def test_readme_contains_only_the_centered_poster(self):
         self.assertEqual(README, '<p align="center">\n  <img src="poster.jpg" alt="Play The Game - چالش هفتگی علوم کامپیوتر" width="720">\n</p>')
@@ -342,6 +370,8 @@ class FrontendContractTest(unittest.TestCase):
         self.assertNotIn("LEGACY_AVATAR_ICONS[d.avatar]", ONLINE)
         self.assertIn("passwordValidation.textContent = message", ONLINE)
         self.assertIn('setAttribute("aria-busy", "false")', ONLINE)
+        self.assertIn("window.PTGRobotSvg = robotSvg", ONLINE)
+        self.assertIn("const robotSvg = window.PTGRobotSvg", ONLINE)
 
     def test_game_and_admin_ui_use_vector_icons_without_literal_emoji(self):
         pictograph = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]")
