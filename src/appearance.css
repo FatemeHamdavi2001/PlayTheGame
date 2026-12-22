@@ -3506,13 +3506,14 @@ html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-pick
   }
 }
 
-/* A compact promo panel gives the login form equal visual weight and balances the footer. */
+/* Keep desktop auth panels composed to the footer and trim the mobile hero without hiding it. */
 @media (min-width: 761px) {
   html[data-ptg-appearance] body #ov-login {
-    justify-content: center;
+    justify-content: flex-start;
     gap: 10px;
   }
   html[data-ptg-appearance] body #ov-login .access-card {
+    flex: 1 0 auto;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     width: min(960px, 100%);
   }
@@ -3521,6 +3522,12 @@ html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-pick
     justify-content: center;
     gap: 18px;
     padding: 26px clamp(24px, 3vw, 34px);
+  }
+  html[data-ptg-appearance] body #ov-login .access-form {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(24px, 2.7vw, 34px);
   }
   html[data-ptg-appearance] body #ov-login .ptg-mascot-stage {
     width: min(100%, 178px);
@@ -3533,30 +3540,33 @@ html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-pick
   html[data-ptg-appearance] body #ov-login .access-contest { padding: 15px 17px; }
   html[data-ptg-appearance] body #ov-login #access-contest-title { margin: 8px 0 4px; }
   html[data-ptg-appearance] body #ov-login .access-contest-games { margin-top: 10px; }
-  html[data-ptg-appearance] body #ov-login .access-form { padding: clamp(24px, 2.7vw, 34px); }
   html[data-ptg-appearance] body #ov-login #pane-login button[type="submit"] { margin-top: 10px !important; }
 }
 @media (max-width: 760px) {
   html[data-ptg-appearance] body #ov-login .access-art {
-    gap: 10px;
-    padding: 12px clamp(14px, 4vw, 20px);
+    gap: 6px;
+    padding: 8px clamp(12px, 4vw, 18px);
   }
   html[data-ptg-appearance] body #ov-login .ptg-mascot-stage {
-    width: min(100%, 146px);
+    width: min(100%, 104px);
     margin: 0 auto;
     flex: 0 0 auto;
   }
   html[data-ptg-appearance] body #ov-login .ptg-robot-access {
-    width: min(100%, 142px);
+    width: min(100%, 96px);
     max-height: none;
   }
-  html[data-ptg-appearance] body #ov-login .access-contest { padding: 11px 12px; }
-  html[data-ptg-appearance] body #ov-login #access-contest-title { margin: 6px 0 4px; font-size: 1.1rem; }
-  html[data-ptg-appearance] body #ov-login .access-contest-time { line-height: 1.65; }
-  html[data-ptg-appearance] body #ov-login .access-contest-games { gap: 6px; margin-top: 8px; }
+  html[data-ptg-appearance] body #ov-login .access-contest { padding: 8px 10px; }
+  html[data-ptg-appearance] body #ov-login .access-contest-top { gap: 5px; font-size: .67rem; }
+  html[data-ptg-appearance] body #ov-login #access-contest-title { margin: 4px 0 2px; font-size: 1rem; }
+  html[data-ptg-appearance] body #ov-login .access-contest-time { font-size: .74rem; line-height: 1.5; }
+  html[data-ptg-appearance] body #ov-login .access-contest-games { gap: 5px; margin-top: 6px; }
+  html[data-ptg-appearance] body #ov-login .access-game-chip { min-height: 28px; padding: 4px 8px; font-size: .68rem; }
   html[data-ptg-appearance] body #ov-login .access-form { padding-top: 9px; }
   html[data-ptg-appearance] body #ov-login .access-footer { margin: 0 auto auto; }
 }
+html[data-ptg-appearance] body #ov-login #su-phone-hint { white-space: nowrap; }
+html[data-ptg-appearance] body #ov-login .ptg-required-mark[hidden] { display: none !important; }
 @media (prefers-reduced-motion: no-preference) {
   html[data-ptg-appearance] body #ov-login .access-form .btn[type="submit"]:not(:disabled) {
     cursor: pointer;

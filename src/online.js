@@ -663,14 +663,14 @@
             <small id="su-sid-hint" class="access-field-hint">۶ تا ۱۲ رقم وارد کن.</small><small id="su-sid-error" class="access-field-error" hidden></small></div>
           <div class="access-field"><label for="su-phone" style="${labelCss}">شمارهٔ تلفن <span aria-hidden="true">*</span></label>
             <input id="su-phone" name="register-phone" inputmode="tel" autocomplete="off" placeholder="09123456789" dir="ltr" required aria-describedby="su-phone-hint su-phone-error" aria-invalid="false" style="${inputCss}">
-            <small id="su-phone-hint" class="access-field-hint">نمونه: <bdi dir="ltr">09123456789</bdi> یا <bdi dir="ltr">+98 9123456789</bdi>.</small><small id="su-phone-error" class="access-field-error" hidden></small></div>
+            <small id="su-phone-hint" class="access-field-hint">نمونه: <bdi dir="ltr">09123456789</bdi></small><small id="su-phone-error" class="access-field-error" hidden></small></div>
           <div class="access-field span-all"><label for="su-major" style="${labelCss}">رشتهٔ تحصیلی <span aria-hidden="true">*</span></label>
             <select id="su-major" name="register-major" required aria-describedby="su-major-hint su-major-error" aria-invalid="false" style="${inputCss};appearance:none;text-align-last:right">
               <option value="">— انتخاب رشته —</option>
               ${MAJORS.map(m => `<option value="${htmlEscape(m)}">${htmlEscape(m)}</option>`).join("")}
             </select><small id="su-major-hint" class="access-field-hint">رشتهٔ تحصیلی را انتخاب کن.</small><small id="su-major-error" class="access-field-error" hidden></small></div>
           <div id="su-other-major-wrap" class="access-field span-all" hidden>
-            <label for="su-other-major" style="${labelCss}">نام رشتهٔ تحصیلی <span aria-hidden="true">*</span></label>
+            <label for="su-other-major" style="${labelCss}">نام رشتهٔ تحصیلی <span id="su-other-major-required" class="ptg-required-mark" aria-hidden="true" hidden>*</span></label>
             <input id="su-other-major" name="register-other-major" type="text" autocomplete="off" maxlength="40" placeholder="نام دقیق رشته را بنویس" aria-describedby="su-other-major-hint su-other-major-error" aria-invalid="false" style="${inputCss}">
             <small id="su-other-major-hint" class="access-field-hint">۲ تا ۴۰ نویسه.</small><small id="su-other-major-error" class="access-field-error" hidden></small>
           </div>
@@ -716,24 +716,27 @@
     const readLoginCredentials = form => {
       const usernameInput = form.elements.namedItem("username");
       const passwordInput = form.elements.namedItem("password");
-      const readValue = input => {
-        let value = String(input?.value ?? "");
-        if (!value && input) {
-          try {
-            const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.get;
-            value = String(nativeValue?.call(input) ?? "");
-          } catch {}
+      const nativeValueGetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.get;
+      let values = null;
+      try { values = new FormData(form); } catch {}
+      const readValue = (input, fieldName) => {
+        const candidates = [];
+        if (input) {
+          try { candidates.push(input.value); } catch {}
+          try { candidates.push(nativeValueGetter?.call(input)); } catch {}
+          try { candidates.push(input.defaultValue); } catch {}
+          try { candidates.push(input.getAttribute("value")); } catch {}
         }
-        return value;
+        const value = candidates.map(candidate => String(candidate ?? "")).find(candidate => candidate.length > 0);
+        if (value !== undefined) return value;
+        try { return String(values?.get(fieldName) ?? ""); } catch { return ""; }
       };
-      let username = readValue(usernameInput);
-      let password = readValue(passwordInput);
-      if (!username || !password) {
-        const values = new FormData(form);
-        if (!username) username = String(values.get("username") ?? "");
-        if (!password) password = String(values.get("password") ?? "");
-      }
-      return { username, password, usernameInput, passwordInput };
+      return {
+        username: readValue(usernameInput, "username"),
+        password: readValue(passwordInput, "password"),
+        usernameInput,
+        passwordInput,
+      };
     };
     const browserAutofilled = input => {
       if (!input?.matches) return false;
@@ -743,9 +746,11 @@
     };
     const syncAccessSubmitButtons = (forceSignupErrors = false) => {
       const credentials = readLoginCredentials(loginForm);
-      const usernameReady = !!credentials.username.trim() || browserAutofilled(credentials.usernameInput);
-      const passwordReady = !!credentials.password || browserAutofilled(credentials.passwordInput);
-      loginSubmit.disabled = !usernameReady || !passwordReady;
+      const browserCredentialAutofill = browserAutofilled(credentials.usernameInput) || browserAutofilled(credentials.passwordInput);
+      // Some managers expose the autofill state on only one control; keep the submit tappable,
+      // then re-read both native values before any request is sent.
+      const credentialsReady = (!!credentials.username.trim() && !!credentials.password) || browserCredentialAutofill;
+      loginSubmit.disabled = !credentialsReady;
       const signupData = collectSignup();
       const errors = signupFieldErrors(signupData);
       signupSubmit.disabled = validateSignup(signupData) !== null;
@@ -785,6 +790,10 @@
       tabSignup.classList.toggle("ghost", isLogin);
       errBox.textContent = "";
       syncAccessSubmitButtons();
+      if (!isLogin) {
+        el.scrollTop = 0;
+        requestAnimationFrame(() => { if (el.isConnected) el.scrollTop = 0; });
+      }
     };
     tabLogin.onclick = () => showTab("login");
     let signupWasOpened = false;
@@ -852,13 +861,16 @@
     const signupMajor = el.querySelector("#su-major");
     const otherMajorWrap = el.querySelector("#su-other-major-wrap");
     const otherMajorInput = el.querySelector("#su-other-major");
+    const otherMajorRequiredMark = el.querySelector("#su-other-major-required");
     const syncOtherMajor = () => {
       const showOther = signupMajor?.value === "سایر رشته‌ها";
       if (otherMajorWrap) otherMajorWrap.hidden = !showOther;
       if (otherMajorInput) {
         otherMajorInput.required = !!showOther;
+        otherMajorInput.setAttribute("aria-required", String(!!showOther));
         if (!showOther) otherMajorInput.value = "";
       }
+      if (otherMajorRequiredMark) otherMajorRequiredMark.hidden = !showOther;
     };
     signupMajor?.addEventListener("change", syncOtherMajor);
     syncOtherMajor();
@@ -938,13 +950,8 @@
         ev.preventDefault();
         const form = ev.currentTarget;
         const captureLoginValues = () => {
-          const values = new FormData(form);
-          const username = form.elements.namedItem("username");
-          const password = form.elements.namedItem("password");
-          LOGIN_FORM_STATE = {
-            username: String(username?.value ?? values.get("username") ?? ""),
-            password: String(password?.value ?? values.get("password") ?? ""),
-          };
+          const credentials = readLoginCredentials(form);
+          LOGIN_FORM_STATE = { username: credentials.username, password: credentials.password };
         };
         captureLoginValues();
         // Some password managers update autofilled controls without dispatching

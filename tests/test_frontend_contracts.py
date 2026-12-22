@@ -50,7 +50,7 @@ class FrontendContractTest(unittest.TestCase):
 
     def test_auth_autofill_inline_signup_errors_and_phone_hint_are_explicit(self):
         self.assertIn('aria-describedby="su-phone-hint su-phone-error"', ONLINE)
-        self.assertIn('<bdi dir="ltr">+98 9123456789</bdi>', ONLINE)
+        self.assertIn('نمونه: <bdi dir="ltr">09123456789</bdi>', ONLINE)
         self.assertIn('aria-invalid', ONLINE)
         self.assertIn('classList.toggle("is-invalid", visible)', ONLINE)
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
@@ -61,11 +61,15 @@ class FrontendContractTest(unittest.TestCase):
         login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
         self.assertIn("const readLoginCredentials = form => {", login_sheet)
         self.assertIn('Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.get', login_sheet)
+        self.assertIn("input.defaultValue", login_sheet)
+        self.assertIn('input.getAttribute("value")', login_sheet)
         self.assertIn("new FormData(form)", login_sheet)
         self.assertIn("const browserAutofilled = input => {", login_sheet)
         self.assertIn('input.matches(":autofill")', login_sheet)
         self.assertIn('input.matches(":-webkit-autofill")', login_sheet)
-        self.assertIn("loginSubmit.disabled = !usernameReady || !passwordReady", login_sheet)
+        self.assertIn("const browserCredentialAutofill = browserAutofilled(credentials.usernameInput) || browserAutofilled(credentials.passwordInput);", login_sheet)
+        self.assertIn("const credentialsReady = (!!credentials.username.trim() && !!credentials.password) || browserCredentialAutofill;", login_sheet)
+        self.assertIn("loginSubmit.disabled = !credentialsReady", login_sheet)
         self.assertIn("const syncAutofilledLogin = () => {", login_sheet)
         self.assertIn("syncLoginFormState();\n      syncAccessSubmitButtons();", login_sheet)
         self.assertIn("syncAutofilledLogin();\n\n    // قدرت رمز", login_sheet)
@@ -126,9 +130,23 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('const showOther = signupMajor?.value === "سایر رشته‌ها"', ONLINE)
         self.assertIn('const showOther = sel.value === "سایر رشته‌ها"', ONLINE)
         self.assertIn("otherMajorInput.required = !!showOther", ONLINE)
+        self.assertIn('otherMajorInput.setAttribute("aria-required", String(!!showOther))', ONLINE)
+        self.assertIn('id="su-other-major-required"', ONLINE)
+        self.assertIn("otherMajorRequiredMark.hidden = !showOther", ONLINE)
         self.assertIn("if (!showOther) otherMajorInput.value = \"\"", ONLINE)
         self.assertIn("other_major: g(\"su-other-major\")", ONLINE)
         self.assertIn("other_major: submitted.other_major", ONLINE)
+
+    def test_auth_layout_fills_desktop_and_compacts_mobile_hero_without_clipping(self):
+        login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
+        self.assertIn("if (!isLogin) {\n        el.scrollTop = 0;", login_sheet)
+        self.assertIn("requestAnimationFrame(() => { if (el.isConnected) el.scrollTop = 0; });", login_sheet)
+        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
+        self.assertIn("flex: 1 0 auto;", appearance)
+        self.assertIn(".access-form {\n    display: flex;\n    flex-direction: column;\n    justify-content: center;", appearance)
+        self.assertIn("width: min(100%, 104px);", appearance)
+        self.assertIn("width: min(100%, 96px);", appearance)
+        self.assertIn("#su-phone-hint { white-space: nowrap; }", appearance)
 
     def test_shared_eight_theme_and_password_controls_are_site_wide(self):
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
