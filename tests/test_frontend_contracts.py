@@ -193,6 +193,18 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("width: min(100%, 96px);", appearance)
         self.assertIn("#su-phone-hint { white-space: nowrap; }", appearance)
 
+    def test_auth_signup_scroll_and_footer_layout_are_theme_aware(self):
+        design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
+        self.assertIn('.access-card:has(#pane-signup[style*="display: grid"])', design)
+        self.assertIn("height: min(820px, calc(100dvh - 188px));", design)
+        self.assertIn("max-height: calc(100% - 20px);", design)
+        self.assertIn("scrollbar-width: thin;", design)
+        self.assertIn("width: 6px;", design)
+        self.assertIn("border-radius: 999px !important;", design)
+        self.assertIn("color-mix(in srgb, var(--ptg-ui-accent) 56%, var(--ptg-ui-surface))", design)
+        self.assertIn("justify-self: stretch;", design)
+        self.assertIn("width: 100%;", design)
+
     def test_shared_eight_theme_and_password_controls_are_site_wide(self):
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
         theme_css = (ROOT / "src/theme.css").read_text(encoding="utf-8")
