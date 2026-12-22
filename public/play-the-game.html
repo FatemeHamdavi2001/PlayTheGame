@@ -6511,8 +6511,7 @@ html[data-ptg-appearance] body :focus-visible {
 }
 
 /* Keep the shared theme picker compact inside legacy form-control rules on mobile. */
-html[data-ptg-appearance] body #ov-login .ptg-theme-picker select,
-html[data-ptg-appearance] body #scr-setup .ptg-theme-picker select {
+html[data-ptg-appearance] body #ov-profile .ptg-theme-picker select {
   width: 150px !important;
   min-height: 30px !important;
   padding: 4px 6px 4px 23px !important;
@@ -6525,8 +6524,7 @@ html[data-ptg-appearance] body #scr-setup .ptg-theme-picker select {
   box-shadow: none !important;
 }
 @media (max-width: 390px) {
-  html[data-ptg-appearance] body #ov-login .ptg-theme-picker select,
-  html[data-ptg-appearance] body #scr-setup .ptg-theme-picker select {
+  html[data-ptg-appearance] body #ov-profile .ptg-theme-picker select {
     width: 150px !important;
     min-height: 28px !important;
     font-size: .66rem !important;
@@ -7035,6 +7033,14 @@ html[data-ptg-appearance] body #scr-setup .member-page h1 {
   letter-spacing: 0;
 }
 html[data-ptg-appearance] body #scr-setup .member-page #btn-back-home {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  gap: 8px;
+  width: auto !important;
+  max-width: 100%;
+  height: auto !important;
   min-height: 42px;
   padding: 8px 12px;
   border: 1px solid var(--ptg-ui-border);
@@ -7042,6 +7048,15 @@ html[data-ptg-appearance] body #scr-setup .member-page #btn-back-home {
   background: var(--ptg-ui-surface);
   color: var(--ptg-ui-ink);
   font: 700 .78rem var(--f-body, inherit);
+  text-align: center;
+  white-space: nowrap;
+}
+html[data-ptg-appearance] body #scr-setup .member-page #btn-back-home svg {
+  display: block;
+  width: 20px !important;
+  height: 20px !important;
+  max-width: 20px !important;
+  flex: 0 0 20px;
 }
 html[data-ptg-appearance] body #scr-setup .member-page #btn-back-home:hover {
   background: var(--ptg-ui-bg-soft);
@@ -8381,6 +8396,315 @@ html[data-ptg-appearance] body #ptg-finish-recovery-dialog button:disabled {
   filter: none !important;
 }
 html[data-ptg-appearance] body #ov-feedback .feedback-submit:disabled { box-shadow: none; }
+
+/* Public-facing typography and layout polish; admin styles remain separate. */
+html[data-ptg-appearance] body #scr-setup.lobby-active,
+html[data-ptg-appearance] body #scr-setup .member-page,
+html[data-ptg-appearance] body #ov-login,
+html[data-ptg-appearance] body #ov-profile,
+html[data-ptg-appearance] body #ov-feedback {
+  --f-body: "PTG Body", "Vazirmatn", Tahoma, sans-serif;
+  --f-title: "PTG Body", "Vazirmatn", Tahoma, sans-serif;
+  font-family: var(--f-body);
+}
+
+/* The header's clock and four actions are real grid items at every width. */
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-nav-actions { display: contents; }
+html[data-ptg-appearance] body #scr-setup.lobby-active #ptg-tehran-clock {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  width: max-content;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 5px 11px;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 11px;
+  background: var(--ptg-ui-bg-soft);
+  color: var(--ptg-ui-ink);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-copy {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  direction: rtl;
+  white-space: nowrap;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-copy > time:first-child {
+  color: var(--ptg-ui-muted);
+  font-size: .69rem;
+  line-height: 1.5;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-divider {
+  width: 1px;
+  height: 19px;
+  flex: 0 0 1px;
+  background: var(--ptg-ui-border-strong);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-reading {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  direction: rtl;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-label,
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-zone {
+  color: var(--ptg-ui-muted);
+  font-size: .66rem;
+  font-weight: 700;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-reading time {
+  color: var(--ptg-ui-ink);
+  font-size: .82rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: 0;
+  unicode-bidi: isolate;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: center;
+  color: var(--ptg-ui-ink);
+  font: 700 clamp(16px, 1.8vw, 21px)/1.2 "PTG Game", "Vazirmatn", sans-serif;
+  letter-spacing: .045em;
+  text-shadow: none;
+  transform: none;
+  white-space: nowrap;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  padding: 2px;
+  overflow: hidden;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 9px;
+  background: var(--ptg-ui-bg-soft);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-robot-header {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #btn-profile { grid-column: 2; grid-row: 1; }
+html[data-ptg-appearance] body #scr-setup.lobby-active #btn-board-top { grid-column: 4; grid-row: 1; }
+html[data-ptg-appearance] body #scr-setup.lobby-active #btn-feedback { grid-column: 5; grid-row: 1; }
+
+/* Match card proportions and let each side card use only its actual content height. */
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-main {
+  grid-template-columns: minmax(0, 1.14fr) minmax(0, .86fr);
+  margin: 0 auto;
+  padding-top: clamp(24px, 4vh, 42px);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-main > .lobby-title {
+  margin: 0 auto 5px;
+  font-family: var(--f-title);
+  font-weight: 800;
+  line-height: 1.5;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-subtitle {
+  margin: 0 auto 20px;
+  font-family: var(--f-body);
+  line-height: 1.9;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-side-cards {
+  grid-template-rows: auto;
+  grid-auto-rows: max-content;
+  align-content: start;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview { min-height: 0; }
+
+/* One shared, compact mascot footer; no placeholder or dead-end links. */
+html[data-ptg-appearance] body .ptg-site-footer {
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  min-height: 56px;
+  color: var(--ptg-ui-muted);
+}
+html[data-ptg-appearance] body .ptg-footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ptg-ui-muted);
+}
+html[data-ptg-appearance] body .ptg-footer-brand b {
+  color: inherit;
+  font-size: .74rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+html[data-ptg-appearance] body .ptg-footer-mark {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 27px;
+  flex: 0 0 25px;
+  overflow: hidden;
+}
+html[data-ptg-appearance] body .ptg-robot-footer {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+html[data-ptg-appearance] body .ptg-footer-line {
+  margin: 0;
+  color: var(--ptg-ui-muted);
+  font-size: .73rem;
+  line-height: 1.8;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active > .ptg-site-footer {
+  width: min(1320px, 100%);
+  margin: auto auto 0;
+  padding: 12px clamp(16px, 4vw, 40px);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active > .ptg-site-footer[hidden] {
+  display: none !important;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active > .member-page {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active > .member-page > .ptg-site-footer {
+  width: 100%;
+  margin: auto auto 0;
+}
+
+/* Profile settings expose the sole site-wide theme selector. */
+html[data-ptg-appearance] body #ov-profile .pf-theme-settings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 12px;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 11px;
+  background: var(--ptg-ui-surface-2);
+}
+html[data-ptg-appearance] body #ov-profile .pf-theme-settings-copy {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+html[data-ptg-appearance] body #ov-profile .pf-theme-settings-copy b {
+  display: block;
+  color: var(--ptg-ui-ink);
+  font-size: .82rem;
+}
+html[data-ptg-appearance] body #ov-profile .pf-theme-settings-copy p {
+  margin: 3px 0 0;
+  color: var(--ptg-ui-muted);
+  font-size: .74rem;
+  line-height: 1.8;
+}
+html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker { max-width: 100%; }
+html[data-ptg-appearance] body #ov-profile #pf-theme-status {
+  min-height: 1.6em;
+  margin: 7px 0 0;
+  color: var(--ptg-ui-muted);
+  font-size: .72rem;
+  line-height: 1.8;
+}
+
+html[data-ptg-appearance] body #scr-setup.lobby-active .member-page-heading > div { min-width: 0; }
+html[data-ptg-appearance] body #scr-setup.lobby-active .member-page-kicker {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--ptg-ui-muted);
+  font-size: .67rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .member-page h1 {
+  font-family: var(--f-title);
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav {
+    grid-template-columns: 42px minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto;
+    gap: 4px;
+    padding: 8px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #ptg-tehran-clock {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+    min-height: 34px;
+    margin: 0;
+    padding: 4px 9px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-copy { gap: 7px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-copy > time:first-child { font-size: .66rem; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-reading time { font-size: .78rem; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #btn-profile {
+    grid-column: 1;
+    grid-row: 2;
+    justify-content: center;
+    width: 42px;
+    min-width: 42px;
+    padding: 4px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #btn-profile > span:not(.profile-avatar) { display: none; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #btn-profile .profile-avatar { width: 30px; height: 30px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-brand {
+    grid-column: 2;
+    grid-row: 2;
+    width: 100%;
+    gap: 6px;
+    font-size: clamp(12px, 3.2vw, 14px) !important;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active :is(#btn-profile, #btn-board-top, #btn-feedback) {
+    font-size: .8rem !important;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-brand-mark { width: 28px; height: 28px; flex-basis: 28px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #btn-board-top { grid-column: 3; grid-row: 2; justify-self: center; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #btn-board-top .board-wide { display: none; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #btn-board-top .board-short { display: inline; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #btn-feedback { grid-column: 4; grid-row: 2; justify-self: center; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-action { min-height: 42px; padding: 4px 6px; font-size: .68rem; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #btn-profile { padding: 4px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-main { padding: 22px 14px 12px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-title { margin-bottom: 5px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-subtitle { margin-bottom: 17px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .member-page { flex-basis: auto; }
+  html[data-ptg-appearance] body .ptg-site-footer { justify-content: center; text-align: center; }
+}
+@media (max-width: 390px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav { padding-inline: 7px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-copy { gap: 6px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-copy > time:first-child { font-size: .64rem; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-label,
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-zone { font-size: .62rem; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-reading time { font-size: .76rem; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-brand { font-size: clamp(12px, 3.2vw, 13px) !important; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active :is(#btn-profile, #btn-board-top, #btn-feedback) {
+    font-size: .74rem !important;
+  }
+}
+@media (max-width: 340px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-zone { display: none; }
+}
+
 
 @media (min-width: 761px) and (max-width: 980px) {
   html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-main {
@@ -10699,7 +11023,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
   window.PTGCreateSiteFooter = () => {
     const footer = document.createElement("footer");
     footer.className = "ptg-site-footer";
-    footer.innerHTML = '<span><b>PLAY THE GAME</b></span><span>انجمن علمی علوم کامپیوتر · دانشگاه ملایر</span>';
+    footer.innerHTML = `<span class="ptg-footer-brand"><span class="ptg-footer-mark" aria-hidden="true">${robotSvg("ptg-robot-footer")}</span><b dir="ltr">PLAY THE GAME</b></span><span class="ptg-footer-line">بازی، یادگیری و رقابت</span>`;
     return footer;
   };
   const PRACTICE_TOKEN_KEY = "ptg.practiceToken";
@@ -10961,7 +11285,13 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     const title = String(site.site_title || "PLAY THE GAME").trim();
     const subtitle = String(site.site_subtitle || "").trim();
     document.title = title + " — مسابقهٔ برنامه‌نویسی";
-    document.querySelectorAll(".login-brand,.lobby-brand").forEach((el) => { el.textContent = title; });
+    document.querySelectorAll(".login-brand").forEach((el) => { el.textContent = title; });
+    document.querySelectorAll(".lobby-brand").forEach((el) => {
+      const name = el.querySelector(".lobby-brand-name");
+      if (name) name.textContent = title;
+      else el.textContent = title;
+      el.setAttribute("aria-label", `بازگشت به صفحهٔ اصلی ${title}`);
+    });
     paintAccessContest(site.contest);
     const authSubtitle = document.getElementById("site-auth-subtitle");
     if (authSubtitle) authSubtitle.textContent = subtitle;
@@ -10998,7 +11328,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
           </div>
         </section>
         <div class="access-form">
-        <div class="access-toolbar"><span>حساب کاربری</span><span id="ptg-access-theme"></span></div>
+        <div class="access-toolbar"><span>حساب کاربری</span></div>
         <p id="site-auth-subtitle" style="color:var(--muted);font-size:.82em;text-align:center;margin:.2em 0 .7em"></p>
         <div style="display:flex;gap:8px;margin:14px 0 6px">
           <button class="btn small" id="tab-login" style="flex:1">ورود</button>
@@ -11067,11 +11397,12 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
           </a>
         </p>
         </div>
-      </main>
-      <footer class="ptg-site-footer access-footer"><span><b>PLAY THE GAME</b></span><span>انجمن علمی علوم کامپیوتر · دانشگاه ملایر</span></footer>`;
+      </main>`;
+    const footer = window.PTGCreateSiteFooter();
+    footer.classList.add("access-footer");
+    el.append(footer);
     document.body.appendChild(el);
     hideInitialBootScreen();
-    el.querySelector("#ptg-access-theme").append(createThemeControl());
     installPasswordVisibilityControls(el);
     if (SITE_INFO) applySiteSettings(SITE_INFO);
 
@@ -11697,6 +12028,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     const setup = document.getElementById("scr-setup");
     window.PTGClearProfileThemeSync?.();
     setup.querySelector(".member-page")?.remove();
+    setup.querySelector(":scope > .ptg-site-footer")?.setAttribute("hidden", "");
     setup.classList.add("lobby-active");
     setup.querySelector(".lobby-main").hidden = true;
     const page = document.createElement("main");
@@ -11716,6 +12048,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     const setup = document.getElementById("scr-setup");
     setup.classList.add("lobby-active");
     setup.querySelector(".lobby-main").hidden = false;
+    setup.querySelector(":scope > .ptg-site-footer")?.removeAttribute("hidden");
     fetchActive().then(paintActiveCard);
   }
 
@@ -12113,12 +12446,14 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     nav.setAttribute("aria-label", "ناوبری اصلی");
     const actions = document.createElement("div");
     actions.className = "lobby-nav-actions";
-    actions.innerHTML = `<button id="btn-profile" class="lobby-action" type="button">
+    actions.innerHTML = `<button id="btn-profile" class="lobby-action" type="button" title="پروفایل" aria-label="پروفایل">
       <span class="profile-avatar" aria-hidden="true">${ptgIcon("robot")}</span><span>پروفایل</span></button>
-      <button id="btn-feedback" class="lobby-action" type="button" title="ارسال بازخورد">
+      <button id="btn-feedback" class="lobby-action" type="button" title="ارسال بازخورد" aria-label="ارسال بازخورد">
         ${ptgIcon("feedback")}<span>بازخورد</span></button>`;
     board.className = "lobby-action";
     board.innerHTML = `${ptgIcon("board")}<span class="board-wide">جدول افتخار</span><span class="board-short">رتبه‌ها</span>`;
+    board.title = "جدول افتخار";
+    board.setAttribute("aria-label", "جدول افتخار");
     board.onclick = refreshBoard;
     actions.insertBefore(board, actions.querySelector("#btn-feedback"));
     const brand = document.createElement("button");
@@ -12126,7 +12461,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     brand.className = "lobby-brand";
     brand.dir = "ltr";
     brand.setAttribute("aria-label", "بازگشت به صفحهٔ اصلی PLAY THE GAME");
-    brand.innerHTML = `<span class="lobby-brand-mark" aria-hidden="true">${robotSvg("ptg-robot-header")}</span><span>PLAY THE GAME</span>`;
+    brand.innerHTML = `<span class="lobby-brand-mark" aria-hidden="true">${robotSvg("ptg-robot-header")}</span><span class="lobby-brand-name">PLAY THE GAME</span>`;
     const tehranClock = document.createElement("div");
     tehranClock.id = "ptg-tehran-clock";
     tehranClock.className = "lobby-clock";
@@ -12134,7 +12469,6 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     tehranClock.setAttribute("aria-label", "تاریخ شمسی و ساعت به وقت تهران");
     tehranClock.setAttribute("aria-live", "off");
     tehranClock.innerHTML = `<div class="lobby-clock-copy" dir="rtl"><time id="ptg-tehran-date"></time><span class="lobby-clock-divider" aria-hidden="true"></span><span class="lobby-clock-reading"><span class="lobby-clock-label">ساعت</span><time id="ptg-tehran-time" dir="ltr"></time><span class="lobby-clock-zone">تهران</span></span></div>`;
-    tehranClock.append(createThemeControl());
     nav.append(actions, brand, tehranClock);
     const tehranDateFormat = new Intl.DateTimeFormat("fa-IR", {
       calendar: "persian", timeZone: "Asia/Tehran", weekday: "long",
@@ -12190,8 +12524,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       </div>`;
     // Keep the engine's setup controls mounted, but out of the lobby.
     for (const child of setup.children) child.style.display = "none";
-    setup.append(nav, main);
-    main.append(window.PTGCreateSiteFooter());
+    setup.append(nav, main, window.PTGCreateSiteFooter());
     applySiteSettings(SITE_INFO);
     main.querySelector("#btn-play-now").onclick = startTodayRound;
     main.querySelector("#btn-open-free-play").onclick = openFreePlayDialog;
@@ -12721,6 +13054,14 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       </div>
       <p id="pf-bio-display" class="pf-bio-display" hidden></p>
       <div class="pf-stats" id="pf-stats"></div>
+      <details class="pf-edit pf-appearance-settings" id="pf-appearance-settings">
+        <summary>تنظیمات نمایش</summary>
+        <div class="pf-theme-settings">
+          <div class="pf-theme-settings-copy"><b>رنگ‌بندی سایت</b><p>انتخابت در همهٔ بخش‌های سایت ذخیره می‌شود.</p></div>
+          <div id="pf-theme-picker" class="pf-theme-picker-slot"></div>
+        </div>
+        <p id="pf-theme-status" class="pf-field-hint" role="status" aria-live="polite"></p>
+      </details>
       <details class="pf-edit" id="pf-edit" hidden>
         <summary>ویرایش پروفایل</summary>
         <form id="pf-form" style="display:grid;gap:8px;margin-top:10px">
@@ -12783,6 +13124,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       </details>
       <div class="row" style="margin-top:12px"><button class="btn ghost" id="pf-logout">خروج از حساب</button></div>
     `);
+    el.querySelector("#pf-theme-picker").append(window.PTGTheme.createControl());
 
     el.querySelector("#pf-logout").onclick = async () => {
       const accepted = await window.PTGDialog?.confirm?.("از حساب کاربری خارج می‌شوی؟", {
@@ -12956,6 +13298,7 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     let chosenTheme = applyGameTheme(d.theme || "brand");
     const profileForm = el.querySelector("#pf-form");
     const profileSaveButton = el.querySelector("#pf-save");
+    const themeStatus = el.querySelector("#pf-theme-status");
     const latinDigits = value => String(value || "")
       .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
       .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
@@ -12997,6 +13340,13 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
       const currentTheme = window.PTGTheme?.current?.() || chosenTheme;
       if (state.saved === true && state.theme === currentTheme && originalProfileState) {
         originalProfileState.theme = state.theme;
+        themeStatus.textContent = "تم سایت ذخیره شد.";
+      } else if (state.saved === false) {
+        themeStatus.textContent = "ذخیرهٔ تم انجام نشد؛ انتخاب این مرورگر حفظ شده است.";
+      } else if (state.saved === true) {
+        themeStatus.textContent = "در حال ذخیرهٔ انتخاب تازه…";
+      } else {
+        themeStatus.textContent = "در حال ذخیرهٔ تم…";
       }
       syncProfileSaveButton();
     };

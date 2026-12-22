@@ -147,20 +147,47 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('function installAdminPasswordVisibility', ADMIN_JS)
         self.assertIn('input.type = "password"', ONLINE)
 
-    def test_profile_theme_ui_uses_global_picker_without_stale_handlers(self):
+    def test_profile_theme_ui_uses_one_global_picker_only_in_signed_in_settings(self):
         self.assertNotIn("PROFILE_THEMES", ONLINE)
         self.assertNotIn("themeSaving", ONLINE)
         self.assertNotIn("#pf-theme-grid", ONLINE)
         self.assertNotIn("#pf-avatar-upload", ONLINE)
-        self.assertIn('append(createThemeControl())', ONLINE)
+        login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
+        self.assertNotIn("ptg-theme-picker", login_sheet)
+        self.assertNotIn("ptg-access-theme", ONLINE)
+        self.assertNotIn("tehranClock.append(createThemeControl())", ONLINE)
+        self.assertIn('id="pf-appearance-settings"', ONLINE)
+        self.assertIn('id="pf-theme-picker"', ONLINE)
+        self.assertEqual(ONLINE.count("append(window.PTGTheme.createControl())"), 1)
         self.assertIn('theme: window.PTGTheme?.current?.() || chosenTheme', ONLINE)
         self.assertIn("activeAvatarChoice", ONLINE)
         self.assertIn("آواتار تصویری قبلی حفظ می‌شود", ONLINE)
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
         self.assertIn("#scr-setup > .lobby-nav[hidden]", appearance)
         self.assertIn("display: none !important", appearance)
-        self.assertIn("#ov-login .ptg-theme-picker select", appearance)
+        self.assertNotIn("#ov-login .ptg-theme-picker select", appearance)
+        self.assertIn("#ov-profile .ptg-theme-picker select", appearance)
+        self.assertIn(".pf-theme-settings", appearance)
         self.assertIn("font-size: .66rem !important", appearance)
+
+    def test_public_footer_and_lobby_header_are_theme_aware_and_stay_at_page_bottom(self):
+        footer_factory = ONLINE[ONLINE.index("window.PTGCreateSiteFooter ="):ONLINE.index("const PRACTICE_TOKEN_KEY")]
+        self.assertIn("ptg-robot-footer", footer_factory)
+        self.assertIn("ptg-footer-line", footer_factory)
+        self.assertIn("بازی، یادگیری و رقابت", footer_factory)
+        self.assertNotIn("<a", footer_factory)
+        self.assertIn("setup.append(nav, main, window.PTGCreateSiteFooter())", ONLINE)
+        self.assertIn('setup.querySelector(":scope > .ptg-site-footer")?.setAttribute("hidden", "")', ONLINE)
+        self.assertIn('setup.querySelector(":scope > .ptg-site-footer")?.removeAttribute("hidden")', ONLINE)
+        self.assertIn('aria-label", "جدول افتخار"', ONLINE)
+        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
+        self.assertIn('> .ptg-site-footer[hidden]', appearance)
+        self.assertIn(".lobby-nav-actions { display: contents; }", appearance)
+        self.assertIn(".lobby-clock-reading time", appearance)
+        self.assertIn("var(--ptg-ui-ink)", appearance)
+        self.assertIn("#scr-setup.lobby-active > .ptg-site-footer", appearance)
+        self.assertIn("#scr-setup.lobby-active > .member-page", appearance)
+        self.assertIn("grid-template-columns: 42px minmax(0, 1fr) auto auto", appearance)
 
     def test_profile_dirty_state_tracks_fields_avatar_theme_and_successful_save(self):
         self.assertIn("const captureProfileState = () => ({", ONLINE)

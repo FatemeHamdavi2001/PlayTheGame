@@ -251,7 +251,7 @@
   window.PTGCreateSiteFooter = () => {
     const footer = document.createElement("footer");
     footer.className = "ptg-site-footer";
-    footer.innerHTML = '<span><b>PLAY THE GAME</b></span><span>انجمن علمی علوم کامپیوتر · دانشگاه ملایر</span>';
+    footer.innerHTML = `<span class="ptg-footer-brand"><span class="ptg-footer-mark" aria-hidden="true">${robotSvg("ptg-robot-footer")}</span><b dir="ltr">PLAY THE GAME</b></span><span class="ptg-footer-line">بازی، یادگیری و رقابت</span>`;
     return footer;
   };
   const PRACTICE_TOKEN_KEY = "ptg.practiceToken";
@@ -513,7 +513,13 @@
     const title = String(site.site_title || "PLAY THE GAME").trim();
     const subtitle = String(site.site_subtitle || "").trim();
     document.title = title + " — مسابقهٔ برنامه‌نویسی";
-    document.querySelectorAll(".login-brand,.lobby-brand").forEach((el) => { el.textContent = title; });
+    document.querySelectorAll(".login-brand").forEach((el) => { el.textContent = title; });
+    document.querySelectorAll(".lobby-brand").forEach((el) => {
+      const name = el.querySelector(".lobby-brand-name");
+      if (name) name.textContent = title;
+      else el.textContent = title;
+      el.setAttribute("aria-label", `بازگشت به صفحهٔ اصلی ${title}`);
+    });
     paintAccessContest(site.contest);
     const authSubtitle = document.getElementById("site-auth-subtitle");
     if (authSubtitle) authSubtitle.textContent = subtitle;
@@ -550,7 +556,7 @@
           </div>
         </section>
         <div class="access-form">
-        <div class="access-toolbar"><span>حساب کاربری</span><span id="ptg-access-theme"></span></div>
+        <div class="access-toolbar"><span>حساب کاربری</span></div>
         <p id="site-auth-subtitle" style="color:var(--muted);font-size:.82em;text-align:center;margin:.2em 0 .7em"></p>
         <div style="display:flex;gap:8px;margin:14px 0 6px">
           <button class="btn small" id="tab-login" style="flex:1">ورود</button>
@@ -619,11 +625,12 @@
           </a>
         </p>
         </div>
-      </main>
-      <footer class="ptg-site-footer access-footer"><span><b>PLAY THE GAME</b></span><span>انجمن علمی علوم کامپیوتر · دانشگاه ملایر</span></footer>`;
+      </main>`;
+    const footer = window.PTGCreateSiteFooter();
+    footer.classList.add("access-footer");
+    el.append(footer);
     document.body.appendChild(el);
     hideInitialBootScreen();
-    el.querySelector("#ptg-access-theme").append(createThemeControl());
     installPasswordVisibilityControls(el);
     if (SITE_INFO) applySiteSettings(SITE_INFO);
 
@@ -1249,6 +1256,7 @@
     const setup = document.getElementById("scr-setup");
     window.PTGClearProfileThemeSync?.();
     setup.querySelector(".member-page")?.remove();
+    setup.querySelector(":scope > .ptg-site-footer")?.setAttribute("hidden", "");
     setup.classList.add("lobby-active");
     setup.querySelector(".lobby-main").hidden = true;
     const page = document.createElement("main");
@@ -1268,6 +1276,7 @@
     const setup = document.getElementById("scr-setup");
     setup.classList.add("lobby-active");
     setup.querySelector(".lobby-main").hidden = false;
+    setup.querySelector(":scope > .ptg-site-footer")?.removeAttribute("hidden");
     fetchActive().then(paintActiveCard);
   }
 
@@ -1665,12 +1674,14 @@
     nav.setAttribute("aria-label", "ناوبری اصلی");
     const actions = document.createElement("div");
     actions.className = "lobby-nav-actions";
-    actions.innerHTML = `<button id="btn-profile" class="lobby-action" type="button">
+    actions.innerHTML = `<button id="btn-profile" class="lobby-action" type="button" title="پروفایل" aria-label="پروفایل">
       <span class="profile-avatar" aria-hidden="true">${ptgIcon("robot")}</span><span>پروفایل</span></button>
-      <button id="btn-feedback" class="lobby-action" type="button" title="ارسال بازخورد">
+      <button id="btn-feedback" class="lobby-action" type="button" title="ارسال بازخورد" aria-label="ارسال بازخورد">
         ${ptgIcon("feedback")}<span>بازخورد</span></button>`;
     board.className = "lobby-action";
     board.innerHTML = `${ptgIcon("board")}<span class="board-wide">جدول افتخار</span><span class="board-short">رتبه‌ها</span>`;
+    board.title = "جدول افتخار";
+    board.setAttribute("aria-label", "جدول افتخار");
     board.onclick = refreshBoard;
     actions.insertBefore(board, actions.querySelector("#btn-feedback"));
     const brand = document.createElement("button");
@@ -1678,7 +1689,7 @@
     brand.className = "lobby-brand";
     brand.dir = "ltr";
     brand.setAttribute("aria-label", "بازگشت به صفحهٔ اصلی PLAY THE GAME");
-    brand.innerHTML = `<span class="lobby-brand-mark" aria-hidden="true">${robotSvg("ptg-robot-header")}</span><span>PLAY THE GAME</span>`;
+    brand.innerHTML = `<span class="lobby-brand-mark" aria-hidden="true">${robotSvg("ptg-robot-header")}</span><span class="lobby-brand-name">PLAY THE GAME</span>`;
     const tehranClock = document.createElement("div");
     tehranClock.id = "ptg-tehran-clock";
     tehranClock.className = "lobby-clock";
@@ -1686,7 +1697,6 @@
     tehranClock.setAttribute("aria-label", "تاریخ شمسی و ساعت به وقت تهران");
     tehranClock.setAttribute("aria-live", "off");
     tehranClock.innerHTML = `<div class="lobby-clock-copy" dir="rtl"><time id="ptg-tehran-date"></time><span class="lobby-clock-divider" aria-hidden="true"></span><span class="lobby-clock-reading"><span class="lobby-clock-label">ساعت</span><time id="ptg-tehran-time" dir="ltr"></time><span class="lobby-clock-zone">تهران</span></span></div>`;
-    tehranClock.append(createThemeControl());
     nav.append(actions, brand, tehranClock);
     const tehranDateFormat = new Intl.DateTimeFormat("fa-IR", {
       calendar: "persian", timeZone: "Asia/Tehran", weekday: "long",
@@ -1742,8 +1752,7 @@
       </div>`;
     // Keep the engine's setup controls mounted, but out of the lobby.
     for (const child of setup.children) child.style.display = "none";
-    setup.append(nav, main);
-    main.append(window.PTGCreateSiteFooter());
+    setup.append(nav, main, window.PTGCreateSiteFooter());
     applySiteSettings(SITE_INFO);
     main.querySelector("#btn-play-now").onclick = startTodayRound;
     main.querySelector("#btn-open-free-play").onclick = openFreePlayDialog;
@@ -2273,6 +2282,14 @@
       </div>
       <p id="pf-bio-display" class="pf-bio-display" hidden></p>
       <div class="pf-stats" id="pf-stats"></div>
+      <details class="pf-edit pf-appearance-settings" id="pf-appearance-settings">
+        <summary>تنظیمات نمایش</summary>
+        <div class="pf-theme-settings">
+          <div class="pf-theme-settings-copy"><b>رنگ‌بندی سایت</b><p>انتخابت در همهٔ بخش‌های سایت ذخیره می‌شود.</p></div>
+          <div id="pf-theme-picker" class="pf-theme-picker-slot"></div>
+        </div>
+        <p id="pf-theme-status" class="pf-field-hint" role="status" aria-live="polite"></p>
+      </details>
       <details class="pf-edit" id="pf-edit" hidden>
         <summary>ویرایش پروفایل</summary>
         <form id="pf-form" style="display:grid;gap:8px;margin-top:10px">
@@ -2335,6 +2352,7 @@
       </details>
       <div class="row" style="margin-top:12px"><button class="btn ghost" id="pf-logout">خروج از حساب</button></div>
     `);
+    el.querySelector("#pf-theme-picker").append(window.PTGTheme.createControl());
 
     el.querySelector("#pf-logout").onclick = async () => {
       const accepted = await window.PTGDialog?.confirm?.("از حساب کاربری خارج می‌شوی؟", {
@@ -2508,6 +2526,7 @@
     let chosenTheme = applyGameTheme(d.theme || "brand");
     const profileForm = el.querySelector("#pf-form");
     const profileSaveButton = el.querySelector("#pf-save");
+    const themeStatus = el.querySelector("#pf-theme-status");
     const latinDigits = value => String(value || "")
       .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
       .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
@@ -2549,6 +2568,13 @@
       const currentTheme = window.PTGTheme?.current?.() || chosenTheme;
       if (state.saved === true && state.theme === currentTheme && originalProfileState) {
         originalProfileState.theme = state.theme;
+        themeStatus.textContent = "تم سایت ذخیره شد.";
+      } else if (state.saved === false) {
+        themeStatus.textContent = "ذخیرهٔ تم انجام نشد؛ انتخاب این مرورگر حفظ شده است.";
+      } else if (state.saved === true) {
+        themeStatus.textContent = "در حال ذخیرهٔ انتخاب تازه…";
+      } else {
+        themeStatus.textContent = "در حال ذخیرهٔ تم…";
       }
       syncProfileSaveButton();
     };
