@@ -2686,13 +2686,16 @@
     }
     const el = shell(`
       <div class="pf-head">
-        <div class="pf-av" id="pf-av">…</div>
-        <div class="pf-id">
-          <b id="pf-name">…</b>
-          <span id="pf-un">…</span>
-          <small id="pf-major-display" class="pf-major-display"></small>
+        <div class="pf-identity">
+          <div class="pf-av" id="pf-av">…</div>
+          <div class="pf-id">
+            <b id="pf-name">…</b>
+            <span id="pf-un">…</span>
+            <small id="pf-major-display" class="pf-major-display"></small>
+          </div>
         </div>
         <span class="pf-profile-scene" aria-hidden="true">${robotSvg("ptg-robot-profile")}</span>
+        <div class="pf-stats" id="pf-stats"></div>
       </div>
       <div id="pf-load-status" class="pf-load-status" role="status" aria-live="polite">
         <span class="pf-load-mascot" aria-hidden="true">${robotSvg("ptg-robot-status")}</span>
@@ -2700,7 +2703,6 @@
         <button id="pf-load-retry" type="button" hidden>تلاش دوباره</button>
       </div>
       <p id="pf-bio-display" class="pf-bio-display" hidden></p>
-      <div class="pf-stats" id="pf-stats"></div>
       <details class="pf-edit pf-appearance-settings" id="pf-appearance-settings">
         <summary>تنظیمات نمایش</summary>
         <div class="pf-theme-settings">
@@ -2826,6 +2828,7 @@
     bioDisplay.hidden = !d.bio;
     applyGameTheme(d.theme || "brand");
     const faNumber = (value) => Number(value || 0).toLocaleString("fa-IR");
+    const profileStatNumber = (value) => Number(value || 0) === 0 ? '<bdi class="pf-zero-value" dir="ltr">0</bdi>' : faNumber(value);
 
     const practiceTotals = d.practice && typeof d.practice === "object" ? d.practice : null;
     const practiceDataAvailable = !!practiceTotals && practiceTotals.records
@@ -2837,11 +2840,11 @@
       && Object.values(practiceTotals.records).some(record => Number(record?.plays || 0) > 0);
     const statNote = (message, empty) => empty ? `<small class="pf-stat-note">${message}</small>` : "";
     el.querySelector("#pf-stats").innerHTML = `
-      <div class="pf-stat" data-empty="${contestPlays === 0}"><b>${faNumber(contestPlays)}</b><span>بازی مسابقه</span>${statNote("هنوز بازی‌ای ثبت نشده", contestPlays === 0)}</div>
-      <div class="pf-stat" data-empty="${contestWins === 0}"><b>${faNumber(contestWins)}</b><span>برد مسابقه</span>${statNote("پس از یک برد", contestWins === 0)}</div>
-      <div class="pf-stat" data-empty="${contestPlays === 0}"><b>${faNumber(bestScore)}</b><span>بهترین امتیاز یک بازی</span>${statNote("پس از ثبت بازی", contestPlays === 0)}</div>
+      <div class="pf-stat" data-empty="${contestPlays === 0}"><b>${profileStatNumber(contestPlays)}</b><span>بازی مسابقه</span>${statNote("هنوز بازی‌ای ثبت نشده", contestPlays === 0)}</div>
+      <div class="pf-stat" data-empty="${contestWins === 0}"><b>${profileStatNumber(contestWins)}</b><span>برد مسابقه</span>${statNote("پس از یک برد", contestWins === 0)}</div>
+      <div class="pf-stat" data-empty="${contestPlays === 0}"><b>${profileStatNumber(bestScore)}</b><span>بهترین امتیاز یک بازی</span>${statNote("پس از ثبت بازی", contestPlays === 0)}</div>
       <div class="pf-stat" data-empty="${d.rank == null}"><b>${d.rank == null ? "—" : `<bdi dir="ltr">${faNumber(d.rank)} / ${faNumber(d.ranked_players)}</bdi>`}</b><span>رتبهٔ مسابقهٔ فعال</span>${statNote("پس از ثبت نتیجه", d.rank == null)}</div>
-      <div class="pf-stat pf-practice-score" data-empty="${!practiceDataAvailable || !hasPracticePlays}"><b>${practiceDataAvailable ? faNumber(practiceTotals.score) : "—"}</b><span>امتیاز تمرین</span>${statNote(practiceDataAvailable ? "هنوز تمرینی ثبت نشده" : "اطلاعات تمرین در دسترس نیست", !practiceDataAvailable || !hasPracticePlays)}</div>`;
+      <div class="pf-stat pf-practice-score" data-empty="${!practiceDataAvailable || !hasPracticePlays}"><b>${practiceDataAvailable ? profileStatNumber(practiceTotals.score) : "—"}</b><span>امتیاز تمرین</span>${statNote(practiceDataAvailable ? "هنوز تمرینی ثبت نشده" : "اطلاعات تمرین در دسترس نیست", !practiceDataAvailable || !hasPracticePlays)}</div>`;
     const practiceNames = d.practice_names && typeof d.practice_names === "object" ? d.practice_names : {};
     const practiceRecords = practiceDataAvailable ? practiceTotals.records : {};
     const practiceList = el.querySelector("#pf-practice-record-list");

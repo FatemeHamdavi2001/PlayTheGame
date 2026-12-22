@@ -319,6 +319,25 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("overflow-y: auto;\n    overscroll-behavior: contain;", design)
         self.assertIn("max-height: calc(100dvh - 142px);", design)
 
+    def test_live_symmetry_correction_composes_profile_stats_and_fills_single_record_rows(self):
+        design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
+        profile_markup = ONLINE[ONLINE.index('const el = shell(`', ONLINE.index("async function openProfile()")):ONLINE.index('`);\n    el.querySelector("#pf-theme-picker")', ONLINE.index("async function openProfile()"))]
+        self.assertIn('<div class="pf-identity">', profile_markup)
+        self.assertIn('<div class="pf-stats" id="pf-stats"></div>', profile_markup)
+        self.assertIn("const profileStatNumber =", ONLINE)
+        self.assertIn('class="pf-zero-value" dir="ltr">0</bdi>', ONLINE)
+        self.assertIn("grid-template-columns: minmax(0, 1fr) 172px;", design)
+        self.assertIn(".pf-practice-record-list > :only-child { grid-column: 1 / -1; }", design)
+        self.assertIn("width: min(680px, 100%);", design)
+        self.assertIn("text-wrap: balance;", design)
+        self.assertIn("min-height: min(500px, 54vh);", design)
+        self.assertIn("grid-template-rows: minmax(190px, 40%) minmax(0, 1fr) auto;", design)
+
+    def test_mobile_lobby_robot_is_sized_to_fit_its_illustration_scene(self):
+        design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
+        self.assertIn("width: min(100%, 124px);", design)
+        self.assertIn("height: 132px;\n    min-height: 132px;", design)
+
     def test_profile_dirty_state_tracks_fields_avatar_theme_and_successful_save(self):
         self.assertIn("const captureProfileState = () => ({", ONLINE)
         for field in ("first_name:", "last_name:", "student_id:", "phone:", "major:", "other_major:", "bio:", "avatar:"):
