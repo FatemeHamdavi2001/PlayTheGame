@@ -135,3 +135,22 @@ html[data-ptg-appearance] body #ptg-finish-recovery-dialog #ptg-finish-recovery-
   border-color: var(--ptg-ui-border-strong);
   background: var(--ptg-ui-bg-soft);
 }
+
+/* Confirmation dialogs pair concise copy with the shared themed mascot. */
+#ptg-action-dialog .ptg-action-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 78px;
+  align-items: center;
+  gap: 14px;
+  direction: rtl;
+}
+#ptg-action-dialog .ptg-action-content { min-width: 0; }
+#ptg-action-dialog .ptg-action-mascot { align-self: center; }
+#ptg-action-dialog .ptg-action-content h2,
+#ptg-action-dialog .ptg-action-content p { overflow-wrap: anywhere; }
+#ptg-action-dialog .ptg-action-content .ptg-action-buttons { min-width: 0; }
+@media(max-width:520px){
+  #ptg-action-dialog .ptg-action-layout { grid-template-columns: minmax(0, 1fr) 58px; gap: 8px; }
+  #ptg-action-dialog .ptg-action-content .ptg-action-buttons { flex-direction: column; }
+  #ptg-action-dialog .ptg-action-content .ptg-action-button { width: 100%; }
+}

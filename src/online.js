@@ -419,14 +419,19 @@
       dialog.setAttribute("aria-describedby", "ptg-action-message");
       dialog.innerHTML = `
         <form class="ptg-action-card" method="dialog" autocomplete="off" novalidate>
-          <div class="ptg-action-top"><span class="ptg-action-kicker">PLAY THE GAME · پیام سامانه</span>
-            <span class="ptg-action-icon" aria-hidden="true">!</span></div>
-          <h2 id="ptg-action-title">تأیید عملیات</h2>
-          <p id="ptg-action-message"></p>
-          <input id="ptg-action-input" class="ptg-action-input" type="text" autocomplete="off" hidden>
-          <div class="ptg-action-buttons">
-            <button type="button" id="ptg-action-cancel" class="ptg-action-button ghost">انصراف</button>
-            <button type="button" id="ptg-action-accept" class="ptg-action-button primary">تأیید</button>
+          <div class="ptg-action-layout">
+            <div class="ptg-action-content">
+              <div class="ptg-action-top"><span class="ptg-action-kicker">PLAY THE GAME · پیام سامانه</span>
+                <span class="ptg-action-icon" aria-hidden="true">!</span></div>
+              <h2 id="ptg-action-title">تأیید عملیات</h2>
+              <p id="ptg-action-message"></p>
+              <input id="ptg-action-input" class="ptg-action-input" type="text" autocomplete="off" hidden>
+              <div class="ptg-action-buttons">
+                <button type="button" id="ptg-action-cancel" class="ptg-action-button ghost">انصراف</button>
+                <button type="button" id="ptg-action-accept" class="ptg-action-button primary">تأیید</button>
+              </div>
+            </div>
+            <span class="ptg-action-mascot" aria-hidden="true">${robotSvg("ptg-robot-dialog")}</span>
           </div>
         </form>`;
       dialog.addEventListener("click", (event) => {
@@ -1356,6 +1361,7 @@
       const empty = document.createElement("div");
       empty.className = rows ? "rank-empty" : "rank-empty rank-error";
       empty.innerHTML = `<span class="rank-empty-icon" aria-hidden="true">${lobbyEmblemSvg("board", "empty")}</span>
+        <span class="rank-empty-kicker">جدول افتخار</span>
         <h2>${rows ? "هنوز نتیجه‌ای برای این مرحله ثبت نشده است" : "دریافت رتبه‌ها ممکن نشد"}</h2>
         <p>${rows ? "پس از ثبت نخستین بازی، رتبه‌ها و امتیازها در این بخش نمایش داده می‌شوند." : "اتصال را بررسی کن و دوباره تلاش کن."}</p>`;
       if (!rows) {
@@ -1613,7 +1619,8 @@
     dialog.setAttribute("aria-labelledby", "ptg-free-play-title");
     dialog.innerHTML = `
       <div class="ptg-free-play-head">
-        <div><span class="ptg-free-play-kicker">FREE PLAY · PRACTICE</span><h2 id="ptg-free-play-title">بازی آزاد</h2></div>
+        <div class="ptg-free-play-title"><span class="ptg-free-play-kicker">FREE PLAY · PRACTICE</span><h2 id="ptg-free-play-title">بازی آزاد</h2></div>
+        <span class="ptg-free-play-mascot" aria-hidden="true">${robotSvg("ptg-robot-dialog")}</span>
         <button id="ptg-free-play-close" type="button" class="ptg-free-play-close" aria-label="بستن">×</button>
       </div>
       <p class="ptg-free-play-copy">یک بازی را برای تمرین انتخاب کن. امتیاز و رکورد تمرین جدا ذخیره می‌شوند و هیچ نتیجه‌ای در جدول مسابقه ثبت نمی‌شود.</p>
@@ -2242,20 +2249,30 @@
     developer: "code", scientist: "flask", animal: "paw",
     headphone: "headphones", palette: "spark", award: "crown",
   };
+  const AVATAR_HUES = {
+    gamepad: 268, robot: 192, rocket: 17, orbit: 224, developer: 310,
+    scientist: 148, animal: 34, leaf: 116, moon: 242, star: 46,
+    bolt: 4, brain: 292, target: 345, award: 31, headphone: 204,
+    palette: 326, telescope: 183, coffee: 14, book: 82, camera: 231,
+    code: 276, flask: 154, paw: 37, headphones: 205, spark: 48,
+    crown: 39, bookmark: 218,
+  };
 
-  function renderAvatar(el, player) {
-    const value = String(player.avatar || "");
-    if (value.startsWith("data:image/")) {
-      el.innerHTML = window.PTGIcon("robot");
-      return;
-    }
+  function renderAvatar(el, player = {}) {
+    if (!el) return;
+    let value = String(player.avatar || "");
+    if (value.startsWith("data:image/")) value = "avatar:robot";
     const savedIconName = value.startsWith("avatar:") ? value.slice("avatar:".length) : LEGACY_AVATAR_ICONS.get(value);
     const iconName = AVATAR_ICON_ALIASES[savedIconName] || savedIconName;
     if (iconName && window.PTGIcon) {
-      el.innerHTML = window.PTGIcon(window.PTGIconHas?.(iconName) ? iconName : "bookmark");
+      const glyph = window.PTGIconHas?.(iconName) ? iconName : "bookmark";
+      const kind = Object.prototype.hasOwnProperty.call(AVATAR_HUES, savedIconName) ? savedIconName : glyph;
+      const hue = AVATAR_HUES[kind] || AVATAR_HUES.bookmark;
+      el.innerHTML = `<span class="ptg-avatar-art" data-avatar-kind="${kind}" style="--ptg-avatar-hue:${hue}" aria-hidden="true">${window.PTGIcon(glyph)}</span>`;
       return;
     }
-    el.textContent = (player.first_name || player.name || "؟").trim().slice(0, 2);
+    const initials = (player.first_name || player.name || "؟").trim().slice(0, 2) || "؟";
+    el.innerHTML = `<span class="ptg-avatar-art is-monogram" aria-hidden="true">${esc(initials)}</span>`;
   }
   window.PTGRenderAvatar = renderAvatar;
 
@@ -2465,12 +2482,18 @@
     const practiceTotals = d.practice && typeof d.practice === "object" ? d.practice : null;
     const practiceDataAvailable = !!practiceTotals && practiceTotals.records
       && typeof practiceTotals.records === "object" && d.practice_names && typeof d.practice_names === "object";
+    const contestPlays = Number(d.plays || 0);
+    const contestWins = Number(d.wins || 0);
+    const bestScore = Number(d.best || 0);
+    const hasPracticePlays = practiceDataAvailable
+      && Object.values(practiceTotals.records).some(record => Number(record?.plays || 0) > 0);
+    const statNote = (message, empty) => empty ? `<small class="pf-stat-note">${message}</small>` : "";
     el.querySelector("#pf-stats").innerHTML = `
-      <div class="pf-stat"><b>${Number(d.plays || 0).toLocaleString("fa-IR")}</b><span>بازی مسابقه</span></div>
-      <div class="pf-stat"><b>${Number(d.wins || 0).toLocaleString("fa-IR")}</b><span>برد مسابقه</span></div>
-      <div class="pf-stat"><b>${Number(d.best || 0).toLocaleString("fa-IR")}</b><span>بهترین امتیاز یک بازی</span></div>
-      <div class="pf-stat"><b>${d.rank == null ? "—" : `<bdi dir="ltr">${faNumber(d.rank)} / ${faNumber(d.ranked_players)}</bdi>`}</b><span>رتبهٔ مسابقهٔ فعال</span></div>
-      <div class="pf-stat pf-practice-score"><b>${practiceDataAvailable ? Number(practiceTotals.score || 0).toLocaleString("fa-IR") : "—"}</b><span>امتیاز تمرین</span></div>`;
+      <div class="pf-stat" data-empty="${contestPlays === 0}"><b>${faNumber(contestPlays)}</b><span>بازی مسابقه</span>${statNote("هنوز بازی‌ای ثبت نشده", contestPlays === 0)}</div>
+      <div class="pf-stat" data-empty="${contestWins === 0}"><b>${faNumber(contestWins)}</b><span>برد مسابقه</span>${statNote("پس از یک برد", contestWins === 0)}</div>
+      <div class="pf-stat" data-empty="${contestPlays === 0}"><b>${faNumber(bestScore)}</b><span>بهترین امتیاز یک بازی</span>${statNote("پس از ثبت بازی", contestPlays === 0)}</div>
+      <div class="pf-stat" data-empty="${d.rank == null}"><b>${d.rank == null ? "—" : `<bdi dir="ltr">${faNumber(d.rank)} / ${faNumber(d.ranked_players)}</bdi>`}</b><span>رتبهٔ مسابقهٔ فعال</span>${statNote("پس از ثبت نتیجه", d.rank == null)}</div>
+      <div class="pf-stat pf-practice-score" data-empty="${!practiceDataAvailable || !hasPracticePlays}"><b>${practiceDataAvailable ? faNumber(practiceTotals.score) : "—"}</b><span>امتیاز تمرین</span>${statNote(practiceDataAvailable ? "هنوز تمرینی ثبت نشده" : "اطلاعات تمرین در دسترس نیست", !practiceDataAvailable || !hasPracticePlays)}</div>`;
     const practiceNames = d.practice_names && typeof d.practice_names === "object" ? d.practice_names : {};
     const practiceRecords = practiceDataAvailable ? practiceTotals.records : {};
     const practiceList = el.querySelector("#pf-practice-record-list");
@@ -2489,13 +2512,13 @@
     } else {
       practiceStatus.hidden = true;
       practiceRetry.hidden = true;
-      practiceList.innerHTML = Object.entries(practiceNames).map(([mode, name]) => {
+      const playedRecords = Object.entries(practiceNames)
+        .filter(([mode]) => Number(practiceRecords[mode]?.plays || 0) > 0);
+      practiceList.innerHTML = playedRecords.map(([mode, name]) => {
         const record = practiceRecords[mode];
-        const line = record
-          ? `${Number(record.plays || 0).toLocaleString("fa-IR")} تمرین · رکورد شخصی ${Number(record.best_score || 0).toLocaleString("fa-IR")} امتیاز${record.best_win ? ` · بهترین برد ${Number(record.best_win).toLocaleString("fa-IR")}` : ""}`
-          : "هنوز تمرینی برای این بازی ثبت نشده است";
+        const line = `${Number(record.plays || 0).toLocaleString("fa-IR")} تمرین · رکورد شخصی ${Number(record.best_score || 0).toLocaleString("fa-IR")} امتیاز${record.best_win ? ` · بهترین برد ${Number(record.best_win).toLocaleString("fa-IR")}` : ""}`;
         return `<div class="pf-practice-record"><b>${esc(name)}</b><span>${esc(line)}</span></div>`;
-      }).join("") || `<p class="pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${window.PTGLobbyEmblemSvg("spark", "empty")}</span>فهرست بازی‌های تمرینی خالی است.</p>`;
+      }).join("") || `<div class="pf-empty-state pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${window.PTGLobbyEmblemSvg("gamepad", "free-play")}</span><div class="pf-empty-copy"><b>هنوز رکورد تمرینی نداری</b><span>پس از انجام بازی آزاد، بهترین نتیجه‌هایت در این بخش نمایش داده می‌شوند.</span></div></div>`;
     }
 
     // Only earned, admin-activated game badges are returned by the server.
@@ -2529,7 +2552,7 @@
         <span class="pf-b-sc">${esc(detail)}</span>
         ${medals.length ? `<span class="pf-medals">${medals.join("")}</span>` : ""}
       </div>`;
-    }).join("") : `<p class="pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${window.PTGLobbyEmblemSvg("spark", "empty")}</span>هنوز نشانی نگرفته‌ای؛ پس از نخستین برد، دستاوردها در این بخش نمایش داده می‌شوند.</p>`;
+    }).join("") : `<div class="pf-empty-state pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${window.PTGLobbyEmblemSvg("award", "empty")}</span><div class="pf-empty-copy"><b>هنوز نشانی نگرفته‌ای</b><span>پس از نخستین برد معتبر، دستاوردها و نشان‌ها در این بخش نمایش داده می‌شوند.</span></div></div>`;
 
     const earnedRewards = Array.isArray(d.rewards) ? d.rewards : [];
     const rewardSection = el.querySelector("#pf-rewards-section");
@@ -2690,8 +2713,19 @@
     }
     const avrow = el.querySelector("#pf-avrow");
     const avatarStatus = el.querySelector("#pf-avatar-status");
-    avrow.innerHTML = `<button type="button" class="pf-av-opt" data-av="" title="حروف نام" aria-label="نمایش حروف اول نام" aria-pressed="false">${esc(initial)}</button>` +
-      AVATARS.map(([value, label, icon]) => `<button type="button" class="pf-av-opt" data-av="${esc(value)}" title="${esc(label)}" aria-label="آواتار ${esc(label)}" aria-pressed="false">${window.PTGIcon(icon)}</button>`).join("");
+    avrow.replaceChildren();
+    const avatarChoice = (value, label, initials = false) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "pf-av-opt";
+      button.dataset.av = value;
+      button.title = label;
+      button.setAttribute("aria-label", initials ? "نمایش حروف اول نام" : `آواتار ${label}`);
+      button.setAttribute("aria-pressed", "false");
+      renderAvatar(button, { avatar: value, first_name: d.first_name, name: d.name });
+      return button;
+    };
+    avrow.append(avatarChoice("", "حروف نام", true), ...AVATARS.map(([value, label]) => avatarChoice(value, label)));
     el.querySelector("#pf-avatar-count").textContent = `· ${avrow.querySelectorAll(".pf-av-opt").length.toLocaleString("fa-IR")} گزینه`;
     const activeAvatarChoice = String(chosen).startsWith("data:image/") ? "avatar:robot" : chosen;
     if (String(chosen).startsWith("data:image/")) {
