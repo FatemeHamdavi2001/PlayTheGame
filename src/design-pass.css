@@ -464,12 +464,13 @@ html[data-ptg-appearance] body #ov-profile #pf-logout {
 
 /* Authentication: a visible, distinct empty/ready/pending state; native autofill remains submit-able. */
 html[data-ptg-appearance] body #ov-login #pane-login button[type="submit"][data-state="empty"] {
-  border-color: var(--ptg-ui-border-strong) !important;
-  background: var(--ptg-ui-bg-soft) !important;
-  color: var(--ptg-ui-muted) !important;
+  border-color: var(--ptg-ui-accent) !important;
+  background: var(--ptg-ui-accent-soft) !important;
+  color: var(--ptg-ui-accent-strong) !important;
+  font-weight: 900;
   opacity: 1 !important;
   cursor: pointer;
-  box-shadow: none !important;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--ptg-ui-accent) 12%, transparent) !important;
 }
 html[data-ptg-appearance] body #ov-login #pane-login button[type="submit"][data-state="ready"] {
   border-color: var(--ptg-ui-accent) !important;

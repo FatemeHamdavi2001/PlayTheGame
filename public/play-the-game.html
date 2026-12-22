@@ -10792,12 +10792,13 @@ html[data-ptg-appearance] body #ov-profile #pf-logout {
 
 /* Authentication: a visible, distinct empty/ready/pending state; native autofill remains submit-able. */
 html[data-ptg-appearance] body #ov-login #pane-login button[type="submit"][data-state="empty"] {
-  border-color: var(--ptg-ui-border-strong) !important;
-  background: var(--ptg-ui-bg-soft) !important;
-  color: var(--ptg-ui-muted) !important;
+  border-color: var(--ptg-ui-accent) !important;
+  background: var(--ptg-ui-accent-soft) !important;
+  color: var(--ptg-ui-accent-strong) !important;
+  font-weight: 900;
   opacity: 1 !important;
   cursor: pointer;
-  box-shadow: none !important;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--ptg-ui-accent) 12%, transparent) !important;
 }
 html[data-ptg-appearance] body #ov-login #pane-login button[type="submit"][data-state="ready"] {
   border-color: var(--ptg-ui-accent) !important;
@@ -13127,8 +13128,12 @@ html[data-ptg-appearance] body #ov-profile .pf-stat > b {
 html[data-ptg-appearance] body #ov-profile .pf-zero-value {
   display: inline-block;
   font: inherit;
+  font-size: 1.65em;
+  font-weight: 900;
+  line-height: 1;
   font-variant-numeric: lining-nums tabular-nums;
-  letter-spacing: -.035em;
+  letter-spacing: 0;
+  -webkit-text-stroke: .15px currentColor;
 }
 html[data-ptg-appearance] body #ov-profile .pf-stat > span {
   font-size: .8rem;
@@ -13729,6 +13734,267 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty p {
   html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-copy { justify-items: center; gap: 8px; }
   html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty h2 { max-width: 28ch; font-size: 1.18rem; }
   html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty p { font-size: .8rem; line-height: 1.65; }
+}
+
+/* Center the three identity lines in the shared masthead space, not only beside the avatar. */
+html[data-ptg-appearance] body #ov-profile .pf-head .pf-id { text-align: center; }
+html[data-ptg-appearance] body #ov-profile .pf-head .pf-id > :is(b, span, small) { text-align: center; }
+
+/* Final visual QA refinements: fill feature-card bodies and give the footer two real anchors. */
+html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav .lobby-brand-mark {
+  width: 68px;
+  height: 68px;
+  flex-basis: 68px;
+  border-radius: 18px;
+  box-shadow: 0 7px 18px color-mix(in srgb, var(--ptg-ui-accent) 18%, transparent);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav .lobby-brand-mark > svg { width: 56px; height: 58px; }
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-brand-name {
+  font-size: clamp(1.3rem, 1.75vw, 1.68rem);
+  letter-spacing: .05em;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview {
+  grid-template-rows: minmax(190px, 36%) minmax(0, 1fr);
+  align-items: stretch;
+  row-gap: 0;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview > .learning-icon,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview > .learning-copy {
+  align-self: stretch;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-copy {
+  box-sizing: border-box;
+  min-height: 0;
+  justify-content: space-between;
+  gap: clamp(9px, 1.2vh, 14px);
+}
+
+html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-inner {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-learning {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 12px;
+  min-width: 0;
+  color: var(--ptg-ui-ink);
+  direction: rtl;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-learning-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--ptg-ui-muted);
+  line-height: 1.45;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-learning-copy b {
+  color: var(--ptg-ui-ink);
+  font-size: .84rem;
+  font-weight: 850;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-learning-copy small {
+  max-width: 19ch;
+  color: var(--ptg-ui-muted);
+  font-size: .72rem;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-emblem { flex: 0 0 64px; }
+
+/* A narrower masthead keeps the name, avatar, robot, and stats in one compact band. */
+html[data-ptg-appearance] body #ov-profile .pf-head {
+  box-sizing: border-box;
+  width: min(1180px, 100%);
+  max-width: 1180px;
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr) 152px;
+}
+html[data-ptg-appearance] body #ov-profile .pf-head .pf-identity {
+  width: min(100%, 820px);
+  max-width: 820px;
+  justify-self: end;
+}
+html[data-ptg-appearance] body #ov-profile .pf-head .pf-id {
+  padding-inline: clamp(8px, 1.2vw, 16px);
+}
+html[data-ptg-appearance] body #ov-profile .pf-theme-settings {
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  width: min(760px, 100%);
+  max-width: 760px;
+  margin-inline: auto;
+}
+html[data-ptg-appearance] body #ov-profile #pf-appearance-settings > .pf-theme-settings { margin-inline: auto; }
+html[data-ptg-appearance] body #ov-profile #pf-badges {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+html[data-ptg-appearance] body #ov-profile #pf-badges > .pf-empty-state,
+html[data-ptg-appearance] body #ov-profile #pf-practice-record-list > .pf-empty-state {
+  grid-template-columns: minmax(116px, .38fr) minmax(0, 1fr);
+  align-items: center;
+  min-height: 188px;
+}
+
+/* Keep the leaderboard's empty card content-led rather than viewport-led. */
+html[data-ptg-appearance] body #scr-setup.lobby-active > .member-page#rankings > .rank-card:has(> .rank-empty) {
+  width: min(1120px, 100%);
+  max-width: 1120px;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings > .rank-card > .rank-empty {
+  min-height: min(300px, 36vh);
+  gap: clamp(16px, 2.4vw, 28px);
+  padding: clamp(20px, 2.4vw, 32px);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-scene { min-height: 210px; }
+
+@media (max-width: 760px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav .lobby-brand-mark {
+    width: 50px;
+    height: 50px;
+    flex-basis: 50px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav .lobby-brand-mark > svg { width: 42px; height: 44px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-brand-name { font-size: clamp(.88rem, 3.7vw, 1rem); }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview {
+    grid-template-columns: 104px minmax(0, 1fr);
+    grid-template-rows: minmax(190px, auto);
+    align-items: stretch;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview > .learning-icon {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview > .learning-copy {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-inner {
+    grid-template-columns: minmax(0, 1fr) 68px;
+    gap: 10px 12px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-brand { grid-column: 1; grid-row: 1; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-learning {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    justify-self: end;
+    gap: 3px;
+    width: 68px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-learning-copy { justify-items: center; text-align: center; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-learning-copy b { font-size: .68rem; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-learning-copy small { font-size: .59rem; line-height: 1.35; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-emblem {
+    width: 52px;
+    height: 52px;
+    flex-basis: 52px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-emblem > .ptg-artwork { width: 44px; height: 44px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-line {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    margin: 0;
+  }
+  html[data-ptg-appearance] body #ov-profile .pf-head {
+    width: 100%;
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr) 76px;
+  }
+  html[data-ptg-appearance] body #ov-profile .pf-head .pf-identity {
+    width: 100%;
+    max-width: none;
+    justify-self: stretch;
+  }
+  html[data-ptg-appearance] body #ov-profile .pf-theme-settings {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+  }
+  html[data-ptg-appearance] body #ov-profile #pf-badges > .pf-empty-state,
+  html[data-ptg-appearance] body #ov-profile #pf-practice-record-list > .pf-empty-state {
+    grid-template-columns: 70px minmax(0, 1fr);
+    min-height: 118px;
+    padding: 12px;
+    gap: 12px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .member-page#rankings > .rank-card:has(> .rank-empty) {
+    width: 100%;
+    max-width: none;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings > .rank-card > .rank-empty {
+    min-height: 0;
+    gap: 12px;
+    padding: 14px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-scene { min-height: 164px; }
+}
+
+/* The shared footer is also used by login; size its newly grouped book mark there. */
+html[data-ptg-appearance] body #ov-login .ptg-footer-learning {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 10px;
+  min-width: 0;
+  direction: rtl;
+}
+html[data-ptg-appearance] body #ov-login .ptg-footer-emblem {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 14px;
+  background: var(--ptg-ui-surface);
+}
+html[data-ptg-appearance] body #ov-login .ptg-footer-emblem > .ptg-artwork { width: 100%; height: 100%; }
+html[data-ptg-appearance] body #ov-login .ptg-footer-learning-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--ptg-ui-muted);
+  line-height: 1.45;
+}
+html[data-ptg-appearance] body #ov-login .ptg-footer-learning-copy b { color: var(--ptg-ui-ink); font-size: .82rem; font-weight: 850; }
+html[data-ptg-appearance] body #ov-login .ptg-footer-learning-copy small { max-width: 18ch; font-size: .7rem; line-height: 1.45; text-wrap: balance; }
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-scene::before { width: min(70%, 140px); }
+
+@media (max-width: 760px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-scene::before { width: min(70%, 116px); }
+  html[data-ptg-appearance] body #ov-login .ptg-footer-inner {
+    grid-template-columns: minmax(0, 1fr) 64px;
+    gap: 8px 10px;
+  }
+  html[data-ptg-appearance] body #ov-login .ptg-footer-brand { grid-column: 1; grid-row: 1; }
+  html[data-ptg-appearance] body #ov-login .ptg-footer-learning {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    justify-self: end;
+    gap: 2px;
+    width: 64px;
+  }
+  html[data-ptg-appearance] body #ov-login .ptg-footer-emblem { width: 40px; height: 40px; flex-basis: 40px; }
+  html[data-ptg-appearance] body #ov-login .ptg-footer-learning-copy { justify-items: center; text-align: center; }
+  html[data-ptg-appearance] body #ov-login .ptg-footer-learning-copy b { font-size: .64rem; }
+  html[data-ptg-appearance] body #ov-login .ptg-footer-learning-copy small { font-size: .56rem; }
+  html[data-ptg-appearance] body #ov-login .ptg-footer-line {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    margin: 0;
+  }
 }
 
 </style>
@@ -15830,7 +16096,10 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty p {
       <span class="ptg-footer-brand"><span class="ptg-footer-mark" aria-hidden="true">${robotSvg("ptg-robot-footer")}</span>
         <span class="ptg-footer-brand-copy"><b class="ptg-footer-brand-name" dir="ltr">PLAY THE GAME</b><small>انجمن علمی علوم کامپیوتر دانشگاه ملایر</small></span></span>
       <span class="ptg-footer-line">بازی، یادگیری و رقابت</span>
-      <span class="ptg-footer-emblem" aria-hidden="true">${ptgArtworkSvg("learning")}</span>
+      <span class="ptg-footer-learning" aria-label="آموزش و تمرین">
+        <span class="ptg-footer-emblem" aria-hidden="true">${ptgArtworkSvg("learning")}</span>
+        <span class="ptg-footer-learning-copy"><b>آموزش</b><small>درس‌ها و تمرین‌ها</small></span>
+      </span>
     </div>`;
     return footer;
   };
@@ -16157,13 +16426,13 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty p {
             <label for="in-user" style="${labelCss}">نام کاربری</label>
             <input id="in-user" name="username" autocomplete="username" placeholder="نام کاربری" required aria-describedby="in-user-hint in-user-error" aria-invalid="false" style="${inputCss}" dir="ltr">
             <small id="in-user-hint" class="access-field-hint">نام کاربری حساب را وارد کن.</small>
-            <small id="in-user-error" class="access-field-error" hidden></small>
+            <small id="in-user-error" class="access-field-error" role="alert" hidden></small>
           </div>
           <div class="access-field">
             <label for="in-pass" style="${labelCss}">رمز عبور</label>
             <input id="in-pass" name="password" type="password" autocomplete="current-password" placeholder="رمز عبور حساب" required aria-describedby="in-pass-hint in-pass-error" aria-invalid="false" style="${inputCss}" dir="ltr">
             <small id="in-pass-hint" class="access-field-hint">رمز حساب خود را وارد کن.</small>
-            <small id="in-pass-error" class="access-field-error" hidden></small>
+            <small id="in-pass-error" class="access-field-error" role="alert" hidden></small>
           </div>
           <label for="remember-me" class="ptg-remember-row"><input id="remember-me" name="remember" type="checkbox" value="1"> مرا به خاطر بسپار</label>
           <button class="btn" type="submit" disabled style="width:100%;margin-top:14px">ورود</button>
@@ -16203,7 +16472,7 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty p {
           <button class="btn span-all" type="submit" disabled style="width:100%;margin-top:4px">ساخت حساب</button>
         </form>
 
-        <div id="lg-err" style="color:#ff7a9a;font-size:.85em;min-height:1.4em;margin-top:10px;text-align:center"></div>
+        <div id="lg-err" role="alert" aria-live="assertive" style="color:#ff7a9a;font-size:.85em;min-height:1.4em;margin-top:10px;text-align:center"></div>
         <p class="access-feedback-note">برای ارسال بازخورد، پس از ورود از دکمهٔ «بازخورد» استفاده کن.</p>
         <p class="access-credit">
           <span>طراح</span><span class="access-credit-separator" aria-hidden="true">·</span>
@@ -16235,6 +16504,29 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty p {
     const signupForm = el.querySelector("#pane-signup");
     const loginSubmit = loginForm.querySelector('button[type="submit"]');
     const signupSubmit = signupForm.querySelector('button[type="submit"]');
+    const loginFieldRefs = {
+      username: { input: loginForm.elements.namedItem("username"), error: loginForm.querySelector("#in-user-error") },
+      password: { input: loginForm.elements.namedItem("password"), error: loginForm.querySelector("#in-pass-error") },
+    };
+    const clearLoginFieldError = (fieldName) => {
+      const field = loginFieldRefs[fieldName];
+      if (!field?.input || !field.error) return;
+      field.input.setAttribute("aria-invalid", "false");
+      field.input.classList.remove("is-invalid");
+      field.error.textContent = "";
+      field.error.hidden = true;
+    };
+    const clearLoginFieldErrors = () => Object.keys(loginFieldRefs).forEach(clearLoginFieldError);
+    const setLoginFieldError = (fieldName, message) => {
+      const field = loginFieldRefs[fieldName];
+      if (!field?.input || !field.error) return;
+      field.input.setAttribute("aria-invalid", "true");
+      field.input.classList.add("is-invalid");
+      field.error.textContent = message;
+      field.error.hidden = false;
+    };
+    el._ptgClearLoginFieldErrors = clearLoginFieldErrors;
+    el._ptgSetLoginFieldError = setLoginFieldError;
     const readLoginCredentials = form => {
       const usernameInput = form.elements.namedItem("username");
       const passwordInput = form.elements.namedItem("password");
@@ -16297,7 +16589,11 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty p {
     el._ptgLoginState = loginState;
     el._ptgSyncAccessSubmitButtons = syncAccessSubmitButtons;
     ["input", "change", "keyup", "paste", "focusin", "focusout", "animationstart", "transitionstart"].forEach(eventName => {
-      loginForm.addEventListener(eventName, () => syncAccessSubmitButtons(), true);
+      loginForm.addEventListener(eventName, (event) => {
+        const fieldName = event.target?.id === "in-user" ? "username" : event.target?.id === "in-pass" ? "password" : "";
+        if (fieldName && (fieldName === "username" ? event.target.value.trim() : event.target.value)) clearLoginFieldError(fieldName);
+        syncAccessSubmitButtons();
+      }, true);
     });
     signupForm.addEventListener("input", (event) => {
       if (event.target.matches("input,select,textarea")) event.target.dataset.ptgTouched = "true";
@@ -16523,6 +16819,7 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty p {
         btn.setAttribute("aria-busy", "true");
         btn.textContent = "در حال ورود…";
         fieldError("");
+        el._ptgClearLoginFieldErrors?.();
         const captureLoginValues = () => {
           const credentials = el._ptgReadLoginCredentials(form);
           LOGIN_FORM_STATE = { username: credentials.username, password: credentials.password };
@@ -16547,7 +16844,8 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty p {
           const username = LOGIN_FORM_STATE.username.trim();
           const password = LOGIN_FORM_STATE.password;
           if (!username || !password) {
-            fieldError("نام کاربری و رمز عبور در دسترس نیست؛ اطلاعات را بررسی و دوباره تلاش کن.");
+            if (!username) el._ptgSetLoginFieldError?.("username", "نام کاربری را وارد کن.");
+            if (!password) el._ptgSetLoginFieldError?.("password", "رمز عبور را وارد کن.");
             releaseSubmit();
             return;
           }
@@ -18302,7 +18600,7 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty p {
     bioDisplay.hidden = !d.bio;
     applyGameTheme(d.theme || "brand");
     const faNumber = (value) => Number(value || 0).toLocaleString("fa-IR");
-    const profileStatNumber = (value) => Number(value || 0) === 0 ? '<bdi class="pf-zero-value" dir="rtl">۰</bdi>' : faNumber(value);
+    const profileStatNumber = (value) => Number(value || 0) === 0 ? '<bdi class="pf-zero-value" dir="ltr">0</bdi>' : faNumber(value);
 
     const practiceTotals = d.practice && typeof d.practice === "object" ? d.practice : null;
     const practiceDataAvailable = !!practiceTotals && practiceTotals.records

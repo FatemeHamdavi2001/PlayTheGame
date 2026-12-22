@@ -362,7 +362,10 @@
       <span class="ptg-footer-brand"><span class="ptg-footer-mark" aria-hidden="true">${robotSvg("ptg-robot-footer")}</span>
         <span class="ptg-footer-brand-copy"><b class="ptg-footer-brand-name" dir="ltr">PLAY THE GAME</b><small>انجمن علمی علوم کامپیوتر دانشگاه ملایر</small></span></span>
       <span class="ptg-footer-line">بازی، یادگیری و رقابت</span>
-      <span class="ptg-footer-emblem" aria-hidden="true">${ptgArtworkSvg("learning")}</span>
+      <span class="ptg-footer-learning" aria-label="آموزش و تمرین">
+        <span class="ptg-footer-emblem" aria-hidden="true">${ptgArtworkSvg("learning")}</span>
+        <span class="ptg-footer-learning-copy"><b>آموزش</b><small>درس‌ها و تمرین‌ها</small></span>
+      </span>
     </div>`;
     return footer;
   };
@@ -689,13 +692,13 @@
             <label for="in-user" style="${labelCss}">نام کاربری</label>
             <input id="in-user" name="username" autocomplete="username" placeholder="نام کاربری" required aria-describedby="in-user-hint in-user-error" aria-invalid="false" style="${inputCss}" dir="ltr">
             <small id="in-user-hint" class="access-field-hint">نام کاربری حساب را وارد کن.</small>
-            <small id="in-user-error" class="access-field-error" hidden></small>
+            <small id="in-user-error" class="access-field-error" role="alert" hidden></small>
           </div>
           <div class="access-field">
             <label for="in-pass" style="${labelCss}">رمز عبور</label>
             <input id="in-pass" name="password" type="password" autocomplete="current-password" placeholder="رمز عبور حساب" required aria-describedby="in-pass-hint in-pass-error" aria-invalid="false" style="${inputCss}" dir="ltr">
             <small id="in-pass-hint" class="access-field-hint">رمز حساب خود را وارد کن.</small>
-            <small id="in-pass-error" class="access-field-error" hidden></small>
+            <small id="in-pass-error" class="access-field-error" role="alert" hidden></small>
           </div>
           <label for="remember-me" class="ptg-remember-row"><input id="remember-me" name="remember" type="checkbox" value="1"> مرا به خاطر بسپار</label>
           <button class="btn" type="submit" disabled style="width:100%;margin-top:14px">ورود</button>
@@ -735,7 +738,7 @@
           <button class="btn span-all" type="submit" disabled style="width:100%;margin-top:4px">ساخت حساب</button>
         </form>
 
-        <div id="lg-err" style="color:#ff7a9a;font-size:.85em;min-height:1.4em;margin-top:10px;text-align:center"></div>
+        <div id="lg-err" role="alert" aria-live="assertive" style="color:#ff7a9a;font-size:.85em;min-height:1.4em;margin-top:10px;text-align:center"></div>
         <p class="access-feedback-note">برای ارسال بازخورد، پس از ورود از دکمهٔ «بازخورد» استفاده کن.</p>
         <p class="access-credit">
           <span>طراح</span><span class="access-credit-separator" aria-hidden="true">·</span>
@@ -767,6 +770,29 @@
     const signupForm = el.querySelector("#pane-signup");
     const loginSubmit = loginForm.querySelector('button[type="submit"]');
     const signupSubmit = signupForm.querySelector('button[type="submit"]');
+    const loginFieldRefs = {
+      username: { input: loginForm.elements.namedItem("username"), error: loginForm.querySelector("#in-user-error") },
+      password: { input: loginForm.elements.namedItem("password"), error: loginForm.querySelector("#in-pass-error") },
+    };
+    const clearLoginFieldError = (fieldName) => {
+      const field = loginFieldRefs[fieldName];
+      if (!field?.input || !field.error) return;
+      field.input.setAttribute("aria-invalid", "false");
+      field.input.classList.remove("is-invalid");
+      field.error.textContent = "";
+      field.error.hidden = true;
+    };
+    const clearLoginFieldErrors = () => Object.keys(loginFieldRefs).forEach(clearLoginFieldError);
+    const setLoginFieldError = (fieldName, message) => {
+      const field = loginFieldRefs[fieldName];
+      if (!field?.input || !field.error) return;
+      field.input.setAttribute("aria-invalid", "true");
+      field.input.classList.add("is-invalid");
+      field.error.textContent = message;
+      field.error.hidden = false;
+    };
+    el._ptgClearLoginFieldErrors = clearLoginFieldErrors;
+    el._ptgSetLoginFieldError = setLoginFieldError;
     const readLoginCredentials = form => {
       const usernameInput = form.elements.namedItem("username");
       const passwordInput = form.elements.namedItem("password");
@@ -829,7 +855,11 @@
     el._ptgLoginState = loginState;
     el._ptgSyncAccessSubmitButtons = syncAccessSubmitButtons;
     ["input", "change", "keyup", "paste", "focusin", "focusout", "animationstart", "transitionstart"].forEach(eventName => {
-      loginForm.addEventListener(eventName, () => syncAccessSubmitButtons(), true);
+      loginForm.addEventListener(eventName, (event) => {
+        const fieldName = event.target?.id === "in-user" ? "username" : event.target?.id === "in-pass" ? "password" : "";
+        if (fieldName && (fieldName === "username" ? event.target.value.trim() : event.target.value)) clearLoginFieldError(fieldName);
+        syncAccessSubmitButtons();
+      }, true);
     });
     signupForm.addEventListener("input", (event) => {
       if (event.target.matches("input,select,textarea")) event.target.dataset.ptgTouched = "true";
@@ -1055,6 +1085,7 @@
         btn.setAttribute("aria-busy", "true");
         btn.textContent = "در حال ورود…";
         fieldError("");
+        el._ptgClearLoginFieldErrors?.();
         const captureLoginValues = () => {
           const credentials = el._ptgReadLoginCredentials(form);
           LOGIN_FORM_STATE = { username: credentials.username, password: credentials.password };
@@ -1079,7 +1110,8 @@
           const username = LOGIN_FORM_STATE.username.trim();
           const password = LOGIN_FORM_STATE.password;
           if (!username || !password) {
-            fieldError("نام کاربری و رمز عبور در دسترس نیست؛ اطلاعات را بررسی و دوباره تلاش کن.");
+            if (!username) el._ptgSetLoginFieldError?.("username", "نام کاربری را وارد کن.");
+            if (!password) el._ptgSetLoginFieldError?.("password", "رمز عبور را وارد کن.");
             releaseSubmit();
             return;
           }
@@ -2834,7 +2866,7 @@
     bioDisplay.hidden = !d.bio;
     applyGameTheme(d.theme || "brand");
     const faNumber = (value) => Number(value || 0).toLocaleString("fa-IR");
-    const profileStatNumber = (value) => Number(value || 0) === 0 ? '<bdi class="pf-zero-value" dir="rtl">۰</bdi>' : faNumber(value);
+    const profileStatNumber = (value) => Number(value || 0) === 0 ? '<bdi class="pf-zero-value" dir="ltr">0</bdi>' : faNumber(value);
 
     const practiceTotals = d.practice && typeof d.practice === "object" ? d.practice : null;
     const practiceDataAvailable = !!practiceTotals && practiceTotals.records
