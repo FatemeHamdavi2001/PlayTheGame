@@ -2901,70 +2901,71 @@ html[data-ptg-appearance] body #ov-profile #pf-practice-record-list > :nth-child
   html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-copy > :is(b, span) { text-align: start; }
 }
 
-/* Auth-only final layout: balanced registration panel, full-bleed footer, and soft themed scrollbars. */
-@media (min-width: 761px) {
-  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) {
-    box-sizing: border-box;
-    height: min(820px, calc(100dvh - 188px));
-    max-height: min(820px, calc(100dvh - 188px));
-    min-height: 0;
-  }
+/* Auth-only: one naturally scrollable viewport, with the scrollbar hidden in every engine. */
+html[data-ptg-appearance] body #ov-login {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: auto;
+  padding: env(safe-area-inset-top) 0 0 !important;
+  scroll-padding-block: calc(env(safe-area-inset-top) + 12px) 12px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
 }
-
+html[data-ptg-appearance] body #ov-login:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ptg-ui-focus) 76%, transparent);
+  outline-offset: -4px;
+}
 html[data-ptg-appearance] body #ov-login,
-html[data-ptg-appearance] body #ov-login .access-card,
-html[data-ptg-appearance] body #ov-login .access-form {
-  scrollbar-color: color-mix(in srgb, var(--ptg-ui-accent) 56%, var(--ptg-ui-surface)) transparent;
-  scrollbar-width: thin;
+html[data-ptg-appearance] body #ov-login * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 html[data-ptg-appearance] body #ov-login::-webkit-scrollbar,
-html[data-ptg-appearance] body #ov-login .access-card::-webkit-scrollbar,
-html[data-ptg-appearance] body #ov-login .access-form::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+html[data-ptg-appearance] body #ov-login *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
-html[data-ptg-appearance] body #ov-login::-webkit-scrollbar-track,
-html[data-ptg-appearance] body #ov-login .access-card::-webkit-scrollbar-track,
-html[data-ptg-appearance] body #ov-login .access-form::-webkit-scrollbar-track {
-  background: transparent !important;
+html[data-ptg-appearance] body #ov-login .access-card {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  align-self: center;
+  grid-template-rows: auto;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin: auto;
+  overflow: clip;
 }
-html[data-ptg-appearance] body #ov-login::-webkit-scrollbar-thumb,
-html[data-ptg-appearance] body #ov-login .access-card::-webkit-scrollbar-thumb,
-html[data-ptg-appearance] body #ov-login .access-form::-webkit-scrollbar-thumb {
-  border: 1px solid transparent;
-  border-radius: 999px !important;
-  background: color-mix(in srgb, var(--ptg-ui-accent) 56%, var(--ptg-ui-surface)) !important;
-  background-clip: padding-box;
+html[data-ptg-appearance] body #ov-login .access-form {
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+  scrollbar-gutter: auto;
 }
-html[data-ptg-appearance] body #ov-login::-webkit-scrollbar-thumb:hover,
-html[data-ptg-appearance] body #ov-login .access-card::-webkit-scrollbar-thumb:hover,
-html[data-ptg-appearance] body #ov-login .access-form::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--ptg-ui-accent) 78%, var(--ptg-ui-surface)) !important;
+html[data-ptg-appearance] body #ov-login .access-footer {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  align-self: stretch;
+  width: 100%;
+  max-width: none;
+  margin: 0;
 }
 
+html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) {
+  margin-block: clamp(12px, 2vh, 24px);
+}
 @media (max-width: 760px) {
-  html[data-ptg-appearance] body #ov-login {
-    box-sizing: border-box;
-    grid-template-rows: minmax(0, 1fr) auto;
-    height: 100dvh;
-    min-height: 100dvh;
-    padding: env(safe-area-inset-top) 0 0 !important;
-  }
-  html[data-ptg-appearance] body #ov-login .access-card {
-    align-self: center;
-    box-sizing: border-box;
-    max-height: calc(100% - 20px);
-    min-height: 0;
-    margin: 0 auto;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  html[data-ptg-appearance] body #ov-login .access-footer {
-    align-self: stretch;
-    justify-self: stretch;
-    width: 100%;
-    max-width: none;
-    margin: 0;
-  }
+  html[data-ptg-appearance] body #ov-login .access-art { padding-block: 6px; }
+  html[data-ptg-appearance] body #ov-login .access-form { padding-block: 8px 9px; }
 }

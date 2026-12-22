@@ -123,6 +123,9 @@ class FrontendContractTest(unittest.TestCase):
     def test_auth_uses_one_natural_scroll_area_and_keeps_the_app_behind_it_hidden(self):
         login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
         self.assertIn('classList.add("ptg-auth-open")', login_sheet)
+        self.assertIn("el.tabIndex = 0;", login_sheet)
+        self.assertIn('el.setAttribute("role", "region");', login_sheet)
+        self.assertIn('el.setAttribute("aria-label", "ورود یا ثبت‌نام");', login_sheet)
         self.assertIn('document.documentElement.classList.remove("ptg-auth-open")', ONLINE)
         self.assertIn('document.body.classList.remove("ptg-auth-open")', ONLINE)
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
@@ -133,6 +136,9 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("align-content: start;", appearance)
         self.assertIn("min-height: 3em;", appearance)
         self.assertIn("color: var(--ptg-ui-danger);", appearance)
+        self.assertIn('el.addEventListener("wheel", (event) => {', login_sheet)
+        self.assertIn('case "PageDown":', login_sheet)
+        self.assertIn('case "PageUp":', login_sheet)
 
     def test_password_eye_toggles_all_player_fields_accessibly_and_stays_centered(self):
         start = ONLINE.index("function installPasswordVisibilityControls(root = document)")
@@ -193,17 +199,19 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("width: min(100%, 96px);", appearance)
         self.assertIn("#su-phone-hint { white-space: nowrap; }", appearance)
 
-    def test_auth_signup_scroll_and_footer_layout_are_theme_aware(self):
+    def test_auth_scrollbars_are_hidden_and_signup_uses_natural_page_scroll(self):
         design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
-        self.assertIn('.access-card:has(#pane-signup[style*="display: grid"])', design)
-        self.assertIn("height: min(820px, calc(100dvh - 188px));", design)
-        self.assertIn("max-height: calc(100% - 20px);", design)
-        self.assertIn("scrollbar-width: thin;", design)
-        self.assertIn("width: 6px;", design)
-        self.assertIn("border-radius: 999px !important;", design)
-        self.assertIn("color-mix(in srgb, var(--ptg-ui-accent) 56%, var(--ptg-ui-surface))", design)
-        self.assertIn("justify-self: stretch;", design)
-        self.assertIn("width: 100%;", design)
+        auth_layout = design[design.rindex("/* Auth-only: one naturally scrollable viewport"):]
+        self.assertIn("display: flex;", auth_layout)
+        self.assertIn("overflow-y: auto;", auth_layout)
+        self.assertIn("scrollbar-width: none;", auth_layout)
+        self.assertIn("-ms-overflow-style: none;", auth_layout)
+        self.assertIn("::-webkit-scrollbar", auth_layout)
+        self.assertIn("display: none !important;", auth_layout)
+        self.assertIn("overflow: clip;", auth_layout)
+        self.assertIn(".access-form {\n  min-height: 0;\n  max-height: none;\n  overflow: visible;", auth_layout)
+        self.assertIn("margin: auto;", auth_layout)
+        self.assertIn("width: 100%;", auth_layout)
 
     def test_shared_eight_theme_and_password_controls_are_site_wide(self):
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")

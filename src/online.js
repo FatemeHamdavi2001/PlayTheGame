@@ -660,6 +660,9 @@
     if (el) return el;
     el = document.createElement("div");
     el.id = "ov-login";
+    el.tabIndex = 0;
+    el.setAttribute("role", "region");
+    el.setAttribute("aria-label", "ورود یا ثبت‌نام");
     document.documentElement.classList.add("ptg-auth-open");
     document.body.classList.add("ptg-auth-open");
     el.innerHTML = `
@@ -757,8 +760,46 @@
     installPasswordVisibilityControls(el);
     if (SITE_INFO) applySiteSettings(SITE_INFO);
 
-    // Escape فرم را نمی‌بندد
-    el.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); } }, true);
+    // Escape فرم را نمی‌بندد؛ خود ناحیهٔ auth نیز با کلیدهای صفحه پیمایش‌پذیر است.
+    el.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        event.preventDefault();
+        return;
+      }
+      if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+      const target = event.target;
+      const nativeControl = target instanceof Element
+        && target.closest('input, select, textarea, [contenteditable="true"]');
+      if (nativeControl) return;
+      const pageStep = Math.max(120, Math.round(el.clientHeight * .82));
+      let nextTop = null;
+      switch (event.key) {
+        case "PageDown": nextTop = el.scrollTop + pageStep; break;
+        case "PageUp": nextTop = el.scrollTop - pageStep; break;
+        case "ArrowDown": nextTop = el.scrollTop + 48; break;
+        case "ArrowUp": nextTop = el.scrollTop - 48; break;
+        case "Home": nextTop = 0; break;
+        case "End": nextTop = el.scrollHeight; break;
+        case " ":
+          if (target !== el || target.closest?.("button, a")) return;
+          nextTop = el.scrollTop + (event.shiftKey ? -pageStep : pageStep);
+          break;
+        default: return;
+      }
+      event.preventDefault();
+      el.scrollTop = nextTop;
+    }, true);
+    el.addEventListener("wheel", (event) => {
+      if (event.ctrlKey || event.defaultPrevented || el.scrollHeight <= el.clientHeight) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest('select, textarea, [contenteditable="true"]')) return;
+      const maxTop = el.scrollHeight - el.clientHeight;
+      const nextTop = Math.max(0, Math.min(maxTop, el.scrollTop + event.deltaY));
+      if (nextTop === el.scrollTop) return;
+      event.preventDefault();
+      el.scrollTop = nextTop;
+    }, { passive: false });
 
     const tabLogin = el.querySelector("#tab-login");
     const tabSignup = el.querySelector("#tab-signup");
