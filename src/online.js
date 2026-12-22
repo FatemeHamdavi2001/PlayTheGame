@@ -603,6 +603,8 @@
     if (el) return el;
     el = document.createElement("div");
     el.id = "ov-login";
+    document.documentElement.classList.add("ptg-auth-open");
+    document.body.classList.add("ptg-auth-open");
     el.innerHTML = `
       <main class="access-card">
         <section class="access-art" aria-label="معرفی مسابقه">
@@ -912,7 +914,10 @@
           document.removeEventListener("visibilitychange", el._ptgAutofillSync);
         }
         el._ptgAutofillTimer = 0;
-        el.remove(); resolve(d);
+        el.remove();
+        document.documentElement.classList.remove("ptg-auth-open");
+        document.body.classList.remove("ptg-auth-open");
+        resolve(d);
       };
 
       const fail = (e) => { fieldError(e.message || "ثبت نشد"); };

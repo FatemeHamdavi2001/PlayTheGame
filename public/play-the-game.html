@@ -8368,6 +8368,7 @@ html[data-ptg-appearance] body #scr-setup .rank-player-score {
 /* Auth validation stays visible and readable without relying on browser defaults. */
 html[data-ptg-appearance] body #ov-login .access-field {
   display: grid;
+  align-content: start;
   gap: 4px;
   min-width: 0;
   margin: 0 0 9px;
@@ -9724,6 +9725,44 @@ html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-kicker {
   html[data-ptg-appearance] body #ov-profile .pf-av-opt { height: 56px; }
   html[data-ptg-appearance] body #ov-profile .pf-av-opt > .ptg-avatar-art { width: 46px; height: 46px; }
   html[data-ptg-appearance] body #ov-profile .pf-stat { min-height: 100px; }
+}
+
+/* The auth screen owns its scroll area; keep the app beneath it out of view. */
+html.ptg-auth-open {
+  height: 100%;
+  overflow: hidden !important;
+}
+html.ptg-auth-open body.ptg-auth-open {
+  height: 100%;
+  overflow: hidden !important;
+}
+html.ptg-auth-open body.ptg-auth-open > .wrap,
+html.ptg-auth-open body.ptg-auth-open #ptg-galaxy {
+  display: none !important;
+}
+html[data-ptg-appearance] body #ov-login {
+  gap: 0;
+  overscroll-behavior: contain;
+}
+html[data-ptg-appearance] body #ov-login .access-card {
+  flex: 0 0 auto;
+  margin: 0 auto;
+}
+html[data-ptg-appearance] body #ov-login .access-footer {
+  flex: 0 0 auto;
+  margin: 0 auto;
+}
+html[data-ptg-appearance] body #ov-login .ptg-remember-row {
+  min-height: 44px;
+}
+html[data-ptg-appearance] body #ov-login .access-field label > span[aria-hidden="true"] {
+  color: var(--ptg-ui-danger);
+}
+@media (min-width: 900px) {
+  html[data-ptg-appearance] body #ov-login .signup-form > .access-field:not(.span-all) > label {
+    min-height: 3em;
+    line-height: 1.5;
+  }
 }
 
 /* ================= PTG EIGHT-THEME TOKENS ================= */
@@ -12336,6 +12375,8 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
     if (el) return el;
     el = document.createElement("div");
     el.id = "ov-login";
+    document.documentElement.classList.add("ptg-auth-open");
+    document.body.classList.add("ptg-auth-open");
     el.innerHTML = `
       <main class="access-card">
         <section class="access-art" aria-label="معرفی مسابقه">
@@ -12645,7 +12686,10 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
           document.removeEventListener("visibilitychange", el._ptgAutofillSync);
         }
         el._ptgAutofillTimer = 0;
-        el.remove(); resolve(d);
+        el.remove();
+        document.documentElement.classList.remove("ptg-auth-open");
+        document.body.classList.remove("ptg-auth-open");
+        resolve(d);
       };
 
       const fail = (e) => { fieldError(e.message || "ثبت نشد"); };

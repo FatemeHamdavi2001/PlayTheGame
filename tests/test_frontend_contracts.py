@@ -76,6 +76,20 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("await new Promise((resolve) => requestAnimationFrame(resolve));", ONLINE)
         self.assertNotIn("autofillPolls", login_sheet)
 
+    def test_auth_uses_one_natural_scroll_area_and_keeps_the_app_behind_it_hidden(self):
+        login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
+        self.assertIn('classList.add("ptg-auth-open")', login_sheet)
+        self.assertIn('document.documentElement.classList.remove("ptg-auth-open")', ONLINE)
+        self.assertIn('document.body.classList.remove("ptg-auth-open")', ONLINE)
+        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
+        self.assertIn("body.ptg-auth-open > .wrap", appearance)
+        self.assertIn("body.ptg-auth-open #ptg-galaxy", appearance)
+        self.assertIn("overscroll-behavior: contain", appearance)
+        self.assertIn("flex: 0 0 auto;", appearance)
+        self.assertIn("align-content: start;", appearance)
+        self.assertIn("min-height: 3em;", appearance)
+        self.assertIn("color: var(--ptg-ui-danger);", appearance)
+
     def test_password_eye_toggles_all_player_fields_accessibly_and_stays_centered(self):
         start = ONLINE.index("function installPasswordVisibilityControls(root = document)")
         end = ONLINE.index("window.PTGInstallPasswordVisibilityControls = installPasswordVisibilityControls;", start)
