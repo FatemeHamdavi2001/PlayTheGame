@@ -15,7 +15,7 @@ PLAY THE GAME — سرور (فقط پایتون استاندارد)
   POST /api/scores/reset      پاک‌سازی تأییدشدهٔ نتایج (ادمین)
   GET  /api/me (Bearer)  اطلاعات شرکت‌کننده
 
-⛔ هیچ‌جای این فایل، خط‌های «درستِ» پازل قبل از پایان دور به کلاینت نمی‌رود.
+هیچ‌جای این فایل، خط‌های «درستِ» پازل قبل از پایان دور به کلاینت نمی‌رود.
 """
 from __future__ import annotations
 
@@ -500,12 +500,19 @@ class H(BaseHTTPRequestHandler):
                         majors = []
                 except (TypeError, ValueError):
                     majors = []
+                stage = admin_api.stage_public()
                 return self._json({
                     "ok": True,
                     "site_title": settings.get("site_title", "PLAY THE GAME"),
                     "site_subtitle": settings.get("site_subtitle", ""),
                     "registration_open": settings.get("registration_open", "1") != "0",
                     "majors": majors,
+                    "contest": {
+                        "stage": stage["stage"],
+                        "title": stage["title"],
+                        "games": stage["games_names"],
+                        "start_at": stage["start_at"],
+                    },
                     "now": int(time.time()),
                 })
             if p == "/api/majors":

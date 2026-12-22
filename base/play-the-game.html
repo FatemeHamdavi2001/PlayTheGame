@@ -131,7 +131,25 @@
     padding-bottom:calc(clamp(9px,1vw,15px) + 1.5em);
     cursor:pointer; text-align:right; transition:.15s; color:var(--txt); font-family:inherit; position:relative;
   }
-  .mode .ico{font-size:clamp(18px,2vw,28px); line-height:1.1}
+  .mode .ico{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:hsl(var(--h) 100% 58%/.10);color:hsl(var(--h) 95% 73%)}
+  .mode .ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  .mode-inline-icon{display:inline-grid;place-items:center;vertical-align:middle;width:23px;height:23px;color:var(--acc)}
+  .mode-inline-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .ui-icon{display:inline-block;width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;flex:0 0 auto}
+  [data-game-icon]{display:inline-grid;place-items:center;width:1.2em;height:1.2em;margin-inline-end:.32em;vertical-align:middle;color:currentColor;flex:0 0 auto}
+  [data-game-icon]>.ui-icon{width:100%;height:100%;vertical-align:middle}
+  .step-lbl [data-game-icon],.helpcard .h>.ui-icon{width:1.1em;height:1.1em;color:var(--acc,#a855ff)}
+  #hud-shields>.ui-icon{width:1.05em;height:1.05em;margin-inline-end:2px;color:var(--acc,#a855ff);vertical-align:middle}
+  .mark [data-game-icon]{width:1.5em;height:1.5em;margin:0}
+  .rank-medal{display:inline-grid;place-items:center;width:28px;height:28px;border:1px solid currentColor;border-radius:9px;background:#ffffff0c;vertical-align:middle}
+  .rank-medal>.ui-icon{width:18px;height:18px}
+  .rank-medal.rank-1{color:#f5c84c;background:#f5c84c18}
+  .rank-medal.rank-2{color:#bdc7d4;background:#bdc7d418}
+  .rank-medal.rank-3{color:#d69a69;background:#d69a6918}
+  .board-result-won{display:inline-flex;align-items:center;gap:4px;color:var(--green)}
+  .board-result-won>.ui-icon{width:15px;height:15px}
+  .board-result-attempt{color:var(--muted)}
+  #win-title>.ui-icon,#lose-title>.ui-icon{width:1.08em;height:1.08em;margin-inline-end:.18em;vertical-align:-.14em}
   .mode .nm{font-weight:800; font-size:clamp(12px,1.15vw,17px); margin-top:2px}
   .mode .bl{color:var(--muted); font-size:clamp(11px,.85vw,12px); margin-top:4px; line-height:1.6}
   .mode .tg{position:absolute; top:10px; left:10px; font-size:clamp(11px,.75vw,11px); color:#a055f6;
@@ -387,7 +405,7 @@
 </style>
 <style id="galaxy-theme">
 /* ===================================================================
-   🌌 تم نئونی کهکشانی — همهٔ رنگ‌ها و شدت درخشش را از همین بلوک عوض کن
+   تم نئونی کهکشانی — همهٔ رنگ‌ها و شدت درخشش را از همین بلوک عوض کن
    =================================================================== */
 @property --acc-h{syntax:'<number>';inherits:true;initial-value:300}
 @property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
@@ -521,7 +539,7 @@ p,.hint2,.bl{text-wrap:pretty}
 @media (prefers-reduced-motion:reduce){.gx-neb{animation:none}}
 
 /* ===== لپ‌تاپ: همهٔ تنظیمات در یک صفحه، بدون اسکرول ===== */
-/* 🩹 اصلاح: این بلوک بی‌شرط روی گوشی هم اجرا می‌شد و ۱۳ کارت را به ۱۵ ستون ~۵۹px می‌شکست. */
+/* اصلاح: این بلوک بی‌شرط روی گوشی هم اجرا می‌شد و ۱۳ کارت را به ۱۵ ستون ~۵۹px می‌شکست. */
 @media (min-width:900px){
 /* ===== لپ‌تاپ: همهٔ تنظیمات در یک صفحه، بدون اسکرول ===== */
 .grid2>.pane{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto minmax(min-content,1fr) auto auto auto;
@@ -537,7 +555,8 @@ p,.hint2,.bl{text-wrap:pretty}
 .mode{grid-column:span 3;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:clamp(8px,1.3vh,14px) 14px}
 .mode:nth-last-child(-n+3){grid-column:span 5}
 .mode .hd{display:flex;align-items:center;gap:10px}
-.mode .ico{font-size:clamp(20px,3.2vh,30px);line-height:1}
+.mode .ico{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:hsl(var(--h) 100% 58%/.10);color:hsl(var(--h) 95% 73%)}
+.mode .ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .mode .nm{margin:0}
 .mode .bl{margin:0;flex:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .mode .chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -558,7 +577,7 @@ p,.hint2,.bl{text-wrap:pretty}
 @media (max-height:740px){.mode .tg{display:none}.mode .bl{-webkit-line-clamp:1}.lvl .meta{display:none}}
 
 }
-/* 🩹 اصلاح: روی گوشی بدنه قفل بود؛ با نوارهای مرورگر موبایل دکمهٔ «شروع» بیرون می‌ماند. */
+/* اصلاح: روی گوشی بدنه قفل بود؛ با نوارهای مرورگر موبایل دکمهٔ «شروع» بیرون می‌ماند. */
 @media (max-width:899.98px){
   html,body{height:auto}
   body{overflow-y:auto;overflow-x:hidden}
@@ -592,8 +611,8 @@ p,.hint2,.bl{text-wrap:pretty}
         </div>
       </div>
       <div class="foot" style="gap:8px">
-        <button class="btn ghost small" id="btn-board-top">🏆 جدول افتخار</button>
-        <button class="btn ghost small" id="btn-full">⛶ تمام‌صفحه</button>
+        <button class="btn ghost small" id="btn-board-top"><span data-game-icon="award" aria-hidden="true"></span>جدول افتخار</button>
+        <button class="btn ghost small" id="btn-full"><span data-game-icon="fullscreen" aria-hidden="true"></span>تمام‌صفحه</button>
       </div>
     </div>
 
@@ -601,7 +620,7 @@ p,.hint2,.bl{text-wrap:pretty}
       <div class="card pane">
         <div class="setup-head">
           <h2 style="margin:0">۰) نوع بازی را انتخاب کنید</h2>
-          <button class="btn ghost small" id="btn-help">📖 راهنمای بازی‌ها</button>
+          <button class="btn ghost small" id="btn-help"><span data-game-icon="book" aria-hidden="true"></span>راهنمای بازی‌ها</button>
         </div>
         <div class="modes" id="modes"></div>
 
@@ -618,7 +637,7 @@ p,.hint2,.bl{text-wrap:pretty}
         <h2 style="margin-top:.2em">۳) زمان و شیلد را تنظیم کنید</h2>
         <div class="steppers cols3" id="steppers">
           <div class="step">
-            <div class="step-lbl">⏱ زمان بازی</div>
+            <div class="step-lbl"><span data-game-icon="clock" aria-hidden="true"></span>زمان بازی</div>
             <div class="step-row">
               <button class="rnd" data-step="time" data-dir="-1">−</button>
               <b id="val-time">۳۰</b>
@@ -628,7 +647,7 @@ p,.hint2,.bl{text-wrap:pretty}
             <div class="hint2">با هر خط درست <b id="val-bonus">۲</b> ثانیه اضافه می‌شود</div>
           </div>
           <div class="step">
-            <div class="step-lbl">🛡 تعداد شیلد</div>
+            <div class="step-lbl"><span data-game-icon="shield" aria-hidden="true"></span>تعداد شیلد</div>
             <div class="step-row">
               <button class="rnd" data-step="shields" data-dir="-1">−</button>
               <b id="val-shields">۱</b>
@@ -638,7 +657,7 @@ p,.hint2,.bl{text-wrap:pretty}
             <div class="hint2">صفر = بدون شیلد · هر شیلد یک خطا را می‌بخشد</div>
           </div>
           <div class="step" id="step-flash" style="display:none">
-            <div class="step-lbl">🧠 زمان نمایش کد (فینال حافظه‌ای)</div>
+            <div class="step-lbl"><span data-game-icon="brain" aria-hidden="true"></span>زمان نمایش کد (فینال حافظه‌ای)</div>
             <div class="step-row">
               <button class="rnd" data-step="flash" data-dir="-1">−</button>
               <b id="val-flash">۸</b>
@@ -648,7 +667,7 @@ p,.hint2,.bl{text-wrap:pretty}
             <div class="hint2">بعد از این مدت، کد محو می‌شود و باید از حافظه چیده شود</div>
           </div>
           <div class="step" id="step-hops" style="display:none">
-            <div class="step-lbl">🗺️ حداقل یال‌های مسیر</div>
+            <div class="step-lbl"><span data-game-icon="map" aria-hidden="true"></span>حداقل یال‌های مسیر</div>
             <div class="step-row">
               <button class="rnd" data-step="hops" data-dir="-1">−</button>
               <b id="val-hops">۶</b>
@@ -660,7 +679,7 @@ p,.hint2,.bl{text-wrap:pretty}
         </div>
 
         <div class="row" style="justify-content:flex-start; margin-top:auto">
-          <button class="btn" id="btn-start">شروع بازی با کد تصادفی ▸</button>
+          <button class="btn" id="btn-start">شروع بازی با کد تصادفی<span data-game-icon="play" aria-hidden="true"></span></button>
         </div>
       </div>
 
@@ -677,22 +696,22 @@ p,.hint2,.bl{text-wrap:pretty}
       <div class="counter"><span class="lbl">امتیاز</span><span class="scr" id="hud-score">0</span>
         <span class="lbl">ضریب</span><span class="mult" id="hud-mult">×1</span></div>
       <div class="prog"><i id="hud-bar"></i></div>
-      <div class="hud-fill" id="hud-fill">🔮 کدِ درست را می‌بینی — فقط بگو خروجی چیست (کلید ۱ تا ۴)</div>
+      <div class="hud-fill" id="hud-fill"><span data-game-icon="eye" aria-hidden="true"></span>کدِ درست را می‌بینی — فقط بگو خروجی چیست (کلید ۱ تا ۴)</div>
       <div class="clock" id="hud-clock">00:00</div>
-      <button class="btn ghost small" id="btn-output">🧾 خروجی</button>
-      <button class="btn ghost small" id="btn-pause">⏸ مکث</button>
-      <button class="btn ghost small" id="btn-skip">⤼ کد بعدی</button>
-      <button class="btn ghost small" id="btn-end-round">⏹ ثبت و پایان دور</button>
-      <button class="btn ghost small" id="btn-quit">✕ خروج</button>
+      <button class="btn ghost small" id="btn-output"><span data-game-icon="receipt" aria-hidden="true"></span>خروجی</button>
+      <button class="btn ghost small" id="btn-pause"><span data-game-icon="pause" aria-hidden="true"></span>مکث</button>
+      <button class="btn ghost small" id="btn-skip"><span data-game-icon="skip" aria-hidden="true"></span>کد بعدی</button>
+      <button class="btn ghost small" id="btn-end-round"><span data-game-icon="stop" aria-hidden="true"></span>ثبت و پایان دور</button>
+      <button class="btn ghost small" id="btn-quit"><span data-game-icon="close" aria-hidden="true"></span>خروج</button>
     </div>
     <div class="boardwrap">
       <div class="flashbar" id="flash-bar" style="display:none">
         <span class="fb-bar"><i id="flash-fill"></i></span>
         <span class="fb-n" id="flash-n">۸</span>
-        <span class="fb-t">🧠 این ترتیب را حفظ کن — بعد از شمارش، خط‌ها به‌هم می‌ریزند</span>
+        <span class="fb-t"><span data-game-icon="brain" aria-hidden="true"></span>این ترتیب را حفظ کن — بعد از شمارش، خط‌ها به‌هم می‌ریزند</span>
       </div>
       <div class="outstrip" id="out-strip">
-        <span class="outstrip-lbl">🧾 خروجی مورد انتظار</span>
+        <span class="outstrip-lbl"><span data-game-icon="receipt" aria-hidden="true"></span>خروجی مورد انتظار</span>
         <span class="outstrip-txt" id="out-strip-txt"></span>
       </div>
       <div class="board" id="board"></div>
@@ -703,10 +722,10 @@ p,.hint2,.bl{text-wrap:pretty}
       </div>
       <div class="graphwrap" id="graph-stage-wrap" style="display:none">
         <div class="ghud">
-          <div class="gpill">💰 بودجه <b id="g-budget">0</b></div>
+          <div class="gpill"><span data-game-icon="coin" aria-hidden="true"></span>بودجه <b id="g-budget">0</b></div>
           <div class="gpill">باقی‌مانده <b id="g-left">0</b></div>
           <div class="gpill">یال‌ها <b id="g-hops">0</b>/<b id="g-minhops">6</b></div>
-          <div class="gpill">🏆 رکورد <b id="g-record">0</b> یال</div>
+          <div class="gpill"><span data-game-icon="award" aria-hidden="true"></span>رکورد <b id="g-record">0</b> یال</div>
           <div class="ghint" id="g-hint"></div>
         </div>
         <div class="graphstage" id="graph-stage"></div>
@@ -722,12 +741,12 @@ p,.hint2,.bl{text-wrap:pretty}
   <section class="screen" id="scr-board">
     <div class="hdr">
       <div class="logo">
-        <div class="mark">🏆</div>
+        <div class="mark" aria-hidden="true"><span data-game-icon="award"></span></div>
         <div><h1>جدول افتخار</h1><div class="sub">رتبه‌ها و نتایج مسابقهٔ آنلاین</div></div>
       </div>
       <div class="foot">
         <button class="btn ghost small" id="btn-clear-board">پاک کردن جدول</button>
-        <button class="btn ghost small" id="btn-back-setup">◂ بازگشت به تنظیمات</button>
+        <button class="btn ghost small" id="btn-back-setup"><span data-game-icon="arrowBack" aria-hidden="true"></span>بازگشت به تنظیمات</button>
       </div>
     </div>
     <div class="card" style="padding:clamp(10px,1.4vw,26px); overflow:auto; flex:1">
@@ -752,19 +771,19 @@ p,.hint2,.bl{text-wrap:pretty}
     <div class="center">
       <span class="result-kicker" id="ready-kicker">ورود به میدان رقابت</span>
       <h3 id="ready-title" style="margin-bottom:.1em">برای شروع مسابقه آماده‌ای؟</h3>
-      <p id="ready-sub" style="margin-bottom:.2em">بازی: <b id="ready-mode"></b> · زبان: <b id="ready-lang"></b> · سطح: <b id="ready-level"></b> · واحدها: <b id="ready-count"></b></p>
+      <p id="ready-sub" style="margin-bottom:.2em">بازی: <b id="ready-mode"></b> <span id="ready-mode-icon" class="mode-inline-icon" aria-hidden="true"></span> · زبان: <b id="ready-lang"></b> · سطح: <b id="ready-level"></b> · واحدها: <b id="ready-count"></b></p>
       <p id="ready-limits" style="margin-bottom:.6em; font-size:.9em">زمان: <b id="ready-time"></b> · سپر: <b id="ready-shields"></b> · پاداش پیشرفت: <b id="ready-bonus"></b></p>
       <p id="ready-mode-hint" style="margin-bottom:.6em; font-size:.95em"></p>
     </div>
     <div id="ready-output-block">
-    <div class="outlabel">🧾 خروجی هدف — ترتیب کد را طوری تنظیم کن که این خروجی به دست بیاید
+    <div class="outlabel"><span data-game-icon="receipt" aria-hidden="true"></span>خروجی هدف — ترتیب کد را طوری تنظیم کن که این خروجی به دست بیاید
       <span class="tagl">OUTPUT</span></div>
       <div class="outbox big" id="ready-output"></div>
     </div>
     <p class="center" style="margin-top:.9em">برای شروع هر دور آنلاین روی «شروع» بزن؛ زمان از همان لحظه محاسبه می‌شود.</p>
     <div class="row ready-actions">
       <button class="btn ghost" id="btn-ready-back" type="button">بازگشت به مسابقه</button>
-      <button class="btn" id="btn-go" type="button">شروع ▸</button>
+      <button class="btn" id="btn-go" type="button">شروع<span data-game-icon="play" aria-hidden="true"></span></button>
     </div>
     <p class="center" style="margin-top:.4em; font-size:.8em"><span class="kb">Space</span> شروع می‌کند</p>
   </div>
@@ -778,10 +797,10 @@ p,.hint2,.bl{text-wrap:pretty}
       <p id="win-sub">همهٔ <b id="win-count"></b> خط به ترتیب درست چیده شد. این کدِ کامل:</p>
     </div>
     <div class="pre" id="win-code-wrap"><div class="pre" id="win-code"></div></div>
-    <div class="outlabel" id="acc-output-label">🧾 خروجی برنامه <span class="tagl">MATCHED</span></div>
+    <div class="outlabel" id="acc-output-label"><span data-game-icon="receipt" aria-hidden="true"></span>خروجی برنامه <span class="tagl">MATCHED</span></div>
     <div class="outbox" id="win-output"></div>
     <div class="row">
-      <button class="btn" id="btn-next-vol">بازی بعدی ▸</button>
+      <button class="btn" id="btn-next-vol">بازی بعدی<span data-game-icon="play" aria-hidden="true"></span></button>
       <button class="btn ghost" id="btn-to-board">جدول امتیاز مسابقه</button>
       <button class="btn ghost" id="btn-stop-contest-win">فعلاً ادامه نمی‌دهم · نتیجه ثبت است</button>
     </div>
@@ -795,11 +814,11 @@ p,.hint2,.bl{text-wrap:pretty}
     <p id="lose-sub">این دور تمام شد؛ پیشرفت تأییدشده‌ات ثبت می‌شود.</p>
     <div class="result-solution"><span>پاسخ و نکتهٔ این دور</span><p id="lose-output"></p></div>
     <div class="row">
-      <button class="btn ghost" id="btn-lose-show">👁 نمایش کدِ صحیح</button>
+      <button class="btn ghost" id="btn-lose-show"><span data-game-icon="eye" aria-hidden="true"></span>نمایش کدِ صحیح</button>
     </div>
     <div class="pre" id="lose-code" style="display:none; max-height:36vh"></div>
     <div class="row">
-      <button class="btn" id="btn-lose-next">بازی بعدی ▸</button>
+      <button class="btn" id="btn-lose-next">بازی بعدی<span data-game-icon="play" aria-hidden="true"></span></button>
       <button class="btn ghost" id="btn-lose-same">دوباره بازی کن</button>
       <button class="btn ghost" id="btn-lose-board">جدول امتیاز مسابقه</button>
       <button class="btn ghost" id="btn-stop-contest-lose">فعلاً ادامه نمی‌دهم · نتیجه ثبت است</button>
@@ -809,7 +828,7 @@ p,.hint2,.bl{text-wrap:pretty}
 
 <div class="overlay" id="ov-output">
   <div class="sheet" style="width:min(900px,96vw)">
-    <h3>🧾 خروجی مورد انتظار <span style="font-size:.6em;color:var(--muted)">— <span id="ov-output-title"></span></span></h3>
+    <h3><span data-game-icon="receipt" aria-hidden="true"></span>خروجی مورد انتظار <span style="font-size:.6em;color:var(--muted)">— <span id="ov-output-title"></span></span></h3>
     <p>خط‌های کد را طوری مرتب کن که برنامه به خروجی مورد انتظار برسد.</p>
     <div class="outbox big" id="ov-output-code"></div>
     <div class="row"><button class="btn" id="btn-close-output">بستن</button></div>
@@ -827,7 +846,7 @@ p,.hint2,.bl{text-wrap:pretty}
 
 <div class="overlay" id="ov-help">
   <div class="sheet" style="width:min(1150px,96vw)">
-    <h3>📖 راهنمای بازی‌ها — هر بازی مربوط به کدام درس است؟</h3>
+    <h3><span data-game-icon="book" aria-hidden="true"></span>راهنمای بازی‌ها — هر بازی مربوط به کدام درس است؟</h3>
     <p>۱۵ بازی در برنامه‌نویسی، گراف، درخت، ریاضی و دانش عمومی علمی. هر دور آنلاین با چالش‌های تازه و نتیجهٔ تأییدشدهٔ سرور پیش می‌رود.</p>
     <div class="helpgrid" id="help-grid"></div>
     <div class="row"><button class="btn" id="btn-close-help">فهمیدم</button></div>
@@ -1394,7 +1413,7 @@ const LANGS = {
 /* ---------- حالت‌های بازی (هر بازی + درسِ مربوطه + راهنما) ---------- */
 const MODES = {
   sort: {
-    name: 'مرتب‌سازی کد', icon: '🧩', tag: 'بازی اصلی', course: 'برنامه‌نویسی',
+    name: 'مرتب‌سازی کد', icon: 'puzzle', tag: 'بازی اصلی', course: 'برنامه‌نویسی',
     blurb: 'کد به‌هم‌ریخته را خط‌به‌خط مرتب کن تا خروجی درست به دست بیاید.',
     rules: [
       'پیش از شروع، خروجی هدف برنامه نمایش داده می‌شود.',
@@ -1404,7 +1423,7 @@ const MODES = {
     ],
   },
   predict: {
-    name: 'حدس خروجی', icon: '🔮', tag: 'برعکسِ بازی', course: 'برنامه‌نویسی',
+    name: 'حدس خروجی', icon: 'eye', tag: 'برعکسِ بازی', course: 'برنامه‌نویسی',
     blurb: 'کدِ کامل و درست را می‌بینی؛ بگو برنامه چه چاپ می‌کند.',
     rules: [
       'کدِ کامل را بخوان و گزینه‌های خروجی را با هم مقایسه کن.',
@@ -1414,7 +1433,7 @@ const MODES = {
     ],
   },
   flash: {
-    name: 'فینال حافظه‌ای', icon: '🧠', tag: 'فینال', course: 'برنامه‌نویسی',
+    name: 'فینال حافظه‌ای', icon: 'brain', tag: 'فینال', course: 'برنامه‌نویسی',
     blurb: 'کد چند ثانیه نشان داده می‌شود، بعد محو می‌شود؛ از حافظه مرتبش کن.',
     rules: [
       'اول کدِ مرتب با شمارهٔ خط‌ها نمایش داده می‌شود و شمارش معکوس شروع می‌شود.',
@@ -1423,17 +1442,17 @@ const MODES = {
     ],
   },
   graph: {
-    name: 'مسیرِ گمشده', icon: '🗺️', tag: 'شبیه‌سازی', course: 'الگوریتم‌ها و گراف',
+    name: 'مسیرِ گمشده', icon: 'map', tag: 'شبیه‌سازی', course: 'الگوریتم‌ها و گراف',
     blurb: 'روی نقشه، مسیری از شروع تا هدف بساز که هم زیر بودجه باشد هم به‌اندازهٔ کافی طولانی.',
     rules: [
-      'روی نقشه از 🏁 شروع کن و یال‌به‌یال به 🎯 برس؛ هر یال یک هزینه دارد.',
+      'از نقطهٔ شروع روی نقشه حرکت کن و یال‌به‌یال به هدف برس؛ هر یال یک هزینه دارد.',
       'مسیر باید داخل «بودجه» بماند و حداقل تعداد یالِ تعیین‌شده را داشته باشد.',
       'در معمّا هیچ مسیر کوتاه‌تری داخل بودجه وجود ندارد؛ پس باید واقعاً بگردی.',
       'عبور از بودجه = مسیر پاک می‌شود (با شیلد) یا پایان دور (بدون شیلد).',
     ],
   },
   tree: {
-    name: 'ترتیبِ پیمایش درخت', icon: '🌳', tag: 'ساختمان داده', course: 'ساختمان داده',
+    name: 'ترتیبِ پیمایش درخت', icon: 'tree', tag: 'ساختمان داده', course: 'ساختمان داده',
     blurb: 'درخت جست‌وجوی دودویی روی صفحه است؛ گره‌ها را به ترتیب پیمایش درست انتخاب کن.',
     rules: [
       'بالای صفحه می‌گوید کدام پیمایش خواسته شده: inorder / preorder / postorder.',
@@ -1443,7 +1462,7 @@ const MODES = {
     ],
   },
   stack: {
-    name: 'برج پشته و صف', icon: '🧱', tag: 'ساختمان داده', course: 'ساختمان داده',
+    name: 'برج پشته و صف', icon: 'stack', tag: 'ساختمان داده', course: 'ساختمان داده',
     blurb: 'دنبالهٔ push/pop را ببین و بگو عناصر به چه ترتیبی بیرون می‌آیند.',
     rules: [
       'ردیف عمل‌ها بالای صفحه است (push عدد / pop).',
@@ -1453,7 +1472,7 @@ const MODES = {
     ],
   },
   paging: {
-    name: 'جایگزینی صفحه', icon: '💾', tag: 'سیستم‌عامل', course: 'سیستم‌عامل',
+    name: 'جایگزینی صفحه', icon: 'memory', tag: 'سیستم‌عامل', course: 'سیستم‌عامل',
     blurb: 'قاب‌های حافظه را مدیریت کن: کدام صفحه بیرون بیفتد؟',
     rules: [
       'یک رشته ارجاع به صفحه‌ها و چند قاب حافظه داری؛ سیاست FIFO یا LRU بالای صفحه نوشته شده.',
@@ -1463,7 +1482,7 @@ const MODES = {
     ],
   },
   huffman: {
-    name: 'رمزگشایی هافمن', icon: '🔐', tag: 'فشرده‌سازی', course: 'طراحی الگوریتم',
+    name: 'رمزگشایی هافمن', icon: 'lock', tag: 'فشرده‌سازی', course: 'طراحی الگوریتم',
     blurb: 'با جدول کدِ هافمن، رشتهٔ بیتی را به متن برگردان.',
     rules: [
       'جدول کد (a=0، b=10، …) و یک رشتهٔ بیتی روی صفحه است.',
@@ -1473,7 +1492,7 @@ const MODES = {
     ],
   },
   dfa: {
-    name: 'ماشینِ حالت', icon: '🚦', tag: 'نظریهٔ زبان‌ها', course: 'نظریهٔ زبان‌ها و ماشین‌ها',
+    name: 'ماشینِ حالت', icon: 'traffic', tag: 'نظریهٔ زبان‌ها', course: 'نظریهٔ زبان‌ها و ماشین‌ها',
     blurb: 'با DFA رشته را بخوان: با هر کاراکتر، از یالِ درست برو تا رشته پذیرفته شود.',
     rules: [
       'حالت شروع و حالت پایانی مشخص است؛ هر حالت دو یال با برچسب 0 و 1 دارد.',
@@ -1483,7 +1502,7 @@ const MODES = {
     ],
   },
   sortlive: {
-    name: 'مرتب‌سازیِ زنده', icon: '📊', tag: 'الگوریتم‌ها', course: 'الگوریتم‌ها',
+    name: 'مرتب‌سازیِ زنده', icon: 'chart', tag: 'الگوریتم‌ها', course: 'الگوریتم‌ها',
     blurb: 'خانه‌های آرایه را از چپ به راست بخوان و در هر گام جفتِ مشخص‌شدهٔ الگوریتم را جابه‌جا کن.',
     rules: [
       'نام الگوریتم و جفتِ خانهٔ بعدی بالای صفحه مشخص می‌شود؛ دو خانه با کادر فیروزه‌ای هم راهنمایت می‌کنند.',
@@ -1493,7 +1512,7 @@ const MODES = {
     ],
   },
   knapsack: {
-    name: 'کوله‌پشتی', icon: '🎒', tag: 'طراحی الگوریتم', course: 'طراحی الگوریتم',
+    name: 'کوله‌پشتی', icon: 'backpack', tag: 'طراحی الگوریتم', course: 'طراحی الگوریتم',
     blurb: 'آیتم‌ها را طوری بچین که ارزش کوله بیشینه شود، بدون گذشتن از ظرفیت.',
     rules: [
       'هر آیتم وزن و ارزش دارد؛ ظرفیت کوله محدود است.',
@@ -1503,7 +1522,7 @@ const MODES = {
     ],
   },
   konigsberg: {
-    name: 'پل‌های کونیگزبرگ', icon: '🌉', tag: 'ریاضیات گسسته', course: 'ریاضیات گسسته',
+    name: 'پل‌های کونیگزبرگ', icon: 'bridge', tag: 'ریاضیات گسسته', course: 'ریاضیات گسسته',
     blurb: 'مسیر اویلری پیدا کن: از هر پل دقیقاً یک بار بگذر.',
     rules: [
       'پل‌ها شماره دارند؛ هر پل فقط یک بار قابل عبور است.',
@@ -1513,7 +1532,7 @@ const MODES = {
     ],
   },
   schedule: {
-    name: 'زمان‌بندی پردازنده', icon: '🖥️', tag: 'سیستم‌عامل', course: 'سیستم‌عامل',
+    name: 'زمان‌بندی پردازنده', icon: 'computer', tag: 'سیستم‌عامل', course: 'سیستم‌عامل',
     blurb: 'پردازش‌ها را طوری پشت سر هم بچین که میانگین زمان انتظار کمینه شود.',
     rules: [
       'هر پردازش زمان رسیدن و زمان اجرا دارد؛ ترتیب اجرا را انتخاب می‌کنی.',
@@ -1523,6 +1542,65 @@ const MODES = {
     ],
   },
 };
+
+const GAME_ICONS = {
+  puzzle: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3a2 2 0 1 0 3 0v-3h-6z"/>',
+  eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>',
+  brain: '<path d="M12 5.2a3.2 3.2 0 0 0-5.8 1.9A3.5 3.5 0 0 0 5 13a3.3 3.3 0 0 0 3 5.6c.8 1.5 2.4 2.1 4 1.3V5.2Z"/><path d="M12 5.2a3.2 3.2 0 0 1 5.8 1.9A3.5 3.5 0 0 1 19 13a3.3 3.3 0 0 1-3 5.6c-.8 1.5-2.4 2.1-4 1.3M8 9c1.5 0 2.2.8 2.2 2M16 9c-1.5 0-2.2.8-2.2 2"/>',
+  map: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15m6-12v15"/>',
+  tree: '<path d="M12 3 5 11h4l-3 5h12l-3-5h4l-7-8Zm0 13v5m-4 0h8"/>',
+  stack: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5m-18 5 9 5 9-5"/>',
+  memory: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8m-8 4h5m-7-11v3m5-3v3m5-3v3m-8 14v3m5-3v3m5-3v3"/>',
+  lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/>',
+  traffic: '<rect x="7" y="2.5" width="10" height="19" rx="4"/><circle cx="12" cy="7" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="17" r="1.4"/>',
+  chart: '<path d="M4 20V10m5 10V4m5 16v-7m5 7V2"/>',
+  backpack: '<path d="M8 5V4a4 4 0 0 1 8 0v1m-9 0h10a4 4 0 0 1 4 4v11H3V9a4 4 0 0 1 4-4Z"/><path d="M8 5v4m8-4v4M3 12h4v4H3m18-4h-4v4h4m-10-4h2v4h-2z"/>',
+  bridge: '<path d="M3 19h18M5 19v-7a7 7 0 0 1 14 0v7M9 19v-5a3 3 0 0 1 6 0v5M3 10h18M6 7V4m6 3V3m6 4V4"/>',
+  computer: '<rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 21h8m-4-5v5M7 7h10m-10 4h6"/>',
+  award: '<circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 4.5-2.5 4.5 2.5-1-9"/>',
+  fullscreen: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Zm0 0V21m4-14h8m-8 4h8"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  shield: '<path d="M12 3 20 6v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-3Z"/>',
+  code: '<path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 14"/>',
+  receipt: '<path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21V3Z"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',
+  pause: '<path d="M8 5h3v14H8zM15 5h3v14h-3z"/>',
+  play: '<path d="m8 5 11 7-11 7z"/>',
+  skip: '<path d="M5 5v14l10-7-10-7Zm11 0h3v14h-3z"/>',
+  stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  arrowBack: '<path d="m10 15-5-5 5-5M5 10h8a6 6 0 0 1 6 6v2"/>',
+  flag: '<path d="M5 21V4m0 1h13l-2 4 2 4H5"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  coin: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5c-.8-.7-1.8-1-3.2-1-1.8 0-3 .8-3 2s1.1 1.8 3 2.2 3 1 3 2.3-1.2 2.2-3.2 2.2c-1.4 0-2.6-.4-3.6-1.2M12 5.5v13"/>',
+  laptop: '<rect x="4" y="4" width="16" height="12" rx="1.5"/><path d="M2 20h20l-2-4H4l-2 4Z"/>',
+  bottle: '<path d="M9 3h6m-5 0v4l-3 3v10a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V10l-3-3V3m-6 10h10"/>',
+  headphones: '<path d="M3 13v-1a9 9 0 0 1 18 0v1m-18 0v5a2 2 0 0 0 2 2h2v-8H5a2 2 0 0 0-2 1Zm18 0v5a2 2 0 0 1-2 2h-2v-8h2a2 2 0 0 1 2 1Z"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 5h4m-3 13h2"/>',
+  package: '<path d="M3 7 12 3l9 4v11l-9 4-9-4V7Z"/><path d="m3 7 9 4 9-4m-9 4v11m-4-16 9 4"/>',
+  plug: '<path d="M9 3v6m6-6v6M7 9h10v2a5 5 0 0 1-5 5v5m-4-12V5m8 4V5"/>',
+  calculator: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8v4H8zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>',
+  flask: '<path d="M9 3h6m-5 0v6l-5.5 9.3A2.5 2.5 0 0 0 6.6 22h10.8a2.5 2.5 0 0 0 2.1-3.7L14 9V3m-5 12h6"/>',
+  ruler: '<path d="M3 6h18v12H3z"/><path d="M7 6v6m4-6v4m4-4v6m4-6v4"/>',
+  diamond: '<path d="M6 3h12l4 7-10 11L2 10l4-7Z"/><path d="M2 10h20M6 3l3 7 3 11 3-11 3-7"/>',
+  cake: '<path d="M4 11h16v10H4zM3 21h18M7 11V8m5 3V6m5 5V8"/><path d="M4 8a3 3 0 0 1 5-2 3 3 0 0 1 6 0 3 3 0 0 1 5 2c0 2-2 3-4 3H8c-2 0-4-1-4-3Z"/>',
+  volume: '<path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M17 9a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"/>',
+  volumeOff: '<path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="m17 9 5 6m0-6-5 6"/>',
+  refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
+  error: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
+  spark: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/>',
+};
+function gameIcon(name, className = 'ui-icon') {
+  const iconClass = String(className).replace(/[^a-z0-9 _-]/gi, '');
+  return `<svg class="${iconClass}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${GAME_ICONS[name] || GAME_ICONS.spark}</svg>`;
+}
+function paintGameIconSlots(root = document) {
+  root.querySelectorAll('[data-game-icon]').forEach((slot) => {
+    slot.innerHTML = gameIcon(slot.dataset.gameIcon);
+  });
+}
+window.PTGGameIcon = gameIcon;
 
 const LEVELS = {
   1: { name: 'آسان',   tag: 'برای گرم‌کردن', seconds: 40, shields: 3, bonus: 3, hintAfter: 12,
@@ -1625,7 +1703,7 @@ function renderSetup() {
   modes.forEach(([key, M], index) => {
     const b = el('button', 'mode' + (S.mode === key ? ' on' : ''));
     b.style.setProperty('--h', MODE_HUES[index % MODE_HUES.length]);
-    b.innerHTML = `<div class="hd"><span class="ico">${M.icon}</span><span class="nm">${M.name}</span></div>
+    b.innerHTML = `<div class="hd"><span class="ico">${gameIcon(M.icon)}</span><span class="nm">${M.name}</span></div>
       <div class="bl">${M.blurb}</div>
       <div class="chips"><span class="tg">${M.tag}</span><span class="course">${M.course}</span></div>`;
     b.onclick = () => { S.mode = key; renderSetup(); };
@@ -1650,7 +1728,7 @@ function renderSetup() {
     const b = el('button', 'lvl' + (String(S.level) === k ? ' on' : ''));
     b.innerHTML = `<div class="top"><span class="nm">${L.name}</span><span class="tag">${L.tag}</span></div>
       <div class="meta">${L.desc.slice(1).map((d) => `<span>${d}</span>`).join('')}</div>
-      <div class="meta"><span>⏱ ${S.timeMax} ثانیه</span><span>🛡 ${S.shieldMax} شیلد</span><span>🎯 ${L.desc[0]}</span></div>`;
+      <div class="meta"><span>${gameIcon("clock")} ${S.timeMax} ثانیه</span><span>${gameIcon("shield")} ${S.shieldMax} شیلد</span><span>${gameIcon("target")} ${L.desc[0]}</span></div>`;
     b.onclick = () => {
       S.level = Number(k);
       S.timeMax = L.seconds; S.shieldMax = L.shields; S.bonus = L.bonus;
@@ -1750,7 +1828,8 @@ function newRound(keepSameVolunteer) {
   $('ready-lang').textContent = LANGS[S.lang].name;
   $('ready-level').textContent = LEVELS[S.level].name;
   $('ready-count').textContent = S.lines.length;
-  $('ready-mode').textContent = MODES[S.mode].icon + ' ' + MODES[S.mode].name;
+  $('ready-mode').textContent = MODES[S.mode].name;
+  $('ready-mode-icon').innerHTML = gameIcon(MODES[S.mode].icon);
 
   const outBlock = $('ready-output-block');
   const ALT = ['tree','stack','paging','huffman','dfa','sortlive','knapsack','konigsberg','schedule'];
@@ -1766,7 +1845,7 @@ function newRound(keepSameVolunteer) {
   } else if (S.mode === 'graph') {
     setupGraphRound();
     outBlock.style.display = 'none';
-    $('ready-mode-hint').innerHTML = `از <b>🏁</b> تا <b>🎯</b> مسیری بساز که از <b>بودجه ${S.graph.budget}</b> کمتر باشد ` +
+    $('ready-mode-hint').innerHTML = `${gameIcon('flag')} از نقطهٔ شروع تا ${gameIcon('target')} هدف، مسیری بساز که از <b>بودجه ${S.graph.budget}</b> کمتر باشد ` +
       `و <b>حداقل ${S.graph.minHops} یال</b> داشته باشد. ${S.graph.bestLen} یال با این بودجه ممکن است!`;
   } else if (S.mode === 'predict') {
     S.options = buildOptions();
@@ -1809,8 +1888,8 @@ function applyModeLayout() {
   $('hud-fill').style.display = isAlt ? 'none' : (isGraph || isPredict ? 'block' : 'none');
   document.querySelector('.prog').style.display = (isPredict || isGraph || isAlt) ? 'none' : '';
   $('hud-fill').style.display = isGraph ? 'block' : (isPredict ? 'block' : 'none');
-  if (isGraph) $('hud-fill').textContent = '🗺️ روی نقشه کلیک کن تا مسیرت سبز شود — از 🏁 تا 🎯';
-  if (isPredict) $('hud-fill').textContent = '🔮 کدِ درست را می‌بینی — فقط بگو خروجی چیست (کلید ۱ تا ۴)';
+  if (isGraph) $('hud-fill').innerHTML = `${gameIcon('map')} روی نقشه کلیک کن تا مسیرت سبز شود — از ${gameIcon('flag')} شروع تا ${gameIcon('target')} هدف` ;
+  if (isPredict) $('hud-fill').innerHTML = `${gameIcon('eye')} کدِ درست را می‌بینی — فقط بگو خروجی چیست (کلید ۱ تا ۴)`;
   if (isPredict) renderPredict();
 }
 
@@ -2473,9 +2552,9 @@ function sortLiveClick(i) {
    بازی: کوله‌پشتی (طراحی الگوریتم)
    ============================================================ */
 const KNAP_ITEMS = [
-  { em: '📕', nm: 'کتاب' }, { em: '💻', nm: 'لپ‌تاپ' }, { em: '🥤', nm: 'قمقمه' },
-  { em: '🎧', nm: 'هدفون' }, { em: '📱', nm: 'موبایل' }, { em: '🍫', nm: 'شکلات' },
-  { em: '🔌', nm: 'شارژر' }, { em: '📓', nm: 'دفتر' }, { em: '🧮', nm: 'ماشین‌حساب' },
+  { icon: 'book', nm: 'کتاب' }, { icon: 'laptop', nm: 'لپ‌تاپ' }, { icon: 'bottle', nm: 'قمقمه' },
+  { icon: 'headphones', nm: 'هدفون' }, { icon: 'phone', nm: 'موبایل' }, { icon: 'package', nm: 'شکلات' },
+  { icon: 'plug', nm: 'شارژر' }, { icon: 'book', nm: 'دفتر' }, { icon: 'calculator', nm: 'ماشین‌حساب' },
 ];
 
 function knapBest(items, cap) {
@@ -2511,7 +2590,7 @@ function renderKnapsack() {
 
   const bar = document.createElement('div');
   bar.className = 'bagbar';
-  bar.innerHTML = `<span class="bagbar cap">🎒 ${usedW} / ${K.cap}</span>
+  bar.innerHTML = `<span class="bagbar cap">${gameIcon('backpack')} ${usedW} / ${K.cap}</span>
     <span class="bagbar cap" style="color:var(--green)">ارزش ${usedV}</span>
     <span class="bagbar cap" style="color:var(--amber)">رکورد ${K.best}</span>`;
   stage.appendChild(bar);
@@ -2521,7 +2600,7 @@ function renderKnapsack() {
   K.items.forEach((it) => {
     const b = document.createElement('button');
     b.className = 'item' + (K.taken.has(it.id) ? ' taken' : '');
-    b.innerHTML = `<div class="em">${it.em}</div><div class="nm">${it.nm}</div><div class="wt">w${it.w} · v${it.v}</div>`;
+    b.innerHTML = `<div class="em">${gameIcon(it.icon)}</div><div class="nm">${it.nm}</div><div class="wt">w${it.w} · v${it.v}</div>`;
     b.onclick = () => knapClick(it.id);
     wrap.appendChild(b);
   });
@@ -2965,14 +3044,14 @@ function renderGraph() {
     el2.className = 'gnode' + (used ? ' used' : '') + (isSrc ? ' src' : '') + (isDst ? ' dst' : '');
     el2.style.left = nd.x + '%';
     el2.style.top = nd.y + '%';
-    el2.innerHTML = `<span class="nm">${isSrc ? '🏁 ' : isDst ? '🎯 ' : ''}${nd.name}</span>`;
+    el2.innerHTML = `<span class="nm">${isSrc ? `${gameIcon('flag')} ` : isDst ? `${gameIcon('target')} ` : ''}${nd.name}</span>`;
     el2.onclick = () => graphClick(nd.id);
     stage.appendChild(el2);
   });
   // «خط تازه» فنباز برای بستن مسیر
   const back = document.createElement('button');
   back.className = 'gback';
-  back.textContent = '↩ برگرداندن آخرین یال';
+  back.innerHTML = `${gameIcon('arrowBack')} برگرداندن آخرین یال`;
   back.onclick = () => {
     if (!S.gPath || S.gPath.length <= 1) return;
     S.gPath.pop();
@@ -3007,10 +3086,10 @@ function updateGraphHud() {
   $('g-minhops').textContent = G.minHops;
   $('g-hops').parentElement.classList.toggle('bad', h.hops < G.minHops && h.hops > 0);
   $('g-record').textContent = G.bestLen;
-  $('g-hint').textContent = h.spent === 0
-    ? 'مسیر را از 🏁 شروع کن و یال‌به‌یال به 🎯 برس'
+  $('g-hint').innerHTML = h.spent === 0
+    ? `مسیر را از ${gameIcon('flag')} شروع کن و یال‌به‌یال به ${gameIcon('target')} برس`
     : (!h.under ? 'از بودجه گذشتی! مسیر را برگردان'
-      : (h.done ? (h.ok ? 'آفرین، مسیرت قبول است ✔' : 'به مقصد رسیدی ولی مسیر کوتاه است — یال بیشتری لازم داری')
+      : (h.done ? (h.ok ? 'آفرین، مسیرت قبول است' : 'به مقصد رسیدی ولی مسیر کوتاه است — یال بیشتری لازم داری')
         : `${h.hops} یال رفته‌ای · حداقل ${G.minHops} یال لازم است`));
 }
 
@@ -3312,7 +3391,10 @@ function updateHud() {
     $('hud-progress-lbl').textContent = 'خط‌های درست';
     $('hud-progress').textContent = S.fixed + '/' + S.lines.length;
   }
-  $('hud-shields').textContent = S.shields > 0 ? '🛡 '.repeat(S.shields).trim() : '—';
+  $('hud-shields').innerHTML = S.shields > 0
+    ? Array.from({ length: Math.min(6, S.shields) }, () => gameIcon('shield')).join('')
+    : '—';
+  $('hud-shields').setAttribute('aria-label', `${S.shields} سپر`);
   $('hud-score').textContent = S.score;
   $('hud-mult').textContent = '×' + Math.max(1, S.combo);
   const pct = S.lines.length ? (S.fixed / S.lines.length) * 100 : 0;
@@ -3354,14 +3436,14 @@ function startTimer() {
   S.running = true; S.paused = false; S.lastTs = performance.now();
   clearInterval(S.timerId);
   S.timerId = setInterval(loop, 250);
-  $('btn-pause').textContent = '⏸ مکث';
+  $('btn-pause').innerHTML = `${gameIcon('pause')} مکث`;
   scheduleHint();
 }
 function pauseTimer(force) {
   if (!S.running) return;
   S.paused = force === undefined ? !S.paused : force;
   S.lastTs = performance.now();
-  $('btn-pause').textContent = S.paused ? '▶ ادامه' : '⏸ مکث';
+  $('btn-pause').innerHTML = S.paused ? `${gameIcon('play')} ادامه` : `${gameIcon('pause')} مکث`;
   if (S.paused) {
     clearInterval(S.timerId);
     S.timerId = null;
@@ -3456,21 +3538,21 @@ function stopTimers() {
 }
 
 const ALT_SUMMARY = {
-    tree: () => ['🌳 پیمایش کامل شد!', `همهٔ ${S.tOrder.length} گره به ترتیبِ ${TRAVERSALS[S.level].name} زده شد.`],
-    stack: () => ['🧱 خروجی‌ها درست بود!', `همهٔ ${S.st.outs.length} خروجیِ ${S.st.kind} درست پیش‌بینی شد.`],
-    paging: () => ['💾 رشتهٔ صفحه‌ها تمام شد!', `تصمیم‌های جایگزینی با سیاست ${S.pg.policy} درست بود.`],
-    huffman: () => ['🔐 رمزگشایی شد!', `متنِ «${S.hf.text}» از رشتهٔ بیتی بازسازی شد.`],
-    dfa: () => ['🚦 رشته پذیرفته شد!', `در پایان رشته روی حالت پایانی ایستادی (q${S.dfa.cur}).`],
-    sortlive: () => ['📊 آرایه مرتب شد!', `همهٔ ${S.sl.moves.length} جابه‌جاییِ لازم انجام شد.`],
-    knapsack: () => ['🎒 کولهٔ بهینه!', `ارزش کوله به رکورد ${S.kn.best} رسید.`],
-    konigsberg: () => ['🌉 مسیر اویلری کامل!', `از هر ${S.kg.edges.length} پل دقیقاً یک بار گذشتی.`],
-    schedule: () => ['🖥️ زمان‌بندی بهینه!', `میانگین انتظار ${S.sch.bestAvg.toFixed(1)} — بهترین حالت ممکن.`],
+    tree: () => ['tree', 'پیمایش کامل شد!', `همهٔ ${S.tOrder.length} گره به ترتیبِ ${TRAVERSALS[S.level].name} زده شد.`],
+    stack: () => ['stack', 'خروجی‌ها درست بود!', `همهٔ ${S.st.outs.length} خروجیِ ${S.st.kind} درست پیش‌بینی شد.`],
+    paging: () => ['memory', 'رشتهٔ صفحه‌ها تمام شد!', `تصمیم‌های جایگزینی با سیاست ${S.pg.policy} درست بود.`],
+    huffman: () => ['lock', 'رمزگشایی شد!', `متنِ «${S.hf.text}» از رشتهٔ بیتی بازسازی شد.`],
+    dfa: () => ['traffic', 'رشته پذیرفته شد!', `در پایان رشته روی حالت پایانی ایستادی (q${S.dfa.cur}).`],
+    sortlive: () => ['chart', 'آرایه مرتب شد!', `همهٔ ${S.sl.moves.length} جابه‌جاییِ لازم انجام شد.`],
+    knapsack: () => ['backpack', 'کولهٔ بهینه!', `ارزش کوله به رکورد ${S.kn.best} رسید.`],
+    konigsberg: () => ['bridge', 'مسیر اویلری کامل!', `از هر ${S.kg.edges.length} پل دقیقاً یک بار گذشتی.`],
+    schedule: () => ['computer', 'زمان‌بندی بهینه!', `میانگین انتظار ${S.sch.bestAvg.toFixed(1)} — بهترین حالت ممکن.`],
   };
 
 function win() {
   if (ALT_SUMMARY[S.mode]) {
-    const [t, sub] = ALT_SUMMARY[S.mode]();
-    $('win-title').textContent = t;
+    const [icon, title, sub] = ALT_SUMMARY[S.mode]();
+    $('win-title').innerHTML = `${gameIcon(icon)} ${title}`;
     $('win-sub').innerHTML = sub;
     $('win-code-wrap').style.display = 'none';
     $('acc-output-label').style.display = 'none';
@@ -3485,7 +3567,7 @@ function win() {
   S.lastResult = { lineCount: S.lines.length, timeLeft: Math.round(S.timeLeft), win: true, score: scoreFinal };
   if (S.mode === 'graph') {
     const G = S.graph, hops = (S.gPath || []).length - 1;
-    $('win-title').textContent = '🗺️ مسیر پیدا شد!';
+    $('win-title').innerHTML = `${gameIcon('map')} مسیر پیدا شد!`;
     $('win-sub').innerHTML = `مسیرت <b>${hops}</b> یال و <b>${S.gCost}</b> هزینه داشت (بودجه ${G.budget}). رکورد این نقشه <b>${G.bestLen}</b> یال بود.`;
     $('win-code-wrap').style.display = 'none';
     $('acc-output-label').style.display = 'none';
@@ -3499,13 +3581,13 @@ function win() {
   }
   $('acc-output-label').style.display = '';
   if (S.mode === 'predict') {
-    $('win-title').textContent = '🎯 درست بود!';
+    $('win-title').innerHTML = `${gameIcon('target')} درست بود!`;
     $('win-sub').innerHTML = 'خروجی را درست حدس زد. این کدِ کامل و خروجیِ آن:';
   } else if (S.mode === 'flash') {
-    $('win-title').textContent = '🧠 از حافظه مرتب شد!';
+    $('win-title').innerHTML = `${gameIcon('brain')} از حافظه مرتب شد!`;
     $('win-sub').innerHTML = `همهٔ <b>${S.lines.length}</b> خط از حافظه درست چیده شد. این کدِ کامل:`;
   } else {
-    $('win-title').textContent = '🎉 مرتب شد!';
+    $('win-title').innerHTML = `${gameIcon('puzzle')} مرتب شد!`;
     $('win-sub').innerHTML = `همهٔ <b>${S.lines.length}</b> خط به ترتیب درست چیده شد. این کدِ کامل:`;
   }
   $('win-code-wrap').style.display = '';
@@ -3522,7 +3604,9 @@ function endRound(reason) {
   stopTimers();
   stopFlash();
   S.lastResult = { lineCount: S.fixed, timeLeft: Math.round(S.timeLeft), win: false, score: S.score };
-  $('lose-title').textContent = reason === 'time' ? '⏱ زمان تمام شد!' : '💥 خطا — نوبت نفر بعد';
+  $('lose-title').innerHTML = reason === 'time'
+    ? `${gameIcon('clock')} زمان تمام شد!`
+    : `${gameIcon('error')} خطا — نوبت نفر بعد`;
   $('lose-sub').textContent = reason === 'time'
     ? `بازیکن تا خط ${S.fixed} از ${S.lines.length} پیش رفت.`
     : `خط اشتباه بود و شیلدی نمانده؛ تا خط ${S.fixed} از ${S.lines.length} پیش رفتی.`;
@@ -3565,6 +3649,11 @@ async function pushScore(entry) {
     return await r.json();
   } catch (e) { console.warn('[PTG] score upload failed:', e); return null; }
 }
+function leaderboardRank(index) {
+  const rank = index + 1;
+  if (rank > 3) return String(rank);
+  return `<span class="rank-medal rank-${rank}" aria-label="رتبهٔ ${rank}" title="رتبهٔ ${rank}">${gameIcon('award')}</span>`;
+}
 async function syncServerBoard() {
   const st = $('lb-status'); if (!st) return;
   if (!API_BASE) { st.textContent = 'این نسخه به سرور مسابقه متصل نیست؛ نتایج ذخیره‌شده در همین مرورگر نمایش داده می‌شوند.'; return; }
@@ -3579,11 +3668,11 @@ async function syncServerBoard() {
   $('board-empty').style.display = list.length ? 'none' : 'block';
   list.forEach((r, i) => {
     const tr = document.createElement('tr');
-    const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
-    tr.innerHTML = `<td>${medal}</td><td><b>${String(r.name || 'بی‌نام').replace(/[<>]/g, '')}</b></td>
+    const rank = leaderboardRank(i);
+    tr.innerHTML = `<td>${rank}</td><td><b>${String(r.name || 'بی‌نام').replace(/[<>]/g, '')}</b></td>
       <td class="num">${r.lines || '—'}</td><td class="num"><b>${r.score ?? '—'}</b></td>
       <td class="num">${r.timeLeft ?? '—'}s</td>
-      <td>${r.win ? '<span style="color:var(--green)">برنده ✓</span>' : '<span style="color:var(--muted)">تلاش</span>'}</td>`;
+      <td>${r.win ? `<span class="board-result-won">${gameIcon('check')}برنده</span>` : '<span class="board-result-attempt">تلاش</span>'}</td>`;
     tb.appendChild(tr);
   });
 }
@@ -3636,10 +3725,10 @@ function renderLeaderboard() {
   $('board-empty').style.display = b.length ? 'none' : 'block';
   b.slice(0, 60).forEach((r, i) => {
     const tr = document.createElement('tr');
-    const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
-    tr.innerHTML = `<td>${medal}</td><td><b>${r.name}</b></td><td>${r.lang}</td><td>${r.level}</td>
+    const rank = leaderboardRank(i);
+    tr.innerHTML = `<td>${rank}</td><td><b>${r.name}</b></td><td>${r.lang}</td><td>${r.level}</td>
       <td class="num">${r.lines}</td><td class="num"><b>${r.score ?? '—'}</b></td><td class="num">${r.timeLeft}s</td>
-      <td>${r.win ? '<span style="color:var(--green)">برنده ✓</span>' : '<span style="color:var(--muted)">تلاش</span>'}</td>`;
+      <td>${r.win ? `<span class="board-result-won">${gameIcon('check')}برنده</span>` : '<span class="board-result-attempt">تلاش</span>'}</td>`;
     tb.appendChild(tr);
   });
   return b;
@@ -3720,16 +3809,16 @@ function renderHelp() {
   grid.innerHTML = '';
   Object.values(MODES).forEach((M) => {
     const card = el('div', 'helpcard');
-    card.innerHTML = `<div class="h">${M.icon} ${M.name} <span class="cc">${M.course}</span></div>
+    card.innerHTML = `<div class="h">${gameIcon(M.icon)} ${M.name} <span class="cc">${M.course}</span></div>
       <ul>${M.rules.map((r) => `<li>${r}</li>`).join('')}</ul>`;
     grid.appendChild(card);
   });
   [
-    { icon: '∑', name: 'اتاق ریاضی و منطق', course: 'ریاضی گسسته و تحلیل الگوریتم', rules: ['چالش‌های مبنا، شمارش و پیچیدگی را در زمان محدود حل کن.', 'گزینهٔ درست را انتخاب کن؛ پاسخ و توضیح فقط پس از پایان آشکار می‌شود.'] },
-    { icon: '🧠', name: 'دانش عمومی علمی', course: 'علوم رایانه و دانش علمی', rules: ['از DNS و الگوریتم‌ها تا فضا و دانستنی‌های علمی رقابت کن.', 'محتوای هر دور از سرور می‌آید و نتیجهٔ انتخابت همان‌جا بررسی می‌شود.'] },
+    { icon: 'calculator', name: 'اتاق ریاضی و منطق', course: 'ریاضی گسسته و تحلیل الگوریتم', rules: ['چالش‌های مبنا، شمارش و پیچیدگی را در زمان محدود حل کن.', 'گزینهٔ درست را انتخاب کن؛ پاسخ و توضیح فقط پس از پایان آشکار می‌شود.'] },
+    { icon: 'brain', name: 'دانش عمومی علمی', course: 'علوم رایانه و دانش علمی', rules: ['از DNS و الگوریتم‌ها تا فضا و دانستنی‌های علمی رقابت کن.', 'محتوای هر دور از سرور می‌آید و نتیجهٔ انتخابت همان‌جا بررسی می‌شود.'] },
   ].forEach((M) => {
     const card = el('div', 'helpcard');
-    card.innerHTML = `<div class="h">${M.icon} ${M.name} <span class="cc">${M.course}</span></div>
+    card.innerHTML = `<div class="h">${gameIcon(M.icon)} ${M.name} <span class="cc">${M.course}</span></div>
       <ul>${M.rules.map((r) => `<li>${r}</li>`).join('')}</ul>`;
     grid.appendChild(card);
   });
@@ -3777,7 +3866,7 @@ document.addEventListener('keydown', async (e) => {
     $('ov-output-title').textContent = S.item ? S.item.title : '';
     return;
   }
-  if (k === 'm') { S.muted = !S.muted; toast(S.muted ? '🔇 صدا خاموش' : '🔊 صدا روشن'); }
+  if (k === 'm') { S.muted = !S.muted; toast(S.muted ? 'صدا خاموش' : 'صدا روشن'); }
   if (S.mode !== 'ptg-online' && (k === '+' || k === '=') && $('scr-game').classList.contains('on')) {
     const before = S.timeLeft; S.timeLeft = Math.min(MAX_CLIENT_ROUND_SECONDS, S.timeLeft + 5);
     if (S.timeLeft !== before) { drawClock(); toast('+۵ ثانیه'); }
@@ -3792,6 +3881,7 @@ document.addEventListener('keydown', async (e) => {
 /* ============================================================
    اجرا
    ============================================================ */
+paintGameIconSlots();
 renderSetup();
 renderLeaderboard();
 </script>

@@ -358,7 +358,7 @@ class QuizApiTest(unittest.TestCase):
         with sqlite3.connect(database) as con:
             con.executemany(
                 "INSERT INTO player_rewards(player_id,kind,title,message,emoji,created_at,created_by) VALUES (?,?,?,?,?,?,?)",
-                [(player_id, "gift", f"جایزه {i}", "", "🎁", now + i, "admin") for i in range(125)],
+                [(player_id, "gift", f"جایزه {i}", "", "gift", now + i, "admin") for i in range(125)],
             )
         first = self.api(f"admin/player-rewards?player_id={player_id}&page=1&page_size=50", token=self.admin, method="GET")
         third = self.api(f"admin/player-rewards?player_id={player_id}&page=3&page_size=50", token=self.admin, method="GET")
@@ -429,16 +429,24 @@ class QuizApiTest(unittest.TestCase):
         self.api("admin/player-reward", {"player_id": player_id, "title": "جایزه"}, token=self.player, status=403)
         self.api("admin/player-reward", {"player_id": player_id, "title": "x"}, self.admin, status=400)
         gift = self.api("admin/player-reward", {
-            "player_id": player_id, "kind": "occasion", "emoji": "🎂",
+            "player_id": player_id, "kind": "occasion", "emoji": "birthday",
             "title": "جایزهٔ تولد", "message": "از طرف برگزارکننده، با آرزوی موفقیت!",
         }, self.admin)
         self.assertGreater(gift["reward_id"], 0)
         listed = self.api(f"admin/player-rewards?player_id={player_id}", token=self.admin, method="GET")
         self.assertEqual(listed["rewards"][0]["title"], "جایزهٔ تولد")
         profile = self.api("profile", token=self.player, method="GET")
-        self.assertEqual(profile["rewards"][0]["emoji"], "🎂")
+        self.assertEqual(profile["rewards"][0]["emoji"], "birthday")
         self.api("admin/player-reward", {
             "action": "delete", "player_id": player_id, "reward_id": gift["reward_id"],
+        }, self.admin)
+        legacy = self.api("admin/player-reward", {
+            "player_id": player_id, "kind": "occasion", "emoji": "\U0001f382",
+            "title": "جایزهٔ قدیمی", "message": "دادهٔ قدیمی باید به شناسهٔ نماد تبدیل شود.",
+        }, self.admin)
+        self.assertEqual(self.api("profile", token=self.player, method="GET")["rewards"][0]["emoji"], "birthday")
+        self.api("admin/player-reward", {
+            "action": "delete", "player_id": player_id, "reward_id": legacy["reward_id"],
         }, self.admin)
         self.assertEqual(self.api("profile", token=self.player, method="GET")["rewards"], [])
 
@@ -1333,6 +1341,19 @@ class QuizApiTest(unittest.TestCase):
         self.assertFalse(self.api("site", method="GET")["registration_open"])
         account.update(username="signupclosed", student_id="40999998")
         self.api("register", account, status=403)
+
+    def test_public_site_exposes_only_login_safe_contest_details(self):
+        authenticated_stage = self.api("active", token=self.player, method="GET")
+        site = self.api("site", method="GET")
+        contest = site["contest"]
+        self.assertEqual(set(contest), {"stage", "title", "games", "start_at"})
+        self.assertEqual(contest["stage"], authenticated_stage["stage"])
+        self.assertEqual(contest["title"], authenticated_stage["title"])
+        self.assertEqual(contest["games"], authenticated_stage["games_names"])
+        self.assertEqual(contest["start_at"], authenticated_stage["start_at"])
+        self.assertTrue(contest["games"])
+        self.assertNotIn("answer", contest)
+        self.assertNotIn("private", contest)
 
     def test_admin_saves_return_the_server_canonical_stage_and_settings(self):
         title = "مرحله" * 25

@@ -5,9 +5,13 @@ claiming to replace manual browser/device visual review.
 """
 from html.parser import HTMLParser
 from pathlib import Path
+import re
+import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from src import practice_games, quiz_games
 ONLINE = (ROOT / "src/online.js").read_text(encoding="utf-8")
 QUIZ_CLIENT = (ROOT / "src/quiz_client.js").read_text(encoding="utf-8")
 DIALOGS_CSS = (ROOT / "src/dialogs.css").read_text(encoding="utf-8")
@@ -114,7 +118,7 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('function setOutcomeIcon', QUIZ_CLIENT)
         self.assertIn('setOutcomeIcon("result-emblem-win", copy.icon)', QUIZ_CLIENT)
         self.assertIn('const title = `${copy.title} · ${gameName}`', QUIZ_CLIENT)
-        self.assertNotIn("🏆", QUIZ_CLIENT)
+        self.assertNotIn(chr(0x1F3C6), QUIZ_CLIENT)
         self.assertIn('arrowBack:', ONLINE)
         self.assertIn('classList.toggle("ptg-shield-count", !!icon)', QUIZ_CLIENT)
         self.assertIn('.ptg-shield-count svg', appearance)
@@ -319,6 +323,52 @@ class FrontendContractTest(unittest.TestCase):
 
     def test_readme_contains_only_the_centered_poster(self):
         self.assertEqual(README, '<p align="center">\n  <img src="poster.jpg" alt="Play The Game - چالش هفتگی علوم کامپیوتر" width="720">\n</p>')
+
+    def test_login_card_uses_only_public_contest_details(self):
+        self.assertIn('paintAccessContest(site.contest)', ONLINE)
+        for field in ("stage", "title", "games", "start_at"):
+            self.assertIn(f'contest?.{field}', ONLINE)
+        self.assertIn('"contest": {', SERVER)
+        self.assertIn('"games": stage["games_names"]', SERVER)
+        self.assertIn('"start_at": stage["start_at"]', SERVER)
+        self.assertIn("test_public_site_exposes_only_login_safe_contest_details", (ROOT / "tests/test_quiz_games.py").read_text(encoding="utf-8"))
+
+    def test_profile_validators_and_legacy_avatar_map_are_wired(self):
+        self.assertIn('id="pf-pw-validation"', ONLINE)
+        self.assertIn('el.querySelector("#pf-pw-validation")', ONLINE)
+        self.assertIn("const profileFormIsValid = ()", ONLINE)
+        self.assertIn("const passwordFormIsValid = ()", ONLINE)
+        self.assertIn("LEGACY_AVATAR_ICONS.get(d.avatar)", ONLINE)
+        self.assertNotIn("LEGACY_AVATAR_ICONS[d.avatar]", ONLINE)
+        self.assertIn("passwordValidation.textContent = message", ONLINE)
+        self.assertIn('setAttribute("aria-busy", "false")', ONLINE)
+
+    def test_game_and_admin_ui_use_vector_icons_without_literal_emoji(self):
+        pictograph = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]")
+        source_roots = [ROOT / name for name in ("base", "src", "scripts", "tests", "public")]
+        sources = sorted(
+            path for source_root in source_roots for path in source_root.rglob("*")
+            if path.is_file() and path.suffix in {".html", ".css", ".js", ".py"}
+        )
+        for source in sources:
+            with self.subTest(source=source.relative_to(ROOT)):
+                self.assertIsNone(pictograph.search(source.read_text(encoding="utf-8")))
+        self.assertIn("function gameIcon(name", BASE_HTML)
+        self.assertIn("${gameIcon(M.icon)}", BASE_HTML)
+        ready_map = re.search(r'const READY_ICON_NAMES = Object.freeze\(\{(.*?)\n  \}\);', QUIZ_CLIENT, re.S)
+        self.assertIsNotNone(ready_map)
+        ready_icons = dict(re.findall(r'([A-Za-z][A-Za-z0-9_]*):\s*"([A-Za-z][A-Za-z0-9_]*)"', ready_map.group(1)))
+        expected_modes = set(quiz_games.MODE_KINDS) | set(practice_games.GAMES)
+        self.assertFalse(expected_modes - ready_icons.keys(), f"Ready-screen icons missing for {expected_modes - ready_icons.keys()}")
+        icons_block = re.search(r'const GAME_ICONS = \{(.*?)\n\};\nfunction gameIcon', BASE_HTML, re.S)
+        self.assertIsNotNone(icons_block)
+        game_icon_names = set(re.findall(r'^\s*([A-Za-z][A-Za-z0-9_]*): ', icons_block.group(1), re.M))
+        self.assertFalse(set(ready_icons.values()) - game_icon_names, f"Ready-screen SVGs missing: {set(ready_icons.values()) - game_icon_names}")
+        self.assertIn('REWARD_ICON_IDS =', ADMIN_API)
+        self.assertIn("diamond: '<path", ADMIN_JS)
+        self.assertIn("cake: '<path", ADMIN_JS)
+        self.assertIn('diamond: \'<path', ONLINE)
+        self.assertIn('cake: \'<path', ONLINE)
 
 
 if __name__ == "__main__":

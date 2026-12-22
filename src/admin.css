@@ -495,6 +495,7 @@ html, body { scroll-behavior: auto !important; }
 #ptg-admin-root .reward-player-option small{margin-top:2px;color:#9bb6d5;font-size:.7rem;direction:auto}
 #ptg-admin-root .reward-player-check{display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:rgba(72,221,255,.12);color:#48ddff;font-weight:900;opacity:0}
 #ptg-admin-root .reward-player-option:has(input:checked) .reward-player-check{opacity:1}
+#ptg-admin-root .reward-player-check::before{content:"";width:6px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:-2px}
 #ptg-admin-root .reward-rank-help{display:grid;gap:8px;margin:14px 0;padding:13px;border:1px solid rgba(101,162,224,.2);border-radius:14px;background:rgba(8,20,40,.55)}
 #ptg-admin-root .reward-rank-help p{margin:0;color:#dcecff;font-size:.86rem}
 #ptg-admin-root #admin-rewards-table td small{display:block;margin-top:3px;color:#99b5d5;font-size:.68rem}

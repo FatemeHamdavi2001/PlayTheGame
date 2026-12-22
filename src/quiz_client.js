@@ -32,6 +32,15 @@
     math: { task: "اتاق ریاضی و منطق", win: "محاسبه و استدلال را به یک جواب دقیق رساندی." },
     trivia: { task: "دانش عمومی علمی", win: "یک حقیقت علمی یا رایانشی را با اطمینان شکار کردی." },
   };
+  const READY_ICON_NAMES = Object.freeze({
+    sort: "puzzle", predict: "eye", flash: "brain", graph: "map", tree: "tree",
+    stack: "stack", paging: "memory", huffman: "lock", dfa: "traffic",
+    sortlive: "chart", knapsack: "backpack", konigsberg: "bridge", schedule: "computer",
+    math: "calculator", trivia: "flask", science: "flask",
+    practice_calc: "calculator", practice_sequence: "chart", practice_fractions: "target",
+    practice_powers: "spark", practice_equation: "calculator", practice_percent: "chart",
+    practice_units: "ruler", practice_probability: "target", practice_number_logic: "brain",
+  });
 
   function isPracticeChoiceMode(mode) {
     return String(mode || "").startsWith("practice_");
@@ -195,6 +204,9 @@
   function setReadyScreen(payload) {
     const game = payload.game;
     setText("ready-mode", `${payload.game_index} از ${payload.games_total} · ${game.name || payload.mode_name}`);
+    const readyIcon = window.PTGGameIcon?.(READY_ICON_NAMES[game.mode] || "puzzle");
+    const readyIconSlot = $("ready-mode-icon");
+    if (readyIconSlot) readyIconSlot.innerHTML = readyIcon || "";
     setText("ready-lang", game.language_name || LANG_NAMES[payload.lang] || payload.lang);
     setText("ready-level", game.level_name || String(payload.level));
     setText("ready-count", `${fa(payload.line_count)} واحد`);
@@ -213,7 +225,11 @@
     const outputBlock = $("ready-output-block");
     if (outputBlock) outputBlock.style.display = "none";
     const go = $("btn-go");
-    if (go) { go.textContent = "شروع و روشن‌شدن زمان ▸"; go.disabled = false; }
+    if (go) {
+      const playIcon = window.PTGGameIcon?.("play") || "";
+      go.innerHTML = `شروع و روشن‌شدن زمان${playIcon}`;
+      go.disabled = false;
+    }
     const back = $("btn-ready-back");
     if (back) back.textContent = payload.practice ? "بازگشت به خانه" : "بازگشت به مسابقه";
     const ready = $("ready-sub");
@@ -1520,12 +1536,13 @@
     const nodes = make("div", "q-node-grid");
     data.nodes.forEach((id) => {
       const chosen = Q.konigsberg.odd.has(String(id));
-      const b = button(`${chosen ? "✓ " : ""}${id}`, "q-node" + (chosen ? " q-selectable" : ""), () => {
+      const b = button(String(id), "q-node" + (chosen ? " q-selectable" : ""), () => {
         if (Q.busy) return;
         if (chosen) Q.konigsberg.odd.delete(String(id)); else Q.konigsberg.odd.add(String(id));
         renderMode();
         void persistUiState();
       });
+      b.setAttribute("aria-pressed", String(chosen));
       b.disabled = Q.busy; add(nodes, b);
     });
     add(card, make("p", "q-prompt", "مسیر اویلری ممکن است؟"));

@@ -22,6 +22,8 @@ const ADMIN_ICONS = {
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   spark: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 12 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>',
   star: '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/>',
+  diamond: '<path d="M6 3h12l4 7-10 11L2 10l4-7Z"/><path d="M2 10h20M6 3l3 7 3 11 3-11 3-7"/>',
+  cake: '<path d="M4 11h16v10H4zM3 21h18M7 11V8m5 3V6m5 5V8"/><path d="M4 8a3 3 0 0 1 5-2 3 3 0 0 1 6 0 3 3 0 0 1 5 2c0 2-2 3-4 3H8c-2 0-4-1-4-3Z"/>',
   gamepad: '<path d="M7 9h10a4 4 0 0 1 3.8 5.2l-1 3.4a2 2 0 0 1-3.2 1l-2.2-1.7h-4.8l-2.2 1.7a2 2 0 0 1-3.2-1l-1-3.4A4 4 0 0 1 7 9Z"/><path d="M8 12v4m-2-2h4m6-1h.01M18 15h.01"/>',
 };
 const adminIcon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ADMIN_ICONS[name] || ADMIN_ICONS.gift}</svg>`;
@@ -87,8 +89,14 @@ if (document.body && window.MutationObserver) {
   }))).observe(document.body, { childList: true, subtree: true });
 }
 function adminRewardIcon(value) {
-  const icons = { '🎁': 'gift', '🏆': 'award', '✨': 'spark', '🎯': 'target', '🎂': 'star', '🌟': 'star', '💎': 'star', '🎮': 'gamepad' };
-  return adminIcon(icons[String(value || '')] || 'gift');
+  const named = { gift: 'gift', award: 'award', spark: 'spark', target: 'target', birthday: 'cake', star: 'star', diamond: 'diamond', gamepad: 'gamepad' };
+  const legacy = new Map([
+    ["\u{1F381}", 'gift'], ["\u{1F3C6}", 'award'], ["\u{2728}", 'spark'],
+    ["\u{1F3AF}", 'target'], ["\u{1F382}", 'star'], ["\u{1F31F}", 'star'],
+    ["\u{1F48E}", 'diamond'], ["\u{1F3AE}", 'gamepad'],
+  ]);
+  const key = String(value || '');
+  return adminIcon(named[key] || legacy.get(key) || 'gift');
 }
 const ADMIN_TIME_ZONE = 'Asia/Tehran';
 const adminDateTimeFormat = new Intl.DateTimeFormat('fa-IR', {
@@ -234,7 +242,7 @@ function updateStageSaveStatus() {
   const dirty = JSON.stringify(stageFormBody()) !== STAGE_SAVED_FORM;
   inlineSaveStatus('save-msg', dirty ? 'dirty' : 'success', dirty
     ? 'تغییرات ذخیره‌نشده — برای اعمال آن‌ها «ذخیره» را بزن.'
-    : '✓ همهٔ تغییرات ذخیره شده‌اند.');
+    : 'همهٔ تغییرات ذخیره شده‌اند.');
 }
 
 function updateSettingsSaveStatus() {
@@ -242,7 +250,7 @@ function updateSettingsSaveStatus() {
   const dirty = JSON.stringify(settingsFormBody()) !== SETTINGS_SAVED_FORM;
   inlineSaveStatus('settings-save-status', dirty ? 'dirty' : 'success', dirty
     ? 'تغییرات ذخیره‌نشده — برای اعمال آن‌ها «ذخیرهٔ تنظیمات» را بزن.'
-    : '✓ همهٔ تغییرات ذخیره شده‌اند.');
+    : 'همهٔ تغییرات ذخیره شده‌اند.');
 }
 
 let TOKEN = sessionStorage.getItem('ptg.admin') || '';
@@ -718,7 +726,7 @@ async function loadStage() {
   STAGE_SAVED_FORM = JSON.stringify(stageBodyFromServer(s));
   STAGE_TOUCHED_FIELDS.clear();
   if (JSON.stringify(stageFormBody()) !== STAGE_SAVED_FORM) updateStageSaveStatus();
-  else inlineSaveStatus('save-msg', 'success', '✓ تنظیمات مرحله از سرور بارگیری شد؛ همهٔ تغییرات ذخیره شده‌اند.');
+  else inlineSaveStatus('save-msg', 'success', 'تنظیمات مرحله از سرور بارگیری شد؛ همهٔ تغییرات ذخیره شده‌اند.');
 }
 
 async function saveStage() {
@@ -772,12 +780,12 @@ async function saveStage() {
     STAGE_SAVED_FORM = JSON.stringify(canonicalForm);
     STAGE_TOUCHED_FIELDS.clear();
     if (JSON.stringify(stageFormBody()) === submittedForm) applyStageForm(canonicalStage);
-    button.textContent = '✓ ذخیره شد';
+    button.textContent = 'ذخیره شد';
     savedLabel = true;
     if (JSON.stringify(stageFormBody()) === STAGE_SAVED_FORM) {
-      inlineSaveStatus('save-msg', 'success', `✓ تنظیمات مرحلهٔ تأییدشدهٔ سرور در ساعت ${savedAtLabel()} ذخیره شد.`);
+      inlineSaveStatus('save-msg', 'success', `تنظیمات مرحلهٔ تأییدشدهٔ سرور در ساعت ${savedAtLabel()} ذخیره شد.`);
     } else {
-      inlineSaveStatus('save-msg', 'dirty', '✓ نسخهٔ تأییدشدهٔ سرور ذخیره شد؛ تغییرات تازه هنوز ذخیره نشده‌اند.');
+      inlineSaveStatus('save-msg', 'dirty', 'نسخهٔ تأییدشدهٔ سرور ذخیره شد؛ تغییرات تازه هنوز ذخیره نشده‌اند.');
     }
     toast('تنظیمات مرحله ذخیره شد', 'ok');
     loadDash();
@@ -786,7 +794,7 @@ async function saveStage() {
     toast(e.message, 'err');
   } finally {
     button.disabled = false;
-    if (savedLabel) setTimeout(() => { if (button.textContent === '✓ ذخیره شد') button.textContent = restingLabel; }, 2400);
+    if (savedLabel) setTimeout(() => { if (button.textContent === 'ذخیره شد') button.textContent = restingLabel; }, 2400);
     else button.textContent = restingLabel;
   }
 }
@@ -963,7 +971,7 @@ async function loadRewardCandidates() {
         const details = [player.username ? `@${player.username}` : '', player.student_id || ''].filter(Boolean).join(' · ');
         return `<label class="reward-player-option"><input type="checkbox" data-reward-player-id="${id}"${selected}>` +
           `<span><b>${esc(player.name || 'بازیکن')}</b><small>${esc(details || `شناسهٔ ${fmt(id)}`)}</small></span>` +
-          `<span class="reward-player-check" aria-hidden="true">✓</span></label>`;
+          `<span class="reward-player-check" aria-hidden="true"></span></label>`;
       }).join('');
     }
     renderRewardSelectionCount();
@@ -1265,7 +1273,7 @@ async function loadSettings() {
   const canonical = settingsBodyFromServer(d.settings || {});
   applySettingsForm(canonical);
   SETTINGS_SAVED_FORM = JSON.stringify(canonical);
-  inlineSaveStatus('settings-save-status', 'success', '✓ تنظیمات سایت از سرور بارگیری شد؛ همهٔ تغییرات ذخیره شده‌اند.');
+  inlineSaveStatus('settings-save-status', 'success', 'تنظیمات سایت از سرور بارگیری شد؛ همهٔ تغییرات ذخیره شده‌اند.');
 }
 
 async function saveSettings() {
@@ -1283,12 +1291,12 @@ async function saveSettings() {
     const canonical = settingsBodyFromServer(saved.settings);
     SETTINGS_SAVED_FORM = JSON.stringify(canonical);
     if (JSON.stringify(settingsFormBody()) === submittedForm) applySettingsForm(canonical);
-    button.textContent = '✓ ذخیره شد';
+    button.textContent = 'ذخیره شد';
     savedLabel = true;
     if (JSON.stringify(settingsFormBody()) === SETTINGS_SAVED_FORM) {
-      inlineSaveStatus('settings-save-status', 'success', `✓ تنظیمات تأییدشدهٔ سرور در ساعت ${savedAtLabel()} ذخیره شد.`);
+      inlineSaveStatus('settings-save-status', 'success', `تنظیمات تأییدشدهٔ سرور در ساعت ${savedAtLabel()} ذخیره شد.`);
     } else {
-      inlineSaveStatus('settings-save-status', 'dirty', '✓ نسخهٔ تأییدشدهٔ سرور ذخیره شد؛ تغییرات تازه هنوز ذخیره نشده‌اند.');
+      inlineSaveStatus('settings-save-status', 'dirty', 'نسخهٔ تأییدشدهٔ سرور ذخیره شد؛ تغییرات تازه هنوز ذخیره نشده‌اند.');
     }
     toast('تنظیمات سایت ذخیره شد', 'ok');
   } catch (e) {
@@ -1296,7 +1304,7 @@ async function saveSettings() {
     toast(e.message, 'err');
   } finally {
     button.disabled = false;
-    if (savedLabel) setTimeout(() => { if (button.textContent === '✓ ذخیره شد') button.textContent = restingLabel; }, 2400);
+    if (savedLabel) setTimeout(() => { if (button.textContent === 'ذخیره شد') button.textContent = restingLabel; }, 2400);
     else button.textContent = restingLabel;
   }
 }
@@ -1587,7 +1595,7 @@ function bind() {
     try {
       await api('/api/admin/player-reward', {
         action: 'create', player_id: playerId,
-        kind: $('#reward-kind').value, emoji: $('#reward-emoji').value, title, message,
+        kind: $('#reward-kind').value, emoji: $('#reward-icon').value, title, message,
       });
       if (playerId === REWARD_PLAYER_ID && $('#player-rewards-editor').open) {
         $('#reward-title').value = ''; $('#reward-message').value = '';

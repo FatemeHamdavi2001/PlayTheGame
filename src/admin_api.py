@@ -40,6 +40,12 @@ REWARD_TYPES = {
 REWARD_STATUSES = {"awarded", "redeemed", "expired", "cancelled"}
 DELIVERY_STATUSES = {"pending", "delivered"}
 REWARD_KINDS = {"win", "occasion", "gift", "other"}
+REWARD_ICON_IDS = {"gift", "award", "spark", "target", "birthday", "star", "diamond", "gamepad"}
+LEGACY_REWARD_ICON_NAMES = {
+    "\U0001f381": "gift", "\U0001f3c6": "award", "\u2728": "spark",
+    "\U0001f3af": "target", "\U0001f382": "birthday", "\U0001f31f": "star",
+    "\U0001f48e": "diamond", "\U0001f3ae": "gamepad",
+}
 
 # ---------------------------------------------------------------- صفحهٔ پنل
 ADMIN_HTML = r'''<!DOCTYPE html>
@@ -157,7 +163,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
         <div class="row">
           <button class="btn primary" id="btn-save">ذخیره</button>
           <button class="btn ghost" id="btn-open">باز کردن الان</button>
-          <button class="btn danger" id="btn-close">■ بستن</button>
+          <button class="btn danger" id="btn-close">بستن</button>
         </div>
         <p class="hint">برای مسابقهٔ جدید، شمارهٔ مرحله را افزایش بده. در حالت دستی ابتدا ذخیره کن و سپس «باز کردن الان» را بزن.</p>
         </div>
@@ -358,7 +364,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <input id="reward-player-id" type="hidden">
       <div class="form-cols">
         <div class="field"><label for="reward-kind">مناسبت</label><select id="reward-kind"><option value="win">برد مسابقه</option><option value="occasion">مناسبت</option><option value="gift" selected>هدیه</option><option value="other">سایر</option></select></div>
-        <div class="field"><label for="reward-emoji">نشان هدیه</label><select id="reward-emoji"><option value="🎁">جعبهٔ هدیه</option><option value="🏆">جام</option><option value="✨">درخشش</option><option value="🎯">هدف</option><option value="🎂">تولد</option><option value="🌟">ستاره</option><option value="💎">الماس</option><option value="🎮">بازی</option></select></div>
+        <div class="field"><label for="reward-icon">نشان هدیه</label><select id="reward-icon"><option value="gift">جعبهٔ هدیه</option><option value="award">جام</option><option value="spark">درخشش</option><option value="target">هدف</option><option value="birthday">تولد</option><option value="star">ستاره</option><option value="diamond">الماس</option><option value="gamepad">بازی</option></select></div>
         <div class="field"><label for="reward-title">عنوان</label><input id="reward-title" maxlength="60" required placeholder="مثلاً قهرمان مرحلهٔ الگوریتم"></div>
         <div class="field"><label for="reward-message">پیام همراه</label><textarea id="reward-message" maxlength="320" rows="3" placeholder="پیام تبریک یا توضیح هدیه"></textarea></div>
       </div>
@@ -860,11 +866,10 @@ def _reward_fields(body: dict) -> dict | None:
     if len(raw_value) > 1000:
         return None
     message = _safe_str(body.get("message"), 500)
-    emoji = str(body.get("emoji") or "🎁").strip()
-    if emoji not in {"🎁", "🏆", "✨", "🎯", "🎂", "🌟", "💎", "🎮"}:
-        emoji = "🎁"
+    raw_icon = str(body.get("emoji") or body.get("icon") or "gift").strip()
+    icon_id = raw_icon if raw_icon in REWARD_ICON_IDS else LEGACY_REWARD_ICON_NAMES.get(raw_icon, "gift")
     return {"kind": kind, "reward_type": reward_type, "title": title, "value": raw_value,
-            "message": message, "emoji": emoji, "status": status,
+            "message": message, "emoji": icon_id, "status": status,
             "delivery_status": delivery_status}
 
 

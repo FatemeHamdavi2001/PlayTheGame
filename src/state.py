@@ -122,7 +122,7 @@ CREATE TABLE IF NOT EXISTS player_rewards (
     kind TEXT NOT NULL DEFAULT 'gift' CHECK(kind IN ('win','occasion','gift','other')),
     title TEXT NOT NULL,
     message TEXT NOT NULL DEFAULT '',
-    emoji TEXT NOT NULL DEFAULT '🎁',
+    emoji TEXT NOT NULL DEFAULT 'gift',
     created_at INTEGER NOT NULL,
     created_by TEXT NOT NULL DEFAULT 'admin'
 );
@@ -1328,7 +1328,7 @@ def update_score(score_id: int, score: int, win: int, outcome: str | None = None
 
 
 def add_player_reward(player_id: int, kind: str, title: str, message: str = "",
-                      emoji: str = "🎁", created_by: str = "admin", *,
+                      emoji: str = "gift", created_by: str = "admin", *,
                       reward_type: str = "other", value: str = "", status: str = "awarded",
                       delivery_status: str = "pending", award_stage: int | None = None,
                       award_rank: int | None = None, source: str = "manual") -> int | None:

@@ -222,7 +222,12 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock time:first-c
   color: var(--ptg-ui-muted);
   font-size: .69rem;
 }
-html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock time:nth-child(2) {
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock-label {
+  color: var(--ptg-ui-subtle);
+  font-size: .66rem;
+  font-weight: 700;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-clock time:nth-of-type(2) {
   color: var(--ptg-ui-ink);
   font-size: .8rem;
   font-variant-numeric: tabular-nums;
@@ -347,6 +352,37 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #today-card {
 html[data-ptg-appearance] body #scr-setup.lobby-active #today-card::before,
 html[data-ptg-appearance] body #scr-setup.lobby-active #today-card::after { content: none !important; display: none !important; }
 html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-art { display: none !important; }
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card.is-loading .lobby-state #act-stage {
+  display: inline-block;
+  width: 74px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--ptg-ui-border);
+  color: transparent;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card.is-loading #act-mode {
+  width: min(280px, 72%);
+  min-height: 1.5em;
+  border-radius: 7px;
+  background: var(--ptg-ui-border);
+  color: transparent;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card.is-loading .lobby-games:empty::before {
+  content: "";
+  display: block;
+  width: min(220px, 65%);
+  height: 28px;
+  border-radius: 8px;
+  background: var(--ptg-ui-border);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card.is-loading .lobby-facts b {
+  display: inline-block;
+  width: 54px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--ptg-ui-border);
+  color: transparent;
+}
 html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-details {
   position: relative;
   z-index: 1;
@@ -550,6 +586,72 @@ html[data-ptg-appearance] body #scr-setup.lobby-active button.practice-action:ho
   line-height: 1.7;
 }
 .ptg-site-footer b { color: var(--ptg-ui-muted); font-weight: 700; }
+html[data-ptg-appearance] body #scr-setup .rank-card[aria-busy="true"] { min-height: 220px; }
+html[data-ptg-appearance] body #scr-setup .rank-loading {
+  display: grid;
+  gap: 14px;
+  width: min(720px, 100%);
+  margin: 8px auto;
+}
+html[data-ptg-appearance] body #scr-setup .rank-skeleton {
+  display: block;
+  width: 100%;
+  height: 44px;
+  border-radius: 9px;
+  background: var(--ptg-ui-bg-soft);
+}
+html[data-ptg-appearance] body #scr-setup .rank-skeleton-title { height: 50px; background: var(--ptg-ui-border); }
+html[data-ptg-appearance] body #scr-setup .rank-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  min-height: 220px;
+  align-content: center;
+  padding: 20px;
+  text-align: center;
+}
+html[data-ptg-appearance] body #scr-setup .rank-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 14px;
+  background: var(--ptg-ui-bg-soft);
+  color: var(--ptg-ui-accent);
+}
+html[data-ptg-appearance] body #scr-setup .rank-empty-icon svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+html[data-ptg-appearance] body #scr-setup .rank-empty h2 {
+  margin: 0;
+  color: var(--ptg-ui-ink);
+  font-size: 1.05rem;
+}
+html[data-ptg-appearance] body #scr-setup .rank-empty p {
+  max-width: 48ch;
+  margin: 0;
+  color: var(--ptg-ui-muted);
+  line-height: 1.8;
+}
+html[data-ptg-appearance] body #scr-setup .rank-retry {
+  min-height: 42px;
+  margin-top: 4px;
+  padding: 8px 14px;
+  border: 1px solid var(--ptg-ui-accent);
+  border-radius: 8px;
+  background: var(--ptg-ui-surface);
+  color: var(--ptg-ui-accent-strong);
+  font: 700 .82rem var(--f-body, inherit);
+  cursor: pointer;
+}
+html[data-ptg-appearance] body #scr-setup .rank-retry:hover { background: var(--ptg-ui-bg-soft); }
 html[data-ptg-appearance] body #scr-setup .member-page {
   width: min(780px, 100%);
   margin: 0 auto;
@@ -808,6 +910,46 @@ html[data-ptg-appearance] body #ov-profile .pf-edit summary {
   font-weight: 800;
   cursor: pointer;
 }
+html[data-ptg-appearance] body #ov-profile .pf-edit[hidden],
+html[data-ptg-appearance] body #ov-profile .pf-theme-field[hidden],
+html[data-ptg-appearance] body #ov-profile #pf-load-status[hidden],
+html[data-ptg-appearance] body #ov-profile #pf-practice-status[hidden],
+html[data-ptg-appearance] body #ov-profile #pf-practice-retry[hidden] { display: none !important; }
+html[data-ptg-appearance] body #ov-profile .pf-load-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 11px 13px;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 10px;
+  background: var(--ptg-ui-bg-soft);
+  color: var(--ptg-ui-muted);
+  font-size: .82rem;
+  line-height: 1.8;
+}
+html[data-ptg-appearance] body #ov-profile .pf-load-status.error {
+  border-color: color-mix(in srgb, var(--ptg-ui-danger) 36%, var(--ptg-ui-border));
+  color: var(--ptg-ui-danger);
+}
+html[data-ptg-appearance] body #ov-profile .pf-load-status button,
+html[data-ptg-appearance] body #ov-profile .pf-practice-retry {
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid var(--ptg-ui-border-strong);
+  border-radius: 8px;
+  background: var(--ptg-ui-surface);
+  color: var(--ptg-ui-accent-strong);
+  font: 700 .78rem var(--f-body, inherit);
+  cursor: pointer;
+}
+html[data-ptg-appearance] body #ov-profile :is(.pf-load-status button, .pf-practice-retry):disabled {
+  opacity: .58;
+  cursor: wait;
+}
+html[data-ptg-appearance] body #ov-profile .pf-practice-retry { margin: 8px 0; }
 html[data-ptg-appearance] body #ov-profile .pf-edit label,
 html[data-ptg-appearance] body #ov-profile .pf-label {
   color: var(--ptg-ui-ink);
@@ -831,6 +973,25 @@ html[data-ptg-appearance] body #ov-profile .pf-edit :is(input, select, textarea)
   border-color: var(--ptg-ui-focus) !important;
   outline: 2px solid color-mix(in srgb, var(--ptg-ui-focus), transparent 78%);
   box-shadow: none !important;
+}
+html[data-ptg-appearance] body #ov-profile .pf-edit textarea {
+  min-height: 106px;
+  padding-block: 12px !important;
+  line-height: 1.85 !important;
+  direction: rtl;
+  text-align: right;
+  resize: vertical;
+}
+html[data-ptg-appearance] body #ov-profile .pf-edit textarea::placeholder,
+html[data-ptg-appearance] body #ov-feedback #feedback-message::placeholder {
+  color: var(--ptg-ui-subtle) !important;
+  opacity: 1;
+  white-space: normal;
+  line-height: 1.85;
+}
+html[data-ptg-appearance] body #ov-profile .pf-edit :is(input, select, textarea):disabled {
+  opacity: .64;
+  cursor: not-allowed;
 }
 html[data-ptg-appearance] body #ov-profile .pf-2col { grid-template-columns: 1fr 1fr; gap: 10px; }
 html[data-ptg-appearance] body #ov-profile .pf-upload-btn {
@@ -955,9 +1116,19 @@ html[data-ptg-appearance] body #ov-login {
   z-index: 200;
   inset: 0;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 100dvh;
   overflow: auto;
-  padding: 20px;
-  background: color-mix(in srgb, var(--ptg-ui-ink), transparent 76%) !important;
+  padding: clamp(14px, 3vh, 28px) clamp(14px, 3vw, 32px);
+  background-color: var(--ptg-ui-bg) !important;
+  background-image:
+    radial-gradient(circle at 12% 16%, color-mix(in srgb, var(--ptg-ui-accent) 6%, transparent), transparent 24rem),
+    radial-gradient(circle at 89% 82%, color-mix(in srgb, var(--ptg-ui-accent) 5%, transparent), transparent 27rem),
+    repeating-linear-gradient(0deg, transparent 0 47px, color-mix(in srgb, var(--ptg-ui-border) 32%, transparent) 48px),
+    repeating-linear-gradient(90deg, transparent 0 47px, color-mix(in srgb, var(--ptg-ui-border) 32%, transparent) 48px) !important;
   color: var(--ptg-ui-ink);
   --muted: var(--ptg-ui-muted);
   backdrop-filter: none !important;
@@ -967,38 +1138,132 @@ html[data-ptg-appearance] body #ov-login::before,
 html[data-ptg-appearance] body #ov-login::after { content: none !important; display: none !important; }
 html[data-ptg-appearance] body #ov-login .access-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  width: min(470px, 100%);
-  margin: auto;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr);
+  width: min(980px, 100%);
+  margin: auto 0 0;
   overflow: hidden;
   border: 1px solid var(--ptg-ui-border);
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--ptg-ui-surface);
   box-shadow: var(--ptg-ui-shadow);
   animation: none !important;
 }
 html[data-ptg-appearance] body #ov-login .access-art {
   display: flex;
-  align-items: flex-start;
-  justify-content: flex-start;
-  padding: 22px clamp(18px, 4vw, 30px) 0;
-  background: transparent;
-  border: 0;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: clamp(24px, 4vh, 40px);
+  min-width: 0;
+  padding: clamp(24px, 4vw, 42px);
+  border-inline-start: 1px solid var(--ptg-ui-border);
+  background: var(--ptg-ui-bg-soft);
+  color: var(--ptg-ui-ink);
 }
 html[data-ptg-appearance] body #ov-login .access-art::before,
 html[data-ptg-appearance] body #ov-login .access-art::after,
 html[data-ptg-appearance] body #ov-login .access-art img { display: none !important; content: none !important; }
+html[data-ptg-appearance] body #ov-login .access-brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+html[data-ptg-appearance] body #ov-login .access-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 12px;
+  background: var(--ptg-ui-surface);
+  color: var(--ptg-ui-accent-strong);
+}
+html[data-ptg-appearance] body #ov-login .access-brand-mark svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 html[data-ptg-appearance] body #ov-login .login-brand {
   color: var(--ptg-ui-ink);
-  font: 700 1.2rem/1.3 "PTG Game", "Vazirmatn", sans-serif;
-  letter-spacing: .07em;
+  font: 700 clamp(1.1rem, 2vw, 1.45rem)/1.3 "PTG Game", "Vazirmatn", sans-serif;
+  letter-spacing: .06em;
+  overflow-wrap: anywhere;
   text-shadow: none;
   transform: none;
   animation: none !important;
 }
+html[data-ptg-appearance] body #ov-login .access-organization {
+  margin: 5px 0 0;
+  color: var(--ptg-ui-muted);
+  font-size: .78rem;
+  line-height: 1.8;
+}
+html[data-ptg-appearance] body #ov-login .access-contest {
+  padding: clamp(16px, 2.6vw, 24px);
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 14px;
+  background: var(--ptg-ui-surface);
+  color: var(--ptg-ui-ink);
+}
+html[data-ptg-appearance] body #ov-login .access-contest-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--ptg-ui-muted);
+  font-size: .73rem;
+  font-weight: 700;
+}
+html[data-ptg-appearance] body #ov-login #access-contest-stage {
+  padding: 4px 8px;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 7px;
+  background: var(--ptg-ui-bg-soft);
+  color: var(--ptg-ui-ink);
+}
+html[data-ptg-appearance] body #ov-login #access-contest-title {
+  margin: 16px 0 8px;
+  color: var(--ptg-ui-ink);
+  font: 700 clamp(1.3rem, 2.8vw, 1.9rem)/1.5 var(--f-title, inherit);
+  overflow-wrap: anywhere;
+}
+html[data-ptg-appearance] body #ov-login .access-contest-time {
+  margin: 0;
+  color: var(--ptg-ui-muted);
+  font-size: .82rem;
+  line-height: 1.9;
+}
+html[data-ptg-appearance] body #ov-login .access-contest-games {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+html[data-ptg-appearance] body #ov-login .access-contest-games[hidden] { display: none !important; }
+html[data-ptg-appearance] body #ov-login .access-game-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 8px;
+  background: var(--ptg-ui-bg-soft);
+  color: var(--ptg-ui-ink);
+  font-size: .74rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
 html[data-ptg-appearance] body #ov-login .access-form {
   min-width: 0;
-  padding: 10px clamp(18px, 4vw, 30px) 22px;
+  align-self: stretch;
+  padding: clamp(22px, 3.5vw, 38px);
   color: var(--ptg-ui-ink);
   animation: none !important;
 }
@@ -1076,6 +1341,17 @@ html[data-ptg-appearance="dark"] body #ov-login .access-form .btn[type="submit"]
 html[data-ptg-appearance] body #ov-login #lg-err { color: var(--ptg-ui-danger) !important; }
 html[data-ptg-appearance] body #ov-login .pw-strength { background: var(--ptg-ui-border); }
 html[data-ptg-appearance] body #ov-login .pw-strength #pw-bar { background: var(--ptg-ui-accent); }
+html[data-ptg-appearance] body #ov-login .access-footer {
+  width: min(980px, 100%);
+  margin: 0 auto auto;
+  padding: 10px 4px;
+  border-top-color: var(--ptg-ui-border);
+}
+html[data-ptg-appearance] body #ov-login .access-form .btn:disabled {
+  opacity: .58;
+  cursor: not-allowed;
+  filter: none;
+}
 
 /* ------------------------------ Feedback ------------------------------ */
 html[data-ptg-appearance] body #ov-feedback {
@@ -1107,7 +1383,14 @@ html[data-ptg-appearance] body #ov-feedback #feedback-form :is(select, textarea)
   color: var(--ptg-ui-ink);
   box-shadow: none;
 }
-html[data-ptg-appearance] body #ov-feedback #feedback-form textarea { min-height: 130px; }
+html[data-ptg-appearance] body #ov-feedback #feedback-form textarea {
+  min-height: 140px;
+  padding: 12px;
+  line-height: 1.85;
+  direction: rtl;
+  text-align: right;
+  resize: vertical;
+}
 html[data-ptg-appearance] body #ov-feedback .feedback-close,
 html[data-ptg-appearance] body #ov-feedback .feedback-cancel {
   border: 1px solid var(--ptg-ui-border);
@@ -1123,6 +1406,11 @@ html[data-ptg-appearance] body #ov-feedback .feedback-submit {
   box-shadow: none;
 }
 html[data-ptg-appearance="dark"] body #ov-feedback .feedback-submit { color: #15222c; }
+html[data-ptg-appearance] body #ov-feedback .feedback-submit:disabled {
+  opacity: .58;
+  cursor: not-allowed;
+  filter: none;
+}
 html[data-ptg-appearance] body #ov-feedback .feedback-status.success { color: var(--ptg-ui-success); }
 html[data-ptg-appearance] body #ov-feedback .feedback-status.error { color: var(--ptg-ui-danger); }
 html[data-ptg-appearance] body #ov-feedback .feedback-sheet .ptg-appearance-toggle {
@@ -1583,10 +1871,31 @@ html[data-ptg-appearance] body #ptg-free-play-dialog :focus-visible {
   html[data-ptg-appearance] body #ov-profile .pf-2col { grid-template-columns: 1fr; }
   html[data-ptg-appearance] body #ov-profile .pf-theme-grid { grid-template-columns: 1fr; }
   html[data-ptg-appearance] body #ov-profile .pf-badges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  html[data-ptg-appearance] body #ov-login { padding: 12px; }
-  html[data-ptg-appearance] body #ov-login .access-card { width: min(470px, 100%); }
-  html[data-ptg-appearance] body #ov-login .access-art { padding: 18px 18px 0; }
-  html[data-ptg-appearance] body #ov-login .access-form { padding: 8px 18px 18px; }
+  html[data-ptg-appearance] body #ov-login { gap: 10px; padding: 12px; }
+  html[data-ptg-appearance] body #ov-login .access-card {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(470px, 100%);
+    margin: auto 0 0;
+  }
+  html[data-ptg-appearance] body #ov-login .access-art {
+    gap: 16px;
+    padding: 16px clamp(14px, 4vw, 20px);
+    border-inline-start: 0;
+    border-bottom: 1px solid var(--ptg-ui-border);
+  }
+  html[data-ptg-appearance] body #ov-login .access-brand-mark { width: 40px; height: 40px; }
+  html[data-ptg-appearance] body #ov-login .access-brand-mark svg { width: 22px; height: 22px; }
+  html[data-ptg-appearance] body #ov-login .access-contest { padding: 14px; }
+  html[data-ptg-appearance] body #ov-login #access-contest-title { margin: 10px 0 5px; font-size: 1.2rem; }
+  html[data-ptg-appearance] body #ov-login .access-form { padding: 10px clamp(14px, 4vw, 20px) 18px; }
+  html[data-ptg-appearance] body #ov-login .access-footer {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    margin: 0 auto auto;
+    padding: 8px 4px;
+    text-align: center;
+  }
   html[data-ptg-appearance] body #ov-login form#pane-signup { grid-template-columns: 1fr !important; }
   html[data-ptg-appearance] body #ov-login form#pane-signup > div { grid-column: 1 / -1 !important; }
   html[data-ptg-appearance] body #ov-feedback { padding: 10px; }

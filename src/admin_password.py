@@ -61,7 +61,7 @@ def _generated_warn(password: str, password_file: Path | None) -> str:
         file_note = "   ذخیرهٔ فایل رمز ناموفق بود؛ رمز را از همین لاگ یادداشت کن.\n"
         cleanup_note = "   همین حالا بعد از ورود، رمز را از پنل تغییر بده."
     return (
-        f"🔐 رمز ادمین ساخته شد: {password}\n"
+        f"رمز ادمین ساخته شد: {password}\n"
         + file_note
         + cleanup_note
     )

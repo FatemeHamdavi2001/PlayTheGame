@@ -53,7 +53,7 @@
   --radius: 18px;
 }
 
-/* ⛔ هیچ‌جا «وزیر کد» برای متن فارسی استفاده نشود */
+/* هیچ‌جا «وزیر کد» برای متن فارسی استفاده نشود */
 html, body, button, input, select, textarea, p, span, div, a, li, td, th, label, h1, h2, h3, h4 {
   font-family: var(--f-body);
 }
@@ -191,7 +191,7 @@ canvas#ptg-stars { position: fixed; inset: 0; z-index: -1; pointer-events: none;
 .card, .pane, .overlay .sheet { animation: riseIn .45s cubic-bezier(.2,.8,.2,1) both; }
 
 /* ============================================================
-   ✨ انیمیشن‌های نازِ نازی
+   انیمیشن‌های نازِ نازی
    ============================================================ */
 
 /* ۳) خط‌های کد: ورود پله‌ای */
@@ -286,7 +286,7 @@ canvas#ptg-stars { position: fixed; inset: 0; z-index: -1; pointer-events: none;
 }
 
 /* ============================================================
-   📱 موبایل — اولویت اول
+   موبایل — اولویت اول
    ============================================================ */
 html { -webkit-text-size-adjust: 100%; }          /* جلوگیری از بزرگ‌شدن متن در چرخش */
 body { overflow-x: hidden; }                     /* بدون سرریز افقی */

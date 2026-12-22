@@ -477,7 +477,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 .ptg-corner.br { bottom: 10px; right: 10px; border-left: 0; border-top: 0; }
 
 /* ============================================================
-   📱 موبایل
+   موبایل
    ============================================================ */
 @media (max-width: 640px) {
   :root { --p-cut: 11px; }
