@@ -2649,7 +2649,7 @@ html[data-ptg-appearance] body #ov-profile .pf-head {
   grid-template-rows: auto auto;
   grid-template-areas: "scene identity avatar" "stats stats stats";
   align-items: center;
-  gap: clamp(14px, 2vw, 24px);
+  gap: clamp(18px, 2vw, 32px);
   padding: clamp(16px, 2vw, 28px);
   direction: ltr;
 }
@@ -2663,13 +2663,13 @@ html[data-ptg-appearance] body #ov-profile .pf-head .pf-profile-scene {
   grid-area: scene;
   justify-self: center;
   align-self: center;
-  width: clamp(128px, 11vw, 168px);
-  height: clamp(108px, 9vw, 136px);
+  width: clamp(116px, 7vw, 124px);
+  height: clamp(96px, 5.6vw, 108px);
   margin: 0;
 }
 html[data-ptg-appearance] body #ov-profile .pf-head .ptg-robot-profile {
-  width: clamp(86px, 7vw, 108px);
-  height: clamp(88px, 7.3vw, 112px);
+  width: clamp(76px, 4.5vw, 82px);
+  height: clamp(78px, 4.6vw, 86px);
 }
 html[data-ptg-appearance] body #ov-profile .pf-head .pf-av {
   grid-area: avatar;
@@ -2712,12 +2712,30 @@ html[data-ptg-appearance] body #ov-profile .pf-stat > b {
   font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: 0;
 }
+html[data-ptg-appearance] body #ov-profile .pf-stat > b .pf-stat-zero {
+  display: inline-block;
+  box-sizing: border-box;
+  width: .72em;
+  height: .72em;
+  border: 3px solid var(--ptg-ui-accent-strong);
+  border-radius: 50%;
+  color: transparent;
+  font-family: "Vazirmatn", Tahoma, sans-serif;
+  font-size: inherit;
+  font-weight: 900;
+  line-height: 1;
+  vertical-align: middle;
+  font-variant-numeric: normal;
+  text-align: center;
+  overflow: hidden;
+  text-shadow: none;
+}
 
 /* Settings span their details row while keeping explanatory copy and picker in balanced columns. */
 html[data-ptg-appearance] body #ov-profile #pf-appearance-settings > .pf-theme-settings {
   box-sizing: border-box;
-  grid-template-columns: minmax(260px, 440px) auto;
-  justify-content: center;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr);
+  justify-content: stretch;
   align-items: center;
   gap: 18px clamp(22px, 2.4vw, 32px);
   width: auto;
@@ -2726,6 +2744,22 @@ html[data-ptg-appearance] body #ov-profile #pf-appearance-settings > .pf-theme-s
   padding: clamp(16px, 2vw, 22px) clamp(18px, 2.4vw, 32px);
 }
 html[data-ptg-appearance] body #ov-profile .pf-theme-settings-copy { min-width: 0; }
+html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot {
+  width: 100%;
+  justify-self: stretch;
+  justify-content: stretch;
+}
+html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker {
+  box-sizing: border-box;
+  width: 100%;
+  justify-content: space-between;
+}
+html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker select {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+}
 html[data-ptg-appearance] body #ov-profile .pf-theme-settings-copy p {
   max-width: 62ch;
   margin-block: 5px 0;
@@ -2762,9 +2796,9 @@ html[data-ptg-appearance] body #ov-profile #pf-practice-record-list > .pf-empty-
   justify-self: stretch;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr);
   align-items: center;
-  gap: clamp(16px, 2.2vw, 30px);
+  gap: clamp(16px, 2vw, 26px);
   width: 100%;
   max-width: none;
   min-height: 188px;
@@ -2780,11 +2814,36 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-mascot {
   height: 112px;
 }
 html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-copy {
+  justify-self: stretch;
+  width: 100%;
+  max-width: none;
+  text-align: start;
+}
+html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-copy > :is(b, span) {
+  text-align: start;
+}
+html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-copy > span {
+  text-wrap: balance;
+}
+
+/* A lone practice result keeps its content distributed symmetrically across the row. */
+html[data-ptg-appearance] body #ov-profile #pf-practice-record-list > :nth-child(odd):last-child:not(.pf-empty-state) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(14px, 2vw, 24px);
+}
+html[data-ptg-appearance] body #ov-profile #pf-practice-record-list > :nth-child(odd):last-child:not(.pf-empty-state) .pf-record-art {
   justify-self: center;
-  width: min(100%, 58ch);
+}
+html[data-ptg-appearance] body #ov-profile #pf-practice-record-list > :nth-child(odd):last-child:not(.pf-empty-state) .pf-record-copy {
+  justify-items: center;
+  width: 100%;
   text-align: center;
 }
-html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-copy > :is(b, span) { text-align: center; }
+html[data-ptg-appearance] body #ov-profile #pf-practice-record-list > :nth-child(odd):last-child:not(.pf-empty-state) .pf-record-copy > :is(b, span) {
+  width: 100%;
+  text-align: center;
+  text-wrap: balance;
+}
 
 @media (max-width: 760px) {
   html[data-ptg-appearance] body #ov-profile .pf-head {
@@ -2817,11 +2876,13 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-copy > :is(
     padding: 14px;
   }
   html[data-ptg-appearance] body #ov-profile .pf-theme-settings-copy p { max-width: none; font-size: .78rem; line-height: 1.65; }
-  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot { justify-self: start; justify-content: flex-start; }
-  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker { max-width: 100%; gap: 5px; padding-inline: 7px; }
+  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot { width: 100%; justify-self: stretch; justify-content: stretch; }
+  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker { width: 100%; max-width: 100%; gap: 5px; padding-inline: 7px; }
   html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker select {
-    width: clamp(118px, 39vw, 150px) !important;
-    max-width: calc(100vw - 148px);
+    flex: 1 1 auto;
+    width: auto !important;
+    min-width: 0;
+    max-width: none;
     font-size: .68rem !important;
   }
   html[data-ptg-appearance] body #ov-profile #pf-badges,

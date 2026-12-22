@@ -2866,7 +2866,10 @@
     bioDisplay.hidden = !d.bio;
     applyGameTheme(d.theme || "brand");
     const faNumber = (value) => Number(value || 0).toLocaleString("fa-IR");
-    const profileStatNumber = (value) => faNumber(value);
+    const profileStatNumber = (value) => {
+      const formatted = faNumber(value);
+      return formatted.replaceAll("۰", '<span class="pf-stat-zero">۰</span>');
+    };
 
     const practiceTotals = d.practice && typeof d.practice === "object" ? d.practice : null;
     const practiceDataAvailable = !!practiceTotals && practiceTotals.records
@@ -2881,7 +2884,7 @@
       <div class="pf-stat" data-empty="${contestPlays === 0}"><b>${profileStatNumber(contestPlays)}</b><span>بازی مسابقه</span>${statNote("هنوز بازی‌ای ثبت نشده", contestPlays === 0)}</div>
       <div class="pf-stat" data-empty="${contestWins === 0}"><b>${profileStatNumber(contestWins)}</b><span>برد مسابقه</span>${statNote("پس از یک برد", contestWins === 0)}</div>
       <div class="pf-stat" data-empty="${contestPlays === 0}"><b>${profileStatNumber(bestScore)}</b><span>بهترین امتیاز یک بازی</span>${statNote("پس از ثبت بازی", contestPlays === 0)}</div>
-      <div class="pf-stat" data-empty="${d.rank == null}"><b>${d.rank == null ? "—" : `<bdi dir="ltr">${faNumber(d.rank)} / ${faNumber(d.ranked_players)}</bdi>`}</b><span>رتبهٔ مسابقهٔ فعال</span>${statNote("پس از ثبت نتیجه", d.rank == null)}</div>
+      <div class="pf-stat" data-empty="${d.rank == null}"><b>${d.rank == null ? "—" : `<bdi dir="ltr">${profileStatNumber(d.rank)} / ${profileStatNumber(d.ranked_players)}</bdi>`}</b><span>رتبهٔ مسابقهٔ فعال</span>${statNote("پس از ثبت نتیجه", d.rank == null)}</div>
       <div class="pf-stat pf-practice-score" data-empty="${!practiceDataAvailable || !hasPracticePlays}"><b>${practiceDataAvailable ? profileStatNumber(practiceTotals.score) : "—"}</b><span>امتیاز تمرین</span>${statNote(practiceDataAvailable ? "هنوز تمرینی ثبت نشده" : "اطلاعات تمرین در دسترس نیست", !practiceDataAvailable || !hasPracticePlays)}</div>`;
     const practiceNames = d.practice_names && typeof d.practice_names === "object" ? d.practice_names : {};
     const practiceRecords = practiceDataAvailable ? practiceTotals.records : {};
@@ -3169,9 +3172,15 @@
       syncProfileSaveButton();
     }
     avrow.querySelectorAll(".pf-av-opt").forEach(button => {
-      button.onclick = () => selectAvatar(button.dataset.av,
-        button.dataset.av ? "آواتار برداری انتخاب شد؛ برای ثبت، پروفایل را ذخیره کن."
-          : "تصویر برداشته شد؛ حروف نام به‌عنوان تصویر جایگزین استفاده می‌شوند.");
+      button.onclick = () => {
+        const replacingPhoto = String(chosen || "").startsWith("data:image/");
+        const message = button.dataset.av
+          ? "آواتار برداری انتخاب شد؛ برای ثبت، پروفایل را ذخیره کن."
+          : replacingPhoto
+            ? "تصویر انتخاب‌شده کنار گذاشته شد؛ حروف نام جایگزین می‌شوند. برای ثبت، پروفایل را ذخیره کن."
+            : "حروف نام انتخاب شدند؛ برای ثبت، پروفایل را ذخیره کن.";
+        selectAvatar(button.dataset.av, message);
+      };
     });
     avatarRemoveButton.onclick = () => selectAvatar("", "تصویر برداشته شد؛ تغییر را برای ثبت ذخیره کن.");
     avatarFileInput.addEventListener("change", async () => {
@@ -3267,7 +3276,9 @@
         setAvatarStatus(String(chosen).startsWith("data:image/")
           ? "تصویر پروفایل ذخیره شد و در نمایه، سربرگ و جدول رتبه‌ها نمایش داده می‌شود."
           : chosen ? "آواتار برداری در پروفایلت ذخیره شد."
-            : "تصویر برداشته شد؛ حروف نام به‌عنوان تصویر جایگزین استفاده می‌شوند.");
+            : String(d.avatar || "").startsWith("data:image/")
+              ? "تصویر قبلی حذف شد و حروف نام به‌عنوان جایگزین ذخیره شدند."
+              : "حروف نام به‌عنوان آواتار ذخیره شدند.");
         paintProfileButton(res);
         originalProfileState = captureProfileState();
         msg.textContent = "تغییرات پروفایل ذخیره شد.";
