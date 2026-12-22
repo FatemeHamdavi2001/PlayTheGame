@@ -787,3 +787,231 @@ html[data-ptg-appearance] body #ptg-finish-recovery-dialog {
     transition-duration: .001ms !important;
   }
 }
+
+/* Give player pages the full viewport frame; keep the artwork subtle and static. */
+html[data-ptg-appearance] body .wrap:has(> #scr-setup.lobby-active.on) {
+  gap: 0;
+  padding: 0;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active {
+  width: 100%;
+  min-height: 100dvh;
+  background-attachment: scroll !important;
+}
+
+@media (min-width: 761px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-main {
+    width: min(1440px, 100%);
+    padding: clamp(18px, 2.6vh, 26px) clamp(18px, 2.5vw, 34px) 20px;
+    column-gap: clamp(18px, 2vw, 28px);
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-main > .lobby-title { margin-bottom: 0; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-main > .lobby-subtitle { margin-bottom: 14px; }
+}
+
+/* One viewport-wide shared footer, naturally following short or long page content. */
+html[data-ptg-appearance] body #scr-setup.lobby-active > .ptg-site-footer {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-height: 60px;
+  flex: 0 0 auto;
+  margin: 0;
+  margin-block-start: auto;
+  padding: 12px clamp(16px, 3vw, 40px) calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ptg-ui-border);
+  background: color-mix(in srgb, var(--ptg-ui-surface) 82%, transparent);
+}
+
+/* Wider member pages cut unused side gutters without stretching their text indefinitely. */
+html[data-ptg-appearance] body #scr-setup.lobby-active > .member-page {
+  display: flex;
+  box-sizing: border-box;
+  flex: 1 0 auto;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: clamp(16px, 2.4vh, 24px) clamp(14px, 2.4vw, 34px) 12px;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active > .member-page > header,
+html[data-ptg-appearance] body #scr-setup.lobby-active > .member-page > .member-card {
+  box-sizing: border-box;
+  width: min(1320px, 100%);
+  max-width: 1320px;
+  margin-inline: auto;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active > .member-page > header { margin-bottom: 12px; }
+html[data-ptg-appearance] body #scr-setup.lobby-active > .member-page > .member-card { flex: 0 0 auto; }
+html[data-ptg-appearance] body #scr-setup.lobby-active > .member-page > .member-card.pf-sheet { flex: 0 0 auto; }
+
+/* Center the illustrated leaderboard state in the available page, not in a narrow column. */
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings > .rank-card:has(> .rank-empty) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings > .rank-card > .rank-empty {
+  box-sizing: border-box;
+  flex: 1 0 auto;
+  width: min(760px, 100%);
+  min-height: 250px;
+  gap: 10px;
+  padding: 24px;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-icon {
+  width: 90px;
+  height: 90px;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 26px;
+  background: linear-gradient(145deg, var(--ptg-ui-accent-soft), var(--ptg-ui-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ptg-ui-surface) 72%, transparent);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-icon > .ptg-artwork {
+  width: 78px;
+  height: 78px;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty p {
+  max-width: 52ch;
+  line-height: 1.85;
+}
+
+/* A calm profile band and a three-row metric grid keep zero-state notes aligned. */
+html[data-ptg-appearance] body #ov-profile .pf-head {
+  min-height: 102px;
+  gap: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 16px;
+  background: linear-gradient(112deg, var(--ptg-ui-surface-2), var(--ptg-ui-accent-soft));
+}
+html[data-ptg-appearance] body #ov-profile .pf-id {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+}
+html[data-ptg-appearance] body #ov-profile .pf-stats {
+  align-items: stretch;
+  gap: 9px;
+  margin-block: 14px 16px;
+}
+html[data-ptg-appearance] body #ov-profile .pf-stat {
+  display: grid;
+  grid-template-rows: minmax(1.4em, auto) minmax(2.5em, auto) minmax(2.2em, auto);
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  min-height: 128px;
+  padding: 10px 8px;
+  text-align: center;
+}
+html[data-ptg-appearance] body #ov-profile .pf-stat > b {
+  display: block;
+  min-height: 1.4em;
+  color: var(--ptg-ui-accent-strong);
+  font: 800 1.7rem/1.2 "Vazirmatn", var(--f-body, inherit);
+  font-variant-numeric: tabular-nums;
+}
+html[data-ptg-appearance] body #ov-profile .pf-stat > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5em;
+  font-size: .74rem;
+  line-height: 1.5;
+}
+html[data-ptg-appearance] body #ov-profile .pf-stat-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.2em;
+  margin: 0;
+  padding: 3px 6px;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 8px;
+  background: var(--ptg-ui-surface);
+  color: var(--ptg-ui-muted);
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Keep the profile-only theme label readable, separated, and comfortably tappable. */
+html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker {
+  gap: 9px;
+  padding-inline: 9px;
+}
+html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker > .ptg-theme-label {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.6em;
+  min-height: 30px;
+  margin: 0;
+  margin-inline-end: 8px;
+  padding-inline: 8px;
+  padding-inline-end: 12px;
+  border-inline-end: 1px solid var(--ptg-ui-border-strong);
+  color: var(--ptg-ui-ink);
+  font-size: .76rem;
+  font-weight: 800;
+  line-height: 1.5;
+}
+html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker select {
+  flex: 0 1 150px;
+  width: 150px !important;
+  max-width: 100%;
+}
+
+@media (max-width: 760px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .member-page {
+    padding: 16px 12px 12px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .member-page > header { margin-bottom: 10px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings > .rank-card > .rank-empty {
+    min-height: 236px;
+    padding: 18px 12px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-icon {
+    width: 74px;
+    height: 74px;
+    border-radius: 22px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-icon > .ptg-artwork {
+    width: 66px;
+    height: 66px;
+  }
+  html[data-ptg-appearance] body #ov-profile .pf-head {
+    min-height: 96px;
+    gap: 12px;
+    padding: 12px;
+  }
+  html[data-ptg-appearance] body #ov-profile .pf-stat { min-height: 122px; }
+  html[data-ptg-appearance] body #ov-profile .pf-stat.pf-practice-score {
+    grid-template-rows: auto auto;
+    min-height: 80px;
+  }
+  html[data-ptg-appearance] body #ov-profile .pf-stat.pf-practice-score > b { align-self: center; }
+  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker { gap: 7px; }
+  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker > .ptg-theme-label {
+    min-width: 2.5em;
+    padding-inline-start: 7px;
+    padding-inline-end: 12px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .ptg-site-footer {
+    justify-content: space-between;
+    margin: 0;
+    margin-block-start: auto;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 390px) {
+  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker select {
+    width: clamp(120px, 38vw, 150px) !important;
+    max-width: calc(100vw - 190px);
+  }
+}

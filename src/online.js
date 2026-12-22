@@ -1465,12 +1465,15 @@
   }
 
   /* ---------------- جدول: همیشه از سرور ---------------- */
-  function sectionPage(title, id) {
+  function sectionPage(title, id, showMainHeader = false) {
     const setup = document.getElementById("scr-setup");
     window.PTGClearProfileThemeSync?.();
     setup.querySelector(".member-page")?.remove();
-    setup.querySelector(":scope > .ptg-site-footer")?.setAttribute("hidden", "");
-    setup.querySelector(":scope > .lobby-nav")?.setAttribute("hidden", "");
+    const sharedFooter = setup.querySelector(":scope > .ptg-site-footer");
+    sharedFooter?.removeAttribute("hidden");
+    const mainHeader = setup.querySelector(":scope > .lobby-nav");
+    if (showMainHeader) mainHeader?.removeAttribute("hidden");
+    else mainHeader?.setAttribute("hidden", "");
     setup.classList.add("lobby-active");
     setup.querySelector(".lobby-main").hidden = true;
     const page = document.createElement("main");
@@ -1480,6 +1483,7 @@
     page.querySelector("h1").textContent = title;
     page.querySelector("#btn-back-home").onclick = home;
     setup.append(page);
+    if (sharedFooter) setup.append(sharedFooter);
     setup.scrollTop = 0;
     return page;
   }
@@ -1496,7 +1500,7 @@
   }
 
   async function refreshBoard() {
-    const page = sectionPage("جدول افتخار", "rankings");
+    const page = sectionPage("جدول افتخار", "rankings", true);
     const card = document.createElement("section");
     card.className = "member-card rank-card";
     card.setAttribute("aria-busy", "true");
@@ -1505,7 +1509,7 @@
       <span class="rank-skeleton rank-skeleton-title"></span>
       <span class="rank-skeleton"></span><span class="rank-skeleton"></span><span class="rank-skeleton"></span>
     </div>`;
-    page.append(card, window.PTGCreateSiteFooter());
+    page.append(card);
     const rows = await leaderboard();
     card.setAttribute("aria-busy", "false");
     if (!rows?.length) {
@@ -2657,7 +2661,6 @@
   function shell(html) {
     const el = window.PTG_API.sectionPage("پروفایل من", "ov-profile");
     el.insertAdjacentHTML("beforeend", `<section class="member-card pf-sheet" aria-busy="true">${html}</section>`);
-    el.append(window.PTGCreateSiteFooter());
     window.PTGInstallPasswordVisibilityControls?.(el);
     return el;
   }
