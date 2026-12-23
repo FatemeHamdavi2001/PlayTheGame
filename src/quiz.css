@@ -165,19 +165,19 @@ body[data-ptg-theme] #ov-ready #btn-go{
   #ptg-quiz.q-mode-sort .q-head .q-prompt{display:none}
   #ptg-quiz.q-mode-sort .q-head .q-row{gap:3px}
   #ptg-quiz.q-mode-sort .q-progress{flex:none;height:5px}
-  #ptg-quiz.q-mode-sort .q-status{flex:none;min-height:0;max-height:2.6em;margin:0;font-size:11px;line-height:1.25;overflow:hidden}
-  #ptg-quiz.q-mode-sort .q-error{flex:none;min-height:0;font-size:10px;line-height:1.2}
+  #ptg-quiz.q-mode-sort .q-status{flex:none;min-height:0;max-height:2.6em;margin:0;font-size:12px;line-height:1.25;overflow:hidden}
+  #ptg-quiz.q-mode-sort .q-error{flex:none;min-height:0;font-size:12px;line-height:1.2}
   #ptg-quiz.q-mode-sort .q-error:empty{display:none}
   #ptg-quiz.q-mode-sort .q-stage{flex:1;min-height:0;gap:3px;overflow:hidden}
   #ptg-quiz.q-mode-sort .q-card{flex:1;min-height:0;display:flex;flex-direction:column;gap:3px;padding:5px 6px;border-radius:10px;overflow:hidden}
-  #ptg-quiz.q-mode-sort .q-card>.q-prompt{flex:none;margin:0;font-size:11px;line-height:1.25}
+  #ptg-quiz.q-mode-sort .q-card>.q-prompt{flex:none;margin:0;font-size:12px;line-height:1.35}
   #ptg-quiz.q-mode-sort .q-list{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);gap:2px;overflow:hidden}
   #ptg-quiz.q-mode-sort .q-item{min-height:0;height:100%;gap:5px;padding:2px 4px;border-radius:7px;overflow:hidden}
-  #ptg-quiz.q-mode-sort .q-item>.q-pill{flex:none;padding:2px 4px;font-size:10px}
-  #ptg-quiz.q-mode-sort .q-line{font-size:clamp(9px,2.65vw,10.5px);line-height:1.1;overflow-wrap:anywhere}
+  #ptg-quiz.q-mode-sort .q-item>.q-pill{flex:none;padding:2px 4px;font-size:12px}
+  #ptg-quiz.q-mode-sort .q-line{font-size:12px;line-height:1.1;overflow-wrap:anywhere}
   #ptg-quiz.q-mode-sort .q-tools{display:none!important}
   #ptg-quiz.q-mode-sort .q-sort-actions{flex:none;gap:4px;margin:0}
-  #ptg-quiz.q-mode-sort .q-sort-actions .q-button{min-height:36px;padding:4px 12px;font-size:13px}
+  #ptg-quiz.q-mode-sort .q-sort-actions .q-button{min-height:44px;padding:5px 12px;font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){#ptg-quiz *,#ptg-quiz *::before,#ptg-quiz *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 

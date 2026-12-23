@@ -1077,7 +1077,7 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn(".boardwrap.q-sort-active", compact_sort)
         self.assertIn(".q-list{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)", compact_sort)
         self.assertIn(".q-tools{display:none!important}", compact_sort)
-        self.assertIn(".q-sort-actions .q-button{min-height:36px", compact_sort)
+        self.assertIn(".q-sort-actions .q-button{min-height:44px", compact_sort)
         self.assertIn("q-sort-active", QUIZ_CLIENT)
         self.assertIn("#ptg-admin-root #panel .game-checks{grid-template-columns:1fr}", ADMIN_CSS)
         self.assertIn(".audit-item .d{grid-column:1/-1}", ADMIN_CSS)

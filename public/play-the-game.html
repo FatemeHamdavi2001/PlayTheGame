@@ -6268,19 +6268,19 @@ body[data-ptg-theme] #ov-ready #btn-go{
   #ptg-quiz.q-mode-sort .q-head .q-prompt{display:none}
   #ptg-quiz.q-mode-sort .q-head .q-row{gap:3px}
   #ptg-quiz.q-mode-sort .q-progress{flex:none;height:5px}
-  #ptg-quiz.q-mode-sort .q-status{flex:none;min-height:0;max-height:2.6em;margin:0;font-size:11px;line-height:1.25;overflow:hidden}
-  #ptg-quiz.q-mode-sort .q-error{flex:none;min-height:0;font-size:10px;line-height:1.2}
+  #ptg-quiz.q-mode-sort .q-status{flex:none;min-height:0;max-height:2.6em;margin:0;font-size:12px;line-height:1.25;overflow:hidden}
+  #ptg-quiz.q-mode-sort .q-error{flex:none;min-height:0;font-size:12px;line-height:1.2}
   #ptg-quiz.q-mode-sort .q-error:empty{display:none}
   #ptg-quiz.q-mode-sort .q-stage{flex:1;min-height:0;gap:3px;overflow:hidden}
   #ptg-quiz.q-mode-sort .q-card{flex:1;min-height:0;display:flex;flex-direction:column;gap:3px;padding:5px 6px;border-radius:10px;overflow:hidden}
-  #ptg-quiz.q-mode-sort .q-card>.q-prompt{flex:none;margin:0;font-size:11px;line-height:1.25}
+  #ptg-quiz.q-mode-sort .q-card>.q-prompt{flex:none;margin:0;font-size:12px;line-height:1.35}
   #ptg-quiz.q-mode-sort .q-list{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);gap:2px;overflow:hidden}
   #ptg-quiz.q-mode-sort .q-item{min-height:0;height:100%;gap:5px;padding:2px 4px;border-radius:7px;overflow:hidden}
-  #ptg-quiz.q-mode-sort .q-item>.q-pill{flex:none;padding:2px 4px;font-size:10px}
-  #ptg-quiz.q-mode-sort .q-line{font-size:clamp(9px,2.65vw,10.5px);line-height:1.1;overflow-wrap:anywhere}
+  #ptg-quiz.q-mode-sort .q-item>.q-pill{flex:none;padding:2px 4px;font-size:12px}
+  #ptg-quiz.q-mode-sort .q-line{font-size:12px;line-height:1.1;overflow-wrap:anywhere}
   #ptg-quiz.q-mode-sort .q-tools{display:none!important}
   #ptg-quiz.q-mode-sort .q-sort-actions{flex:none;gap:4px;margin:0}
-  #ptg-quiz.q-mode-sort .q-sort-actions .q-button{min-height:36px;padding:4px 12px;font-size:13px}
+  #ptg-quiz.q-mode-sort .q-sort-actions .q-button{min-height:44px;padding:5px 12px;font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){#ptg-quiz *,#ptg-quiz *::before,#ptg-quiz *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
@@ -16021,6 +16021,129 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-mascot > .ptg-a
 @media (prefers-reduced-motion: no-preference) {
   html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-celebrating="true"]:not(#ptg-static-never-a):not(#ptg-static-never-b) {
     animation: ptg-mascot-success 740ms cubic-bezier(.2,.82,.3,1) both !important;
+  }
+}
+
+/* 390px touch pass: keep navigation in flow so scrolled content cannot hide beneath it. */
+@media (max-width: 760px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav {
+    position: relative !important;
+    top: auto !important;
+  }
+
+  /* Keep the signup wizard's full-size controls in normal flow; the auth viewport can scroll. */
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin-block: 12px;
+    overflow: visible !important;
+    grid-template-rows: auto auto;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) > .access-form {
+    min-height: 0;
+    overflow: visible;
+  }
+  html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) > div:has(> #tab-login) .btn {
+    min-height: 44px !important;
+    padding-block: 8px !important;
+  }
+  html[data-ptg-appearance] body #ov-login #pane-signup .signup-step :is(input, select) {
+    min-height: 44px !important;
+    padding-block: 7px !important;
+  }
+  html[data-ptg-appearance] body #ov-login #pane-signup .signup-actions .btn {
+    min-height: 44px !important;
+    padding-block: 8px !important;
+  }
+  html[data-ptg-appearance] body #ov-login .access-credit-link {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 8px;
+    border-radius: 8px;
+  }
+  html[data-ptg-appearance] body #ov-login .access-art .access-organization {
+    font-size: 12px !important;
+    line-height: 1.45;
+  }
+  html[data-ptg-appearance] body #ov-login .access-contest-top { font-size: 12px !important; }
+  html[data-ptg-appearance] body #ov-login .access-contest-time { font-size: 12px !important; line-height: 1.5; }
+  html[data-ptg-appearance] body #ov-login .access-form .access-field label {
+    font-size: .78rem !important;
+    line-height: 1.5;
+  }
+  html[data-ptg-appearance] body #ov-login .access-form :is(.access-field-hint, .access-field-error) {
+    font-size: 12px !important;
+    line-height: 1.5;
+  }
+  html[data-ptg-appearance] body #ov-login .access-feedback-note,
+  html[data-ptg-appearance] body #ov-login .access-credit {
+    font-size: 12px !important;
+    line-height: 1.5;
+  }
+  html[data-ptg-appearance] body #ov-login .ptg-footer-inner { grid-template-columns: minmax(0, 1fr) 54px; }
+  html[data-ptg-appearance] body #ov-login .ptg-footer-learning { width: 54px; }
+  html[data-ptg-appearance] body #ov-login .ptg-footer-brand-copy :is(b, small),
+  html[data-ptg-appearance] body #ov-login .ptg-footer-learning-copy,
+  html[data-ptg-appearance] body #ov-login .ptg-footer-learning-copy :is(b, small),
+  html[data-ptg-appearance] body #ov-login .ptg-footer-line { font-size: 12px !important; }
+
+  /* Persian labels stay legible instead of shrinking to fit narrow columns. */
+  html[data-ptg-appearance] body #scr-setup.lobby-active :is(#btn-profile, #btn-board-top, #btn-feedback) {
+    font-size: 12px !important;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-learning-copy,
+  html[data-ptg-appearance] body #scr-setup.lobby-active .ptg-footer-learning-copy :is(b, small) {
+    font-size: 12px !important;
+    line-height: 1.5;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .member-page-kicker {
+    font-size: 12px !important;
+    line-height: 1.5;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-stat small,
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-list .rank-head {
+    font-size: 12px !important;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-list .rank-player :is(.rank-number, .rank-player-name, .rank-player-games) {
+    font-size: 12px !important;
+  }
+  html[data-ptg-appearance] body #ov-profile .pf-major-display,
+  html[data-ptg-appearance] body #ov-profile .pf-stat > span,
+  html[data-ptg-appearance] body #ov-profile .pf-stat-note {
+    font-size: 12px !important;
+    line-height: 1.5;
+  }
+  html[data-ptg-appearance] body #scr-game :is(#btn-end-round, #btn-quit) {
+    font-size: 12px !important;
+  }
+  html[data-ptg-appearance] body #scr-game .hud .pill {
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+  }
+  html[data-ptg-appearance] body #scr-game .hud .counter :is(.lbl, .scr, .mult) {
+    font-size: 12px !important;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active :is(.lobby-clock time:first-child, .lobby-clock-label, .lobby-clock-zone, .lobby-facts span, #act-open, .lobby-game-chip, .learning-highlights > li) {
+    font-size: 12px !important;
+  }
+  html[data-ptg-appearance] body #ov-login :is(.access-contest-top, #access-contest-stage, #signup-step-caption) {
+    font-size: 12px !important;
+  }
+  html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-scroll-hint {
+    font-size: 12px !important;
+  }
+  html[data-ptg-appearance] body #ov-feedback :is(.feedback-kicker, .feedback-counter, .feedback-counter span) {
+    font-size: 12px !important;
+  }
+  html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-kicker,
+  html[data-ptg-appearance] body :is(#ov-ready, #ov-win, #ov-lose) .result-kicker,
+  html[data-ptg-appearance] body :is(#ov-win, #ov-lose) .result-solution > span,
+  html[data-ptg-appearance] body :is(#ov-win, #ov-lose) .score-breakdown-note {
+    font-size: 12px !important;
   }
 }
 
