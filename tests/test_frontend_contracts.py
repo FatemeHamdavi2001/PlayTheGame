@@ -167,6 +167,26 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("place-items: center;", eye_css)
         self.assertNotIn("transform: translateY(-50%)", eye_css)
 
+    def test_auth_mascot_is_theme_aware_interactive_and_scoped_to_the_login_sheet(self):
+        login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
+        ask_login = ONLINE[ONLINE.index("function askLogin() {"):ONLINE.index("function showAdminShellError")]
+        design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
+        self.assertIn('class="ptg-robot-svg ptg-robot-access ptg-auth-robot"', ONLINE)
+        self.assertIn("${authRobotSvg()}", login_sheet)
+        self.assertIn("function installAuthMascot(el)", ONLINE)
+        self.assertIn("installAuthMascot(el);", login_sheet)
+        self.assertIn('el.addEventListener("pointermove", onPointerMove, { passive: true });', ONLINE)
+        self.assertIn('robot.dataset.expression = "surprised";', ONLINE)
+        self.assertIn('robot.dataset.expression = "wink";', ONLINE)
+        self.assertIn('robot.dataset.passwordActive = "true";', ONLINE)
+        self.assertIn('await el._ptgCelebrateAuthMascot?.();', ask_login)
+        self.assertIn("var(--ptg-robot-shell)", design)
+        self.assertIn("var(--ptg-robot-screen)", design)
+        self.assertIn('body #ov-login .ptg-auth-robot', design)
+        self.assertIn("@keyframes ptg-auth-robot-success", design)
+        self.assertIn("prefers-reduced-motion: no-preference", design)
+        self.assertNotIn("ptg-auth-mascot-toggle", ONLINE + design)
+
     def test_signup_first_open_clears_browser_injected_values_without_erasing_typing(self):
         login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
         self.assertIn("clearSignupCredentials();", login_sheet)

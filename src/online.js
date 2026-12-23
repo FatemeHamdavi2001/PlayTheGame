@@ -143,6 +143,234 @@
     <path class="ptg-robot-shell" d="M60 157v10m60-10v10"/><path class="ptg-robot-shell" d="M49 168h22m38 0h22"/>
     <path class="ptg-robot-spark" d="m151 34 3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z"/>
   </svg>`;
+  const authRobotSvg = () => `<svg class="ptg-robot-svg ptg-robot-access ptg-auth-robot" viewBox="0 0 180 190" aria-hidden="true" focusable="false" data-expression="neutral" data-password-active="false" data-blink="false" data-celebrating="false">
+    <ellipse class="ptg-auth-robot__shadow" cx="90" cy="174" rx="37" ry="4.5"/>
+    <path class="ptg-auth-robot__antenna" d="M90 36V24"/><circle class="ptg-auth-robot__antenna-tip" cx="90" cy="19" r="4"/>
+    <path class="ptg-auth-robot__ear" d="M43 72h-6v22h6m94-22h6v22h-6"/>
+    <rect class="ptg-auth-robot__shell" x="43" y="37" width="94" height="123" rx="35"/>
+    <path class="ptg-auth-robot__shell-glint" d="M63 45q27-12 54 0"/>
+    <rect class="ptg-auth-robot__visor" x="52" y="57" width="76" height="60" rx="21"/>
+    <path class="ptg-auth-robot__visor-glint" d="M66 64h48"/>
+    <g class="ptg-auth-robot__gaze">
+      <g class="ptg-auth-robot__eye ptg-auth-robot__eye-left"><ellipse cx="75" cy="81" rx="4.7" ry="5.7"/><circle class="ptg-auth-robot__eye-glint" cx="76.6" cy="79.2" r="1.35"/></g>
+      <g class="ptg-auth-robot__eye ptg-auth-robot__eye-right"><ellipse cx="105" cy="81" rx="4.7" ry="5.7"/><circle class="ptg-auth-robot__eye-glint" cx="106.6" cy="79.2" r="1.35"/></g>
+    </g>
+    <g class="ptg-auth-robot__lids"><path class="ptg-auth-robot__lid-left" d="M68 82q7 5 14 0"/><path class="ptg-auth-robot__lid-right" d="M98 82q7 5 14 0"/></g>
+    <circle class="ptg-auth-robot__cheek" cx="64" cy="98" r="4.3"/><circle class="ptg-auth-robot__cheek" cx="116" cy="98" r="4.3"/>
+    <path class="ptg-auth-robot__mouth ptg-auth-robot__mouth-neutral" d="M83 99q7 5 14 0"/>
+    <path class="ptg-auth-robot__mouth ptg-auth-robot__mouth-happy" d="M79 98q11 11 22 0"/>
+    <ellipse class="ptg-auth-robot__mouth ptg-auth-robot__mouth-surprised" cx="90" cy="99" rx="4.2" ry="5.8"/>
+    <rect class="ptg-auth-robot__chest" x="80" y="128" width="20" height="9" rx="4.5"/>
+    <circle class="ptg-auth-robot__chest-light" cx="86" cy="132.5" r="1.2"/><circle class="ptg-auth-robot__chest-light" cx="94" cy="132.5" r="1.2"/>
+    <path class="ptg-auth-robot__feet" d="M70 158v8m40-8v8m-47 1h19m28 0h19"/>
+  </svg>`;
+  function installAuthMascot(el) {
+    const robot = el.querySelector(".ptg-auth-robot");
+    if (!robot) return null;
+    const passwordInputs = [...el.querySelectorAll("#in-pass, #su-pass")];
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    let hoveredByMouse = false;
+    let pressedPointer = null;
+    let holdTimer = 0;
+    let gazeFrame = 0;
+    let pendingGaze = null;
+    let blinkTimer = 0;
+    let blinkReleaseTimer = 0;
+    let focusResetTimer = 0;
+    let celebrationTimer = 0;
+    let celebrationListener = null;
+    let cleaned = false;
+
+    const clearBlinkTimers = () => {
+      window.clearTimeout(blinkTimer);
+      window.clearTimeout(blinkReleaseTimer);
+      blinkTimer = 0;
+      blinkReleaseTimer = 0;
+    };
+    const blinkBlocked = () => cleaned || !robot.isConnected || document.hidden
+      || robot.dataset.passwordActive === "true" || pressedPointer !== null || hoveredByMouse;
+    const scheduleBlink = (first = false) => {
+      window.clearTimeout(blinkTimer);
+      blinkTimer = 0;
+      if (reducedMotion || blinkBlocked()) return;
+      const delay = first ? 1500 + Math.random() * 900 : 4100 + Math.random() * 2200;
+      blinkTimer = window.setTimeout(() => {
+        blinkTimer = 0;
+        if (blinkBlocked()) { scheduleBlink(); return; }
+        robot.dataset.blink = "true";
+        blinkReleaseTimer = window.setTimeout(() => {
+          blinkReleaseTimer = 0;
+          robot.dataset.blink = "false";
+          scheduleBlink();
+        }, 220);
+      }, delay);
+    };
+    const setGaze = (clientX, clientY) => {
+      const rect = robot.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const limit = Math.min(2.2, rect.width * 0.018);
+      const x = Math.max(-1, Math.min(1, (clientX - rect.left - rect.width / 2) / (rect.width * 0.58))) * limit;
+      const y = Math.max(-1, Math.min(1, (clientY - rect.top - rect.height * 0.46) / (rect.height * 0.62))) * limit;
+      robot.style.setProperty("--ptg-auth-gaze-x", `${x.toFixed(2)}px`);
+      robot.style.setProperty("--ptg-auth-gaze-y", `${y.toFixed(2)}px`);
+    };
+    const resetGaze = () => {
+      robot.style.setProperty("--ptg-auth-gaze-x", "0px");
+      robot.style.setProperty("--ptg-auth-gaze-y", "0px");
+    };
+    const restoreExpression = () => {
+      if (pressedPointer !== null) return;
+      robot.dataset.expression = hoveredByMouse ? "happy" : "neutral";
+      scheduleBlink();
+    };
+    const onPointerMove = event => {
+      pendingGaze = { x: event.clientX, y: event.clientY };
+      if (gazeFrame) return;
+      gazeFrame = window.requestAnimationFrame(() => {
+        gazeFrame = 0;
+        const point = pendingGaze;
+        pendingGaze = null;
+        if (!cleaned && point) setGaze(point.x, point.y);
+      });
+    };
+    const onRootPointerLeave = () => {
+      pendingGaze = null;
+      if (gazeFrame) window.cancelAnimationFrame(gazeFrame);
+      gazeFrame = 0;
+      resetGaze();
+    };
+    const onRobotPointerEnter = event => {
+      if (event.pointerType !== "mouse") return;
+      hoveredByMouse = true;
+      window.clearTimeout(blinkTimer);
+      blinkTimer = 0;
+      if (pressedPointer === null) robot.dataset.expression = "happy";
+    };
+    const onRobotPointerLeave = event => {
+      if (event.pointerType !== "mouse") return;
+      hoveredByMouse = false;
+      if (pressedPointer === null) robot.dataset.expression = "neutral";
+      scheduleBlink();
+    };
+    const onPointerDown = event => {
+      if (event.isPrimary === false || (event.button !== undefined && event.button !== 0)) return;
+      if (Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) setGaze(event.clientX, event.clientY);
+      pressedPointer = event.pointerId;
+      robot.dataset.expression = "surprised";
+      window.clearTimeout(blinkTimer);
+      blinkTimer = 0;
+      window.clearTimeout(holdTimer);
+      holdTimer = window.setTimeout(() => {
+        if (pressedPointer === event.pointerId) robot.dataset.expression = "wink";
+      }, 470);
+      try { robot.setPointerCapture(event.pointerId); } catch {}
+    };
+    const onPointerUp = event => {
+      if (pressedPointer === null || event.pointerId !== pressedPointer) return;
+      pressedPointer = null;
+      window.clearTimeout(holdTimer);
+      holdTimer = 0;
+      if (event.pointerType === "touch") hoveredByMouse = false;
+      else if (event.pointerType === "mouse") hoveredByMouse = robot.matches(":hover");
+      restoreExpression();
+    };
+    const onFocusIn = event => {
+      if (!passwordInputs.includes(event.target)) return;
+      window.clearTimeout(focusResetTimer);
+      focusResetTimer = 0;
+      robot.dataset.passwordActive = "true";
+      robot.dataset.blink = "false";
+      clearBlinkTimers();
+    };
+    const onFocusOut = event => {
+      if (!passwordInputs.includes(event.target)) return;
+      window.clearTimeout(focusResetTimer);
+      focusResetTimer = window.setTimeout(() => {
+        focusResetTimer = 0;
+        const stillInPassword = passwordInputs.includes(document.activeElement);
+        if (stillInPassword) return;
+        robot.dataset.passwordActive = "false";
+        scheduleBlink();
+      }, 0);
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        clearBlinkTimers();
+        robot.dataset.blink = "false";
+      } else scheduleBlink();
+    };
+    const onAnimationEnd = event => {
+      if (event.target !== robot || event.animationName !== "ptg-auth-robot-success" || !celebrationListener) return;
+      celebrationListener();
+    };
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      clearBlinkTimers();
+      window.clearTimeout(holdTimer);
+      window.clearTimeout(focusResetTimer);
+      window.clearTimeout(celebrationTimer);
+      if (gazeFrame) window.cancelAnimationFrame(gazeFrame);
+      gazeFrame = 0;
+      pendingGaze = null;
+      holdTimer = 0;
+      focusResetTimer = 0;
+      celebrationTimer = 0;
+      el.removeEventListener("pointermove", onPointerMove);
+      el.removeEventListener("pointerleave", onRootPointerLeave);
+      el.removeEventListener("focusin", onFocusIn, true);
+      el.removeEventListener("focusout", onFocusOut, true);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      robot.removeEventListener("pointerenter", onRobotPointerEnter);
+      robot.removeEventListener("pointerleave", onRobotPointerLeave);
+      robot.removeEventListener("pointerdown", onPointerDown);
+      robot.removeEventListener("pointerup", onPointerUp);
+      robot.removeEventListener("pointercancel", onPointerUp);
+      robot.removeEventListener("lostpointercapture", onPointerUp);
+      robot.removeEventListener("animationend", onAnimationEnd);
+      if (celebrationListener) celebrationListener();
+    };
+    const celebrate = () => {
+      if (!robot.isConnected) return Promise.resolve();
+      clearBlinkTimers();
+      robot.dataset.passwordActive = "false";
+      robot.dataset.blink = "false";
+      robot.dataset.expression = "happy";
+      if (reducedMotion || cleaned) return Promise.resolve();
+      return new Promise(resolve => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(celebrationTimer);
+          celebrationTimer = 0;
+          celebrationListener = null;
+          robot.dataset.celebrating = "false";
+          resolve();
+        };
+        celebrationListener = finish;
+        robot.dataset.celebrating = "true";
+        celebrationTimer = window.setTimeout(finish, 520);
+      });
+    };
+
+    el.addEventListener("pointermove", onPointerMove, { passive: true });
+    el.addEventListener("pointerleave", onRootPointerLeave, { passive: true });
+    el.addEventListener("focusin", onFocusIn, true);
+    el.addEventListener("focusout", onFocusOut, true);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    robot.addEventListener("pointerenter", onRobotPointerEnter);
+    robot.addEventListener("pointerleave", onRobotPointerLeave);
+    robot.addEventListener("pointerdown", onPointerDown);
+    robot.addEventListener("pointerup", onPointerUp);
+    robot.addEventListener("pointercancel", onPointerUp);
+    robot.addEventListener("lostpointercapture", onPointerUp);
+    robot.addEventListener("animationend", onAnimationEnd);
+    scheduleBlink(true);
+    el._ptgCelebrateAuthMascot = celebrate;
+    el._ptgCleanupAuthMascot = cleanup;
+    return { celebrate, cleanup };
+  }
   window.PTGRobotSvg = robotSvg;
   let lobbyEmblemSequence = 0;
   const LOBBY_EMBLEM_PLATES = {
@@ -673,7 +901,7 @@
             <div><div class="login-brand" dir="ltr">PLAY THE GAME</div>
               <p class="access-organization">انجمن علمی علوم کامپیوتر دانشگاه ملایر</p></div>
           </div>
-          <div class="ptg-mascot-stage" aria-hidden="true">${robotSvg("ptg-robot-access")}</div>
+          <div class="ptg-mascot-stage" aria-hidden="true">${authRobotSvg()}</div>
           <div class="access-contest" aria-labelledby="access-contest-title">
             <div class="access-contest-top"><span>مسابقهٔ برنامه‌نویسی</span><span id="access-contest-stage">مرحلهٔ مسابقه</span></div>
             <h1 id="access-contest-title">جزئیات مسابقه</h1>
@@ -770,6 +998,7 @@
     document.body.appendChild(el);
     hideInitialBootScreen();
     installPasswordVisibilityControls(el);
+    installAuthMascot(el);
     if (SITE_INFO) applySiteSettings(SITE_INFO);
 
     // Escape فرم را نمی‌بندد؛ خود ناحیهٔ auth نیز با کلیدهای صفحه پیمایش‌پذیر است.
@@ -1168,6 +1397,7 @@
           document.removeEventListener("visibilitychange", el._ptgAutofillSync);
         }
         el._ptgAutofillTimer = 0;
+        el._ptgCleanupAuthMascot?.();
         el.remove();
         document.documentElement.classList.remove("ptg-auth-open");
         document.body.classList.remove("ptg-auth-open");
@@ -1244,6 +1474,8 @@
             }
             clearPlayer();
             sessionStorage.setItem("ptg.admin", d.token);
+            await el._ptgCelebrateAuthMascot?.();
+            if (!el.isConnected) return;
             done(d);
             return;
           }
@@ -1255,6 +1487,8 @@
           sessionStorage.removeItem("ptg.admin");
           const remember = form.querySelector("#remember-me")?.checked === true;
           saveSession(d, remember);
+          await el._ptgCelebrateAuthMascot?.();
+          if (!el.isConnected) return;
           done(d);
         } catch (error) {
           if (!el.isConnected) return;

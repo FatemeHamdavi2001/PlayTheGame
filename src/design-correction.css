@@ -3246,3 +3246,147 @@ html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="d
     font-size: .66rem;
   }
 }
+
+/* The animated mascot belongs to the auth hero only; other robots stay static. */
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot {
+  overflow: visible;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transform-origin: 50% 82%;
+  user-select: none;
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__shadow {
+  fill: color-mix(in srgb, var(--ptg-ui-accent), transparent 86%);
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__antenna,
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__ear,
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__feet {
+  fill: none;
+  stroke: var(--ptg-robot-outline);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__antenna-tip,
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__chest {
+  fill: var(--ptg-robot-accent);
+  stroke: var(--ptg-robot-outline);
+  stroke-width: 1.7;
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__shell {
+  fill: var(--ptg-robot-shell);
+  stroke: var(--ptg-robot-outline);
+  stroke-width: 2.8;
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__shell-glint,
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__visor-glint {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ptg-robot-outline), var(--ptg-robot-shell) 72%);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: .68;
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__visor {
+  fill: var(--ptg-robot-screen);
+  stroke: color-mix(in srgb, var(--ptg-robot-outline), transparent 28%);
+  stroke-width: 1.8;
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__gaze {
+  --ptg-auth-eye-scale: 1;
+  transform: translate(var(--ptg-auth-gaze-x, 0px), var(--ptg-auth-gaze-y, 0px)) scale(var(--ptg-auth-eye-scale));
+  transform-box: fill-box;
+  transform-origin: center;
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__eye ellipse {
+  fill: var(--ptg-robot-face);
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__eye-glint {
+  fill: var(--ptg-robot-screen);
+  opacity: .9;
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__lids {
+  fill: none;
+  stroke: var(--ptg-robot-face);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__cheek {
+  fill: var(--ptg-robot-cheek);
+  opacity: .58;
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__mouth {
+  fill: none;
+  stroke: var(--ptg-robot-face);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0;
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__mouth-surprised {
+  fill: var(--ptg-robot-face);
+  stroke: none;
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot__chest-light {
+  fill: var(--ptg-robot-shell);
+  opacity: .9;
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="neutral"] .ptg-auth-robot__mouth-neutral,
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="happy"] .ptg-auth-robot__mouth-happy,
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="surprised"] .ptg-auth-robot__mouth-surprised,
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="wink"] .ptg-auth-robot__mouth-happy {
+  opacity: 1;
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="happy"] .ptg-auth-robot__cheek { opacity: .94; }
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="surprised"] .ptg-auth-robot__gaze { --ptg-auth-eye-scale: 1.13; }
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="wink"] .ptg-auth-robot__eye-right { opacity: 0; }
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="wink"] .ptg-auth-robot__lids,
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-blink="true"] .ptg-auth-robot__lids,
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-password-active="true"] .ptg-auth-robot__lids {
+  opacity: 1;
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="wink"] .ptg-auth-robot__lid-left,
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="wink"] .ptg-auth-robot__lid-right,
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-blink="true"] :is(.ptg-auth-robot__lid-left, .ptg-auth-robot__lid-right),
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-password-active="true"] :is(.ptg-auth-robot__lid-left, .ptg-auth-robot__lid-right) {
+  opacity: 1;
+}
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="wink"] .ptg-auth-robot__lid-left { opacity: 0; }
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-blink="true"] .ptg-auth-robot__gaze,
+html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-password-active="true"] .ptg-auth-robot__gaze {
+  opacity: 0;
+  --ptg-auth-eye-scale: .08;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Override the legacy all-static !important rule for this mascot only. */
+  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__gaze:not(#ptg-static-never-a):not(#ptg-static-never-b),
+  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__eye-right:not(#ptg-static-never-a):not(#ptg-static-never-b),
+  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__lids:not(#ptg-static-never-a):not(#ptg-static-never-b),
+  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__mouth:not(#ptg-static-never-a):not(#ptg-static-never-b),
+  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__cheek:not(#ptg-static-never-a):not(#ptg-static-never-b) {
+    transition: transform 160ms cubic-bezier(.2, .75, .3, 1), opacity 110ms ease-out !important;
+  }
+  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__gaze:not(#ptg-static-never-a):not(#ptg-static-never-b) {
+    transition-duration: 180ms, 120ms !important;
+  }
+  html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-celebrating="true"]:not(#ptg-static-never-a):not(#ptg-static-never-b) {
+    animation: ptg-auth-robot-success 360ms cubic-bezier(.22, .8, .32, 1) both !important;
+  }
+  @keyframes ptg-auth-robot-success {
+    0% { transform: translateY(0) rotate(0); }
+    34% { transform: translateY(-4px) rotate(-1.8deg); }
+    70% { transform: translateY(-1px) rotate(1.2deg); }
+    100% { transform: translateY(0) rotate(0); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__gaze,
+  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__eye-right,
+  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__lids,
+  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__mouth,
+  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__cheek {
+    transition: none;
+  }
+}
