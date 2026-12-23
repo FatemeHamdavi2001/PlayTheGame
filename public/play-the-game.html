@@ -14739,6 +14739,21 @@ html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-password-active="t
   }
 }
 
+/* Hide every player-facing scrollbar without disabling native overflow or input scrolling. */
+html[data-ptg-appearance],
+html[data-ptg-appearance] body,
+html[data-ptg-appearance] body * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+html[data-ptg-appearance]::-webkit-scrollbar,
+html[data-ptg-appearance] body::-webkit-scrollbar,
+html[data-ptg-appearance] body *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
 </style>
 <script>
 /* ================= PTG GALAXY ================= */

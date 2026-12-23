@@ -267,6 +267,19 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("min-height: 72px;", signup_wizard)
         self.assertIn("min-height: 0 !important;", signup_wizard)
 
+    def test_player_scrollbars_are_hidden_sitewide_without_disabling_native_scrolling(self):
+        design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
+        scrollbar_rules = design[design.index("/* Hide every player-facing scrollbar"):]
+        self.assertIn("html[data-ptg-appearance] body *", scrollbar_rules)
+        self.assertIn("scrollbar-width: none !important;", scrollbar_rules)
+        self.assertIn("-ms-overflow-style: none !important;", scrollbar_rules)
+        self.assertIn("body *::-webkit-scrollbar", scrollbar_rules)
+        self.assertIn("display: none !important;", scrollbar_rules)
+        self.assertNotRegex(scrollbar_rules, r"\boverflow(?:-[xy])?\s*:")
+        self.assertIn('#scr-game .boardwrap{overflow:auto!important', QUIZ_CSS)
+        self.assertIn("width:100%;min-height:100%;display:flex;flex-direction:column;gap:12px;", QUIZ_CSS)
+        self.assertIn("padding:clamp(12px,2vw,24px);overflow:auto;overscroll-behavior:contain", QUIZ_CSS)
+
     def test_shared_eight_theme_and_password_controls_are_site_wide(self):
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
         theme_css = (ROOT / "src/theme.css").read_text(encoding="utf-8")
