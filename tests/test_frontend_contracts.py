@@ -480,6 +480,9 @@ class FrontendContractTest(unittest.TestCase):
         lobby = ONLINE[ONLINE.index("function buildLobby()"):ONLINE.index("async function startTodayRound()")]
         self.assertIn('<ul class="learning-highlights"', lobby)
         self.assertIn("<li>تمرین مستقل</li><li>امتیاز جدا</li><li>رکورد شخصی</li>", lobby)
+        self.assertIn('class="practice-categories" role="group" aria-label="دسته‌های بازی آزاد"', lobby)
+        self.assertIn("کدنویسی و الگوریتم", lobby)
+        self.assertIn("محاسبات و منطق", lobby)
         self.assertIn('class="practice-action" type="button">انتخاب بازی</button>\n          </div>', lobby)
         self.assertIn('<div class="learning-path-preview" aria-hidden="true">', lobby)
         self.assertIn('role="status">بخش آموزشی به‌زودی</span>\n          </div>', lobby)
@@ -733,6 +736,26 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("requestId !== dialog._ptgCatalogRequestId", ONLINE)
         self.assertIn("attempt < 2", ONLINE)
         self.assertIn("#ptg-free-play-retry[hidden]{display:none!important}", FREE_PLAY_CSS)
+
+    def test_free_play_picker_keeps_all_games_scrollable_accessible_and_in_viewport(self):
+        design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
+        self.assertIn('id="ptg-free-play-mode-trigger"', ONLINE)
+        self.assertIn('role="listbox" tabindex="0"', ONLINE)
+        self.assertIn('aria-haspopup="listbox" aria-expanded="false"', ONLINE)
+        self.assertIn('id="ptg-free-play-scroll-hint"', ONLINE)
+        self.assertIn('id="ptg-free-play-scroll-track"', ONLINE)
+        self.assertIn('aria-posinset', ONLINE)
+        self.assertIn('aria-setsize', ONLINE)
+        self.assertIn('event.key === "PageDown" || event.key === "PageUp"', ONLINE)
+        self.assertIn('scrollIntoView({ block: "nearest" })', ONLINE)
+        self.assertIn('modeList.replaceChildren(...listGroups.values())', ONLINE)
+        self.assertIn('modeSelect.replaceChildren(...nativeGroups.values())', ONLINE)
+        self.assertIn('modeTrigger.disabled = !catalog.games.length', ONLINE)
+        self.assertIn('max-height: min(90dvh, 820px);', design)
+        self.assertIn('max-height: min(25dvh, 202px);', design)
+        self.assertIn('.ptg-free-play-scroll-track > span', design)
+        self.assertIn('.ptg-free-play-picker-list {', design)
+        self.assertIn('overflow-y: auto;', design)
 
     def test_tree_clicks_lock_until_the_server_grades_each_step(self):
         start = QUIZ_CLIENT.index("async function chooseTreeNode(id)")

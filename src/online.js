@@ -2252,7 +2252,26 @@
         <button id="ptg-free-play-close" type="button" class="ptg-free-play-close" aria-label="بستن">×</button>
       </div>
       <p class="ptg-free-play-copy">یک بازی را برای تمرین انتخاب کن. امتیاز و رکورد تمرین جدا ذخیره می‌شوند و هیچ نتیجه‌ای در جدول مسابقه ثبت نمی‌شود.</p>
-      <label for="ptg-free-play-mode">نوع بازی</label><select id="ptg-free-play-mode" disabled><option>در حال دریافت فهرست بازی‌ها…</option></select>
+      <div class="ptg-free-play-picker">
+        <span id="ptg-free-play-mode-label" class="ptg-free-play-label">نوع بازی</span>
+        <button id="ptg-free-play-mode-trigger" class="ptg-free-play-picker-trigger" type="button"
+                aria-haspopup="listbox" aria-expanded="false" aria-controls="ptg-free-play-mode-list"
+                aria-labelledby="ptg-free-play-mode-label ptg-free-play-selected-name" disabled>
+          <span id="ptg-free-play-selected-icon" class="ptg-free-play-selected-icon" aria-hidden="true"></span>
+          <span id="ptg-free-play-selected-name" class="ptg-free-play-selected-name">در حال دریافت فهرست بازی‌ها…</span>
+          <svg class="ptg-free-play-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="ptg-free-play-mode-panel" class="ptg-free-play-picker-panel" hidden>
+          <div id="ptg-free-play-mode-list" class="ptg-free-play-picker-list" role="listbox" tabindex="0"
+               aria-labelledby="ptg-free-play-mode-label" aria-activedescendant=""></div>
+          <span id="ptg-free-play-scroll-track" class="ptg-free-play-scroll-track" aria-hidden="true"><span></span></span>
+          <div id="ptg-free-play-scroll-hint" class="ptg-free-play-scroll-hint" aria-live="polite">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            <span>برای دیدن بازی‌های بعدی، فهرست را پیمایش کن</span>
+          </div>
+        </div>
+        <select id="ptg-free-play-mode" class="ptg-free-play-native-mode" tabindex="-1" aria-hidden="true" hidden disabled></select>
+      </div>
       <p id="ptg-free-play-description" class="ptg-free-play-description" aria-live="polite"></p>
       <div class="ptg-free-play-options">
         <div id="ptg-free-play-lang-wrap"><label for="ptg-free-play-lang">زبان</label><select id="ptg-free-play-lang" disabled></select></div>
@@ -2267,19 +2286,179 @@
     dialog.querySelector("#ptg-free-play-retry").onclick = () => { void loadFreePlayCatalog(dialog); };
     dialog.addEventListener("close", () => { dialog._ptgCatalogRequestId = (dialog._ptgCatalogRequestId || 0) + 1; });
     const modeSelect = dialog.querySelector("#ptg-free-play-mode");
+    const modeTrigger = dialog.querySelector("#ptg-free-play-mode-trigger");
+    const modePanel = dialog.querySelector("#ptg-free-play-mode-panel");
+    const modeList = dialog.querySelector("#ptg-free-play-mode-list");
+    const selectedName = dialog.querySelector("#ptg-free-play-selected-name");
+    const selectedIcon = dialog.querySelector("#ptg-free-play-selected-icon");
+    const scrollHint = dialog.querySelector("#ptg-free-play-scroll-hint");
+    const scrollTrack = dialog.querySelector("#ptg-free-play-scroll-track");
     const languageWrap = dialog.querySelector("#ptg-free-play-lang-wrap");
     const description = dialog.querySelector("#ptg-free-play-description");
+    let activeChoiceIndex = -1;
+    let typeahead = "";
+    let typeaheadTimer = 0;
+    const optionRows = () => [...modeList.querySelectorAll('[role="option"]')];
+    const iconForGame = game => {
+      const iconByMode = {
+        sort: "code", predict: "target", flash: "brain", graph: "orbit", tree: "tree",
+        stack: "code", paging: "laptop", huffman: "diamond", dfa: "orbit", sortlive: "bolt",
+        knapsack: "diamond", konigsberg: "orbit", schedule: "clock", math: "flask", trivia: "book",
+        practice_calc: "flask", practice_sequence: "chart", practice_fractions: "target",
+        practice_powers: "spark", practice_equation: "code", practice_percent: "chart",
+        practice_units: "laptop", practice_probability: "orbit", practice_number_logic: "brain",
+      };
+      const mode = String(game?.mode || "");
+      const detail = Object.prototype.hasOwnProperty.call(iconByMode, mode)
+        ? iconByMode[mode]
+        : game?.category === "محاسبات و منطق" ? "flask" : "gamepad";
+      return ptgArtworkSvg("badge", detail);
+    };
+    const updateScrollAffordance = () => {
+      const maxScroll = Math.max(0, modeList.scrollHeight - modeList.clientHeight);
+      const scrollable = maxScroll > 2;
+      scrollHint.hidden = !scrollable;
+      scrollTrack.hidden = !scrollable;
+      if (!scrollable) return;
+      const atStart = modeList.scrollTop <= 2;
+      const atEnd = modeList.scrollTop >= maxScroll - 2;
+      scrollHint.dataset.edge = atEnd ? "end" : atStart ? "start" : "middle";
+      scrollHint.querySelector("span").textContent = atEnd
+        ? "پایان فهرست بازی‌ها"
+        : atStart ? "برای دیدن بازی‌های بعدی، فهرست را پیمایش کن" : "بازی‌های بیشتری پایین‌تر هستند";
+      const thumb = scrollTrack.firstElementChild;
+      const trackHeight = scrollTrack.clientHeight;
+      const thumbHeight = Math.max(18, Math.round(trackHeight * modeList.clientHeight / modeList.scrollHeight));
+      const thumbTravel = Math.max(0, trackHeight - thumbHeight);
+      thumb.style.height = `${thumbHeight}px`;
+      thumb.style.transform = `translateY(${Math.round(thumbTravel * modeList.scrollTop / maxScroll)}px)`;
+    };
+    const setActiveChoice = (index, scroll = true) => {
+      const rows = optionRows();
+      if (!rows.length) {
+        activeChoiceIndex = -1;
+        modeList.removeAttribute("aria-activedescendant");
+        return;
+      }
+      activeChoiceIndex = Math.max(0, Math.min(rows.length - 1, index));
+      rows.forEach((row, rowIndex) => {
+        const active = rowIndex === activeChoiceIndex;
+        row.classList.toggle("is-active", active);
+        if (active) modeList.setAttribute("aria-activedescendant", row.id);
+      });
+      if (scroll) rows[activeChoiceIndex].scrollIntoView({ block: "nearest" });
+      updateScrollAffordance();
+    };
+    const syncSelectedChoice = () => {
+      const games = dialog._ptgGames || [];
+      const selected = games.find(game => String(game.mode) === modeSelect.value);
+      selectedName.textContent = selected?.name || (games.length ? "یک بازی را انتخاب کن" : "فهرست بازی‌ها آماده نیست");
+      selectedIcon.innerHTML = selected ? iconForGame(selected) : "";
+      optionRows().forEach(row => {
+        const isSelected = row.dataset.mode === modeSelect.value;
+        row.setAttribute("aria-selected", String(isSelected));
+        row.classList.toggle("is-selected", isSelected);
+      });
+      const selectedIndex = optionRows().findIndex(row => row.dataset.mode === modeSelect.value);
+      if (selectedIndex >= 0) setActiveChoice(selectedIndex, false);
+    };
     const refreshGameDescription = () => {
       const mode = modeSelect.value;
-      const selected = (dialog._ptgGames || []).find(game => game.mode === mode);
+      const selected = (dialog._ptgGames || []).find(game => String(game.mode) === mode);
       description.textContent = selected?.description || "";
       languageWrap.hidden = String(mode).startsWith("practice_");
+      syncSelectedChoice();
     };
+    const closeGamePicker = (returnFocus = false) => {
+      if (modePanel.hidden) return;
+      modePanel.hidden = true;
+      modeTrigger.setAttribute("aria-expanded", "false");
+      if (returnFocus && !modeTrigger.disabled) modeTrigger.focus();
+    };
+    const openGamePicker = () => {
+      if (modeTrigger.disabled || !optionRows().length) return;
+      modePanel.hidden = false;
+      modeTrigger.setAttribute("aria-expanded", "true");
+      const selectedIndex = optionRows().findIndex(row => row.dataset.mode === modeSelect.value);
+      setActiveChoice(selectedIndex >= 0 ? selectedIndex : 0, false);
+      requestAnimationFrame(() => {
+        if (!dialog.open || modePanel.hidden) return;
+        modeList.focus({ preventScroll: true });
+        modePanel.scrollIntoView({ block: "nearest", inline: "nearest" });
+        updateScrollAffordance();
+      });
+    };
+    const selectGame = (row) => {
+      if (!row || !modeList.contains(row)) return;
+      modeSelect.value = row.dataset.mode || "";
+      modeSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      closeGamePicker(true);
+    };
+    modeTrigger.addEventListener("click", () => {
+      if (modePanel.hidden) openGamePicker();
+      else closeGamePicker();
+    });
+    modeTrigger.addEventListener("keydown", event => {
+      if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+        event.preventDefault();
+        openGamePicker();
+        if (event.key === "Home") setActiveChoice(0, false);
+        else if (event.key === "End") setActiveChoice(optionRows().length - 1, false);
+        else if (event.key === "ArrowUp") setActiveChoice(Math.max(0, activeChoiceIndex - 1));
+      }
+    });
+    modeList.addEventListener("click", event => {
+      const row = event.target.closest?.('[role="option"]');
+      if (row) selectGame(row);
+    });
+    modeList.addEventListener("keydown", event => {
+      const count = optionRows().length;
+      if (!count) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeGamePicker(true);
+      } else if (event.key === "Tab") {
+        event.preventDefault();
+        closeGamePicker();
+        const nextControl = event.shiftKey
+          ? modeTrigger
+          : languageWrap.hidden ? dialog.querySelector("#ptg-free-play-level") : dialog.querySelector("#ptg-free-play-lang");
+        nextControl?.focus();
+      } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        setActiveChoice(activeChoiceIndex + (event.key === "ArrowDown" ? 1 : -1));
+      } else if (event.key === "Home" || event.key === "End") {
+        event.preventDefault();
+        setActiveChoice(event.key === "Home" ? 0 : count - 1);
+      } else if (event.key === "PageDown" || event.key === "PageUp") {
+        event.preventDefault();
+        const pageSize = Math.max(1, Math.floor(modeList.clientHeight / 46));
+        setActiveChoice(activeChoiceIndex + (event.key === "PageDown" ? pageSize : -pageSize));
+      } else if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
+        event.preventDefault();
+        selectGame(optionRows()[activeChoiceIndex]);
+      } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        typeahead += event.key.toLocaleLowerCase();
+        window.clearTimeout(typeaheadTimer);
+        typeaheadTimer = window.setTimeout(() => { typeahead = ""; }, 650);
+        const rows = optionRows();
+        const start = (activeChoiceIndex + 1) % rows.length;
+        const ordered = [...rows.slice(start), ...rows.slice(0, start)];
+        const match = ordered.find(row => row.querySelector(".ptg-free-play-choice-name")?.textContent.trim().toLocaleLowerCase().startsWith(typeahead));
+        const matchIndex = rows.indexOf(match);
+        if (matchIndex >= 0) { event.preventDefault(); setActiveChoice(matchIndex); }
+      }
+    });
+    modeList.addEventListener("scroll", updateScrollAffordance, { passive: true });
     modeSelect.addEventListener("change", refreshGameDescription);
     dialog._ptgRefreshGameDescription = refreshGameDescription;
+    dialog._ptgGameIconMarkup = iconForGame;
+    dialog._ptgUpdateScrollAffordance = updateScrollAffordance;
     dialog.addEventListener("click", (event) => {
-      if (event.target === dialog) close();
+      if (event.target === dialog) { close(); return; }
+      if (!dialog.querySelector(".ptg-free-play-picker").contains(event.target)) closeGamePicker();
     });
+    dialog.addEventListener("close", () => closeGamePicker());
     dialog.querySelector("#ptg-free-play-start").onclick = async () => {
       const start = dialog.querySelector("#ptg-free-play-start");
       const status = dialog.querySelector("#ptg-free-play-status");
@@ -2306,11 +2485,22 @@
     dialog._ptgCatalogRequestId = requestId;
     const status = dialog.querySelector("#ptg-free-play-status");
     const modeSelect = dialog.querySelector("#ptg-free-play-mode");
+    const modeTrigger = dialog.querySelector("#ptg-free-play-mode-trigger");
+    const modePanel = dialog.querySelector("#ptg-free-play-mode-panel");
+    const modeList = dialog.querySelector("#ptg-free-play-mode-list");
+    const selectedName = dialog.querySelector("#ptg-free-play-selected-name");
+    const selectedIcon = dialog.querySelector("#ptg-free-play-selected-icon");
     const langSelect = dialog.querySelector("#ptg-free-play-lang");
     const levelSelect = dialog.querySelector("#ptg-free-play-level");
     const start = dialog.querySelector("#ptg-free-play-start");
     const retry = dialog.querySelector("#ptg-free-play-retry");
     status.textContent = "در حال دریافت فهرست بازی‌ها…";
+    selectedName.textContent = "در حال دریافت فهرست بازی‌ها…";
+    selectedIcon.replaceChildren();
+    modeTrigger.disabled = true;
+    modeTrigger.setAttribute("aria-expanded", "false");
+    modePanel.hidden = true;
+    modeList.replaceChildren();
     modeSelect.disabled = langSelect.disabled = levelSelect.disabled = true;
     start.disabled = true;
     retry.hidden = true;
@@ -2322,27 +2512,62 @@
         throw new Error("پاسخ فهرست بازی‌ها کامل نیست؛ دوباره تلاش کن.");
       }
       dialog._ptgGames = catalog.games;
-      const groups = new Map();
-      catalog.games.forEach((game) => {
-        const category = game.category || "بازی‌های آزاد";
-        if (!groups.has(category)) {
-          const group = document.createElement("optgroup");
-          group.label = category;
-          groups.set(category, group);
+      const nativeGroups = new Map();
+      const listGroups = new Map();
+      catalog.games.forEach((game, index) => {
+        const category = String(game.category || "بازی‌های آزاد");
+        if (!nativeGroups.has(category)) {
+          const nativeGroup = document.createElement("optgroup");
+          nativeGroup.label = category;
+          nativeGroups.set(category, nativeGroup);
+          const listGroup = document.createElement("div");
+          listGroup.className = "ptg-free-play-choice-group";
+          listGroup.setAttribute("role", "group");
+          listGroup.setAttribute("aria-label", category);
+          const groupLabel = document.createElement("span");
+          groupLabel.className = "ptg-free-play-choice-group-label";
+          groupLabel.textContent = category;
+          groupLabel.setAttribute("aria-hidden", "true");
+          listGroup.append(groupLabel);
+          listGroups.set(category, listGroup);
         }
-        groups.get(category).append(new Option(game.name, game.mode));
+        nativeGroups.get(category).append(new Option(game.name, game.mode));
+        const choice = document.createElement("div");
+        choice.id = `ptg-free-play-choice-${index + 1}`;
+        choice.className = "ptg-free-play-choice";
+        choice.dataset.mode = String(game.mode || "");
+        choice.setAttribute("role", "option");
+        choice.setAttribute("aria-selected", "false");
+        choice.setAttribute("aria-posinset", String(index + 1));
+        choice.setAttribute("aria-setsize", String(catalog.games.length));
+        const icon = document.createElement("span");
+        icon.className = "ptg-free-play-choice-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.innerHTML = dialog._ptgGameIconMarkup?.(game) || "";
+        const name = document.createElement("span");
+        name.className = "ptg-free-play-choice-name";
+        name.textContent = String(game.name || game.mode || "بازی تمرینی");
+        choice.append(icon, name);
+        listGroups.get(category).append(choice);
       });
-      modeSelect.replaceChildren(...groups.values());
+      modeSelect.replaceChildren(...nativeGroups.values());
+      modeSelect.selectedIndex = catalog.games.length ? 0 : -1;
+      modeList.replaceChildren(...listGroups.values());
       langSelect.replaceChildren(...catalog.languages.map((language) => new Option(language.name, language.code)));
       levelSelect.replaceChildren(...catalog.levels.map((level) => new Option(level.name, String(level.value))));
       modeSelect.disabled = langSelect.disabled = levelSelect.disabled = false;
       dialog._ptgRefreshGameDescription?.();
+      modeTrigger.disabled = !catalog.games.length;
       start.disabled = !catalog.games.length;
+      const categoryCount = new Set(catalog.games.map(game => String(game.category || "بازی‌های آزاد"))).size;
       status.textContent = catalog.games.length
-        ? `${faNumber(catalog.games.length)} بازی در دو دسته آماده است؛ امتیاز تمرین از جدول مسابقه جداست.`
+        ? `${faNumber(catalog.games.length)} بازی در ${faNumber(categoryCount)} دسته آماده است؛ امتیاز تمرین از جدول مسابقه جداست.`
         : "فهرست بازی‌های تمرینی خالی است.";
+      dialog._ptgUpdateScrollAffordance?.();
     } catch (error) {
       if (!dialog.isConnected || !dialog.open || requestId !== dialog._ptgCatalogRequestId) return;
+      selectedName.textContent = "فهرست بازی‌ها در دسترس نیست";
+      modeTrigger.disabled = true;
       status.textContent = error.message || "فهرست بازی‌ها دریافت نشد.";
       retry.hidden = false;
       retry.disabled = false;
@@ -2435,6 +2660,10 @@
           <div class="learning-icon" aria-hidden="true">${ptgArtworkSvg("freePlay")}</div>
           <div class="learning-copy"><span class="learning-kicker">تمرین مستقل از مسابقه</span><h2 id="free-play-title-card">بازی آزاد</h2>
             <p>بازی‌های الگوریتمی و محاسباتی را در حالت تمرین انجام بده؛ امتیازها از جدول مسابقه جدا هستند.</p>
+            <div class="practice-categories" role="group" aria-label="دسته‌های بازی آزاد">
+              <div class="practice-category"><span class="practice-category-art" aria-hidden="true">${ptgArtworkSvg("badge", "code")}</span><span class="practice-category-copy"><b>کدنویسی و الگوریتم</b><small>چالش‌های الگوریتمی</small></span></div>
+              <div class="practice-category"><span class="practice-category-art" aria-hidden="true">${ptgArtworkSvg("badge", "flask")}</span><span class="practice-category-copy"><b>محاسبات و منطق</b><small>تمرین‌های عددی و منطقی</small></span></div>
+            </div>
             <ul class="learning-highlights" aria-label="ویژگی‌های بازی آزاد">
               <li>تمرین مستقل</li><li>امتیاز جدا</li><li>رکورد شخصی</li>
             </ul>
