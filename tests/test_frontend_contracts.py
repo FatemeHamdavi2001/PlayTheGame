@@ -210,6 +210,8 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('id="su-other-major-required"', ONLINE)
         self.assertIn("otherMajorRequiredMark.hidden = !showOther", ONLINE)
         self.assertIn("if (!showOther) otherMajorInput.value = \"\"", ONLINE)
+        design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
+        self.assertIn('#pane-signup #su-other-major-wrap[hidden] {\n  display: none !important;', design)
         self.assertIn("other_major: g(\"su-other-major\")", ONLINE)
         self.assertIn("other_major: submitted.other_major", ONLINE)
 
