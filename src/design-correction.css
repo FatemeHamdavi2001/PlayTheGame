@@ -12,7 +12,7 @@ html[data-ptg-appearance] body .wrap:has(> #scr-setup.lobby-active.on) {
   gap: 0;
 }
 
-html[data-ptg-appearance] body #scr-setup.lobby-active {
+html[data-ptg-appearance] body #scr-setup.lobby-active.on {
   position: relative;
   isolation: isolate;
   display: flex;

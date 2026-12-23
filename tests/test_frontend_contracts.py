@@ -280,6 +280,24 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("width:100%;min-height:100%;display:flex;flex-direction:column;gap:12px;", QUIZ_CSS)
         self.assertIn("padding:clamp(12px,2vw,24px);overflow:auto;overscroll-behavior:contain", QUIZ_CSS)
 
+    def test_game_screen_replaces_lobby_shell_and_returns_to_home_navigation(self):
+        design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
+        lobby_rule_selector = "html[data-ptg-appearance] body #scr-setup.lobby-active.on {"
+        self.assertIn(lobby_rule_selector, design)
+        lobby_rule = design[design.index(lobby_rule_selector):design.index("}", design.index(lobby_rule_selector)) + 1]
+        self.assertIn("display: flex;", lobby_rule)
+        self.assertNotRegex(
+            design,
+            r"html\[data-ptg-appearance\] body #scr-setup\.lobby-active\s*\{[^}]*\bdisplay\s*:",
+        )
+        self.assertIn(".screen{display:none;", BASE_HTML)
+        self.assertIn(".screen.on{display:flex}", BASE_HTML)
+        self.assertIn(".wrap.lobby-layout {height: 100dvh; min-height: 0;", POSTER_CSS)
+        self.assertIn("setup.append(nav, main, window.PTGCreateSiteFooter());", ONLINE)
+        self.assertIn('window.show?.("scr-game")', QUIZ_CLIENT)
+        self.assertIn('window.show?.("scr-setup")', QUIZ_CLIENT)
+        self.assertIn('if (id === "scr-setup") home();', ONLINE)
+
     def test_shared_eight_theme_and_password_controls_are_site_wide(self):
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
         theme_css = (ROOT / "src/theme.css").read_text(encoding="utf-8")
