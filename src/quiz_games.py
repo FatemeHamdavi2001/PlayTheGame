@@ -5,6 +5,7 @@ metadata remain in the server-side rounds table and are evaluated here.
 """
 from __future__ import annotations
 
+import ast
 import itertools
 import random
 import re
@@ -377,7 +378,10 @@ def build(mode: str, lang: str, level: int, rng=None) -> tuple[dict, dict]:
         answer_order = [ids_by_line[i] for i in range(len(lines))]
         base.update(prompt="خط‌های برنامه را به ترتیب درست بچین.", title=item["title"],
                     data={"items": items, "language": lang})
-        return base, {"order": answer_order, "units": len(answer_order), "explanation": item["code"]}
+        return base, {
+            "order": answer_order, "units": len(answer_order), "explanation": item["code"],
+            "language": lang,
+        }
 
     if mode in ("predict", "flash"):
         item = puzzles.get("predict" if mode == "predict" else "sort", lang, level, rng)
@@ -500,6 +504,154 @@ def build(mode: str, lang: str, level: int, rng=None) -> tuple[dict, dict]:
     raise ValueError("بازی تعریف نشده است")
 
 
+_C_STYLE_DECLARATION = re.compile(
+    r"^(?P<indent>[ \t]*)"
+    r"(?P<prefix>(?:(?:const|let|final)\s+)*?)"
+    r"(?:(?P<type>(?:(?:unsigned|signed)\s+)*(?:long\s+long|long|short|int|float|double|boolean|bool|char|byte|size_t|String)"
+    r"(?:\s*\[\s*\])*)\s+)?"
+    r"(?P<name>[A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(?P<value>.+?)\s*;?\s*$"
+)
+_C_STYLE_SCALAR_LITERAL = re.compile(
+    r"""^\s*(?:
+        [+-]?(?:
+            0[xX][0-9A-Fa-f]+
+            | 0[bB][01]+
+            | (?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?
+        )(?:[uUlLfFdD]+)?
+        | "(?:\\.|[^"\\])*"
+        | '(?:\\.|[^'\\])*'
+        | true | false | null | nullptr
+    )\s*$""",
+    re.VERBOSE,
+)
+
+
+def _constant_expression(expression: str) -> bool:
+    """Accept only scalar literal initializers; never calls, names, or allocations."""
+    return _C_STYLE_SCALAR_LITERAL.fullmatch(expression.strip()) is not None
+
+
+def _immutable_literal(value: Any) -> bool:
+    if type(value) in (type(None), bool, int, float, complex, str, bytes):
+        return True
+    if type(value) is tuple:
+        return all(_immutable_literal(item) for item in value)
+    if type(value) is frozenset:
+        return all(_immutable_literal(item) for item in value)
+    return False
+
+
+def _simple_literal_binding(line: str, language: str) -> tuple[str, str] | None:
+    """Return (target name, indentation) for a side-effect-free simple binding."""
+    indent = line[:len(line) - len(line.lstrip(" \t"))]
+    source = line.strip()
+    if language == "py":
+        try:
+            statements = ast.parse(source).body
+        except (SyntaxError, ValueError, TypeError):
+            return None
+        if len(statements) != 1 or not isinstance(statements[0], ast.Assign):
+            return None
+        assignment = statements[0]
+        if len(assignment.targets) != 1 or not isinstance(assignment.targets[0], ast.Name):
+            return None
+        try:
+            value = ast.literal_eval(assignment.value)
+        except (ValueError, TypeError, MemoryError, RecursionError):
+            return None
+        if not _immutable_literal(value):
+            return None
+        name = assignment.targets[0].id
+        if name.startswith("__") and name.endswith("__"):
+            return None
+        return name, indent
+
+    if language not in {"js", "java", "cpp"}:
+        return None
+    match = _C_STYLE_DECLARATION.fullmatch(line)
+    if not match or not _constant_expression(match.group("value")):
+        return None
+    prefix = match.group("prefix").split()
+    type_name = (match.group("type") or "").strip()
+    if language == "js":
+        if len(prefix) != 1 or prefix[0] not in {"const", "let"} or type_name:
+            return None
+    elif language == "java":
+        if len(prefix) > 1 or any(word != "final" for word in prefix):
+            return None
+        java_type = type_name.replace("[]", "").strip()
+        if java_type not in {"int", "float", "double", "boolean", "char", "byte", "short", "long", "String"}:
+            return None
+        if "[]" in type_name and match.group("value").strip().rstrip(";").strip() != "null":
+            return None
+    else:
+        if len(prefix) > 1 or any(word != "const" for word in prefix):
+            return None
+        cpp_type = " ".join(type_name.split())
+        if cpp_type not in {
+            "int", "float", "double", "bool", "char", "short", "long", "long long", "size_t",
+            "signed int", "unsigned int", "signed char", "unsigned char",
+            "signed short", "unsigned short", "signed long", "unsigned long",
+            "signed long long", "unsigned long long",
+        }:
+            return None
+    name = match.group("name")
+    if name.startswith("__") and name.endswith("__"):
+        return None
+    return name, match.group("indent")
+
+
+def _sort_language(private: dict, code: str) -> str:
+    language = private.get("language")
+    if language in LANG_NAMES:
+        return language
+    # Compatibility for already-issued rounds created before language was kept
+    # in the private answer payload. Unknown snippets fail closed as Python.
+    if re.search(r"^\s*#include\b|\bstd::|\bint\s+main\s*\(", code, re.MULTILINE):
+        return "cpp"
+    if re.search(r"\bpublic\s+class\b|\bSystem\.(?:out|in)\b", code):
+        return "java"
+    if re.search(r"^\s*(?:const|let|var)\s+[A-Za-z_$]", code, re.MULTILINE):
+        return "js"
+    return "py"
+
+
+def _independent_sort_reorder(expected: list[str], got: list[str], private: dict) -> bool:
+    """Allow only permutations confined to a run of independent literal bindings."""
+    if len(got) != len(expected) or len(set(expected)) != len(expected) or set(got) != set(expected):
+        return False
+    changed = [index for index, (wanted, received) in enumerate(zip(expected, got)) if wanted != received]
+    if not changed:
+        return False
+
+    code_lines = _lines(private.get("explanation", ""))
+    if len(code_lines) != len(expected):
+        return False
+    first, last = changed[0], changed[-1]
+    if set(got[first:last + 1]) != set(expected[first:last + 1]):
+        return False
+
+    language = _sort_language(private, "\n".join(code_lines))
+    code = str(private.get("explanation") or "")
+    if language == "py" and any(
+        token in code for token in (
+            "locals", "globals", "vars", "eval", "exec", "dir", "__dict__",
+            "__annotations__", "currentframe", "_getframe", "f_locals", "co_varnames",
+        )
+    ):
+        return False
+    id_to_line = dict(zip(expected, code_lines))
+    bindings = [
+        _simple_literal_binding(id_to_line[line_id], language)
+        for line_id in expected[first:last + 1]
+    ]
+    if any(binding is None for binding in bindings):
+        return False
+    names = [binding[0] for binding in bindings]
+    indents = [binding[1] for binding in bindings]
+    return len(set(names)) == len(names) and len(set(indents)) == 1
+
+
 def grade(mode: str, private: dict, response: Any) -> dict:
     """Grade a public response against server-only answer data.
 
@@ -520,8 +672,10 @@ def grade(mode: str, private: dict, response: Any) -> dict:
     if mode == "sort":
         expected = [str(x) for x in private.get("order", [])]
         got = seq(response, "order")
-        correct = _prefix(got, expected)
-        full = len(got) == len(expected) and got == expected
+        full = (len(got) == len(expected) and got == expected) or _independent_sort_reorder(
+            expected, got, private,
+        )
+        correct = total if full else _prefix(got, expected)
         mistake = correct < len(got)
     elif mode in ("predict", "flash", "math", "trivia"):
         full = str(response.get("choice", "")) == str(private.get("choice", ""))

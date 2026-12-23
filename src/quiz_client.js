@@ -889,6 +889,7 @@
     const gameName = Q.game?.name || Q.game?.title || "بازی";
     const explanation = result.explanation || Q.game?.prompt || "پاسخ این دور ثبت شد.";
     const isWin = outcome === "win" && !!result.win;
+    const isCodeAnswer = Q.game?.mode === "sort";
     if ($("win-code-wrap")) $("win-code-wrap").style.display = "none";
     if ($("acc-output-label")) {
       $("acc-output-label").style.display = "";
@@ -897,13 +898,30 @@
     const winOutput = $("win-output");
     if (winOutput) {
       winOutput.textContent = explanation;
+      winOutput.dataset.code = String(isCodeAnswer);
       const firstStrong = String(explanation).match(/[A-Za-z\u0590-\u08FF]/)?.[0] || "";
-      const direction = /[\u0590-\u08FF]/.test(firstStrong) ? "rtl" : "ltr";
+      const direction = isCodeAnswer ? "ltr" : /[\u0590-\u08FF]/.test(firstStrong) ? "rtl" : "ltr";
       winOutput.dir = direction;
       winOutput.style.direction = direction;
       winOutput.style.textAlign = direction === "rtl" ? "right" : "left";
+      winOutput.style.unicodeBidi = isCodeAnswer ? "isolate" : "";
     }
-    if ($("lose-output")) $("lose-output").textContent = explanation;
+    const loseOutput = $("lose-output");
+    if (loseOutput) {
+      loseOutput.textContent = explanation;
+      loseOutput.dataset.code = String(isCodeAnswer);
+      if (isCodeAnswer) {
+        loseOutput.dir = "ltr";
+        loseOutput.style.direction = "ltr";
+        loseOutput.style.textAlign = "left";
+        loseOutput.style.unicodeBidi = "isolate";
+      } else {
+        loseOutput.removeAttribute("dir");
+        loseOutput.style.direction = "";
+        loseOutput.style.textAlign = "";
+        loseOutput.style.unicodeBidi = "";
+      }
+    }
     const title = `${copy.title} · ${gameName}`;
     if ($("win-title")) $("win-title").textContent = title;
     if ($("lose-title")) $("lose-title").textContent = title;

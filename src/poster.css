@@ -1482,6 +1482,14 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 #ov-win #win-output{font-family:var(--f-body,sans-serif)!important;white-space:pre-wrap;overflow-wrap:anywhere;text-align:start}
 #ov-win #win-output[dir="rtl"]{direction:rtl!important;unicode-bidi:plaintext!important;text-align:right!important}
 #ov-win #win-output[dir="ltr"]{direction:ltr!important;unicode-bidi:isolate!important;text-align:left!important}
+#ov-win #win-output[data-code="true"],#ov-lose #lose-output[data-code="true"],
+#ov-win #win-code-wrap,#ov-win #win-code,#ov-lose #lose-code{
+  direction:ltr!important;text-align:left!important;unicode-bidi:isolate!important;
+  font-family:"Vazir Code","VC Local",ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace!important;
+  font-size:clamp(12px,1vw,15px)!important;line-height:1.65!important;
+  white-space:pre-wrap!important;overflow-wrap:anywhere!important
+}
+#ov-win #win-code .n,#ov-lose #lose-code .n{direction:ltr!important;unicode-bidi:isolate!important}
 #ov-win .row,#ov-lose .row{position:relative;z-index:1;gap:9px}
 #ov-win .row .btn,#ov-lose .row .btn{min-height:44px;border-radius:10px}
 #ov-win .score-breakdown[hidden],#ov-lose .score-breakdown[hidden]{display:none!important}

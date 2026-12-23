@@ -835,7 +835,7 @@ p,.hint2,.bl{text-wrap:pretty}
       </dl>
       <p class="score-breakdown-note" data-score-part="note"></p>
     </section>
-    <div class="pre" id="win-code-wrap"><div class="pre" id="win-code"></div></div>
+    <div class="pre" id="win-code-wrap" dir="ltr"><div class="pre" id="win-code" dir="ltr"></div></div>
     <div class="outlabel" id="acc-output-label"><span data-game-icon="receipt" aria-hidden="true"></span>خروجی برنامه <span class="tagl">MATCHED</span></div>
     <div class="outbox" id="win-output"></div>
     <div class="row">
@@ -865,7 +865,7 @@ p,.hint2,.bl{text-wrap:pretty}
     <div class="row">
       <button class="btn ghost" id="btn-lose-show"><span data-game-icon="eye" aria-hidden="true"></span>نمایش کدِ صحیح</button>
     </div>
-    <div class="pre" id="lose-code" style="display:none; max-height:36vh"></div>
+    <div class="pre" id="lose-code" dir="ltr" style="display:none; max-height:36vh"></div>
     <div class="row">
       <button class="btn" id="btn-lose-next">بازی بعدی<span data-game-icon="play" aria-hidden="true"></span></button>
       <button class="btn ghost" id="btn-lose-same">دوباره بازی کن</button>
@@ -5852,6 +5852,14 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 #ov-win #win-output{font-family:var(--f-body,sans-serif)!important;white-space:pre-wrap;overflow-wrap:anywhere;text-align:start}
 #ov-win #win-output[dir="rtl"]{direction:rtl!important;unicode-bidi:plaintext!important;text-align:right!important}
 #ov-win #win-output[dir="ltr"]{direction:ltr!important;unicode-bidi:isolate!important;text-align:left!important}
+#ov-win #win-output[data-code="true"],#ov-lose #lose-output[data-code="true"],
+#ov-win #win-code-wrap,#ov-win #win-code,#ov-lose #lose-code{
+  direction:ltr!important;text-align:left!important;unicode-bidi:isolate!important;
+  font-family:"Vazir Code","VC Local",ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace!important;
+  font-size:clamp(12px,1vw,15px)!important;line-height:1.65!important;
+  white-space:pre-wrap!important;overflow-wrap:anywhere!important
+}
+#ov-win #win-code .n,#ov-lose #lose-code .n{direction:ltr!important;unicode-bidi:isolate!important}
 #ov-win .row,#ov-lose .row{position:relative;z-index:1;gap:9px}
 #ov-win .row .btn,#ov-lose .row .btn{min-height:44px;border-radius:10px}
 #ov-win .score-breakdown[hidden],#ov-lose .score-breakdown[hidden]{display:none!important}
@@ -15706,6 +15714,7 @@ html[data-ptg-appearance] body *::-webkit-scrollbar {
     const gameName = Q.game?.name || Q.game?.title || "بازی";
     const explanation = result.explanation || Q.game?.prompt || "پاسخ این دور ثبت شد.";
     const isWin = outcome === "win" && !!result.win;
+    const isCodeAnswer = Q.game?.mode === "sort";
     if ($("win-code-wrap")) $("win-code-wrap").style.display = "none";
     if ($("acc-output-label")) {
       $("acc-output-label").style.display = "";
@@ -15714,13 +15723,30 @@ html[data-ptg-appearance] body *::-webkit-scrollbar {
     const winOutput = $("win-output");
     if (winOutput) {
       winOutput.textContent = explanation;
+      winOutput.dataset.code = String(isCodeAnswer);
       const firstStrong = String(explanation).match(/[A-Za-z\u0590-\u08FF]/)?.[0] || "";
-      const direction = /[\u0590-\u08FF]/.test(firstStrong) ? "rtl" : "ltr";
+      const direction = isCodeAnswer ? "ltr" : /[\u0590-\u08FF]/.test(firstStrong) ? "rtl" : "ltr";
       winOutput.dir = direction;
       winOutput.style.direction = direction;
       winOutput.style.textAlign = direction === "rtl" ? "right" : "left";
+      winOutput.style.unicodeBidi = isCodeAnswer ? "isolate" : "";
     }
-    if ($("lose-output")) $("lose-output").textContent = explanation;
+    const loseOutput = $("lose-output");
+    if (loseOutput) {
+      loseOutput.textContent = explanation;
+      loseOutput.dataset.code = String(isCodeAnswer);
+      if (isCodeAnswer) {
+        loseOutput.dir = "ltr";
+        loseOutput.style.direction = "ltr";
+        loseOutput.style.textAlign = "left";
+        loseOutput.style.unicodeBidi = "isolate";
+      } else {
+        loseOutput.removeAttribute("dir");
+        loseOutput.style.direction = "";
+        loseOutput.style.textAlign = "";
+        loseOutput.style.unicodeBidi = "";
+      }
+    }
     const title = `${copy.title} · ${gameName}`;
     if ($("win-title")) $("win-title").textContent = title;
     if ($("lose-title")) $("lose-title").textContent = title;

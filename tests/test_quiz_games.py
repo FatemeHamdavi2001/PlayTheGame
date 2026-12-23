@@ -72,6 +72,123 @@ def correct_response(mode, answer):
 
 
 class QuizBuilderTest(unittest.TestCase):
+    @staticmethod
+    def _sort_private(code, language="py"):
+        lines = [line for line in code.splitlines() if line.strip()]
+        return {
+            "order": [f"line-{index}" for index in range(len(lines))],
+            "units": len(lines), "explanation": code, "language": language,
+        }
+
+    def test_sort_accepts_reordered_independent_declarations(self):
+        private = self._sort_private("""left = 1
+right = 2
+print(left + right)""")
+        result = quiz_games.grade("sort", private, {"order": ["line-1", "line-0", "line-2"]})
+        self.assertTrue(result["full"])
+        self.assertFalse(result["mistake"])
+        self.assertEqual(result["correct_units"], 3)
+
+    def test_sort_rejects_reordered_dependent_declarations(self):
+        private = self._sort_private("""base = 1
+next_value = base + 1
+print(next_value)""")
+        result = quiz_games.grade("sort", private, {"order": ["line-1", "line-0", "line-2"]})
+        self.assertFalse(result["full"])
+        self.assertTrue(result["mistake"])
+        self.assertEqual(result["correct_units"], 0)
+
+    def test_sort_rejects_dependent_declarations_in_every_puzzle_language(self):
+        examples = {
+            "py": """left = 1
+right = left + 2
+print(left + right)""",
+            "js": """const left = 1;
+const right = left + 2;
+console.log(left + right);""",
+            "java": """int left = 1;
+int right = left + 2;
+System.out.println(left + right);""",
+            "cpp": """int left = 1;
+int right = left + 2;
+std::cout << left + right;""",
+        }
+        for language, code in examples.items():
+            with self.subTest(language=language):
+                private = self._sort_private(code, language)
+                reordered = quiz_games.grade("sort", private, {
+                    "order": ["line-1", "line-0", "line-2"],
+                })
+                self.assertFalse(reordered["full"], reordered)
+                original = quiz_games.grade("sort", private, {"order": private["order"]})
+                self.assertTrue(original["full"], original)
+
+    def test_sort_rejects_reordering_that_creates_use_before_definition(self):
+        private = self._sort_private("""value = 1
+print(value)
+other = 2""")
+        result = quiz_games.grade("sort", private, {"order": ["line-0", "line-2", "line-1"]})
+        self.assertFalse(result["full"])
+
+    def test_sort_rejects_reordering_control_flow_statements(self):
+        private = self._sort_private("""if True:
+    print('first')
+print('last')""")
+        result = quiz_games.grade("sort", private, {"order": ["line-1", "line-0", "line-2"]})
+        self.assertFalse(result["full"])
+
+    def test_sort_rejects_reordering_side_effectful_initializers(self):
+        private = self._sort_private("""first = open('first.txt')
+second = open('second.txt')
+print(first, second)""")
+        result = quiz_games.grade("sort", private, {"order": ["line-1", "line-0", "line-2"]})
+        self.assertFalse(result["full"])
+
+    def test_sort_rejects_changed_output_order(self):
+        private = self._sort_private("""print('first')
+print('second')""")
+        result = quiz_games.grade("sort", private, {"order": ["line-1", "line-0"]})
+        self.assertFalse(result["full"])
+
+    def test_sort_accepts_original_order_for_dependent_statements(self):
+        private = self._sort_private("""base = 1
+next_value = base + 1
+print(next_value)""")
+        result = quiz_games.grade("sort", private, {"order": private["order"]})
+        self.assertTrue(result["full"])
+        self.assertFalse(result["mistake"])
+        self.assertEqual(result["correct_units"], 3)
+
+    def test_source_reorder_relaxation_does_not_change_tree_traversal_order(self):
+        private = {"order": ["root", "left"], "units": 2,
+                   "explanation": "root → left"}
+        result = quiz_games.grade("tree", private, {"order": ["left", "root"]})
+        self.assertFalse(result["full"])
+
+    def test_sort_independent_declaration_check_covers_all_puzzle_languages(self):
+        examples = {
+            "py": """left = 1
+right = 2
+print(left + right)""",
+            "js": """const left = 1;
+const right = 2;
+console.log(left + right);""",
+            "java": """int left = 1;
+int right = 2;
+System.out.println(left + right);""",
+            "cpp": """int left = 1;
+int right = 2;
+std::cout << left + right;""",
+        }
+        for language, code in examples.items():
+            with self.subTest(language=language):
+                private = self._sort_private(code, language)
+                result = quiz_games.grade("sort", private, {
+                    "order": ["line-1", "line-0", "line-2"],
+                })
+                self.assertTrue(result["full"], result)
+                self.assertEqual(result["correct_units"], 3)
+
     def test_round_duration_never_exceeds_one_minute_even_with_progress_bonuses(self):
         self.assertEqual(antifraud.round_duration_seconds(30, 2, 5), 40)
         self.assertEqual(antifraud.round_duration_seconds(60, 6, 1), 60)

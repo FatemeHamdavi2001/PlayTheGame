@@ -804,8 +804,10 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("Q.serverFixed = Math.max(0, finalFixed);", finished)
         self.assertLess(finished.index("renderMode();"), finished.index("updateHud();"))
         self.assertIn("Q.root.inert = true;", finished)
-        self.assertIn('const direction = /[\\u0590-\\u08FF]/.test(firstStrong) ? "rtl" : "ltr";', QUIZ_CLIENT)
+        self.assertIn('const direction = isCodeAnswer ? "ltr" : /[\\u0590-\\u08FF]/.test(firstStrong) ? "rtl" : "ltr";', QUIZ_CLIENT)
+        self.assertIn('const isCodeAnswer = Q.game?.mode === "sort";', QUIZ_CLIENT)
         self.assertIn("winOutput.style.direction = direction;", QUIZ_CLIENT)
+        self.assertIn('loseOutput.dir = "ltr";', QUIZ_CLIENT)
         self.assertIn('#ov-win #win-output[dir="rtl"]{direction:rtl!important;unicode-bidi:plaintext!important;text-align:right!important}', POSTER_CSS)
         self.assertIn("function clearRoundDisplay()", QUIZ_CLIENT)
         self.assertIn("ROUND_STATE_KEYS.forEach((key) => { delete Q[key]; });", QUIZ_CLIENT)
@@ -813,6 +815,25 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("clearReturnedRoundDisplay();", ONLINE)
         self.assertIn("if (Number.isFinite(finalScore)) S.score = Math.max(0, finalScore);", ONLINE)
         self.assertIn("if (Number.isFinite(finalFixed)) S.fixed = Math.max(0, finalFixed);", ONLINE)
+
+    def test_sort_answer_code_is_explicitly_ltr_and_readable_in_result_dialogs(self):
+        self.assertIn('id="win-code-wrap" dir="ltr"', BASE_HTML)
+        self.assertIn('id="win-code" dir="ltr"', BASE_HTML)
+        self.assertIn('id="lose-code" dir="ltr"', BASE_HTML)
+        self.assertIn('winOutput.dataset.code = String(isCodeAnswer);', QUIZ_CLIENT)
+        self.assertIn('loseOutput.dataset.code = String(isCodeAnswer);', QUIZ_CLIENT)
+        for selector in (
+            '#ov-win #win-output[data-code="true"]',
+            '#ov-lose #lose-output[data-code="true"]',
+            "#ov-win #win-code-wrap",
+            "#ov-win #win-code",
+            "#ov-lose #lose-code",
+        ):
+            self.assertIn(selector, POSTER_CSS)
+        self.assertIn("direction:ltr!important;text-align:left!important;unicode-bidi:isolate!important", POSTER_CSS)
+        self.assertIn('font-family:"Vazir Code","VC Local",ui-monospace', POSTER_CSS)
+        self.assertIn("font-size:clamp(12px,1vw,15px)!important", POSTER_CSS)
+        self.assertIn("white-space:pre-wrap!important;overflow-wrap:anywhere!important", POSTER_CSS)
 
     def test_player_ready_screen_and_in_game_header_share_round_shield_applicability(self):
         for element in ("ready-time", "ready-shields"):
