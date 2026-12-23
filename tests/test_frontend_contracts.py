@@ -654,6 +654,19 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("امتیاز، رتبه یا جدول مسابقه جمع نمی‌شوند", ONLINE)
         self.assertIn("در جدول مسابقه ثبت نمی‌شود", QUIZ_CLIENT)
 
+    def test_multiple_choice_feedback_shows_practice_penalty_and_remaining_contest_shields(self):
+        submit = QUIZ_CLIENT[QUIZ_CLIENT.index("async function submitChoice(id)"):QUIZ_CLIENT.index("async function presentFinishedResult(")]
+        self.assertIn("result.mistake_penalty", submit)
+        self.assertIn("جریمهٔ تمرین: −${fa(practicePenalty)} امتیاز", submit)
+        self.assertIn("امتیاز فعلی: ${fa(Q.serverScore)}", submit)
+        self.assertIn("یک شیلد کم شد و ${fa(Q.shields)} شیلد باقی ماند", submit)
+        self.assertIn("شیلدی باقی نمانده است و این دور باخت می‌شود", submit)
+        self.assertIn("_FREE_PLAY_MULTIPLE_CHOICE_MODES", SERVER)
+        self.assertIn("_FREE_PLAY_CHOICE_PENALTY_PER_MISTAKE = 25", SERVER)
+        self.assertIn('"mistake_penalty": mistake_penalty', SERVER)
+        self.assertIn("penalty = min(_FREE_PLAY_CHOICE_MAX_WRONG_CHOICES * penalty_per_mistake", SERVER)
+        self.assertIn("else:\n        penalty = min(25 * level, mistake_count * 5)", SERVER)
+
     def test_public_site_settings_and_contest_board_use_fresh_server_data(self):
         self.assertIn('const site = await api("/api/site", null, "GET").catch(() => null);', ONLINE)
         self.assertIn("applySiteSettings(site);", ONLINE)

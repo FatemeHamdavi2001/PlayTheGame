@@ -776,19 +776,23 @@
     }
     const timedOut = Q.timeoutPending;
     const hasShield = Q.practice || (Q.shields > 0 && !Q.serverExhausted);
+    const rawPracticePenalty = Number(result.mistake_penalty);
+    const practicePenalty = Number.isFinite(rawPracticePenalty) && rawPracticePenalty > 0
+      ? rawPracticePenalty : 25 * Math.max(1, Number(Q.payload?.level || Q.game?.level) || 1);
     Q.choiceFeedback = { id, correct: false, hold: timedOut || !hasShield };
     Q.eliminated.add(id);
     if (hasShield && !timedOut) {
       if (!Q.practice) Q.shields--;
       status(Q.practice
-        ? "این گزینه نادرست بود و قرمز شد؛ در بازی آزاد گزینهٔ دیگری را امتحان کن."
-        : "این گزینه نادرست بود و قرمز شد؛ یک شیلد کم شد. گزینهٔ دیگری را امتحان کن.");
-      await persistUiState();
+        ? `این گزینه نادرست بود و قرمز شد؛ جریمهٔ تمرین: −${fa(practicePenalty)} امتیاز. امتیاز فعلی: ${fa(Q.serverScore)}. گزینهٔ دیگری را امتحان کن.`
+        : `این گزینه نادرست بود و قرمز شد؛ یک شیلد کم شد و ${fa(Q.shields)} شیلد باقی ماند. گزینهٔ دیگری را امتحان کن.`);
       renderMode(); updateHud();
+      await persistUiState();
       return;
     }
     Q.running = false; clearInterval(Q.timer);
-    status(timedOut ? "زمان این دور تمام شد؛ گزینهٔ نادرست با رنگ قرمز مشخص شد." : "گزینهٔ نادرست با رنگ قرمز مشخص شد.");
+    status(timedOut ? "زمان این دور تمام شد؛ گزینهٔ نادرست با رنگ قرمز مشخص شد."
+      : "این گزینه نادرست بود و قرمز شد؛ شیلدی باقی نمانده است و این دور باخت می‌شود.");
     renderMode(); updateHud();
     await new Promise((resolve) => setTimeout(resolve, 420));
     await finishRound(response, true, timedOut ? "time" : "mistake");

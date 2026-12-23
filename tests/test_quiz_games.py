@@ -758,6 +758,65 @@ class QuizApiTest(unittest.TestCase):
                                          for table in ("scores", "rounds"))
         self.assertEqual(contest_counts_after, contest_counts_before)
 
+    def test_multiple_choice_practice_penalty_scales_and_limits_guessing_rewards(self):
+        database = Path(self.data.name) / "ptg.sqlite3"
+        for level in (1, 3):
+            with self.subTest(level=level):
+                practice = self.api("free-play/start", {
+                    "mode": "practice_calc", "lang": "math", "level": level,
+                }, self.player)
+                started = self.api("free-play/round-start", {
+                    "practice_token": practice["practice_token"],
+                }, self.player)
+                token_hash = hashlib.sha256(practice["practice_token"].encode()).hexdigest()
+                with sqlite3.connect(database) as con:
+                    private = json.loads(con.execute(
+                        "SELECT answer_json FROM practice_sessions WHERE token_hash=?", (token_hash,),
+                    ).fetchone()[0])
+                correct_choice = private["choice"]
+                wrong_choices = [item["id"] for item in started["game"]["data"]["choices"]
+                                 if item["id"] != correct_choice]
+                self.assertEqual(len(wrong_choices), 3)
+                for count, wrong_choice in enumerate(wrong_choices, 1):
+                    wrong = self.api("free-play/progress", {
+                        "practice_token": practice["practice_token"],
+                        "response": {"choice": wrong_choice},
+                    }, self.player)
+                    self.assertFalse(wrong["full"])
+                    self.assertEqual(wrong["mistakes"], count)
+                    self.assertEqual(wrong["mistake_penalty"], 25 * level)
+                completed = self.api("free-play/progress", {
+                    "practice_token": practice["practice_token"],
+                    "response": {"choice": correct_choice},
+                }, self.player)
+                self.assertTrue(completed["full"])
+                self.assertEqual(completed["score_preview"], 50 * level)
+                result = self.api("free-play/finish", {
+                    "practice_token": practice["practice_token"],
+                    "response": {"choice": correct_choice},
+                }, self.player)
+                self.assertTrue(result["win"])
+                self.assertEqual(result["score"], 50 * level)
+
+        # The larger penalty is scoped to multiple-choice guessing; the existing
+        # small practice penalty for a non-choice game remains unchanged.
+        sort = self.api("free-play/start", {"mode": "sort", "lang": "js", "level": 1}, self.player)
+        self.api("free-play/round-start", {"practice_token": sort["practice_token"]}, self.player)
+        token_hash = hashlib.sha256(sort["practice_token"].encode()).hexdigest()
+        with sqlite3.connect(database) as con:
+            private = json.loads(con.execute(
+                "SELECT answer_json FROM practice_sessions WHERE token_hash=?", (token_hash,),
+            ).fetchone()[0])
+        wrong = self.api("free-play/progress", {
+            "practice_token": sort["practice_token"], "response": {"order": list(reversed(private["order"]))},
+        }, self.player)
+        self.assertEqual(wrong["mistake_penalty"], 5)
+        done = self.api("free-play/progress", {
+            "practice_token": sort["practice_token"], "response": {"order": private["order"]},
+        }, self.player)
+        self.assertTrue(done["full"])
+        self.assertEqual(done["score_preview"], 120)
+
     def test_profile_rank_matches_current_contest_leaderboard(self):
         self.set_stage("sort", 97)
         other_accounts = []
@@ -1054,6 +1113,7 @@ class QuizApiTest(unittest.TestCase):
             "round_token": game["round_token"], "response": {"choice": wrong_ids[0]}, "mistake": False,
         }, self.player)
         self.assertEqual(first["mistakes"], 1)
+        self.assertEqual(first["shields_left"], 0)
         self.assertFalse(first["exhausted"])
 
         second = self.api("round-progress", {

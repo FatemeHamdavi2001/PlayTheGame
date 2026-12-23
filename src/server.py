@@ -113,14 +113,30 @@ def _grade_free_play_game(mode: str, private: dict, response):
     return quiz_games.grade(mode, private, response)
 
 
-def _free_play_points(fixed: int, total: int, level: int, win: bool, mistakes: int) -> int:
+_FREE_PLAY_MULTIPLE_CHOICE_MODES = frozenset({"predict", "flash", "math", "trivia"} | set(practice_games.GAMES))
+_FREE_PLAY_CHOICE_PENALTY_PER_MISTAKE = 25
+_FREE_PLAY_CHOICE_MAX_WRONG_CHOICES = 3
+
+
+def _free_play_mistake_penalty(mode: str, level: int) -> int:
+    level = max(1, min(3, int(level)))
+    return _FREE_PLAY_CHOICE_PENALTY_PER_MISTAKE * level if mode in _FREE_PLAY_MULTIPLE_CHOICE_MODES else 5
+
+
+def _free_play_points(fixed: int, total: int, level: int, win: bool, mistakes: int, mode: str = "") -> int:
     """A server-calculated practice score, isolated from contest points."""
     total = max(1, int(total))
     fixed = max(0, min(total, int(fixed)))
     level = max(1, min(3, int(level)))
     base = (100 * level * fixed + total // 2) // total
     completion = 25 * level if win else 0
-    penalty = min(25 * level, max(0, int(mistakes)) * 5)
+    mistake_count = max(0, int(mistakes))
+    if mode in _FREE_PLAY_MULTIPLE_CHOICE_MODES:
+        penalty_per_mistake = _FREE_PLAY_CHOICE_PENALTY_PER_MISTAKE * level
+        penalty = min(_FREE_PLAY_CHOICE_MAX_WRONG_CHOICES * penalty_per_mistake,
+                      mistake_count * penalty_per_mistake)
+    else:
+        penalty = min(25 * level, mistake_count * 5)
     return max(0, base + completion - penalty)
 
 
@@ -1036,6 +1052,7 @@ class H(BaseHTTPRequestHandler):
         mistakes = max(0, int(session.get("mistakes") or 0))
         score_preview = _free_play_points(
             fixed, total, int(session.get("level") or 1), bool(session.get("full")), mistakes,
+            str(session.get("mode") or ""),
         )
         return {
             "ok": True, "active": True, "practice": True, "practice_token": practice_token,
@@ -1186,13 +1203,18 @@ class H(BaseHTTPRequestHandler):
             total = max(1, int(result.get("total_units") or session.get("units") or 1))
             score_preview = _free_play_points(
                 fixed, total, int(updated.get("level") or 1), bool(updated.get("full")), mistakes,
+                str(updated.get("mode") or session.get("mode") or ""),
             )
+            mistake_penalty = (_free_play_mistake_penalty(
+                str(updated.get("mode") or session.get("mode") or ""), int(updated.get("level") or 1),
+            ) if result.get("mistake") else 0)
             return self._json({
                 "ok": True, "correct_units": fixed, "response_units": current,
                 "total_units": total, "full": bool(result.get("full")), "remaining": 0,
                 "bonus_added": 0, "bonus_awarded": 0,
                 "mistakes": mistakes, "shields_left": 0,
                 "exhausted": False, "score_preview": score_preview,
+                "mistake_penalty": mistake_penalty,
             })
 
     def free_play_abandon(self):
@@ -1261,6 +1283,7 @@ class H(BaseHTTPRequestHandler):
                 outcome = "partial"
             score = _free_play_points(
                 fixed, total, int(session.get("level") or 1), win, int(session.get("mistakes") or 0),
+                str(session.get("mode") or ""),
             )
             saved = state.complete_practice_session(
                 practice_token, int(player["id"]), score=score, win=win, outcome=outcome,
