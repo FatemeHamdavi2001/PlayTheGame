@@ -1211,6 +1211,7 @@
   async function chooseGraphNode(id) {
     if (Q.busy || !Q.running) return;
     const path = Q.graph.path;
+    const previousPath = path.slice();
     path.push(id);
     const response = { path: path.slice() };
     const result = await report(response);
@@ -1222,7 +1223,7 @@
     if (!Q.running) return;
     if (result.full) return finishRound(response, false, "win");
     if (result.response_units < path.length - 1 || id === String(Q.data.goal)) {
-      return wrongAction(response, () => { Q.graph.path = [String(Q.data.start)]; }, "مسیر بهینه نیست.");
+      return wrongAction(response, () => { Q.graph.path = previousPath; }, "گرهٔ انتخاب‌شده در کوتاه‌ترین مسیر نیست؛ مسیر درست تا اینجا حفظ شد.");
     }
     renderMode();
     status(`مسیر · ${fa(path.length - 1)} یال`);
@@ -1308,7 +1309,6 @@
   }
 
   /* ---------- بازی ۶: شبیه‌سازی پشته ---------- */
-  function resetStack() { Q.stack = { opAt: 0, values: [], output: [] }; }
   function renderStack() {
     Q.stack ||= { opAt: 0, values: [], output: [] };
     const ops = Q.data.operations || [];
@@ -1359,13 +1359,12 @@
     if (!Q.running) return;
     if (result.full) return finishRound(response, false, "win");
     if (result.response_units < Q.stack.output.length) {
-      return wrongAction(response, resetStack, "خروجی POP نادرست بود.");
+      return wrongAction(response, () => { Q.stack = previous; }, "عدد انتخاب‌شده خروجی POP نبود؛ عملیات درست قبلی حفظ شد.");
     }
     renderMode();
   }
 
   /* ---------- بازی ۷: جایگزینی صفحه‌ها ---------- */
-  function resetPaging() { Q.page = { at: 0, frames: [], fifo: [], victims: [] }; }
   function renderPaging() {
     Q.page ||= { at: 0, frames: [], fifo: [], victims: [] };
     const data = Q.data;
@@ -1418,6 +1417,7 @@
   }
   async function choosePageVictim(victim) {
     if (Q.busy || !Q.running) return;
+    const previous = { at: Q.page.at, frames: Q.page.frames.slice(), fifo: Q.page.fifo.slice(), victims: Q.page.victims.slice() };
     Q.page.victims.push(String(victim));
     const response = { victims: Q.page.victims.slice() };
     const result = await report(response);
@@ -1428,7 +1428,7 @@
     }
     if (!Q.running) return;
     if (result.response_units < Q.page.victims.length) {
-      return wrongAction(response, resetPaging, "صفحهٔ قربانی انتخاب‌شده درست نبود.");
+      return wrongAction(response, () => { Q.page = previous; }, "صفحهٔ انتخاب‌شده قربانی درست نبود؛ قاب‌ها و انتخاب‌های درست قبلی حفظ شدند.");
     }
     const page = Q.data.references[Q.page.at];
     Q.page.frames.splice(Q.page.frames.indexOf(victim), 1);
@@ -1698,14 +1698,7 @@
     const result = await report(response);
     if (!result || !Q.running) return;
     if (result.full) return finishRound(response, false, "win");
-    if (Q.timeoutPending) return;
-    if (Q.shields > 0 && !Q.serverExhausted) {
-      Q.shields--;
-      status("پاسخ کامل نبود؛ یک شیلد مصرف شد. انتخاب‌ها را بازبینی کن.");
-      updateHud();
-      return;
-    }
-    finishRound(response, true, "mistake");
+    return wrongAction(response, null, "پاسخ نادرست بود؛ گره‌های با درجهٔ فرد یا امکان وجود مسیر اویلری درست تشخیص داده نشده است.");
   }
 
   /* ---------- بازی ۱۳: زمان‌بندی وزن‌دار ---------- */

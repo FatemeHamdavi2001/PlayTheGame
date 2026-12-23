@@ -729,6 +729,33 @@ class FrontendContractTest(unittest.TestCase):
         self.assertLess(handler.index("const pendingCheck = report(response);"), handler.index("renderMode();"))
         self.assertLess(handler.index("renderMode();"), handler.index("const result = await pendingCheck;"))
 
+    def test_wrong_simulation_answers_keep_verified_state_and_practice_can_retry(self):
+        graph = QUIZ_CLIENT[QUIZ_CLIENT.index("async function chooseGraphNode(id)"):QUIZ_CLIENT.index("/* ---------- بازی ۵: پیمایش درخت ---------- */")]
+        self.assertIn("const previousPath = path.slice();", graph)
+        self.assertIn("Q.graph.path = previousPath;", graph)
+        self.assertIn("مسیر درست تا اینجا حفظ شد", graph)
+
+        stack = QUIZ_CLIENT[QUIZ_CLIENT.index("async function chooseStackValue(value)"):QUIZ_CLIENT.index("/* ---------- بازی ۷: جایگزینی صفحه‌ها ---------- */")]
+        self.assertIn("const previous = { opAt: Q.stack.opAt, values: Q.stack.values.slice(), output: Q.stack.output.slice() };", stack)
+        self.assertIn("Q.stack = previous;", stack)
+        self.assertIn("عملیات درست قبلی حفظ شد", stack)
+
+        paging = QUIZ_CLIENT[QUIZ_CLIENT.index("async function choosePageVictim(victim)"):QUIZ_CLIENT.index("async function continuePaging(")]
+        self.assertIn("const previous = { at: Q.page.at, frames: Q.page.frames.slice(), fifo: Q.page.fifo.slice(), victims: Q.page.victims.slice() };", paging)
+        self.assertIn("Q.page = previous;", paging)
+        self.assertIn("انتخاب‌های درست قبلی حفظ شدند", paging)
+
+        konigsberg = QUIZ_CLIENT[QUIZ_CLIENT.index("async function submitKonigsberg()"):QUIZ_CLIENT.index("/* ---------- بازی ۱۳: زمان‌بندی وزن‌دار ---------- */")]
+        self.assertIn("return wrongAction(response, null,", konigsberg)
+        self.assertNotIn('finishRound(response, true, "mistake")', konigsberg)
+        self.assertIn("گره‌های با درجهٔ فرد یا امکان وجود مسیر اویلری درست تشخیص داده نشده است", konigsberg)
+
+        wrong_action = QUIZ_CLIENT[QUIZ_CLIENT.index("async function wrongAction(response"):QUIZ_CLIENT.index("async function submitChoice(")]
+        practice = wrong_action[wrong_action.index("if (Q.practice) {"):wrong_action.index("if (Q.serverExhausted")]
+        self.assertIn("await persistUiState();", practice)
+        self.assertIn("renderMode(); updateHud();", practice)
+        self.assertNotIn("finishRound(", practice)
+
     def test_entry_and_admin_assets_have_cache_protection(self):
         self.assertIn("_ADMIN_CSS_URL = \"/admin.css?v=\" + hashlib.sha256", ADMIN_API)
         self.assertIn("_ADMIN_JS_URL = \"/admin.js?v=\" + hashlib.sha256", ADMIN_API)
