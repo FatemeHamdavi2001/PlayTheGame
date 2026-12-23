@@ -1922,7 +1922,43 @@
     return page;
   }
 
+  function clearReturnedRoundDisplay() {
+    if (window.PTGQuizClient?.clearRoundDisplay) {
+      window.PTGQuizClient.clearRoundDisplay();
+      return;
+    }
+    ["board", "alt-stage", "alt-hud", "graph-stage", "predict-code", "predict-choices", "win-code", "lose-code"]
+      .forEach((id) => document.getElementById(id)?.replaceChildren());
+    ["alt-hint", "g-hint", "out-strip-txt", "win-title", "win-sub", "win-output", "lose-title", "lose-sub", "lose-output"]
+      .forEach((id) => { const element = document.getElementById(id); if (element) element.textContent = ""; });
+    ["flash-bar", "out-strip", "board", "alt-stage-wrap", "graph-stage-wrap", "predict-stage"]
+      .forEach((id) => { const element = document.getElementById(id); if (element) {
+        element.hidden = true; element.style.setProperty("display", "none", "important");
+      } });
+    ["win-code-wrap", "lose-code", "btn-lose-show", "btn-lose-same", "acc-output-label"]
+      .forEach((id) => { const element = document.getElementById(id); if (element) element.style.display = "none"; });
+    ["ov-ready", "ov-win", "ov-lose", "ov-output"].forEach((id) => ov(id, false));
+    ["ov-win", "ov-lose"].forEach((id) => {
+      const element = document.getElementById(id);
+      if (element) { delete element.dataset.outcome; element.querySelector(".result-sheet")?.removeAttribute("data-outcome"); }
+    });
+    const defaults = { "hud-progress-lbl": "خط‌های درست", "hud-progress": "0/0", "hud-score": "0",
+      "hud-mult": "×1", "hud-lang": "—", "hud-level": "—", "hud-clock": "00:00" };
+    Object.entries(defaults).forEach(([id, value]) => { const element = document.getElementById(id); if (element) element.textContent = value; });
+    ["g-budget", "g-left", "g-hops", "g-record"].forEach((id) => {
+      const element = document.getElementById(id); if (element) element.textContent = "0";
+    });
+    const minHops = document.getElementById("g-minhops"); if (minHops) minHops.textContent = "6";
+    const flashCount = document.getElementById("flash-n"); if (flashCount) flashCount.textContent = "۸";
+    const flashFill = document.getElementById("flash-fill"); if (flashFill) flashFill.style.width = "0%";
+    const hudFill = document.getElementById("hud-fill");
+    if (hudFill) { hudFill.textContent = "کدِ درست را می‌بینی — فقط بگو خروجی چیست (کلید ۱ تا ۴)"; hudFill.style.display = "none"; }
+    const bar = document.getElementById("hud-bar"); if (bar) bar.style.width = "0%";
+    const progress = document.querySelector(".prog"); if (progress) progress.style.display = "none";
+  }
+
   function home() {
+    clearReturnedRoundDisplay();
     window.PTGClearProfileThemeSync?.();
     document.querySelector(".member-page")?.remove();
     const setup = document.getElementById("scr-setup");
@@ -2655,6 +2691,11 @@
         return;
       }
       ON.roundToken = "";
+      const finalFixed = Number(res.correct_lines);
+      const finalScore = Number(res.score);
+      if (Number.isFinite(finalFixed)) S.fixed = Math.max(0, finalFixed);
+      if (Number.isFinite(finalScore)) S.score = Math.max(0, finalScore);
+      updateHud();
       const progress = await syncStageState();
       showSavedResultActions(progress);
       if (S.mode === "predict") {
@@ -2750,6 +2791,7 @@
     const engineShow = window.show;
     window.show = (id) => {
       if (id === "scr-board") {
+        clearReturnedRoundDisplay();
         engineShow("scr-setup");
         return refreshBoard();
       }

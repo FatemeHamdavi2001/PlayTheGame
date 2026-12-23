@@ -14,6 +14,8 @@
     serverFixed: 0, serverScore: 0, responseUnits: 0, mistakes: 0, shields: 0, serverExhausted: false,
     eliminated: new Set(), choiceFeedback: null, answerText: "", currentResponse: null,
   };
+  const ROUND_STATE_KEYS = ["sortOrder", "sortSelected", "graph", "treeOrder", "stack", "page", "huffman", "dfa",
+    "values", "selectedBar", "knapsack", "konigsberg", "schedule"];
 
   const ROUND_TASKS = {
     sort: { task: "مرتب‌سازی خط‌های برنامه", win: "کد درست را مثل یک مهندس کنار هم چیدی." },
@@ -88,7 +90,10 @@
   function button(text, cls, action) {
     const element = make("button", cls || "q-button", text);
     element.type = "button";
-    if (action) element.addEventListener("click", action);
+    if (action) element.addEventListener("click", (event) => {
+      if (Q.finalized) return;
+      action(event);
+    });
     return element;
   }
   function panel(title = "") {
@@ -104,18 +109,88 @@
     return window.PTGDialog?.confirm ? window.PTGDialog.confirm(message, options) : Promise.resolve(false);
   }
 
+  function clearResultPresentation() {
+    ["ov-ready", "ov-win", "ov-lose", "ov-output"].forEach((id) => window.ov?.(id, false));
+    ["win-title", "win-sub", "win-output", "win-code", "lose-title", "lose-sub", "lose-output"]
+      .forEach((id) => setText(id, ""));
+    const winOutput = $("win-output");
+    if (winOutput) {
+      winOutput.removeAttribute("dir");
+      winOutput.style.removeProperty("direction");
+      winOutput.style.removeProperty("text-align");
+    }
+    ["win-code-wrap", "lose-code", "btn-lose-show", "btn-lose-same", "acc-output-label"]
+      .forEach((id) => { if ($(id)) $(id).style.display = "none"; });
+    ["result-emblem-win", "result-emblem-lose"].forEach((id) => $(id)?.replaceChildren());
+    ["ov-win", "ov-lose"].forEach((id) => {
+      const overlay = $(id);
+      if (!overlay) return;
+      delete overlay.dataset.outcome;
+      overlay.querySelector(".result-sheet")?.removeAttribute("data-outcome");
+    });
+  }
+
+  function clearLegacyRoundSurface() {
+    ["flash-bar", "out-strip", "board", "alt-stage-wrap", "graph-stage-wrap", "predict-stage"]
+      .forEach((id) => {
+        const element = $(id);
+        if (element) {
+          element.hidden = true;
+          element.style.setProperty("display", "none", "important");
+        }
+      });
+    ["board", "alt-stage", "alt-hud", "graph-stage", "predict-code", "predict-choices", "win-code"]
+      .forEach((id) => $(id)?.replaceChildren());
+    ["alt-hint", "g-hint", "out-strip-txt", "win-code", "lose-code"]
+      .forEach((id) => setText(id, ""));
+    const altHint = $("alt-hint");
+    if (altHint) { altHint.classList.remove("sortlive-guide"); altHint.removeAttribute("role"); altHint.removeAttribute("aria-live"); }
+    ["g-budget", "g-left", "g-hops", "g-record"].forEach((id) => setText(id, "0"));
+    setText("g-minhops", "6");
+    setText("flash-n", "۸");
+    if ($("flash-fill")) $("flash-fill").style.width = "0%";
+    setText("hud-progress-lbl", "خط‌های درست");
+    setText("hud-progress", "0/0");
+    setText("hud-score", "0");
+    setText("hud-mult", "×1");
+    setText("hud-lang", "—");
+    setText("hud-level", "—");
+    setText("hud-clock", "00:00");
+    if ($("hud-bar")) $("hud-bar").style.width = "0%";
+    if ($("hud-fill")) {
+      $("hud-fill").textContent = "کدِ درست را می‌بینی — فقط بگو خروجی چیست (کلید ۱ تا ۴)";
+      $("hud-fill").style.display = "none";
+    }
+    const legacyProgress = document.querySelector(".prog");
+    if (legacyProgress) legacyProgress.style.display = "none";
+    document.querySelector("#scr-game .boardwrap")?.classList.remove("q-sort-active");
+  }
+
+  function clearRoundSurfaces() {
+    if (Q.root) Q.root.remove();
+    Q.root = null;
+    Q.stage = null;
+    clearLegacyRoundSurface();
+    clearResultPresentation();
+  }
+
+  function clearRoundDisplay() {
+    clearInterval(Q.timer); clearTimeout(Q.previewTimer);
+    Q.payload = null; Q.game = null; Q.data = null;
+    Q.running = false; Q.busy = false; Q.finishing = false; Q.timeoutPending = false;
+    Q.practice = false; Q.practiceToken = ""; Q.recovered = false; Q.finalized = false;
+    Q.remaining = 0; Q.lastTick = 0; Q.timer = 0; Q.previewTimer = 0;
+    Q.serverFixed = 0; Q.serverScore = 0; Q.responseUnits = 0; Q.mistakes = 0; Q.serverExhausted = false;
+    Q.eliminated = new Set(); Q.choiceFeedback = null; Q.answerText = ""; Q.currentResponse = null;
+    Q.flashDone = false;
+    ROUND_STATE_KEYS.forEach((key) => { delete Q[key]; });
+    clearRoundSurfaces();
+  }
+
   function prepareShell() {
     const wrap = document.querySelector("#scr-game .boardwrap");
     if (!wrap) return null;
-    ["flash-bar", "out-strip", "board", "alt-stage-wrap", "graph-stage-wrap", "predict-stage"].forEach((id) => {
-      const element = $(id);
-      if (element) {
-        element.hidden = true;
-        element.style.setProperty("display", "none", "important");
-      }
-    });
-    const old = $("ptg-quiz");
-    if (old) old.remove();
+    clearRoundSurfaces();
     const root = make("main");
     root.id = "ptg-quiz";
     root.setAttribute("aria-live", "polite");
@@ -287,8 +362,7 @@
     Q.game = payload.game;
     if (!Q.game || !Q.game.mode) throw new Error("اطلاعات دور از سرور کامل نیست");
     Q.data = null; // question/answer data is released only by the server's start endpoint
-    ["sortOrder", "sortSelected", "graph", "treeOrder", "stack", "page", "huffman", "dfa", "values",
-     "selectedBar", "knapsack", "konigsberg", "schedule"].forEach((key) => { delete Q[key]; });
+    ROUND_STATE_KEYS.forEach((key) => { delete Q[key]; });
     Q.flashDone = false;
     Q.running = false; Q.finishing = false; Q.timeoutPending = false;
     Q.remaining = Q.practice ? 0 : Math.max(0, Math.min(MAX_ROUND_SECONDS, Number(payload.progress?.remaining ?? payload.seconds ?? 30)));
@@ -734,6 +808,12 @@
     Q.timeoutPending = false;
     if (Q.practice) Q.practiceToken = "";
     else window.PTG_ON.roundToken = "";
+    if (Q.root && Q.game && Q.data) {
+      status("");
+      error("");
+      renderMode();
+      Q.root.inert = true;
+    }
     updateHud();
     const progress = Q.practice ? null : await window.PTGSyncStageState?.().catch?.(() => null);
     const nextLabel = Q.practice ? "بازگشت به خانه" : (progress?.next_mode
@@ -757,7 +837,15 @@
       $("acc-output-label").style.display = "";
       $("acc-output-label").textContent = isWin ? "راه‌حل و پاسخ تو" : "راه‌حل پیشنهادی";
     }
-    if ($("win-output")) $("win-output").textContent = explanation;
+    const winOutput = $("win-output");
+    if (winOutput) {
+      winOutput.textContent = explanation;
+      const firstStrong = String(explanation).match(/[A-Za-z\u0590-\u08FF]/)?.[0] || "";
+      const direction = /[\u0590-\u08FF]/.test(firstStrong) ? "rtl" : "ltr";
+      winOutput.dir = direction;
+      winOutput.style.direction = direction;
+      winOutput.style.textAlign = direction === "rtl" ? "right" : "left";
+    }
     if ($("lose-output")) $("lose-output").textContent = explanation;
     const title = `${copy.title} · ${gameName}`;
     if ($("win-title")) $("win-title").textContent = title;
@@ -1751,7 +1839,7 @@
 
   window.PTGQuizClient = {
     attach, newRound, resumeRound, startPractice, resumePractice,
-    resumeFinishedResult, showPendingFinishRecovery,
+    resumeFinishedResult, showPendingFinishRecovery, clearRoundDisplay,
     isPracticeActive: () => Q.practice,
   };
   window.newRound = newRound;

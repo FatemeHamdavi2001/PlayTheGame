@@ -758,6 +758,22 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('"lang": v["lang"], "level": v["level"], "time": v["time"]', ADMIN_API)
         self.assertIn('"shields": v["shields"], "bonus": v["bonus"]', ADMIN_API)
 
+    def test_finished_games_render_final_board_and_lobby_clears_stale_round_ui(self):
+        finished = QUIZ_CLIENT[QUIZ_CLIENT.index("async function presentFinishedResult("):QUIZ_CLIENT.index("async function resumeFinishedResult(")]
+        self.assertIn("Q.serverScore = Math.max(0, finalScore);", finished)
+        self.assertIn("Q.serverFixed = Math.max(0, finalFixed);", finished)
+        self.assertLess(finished.index("renderMode();"), finished.index("updateHud();"))
+        self.assertIn("Q.root.inert = true;", finished)
+        self.assertIn('const direction = /[\\u0590-\\u08FF]/.test(firstStrong) ? "rtl" : "ltr";', QUIZ_CLIENT)
+        self.assertIn("winOutput.style.direction = direction;", QUIZ_CLIENT)
+        self.assertIn('#ov-win #win-output[dir="rtl"]{direction:rtl!important;unicode-bidi:plaintext!important;text-align:right!important}', POSTER_CSS)
+        self.assertIn("function clearRoundDisplay()", QUIZ_CLIENT)
+        self.assertIn("ROUND_STATE_KEYS.forEach((key) => { delete Q[key]; });", QUIZ_CLIENT)
+        self.assertIn("clearRoundSurfaces();", QUIZ_CLIENT)
+        self.assertIn("clearReturnedRoundDisplay();", ONLINE)
+        self.assertIn("if (Number.isFinite(finalScore)) S.score = Math.max(0, finalScore);", ONLINE)
+        self.assertIn("if (Number.isFinite(finalFixed)) S.fixed = Math.max(0, finalFixed);", ONLINE)
+
     def test_player_ready_screen_and_in_game_header_share_round_shield_applicability(self):
         for element in ("ready-time", "ready-shields"):
             self.assertIn(f'id="{element}"', BASE_HTML)
