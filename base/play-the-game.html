@@ -27,7 +27,7 @@
   body.auth-pending { overflow: hidden; background: var(--ptg-ui-bg, #fff8fc); }
   .ptg-boot-screen { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; background: var(--ptg-ui-bg, #fff8fc); color: var(--ptg-ui-ink, #3d2441); font-family: "Vazirmatn", system-ui, sans-serif; text-align: center; }
   .ptg-boot-card { display: grid; justify-items: center; gap: 12px; width: min(360px, 100%); padding: 30px 24px; border: 1px solid var(--ptg-ui-border, #ead8e8); border-radius: 24px; background: var(--ptg-ui-surface, #fff); box-shadow: var(--ptg-ui-shadow, 0 16px 40px rgba(76,40,91,.08)); }
-  .ptg-boot-robot { width: 112px; height: 112px; }
+  .ptg-boot-mascot { display: grid; place-items: center; width: 112px; height: 124px; }
   .ptg-boot-card strong { font-size: 1rem; line-height: 1.7; }
   .ptg-boot-card span { color: var(--ptg-ui-muted, #735b77); font-size: .86rem; line-height: 1.8; }
   @media (prefers-reduced-motion: reduce) { .ptg-boot-screen *, .ptg-boot-screen *::before, .ptg-boot-screen *::after { animation: none !important; transition: none !important; } }
@@ -807,6 +807,7 @@ p,.hint2,.bl{text-wrap:pretty}
   <div class="sheet result-sheet" data-outcome="win">
     <div class="center">
       <div class="result-emblem" id="result-emblem-win" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 4.5-2.5 4.5 2.5-1-9"/></svg></div>
+      <span id="result-mascot-win" class="result-mascot" data-ptg-mascot-slot data-ptg-mascot-class="ptg-robot-result-win" data-ptg-mascot-pose="celebrate" data-ptg-mascot-prop="trophy" data-ptg-mascot-section="results" aria-hidden="true"></span>
       <div class="big" style="color:var(--green)" id="win-title">مرتب شد!</div>
       <p id="win-sub">همهٔ <b id="win-count"></b> خط به ترتیب درست چیده شد. این کدِ کامل:</p>
     </div>
@@ -834,6 +835,7 @@ p,.hint2,.bl{text-wrap:pretty}
 <div class="overlay" id="ov-lose">
   <div class="sheet result-sheet center" data-outcome="partial">
     <div class="result-emblem" id="result-emblem-lose" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/></svg></div>
+    <span id="result-mascot-lose" class="result-mascot" data-ptg-mascot-slot data-ptg-mascot-class="ptg-robot-result-lose" data-ptg-mascot-pose="think" data-ptg-mascot-prop="bulb" data-ptg-mascot-section="results" aria-hidden="true"></span>
     <div class="big" style="color:var(--red)" id="lose-title">زمان تمام شد!</div>
     <p id="lose-sub">این دور تمام شد؛ پیشرفت تأییدشده‌ات ثبت می‌شود.</p>
     <section class="score-breakdown" id="lose-score-breakdown" aria-label="ریز امتیاز مسابقه" hidden>

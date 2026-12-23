@@ -810,8 +810,8 @@ html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .acts{align-items:ce
 html[data-ptg-theme] body.admin-page #ptg-admin-root :is(.admin-login-card #admin-login-status,.err){color:var(--ptg-ui-danger)!important}
 html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-login-card .admin-kicker,
 html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .admin-kicker{color:var(--ptg-ui-accent)!important}
-html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-mascot .ptg-robot-mark{
-  width:100%;height:100%;overflow:visible
+html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-mascot .ptg-admin-robot{
+  width:100%;height:100%;overflow:visible;max-width:none
 }
 html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .reward-player-picker,
 html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .reward-rank-help{

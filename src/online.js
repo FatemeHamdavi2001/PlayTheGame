@@ -52,7 +52,6 @@
     camera: '<path d="M4 7h3l1.5-2h7L17 7h3v13H4z"/><circle cx="12" cy="13" r="3.5"/>',
     eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>',
     eyeOff: '<path d="m3 3 18 18M10.6 6.2A10.9 10.9 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.1 3.7M6.2 6.2C3.5 7.8 2 12 2 12s3.5 6 10 6c1.2 0 2.3-.2 3.3-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
-    robot: '<rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M8.5 12h.01M15.5 12h.01M9 16h6"/><circle cx="12" cy="3" r="1"/>',
     rocket: '<path d="M12 21c-2-2-2-5-2-7l2-3 2 3c0 2 0 5-2 7ZM12 3c3 2 5 5 5 9l-3 3h-4l-3-3c0-4 2-7 5-9Z"/><path d="m7 12-3 2-1 4 5-2m9-4 3 2 1 4-5-2"/>',
     paw: '<circle cx="7" cy="7" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="17" cy="7" r="2"/><path d="M5 15c1.5-3 3.5-4 7-4s5.5 1 7 4c1.2 2.5-.5 5-3 5-1.2 0-2.5-.8-4-.8s-2.8.8-4 .8c-2.5 0-4.2-2.5-3-5Z"/>',
     bolt: '<path d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z"/>',
@@ -129,244 +128,116 @@
     label.append(select);
     return label;
   }
-  const robotSvg = (className = "") => `<svg class="ptg-robot-svg${className ? ` ${className}` : ""}" viewBox="0 0 180 190" aria-hidden="true" focusable="false">
-    <ellipse class="ptg-robot-ground" cx="90" cy="178" rx="48" ry="7"/>
-    <path class="ptg-robot-shell" d="M90 34V19"/><circle class="ptg-robot-trim" cx="90" cy="14" r="8"/>
-    <path class="ptg-robot-shell" d="M43 79 25 91v32l20-8m92-36 18 12v32l-20-8"/>
-    <rect class="ptg-robot-shell" x="29" y="46" width="122" height="112" rx="34"/>
-    <rect class="ptg-robot-screen" x="43" y="62" width="94" height="57" rx="20"/>
-    <circle class="ptg-robot-face" cx="69" cy="88" r="5"/><circle class="ptg-robot-face" cx="111" cy="88" r="5"/>
-    <circle class="ptg-robot-cheek" cx="55" cy="101" r="6"/><circle class="ptg-robot-cheek" cx="125" cy="101" r="6"/>
-    <path class="ptg-robot-smile" d="M76 103q14 12 28 0"/>
-    <rect class="ptg-robot-trim" x="74" y="130" width="32" height="12" rx="6"/>
-    <circle class="ptg-robot-spark" cx="84" cy="136" r="2"/><circle class="ptg-robot-spark" cx="96" cy="136" r="2"/>
-    <path class="ptg-robot-shell" d="M60 157v10m60-10v10"/><path class="ptg-robot-shell" d="M49 168h22m38 0h22"/>
-    <path class="ptg-robot-spark" d="m151 34 3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z"/>
-  </svg>`;
-  const authRobotSvg = () => `<svg class="ptg-robot-svg ptg-robot-access ptg-auth-robot" viewBox="0 0 180 190" aria-hidden="true" focusable="false" data-expression="neutral" data-password-active="false" data-blink="false" data-celebrating="false">
-    <ellipse class="ptg-auth-robot__shadow" cx="90" cy="174" rx="37" ry="4.5"/>
-    <path class="ptg-auth-robot__antenna" d="M90 36V24"/><circle class="ptg-auth-robot__antenna-tip" cx="90" cy="19" r="4"/>
-    <path class="ptg-auth-robot__ear" d="M43 72h-6v22h6m94-22h6v22h-6"/>
-    <rect class="ptg-auth-robot__shell" x="43" y="37" width="94" height="123" rx="35"/>
-    <path class="ptg-auth-robot__shell-glint" d="M63 45q27-12 54 0"/>
-    <rect class="ptg-auth-robot__visor" x="52" y="57" width="76" height="60" rx="21"/>
-    <path class="ptg-auth-robot__visor-glint" d="M66 64h48"/>
-    <g class="ptg-auth-robot__gaze">
-      <g class="ptg-auth-robot__eye ptg-auth-robot__eye-left"><ellipse cx="75" cy="81" rx="4.7" ry="5.7"/><circle class="ptg-auth-robot__eye-glint" cx="76.6" cy="79.2" r="1.35"/></g>
-      <g class="ptg-auth-robot__eye ptg-auth-robot__eye-right"><ellipse cx="105" cy="81" rx="4.7" ry="5.7"/><circle class="ptg-auth-robot__eye-glint" cx="106.6" cy="79.2" r="1.35"/></g>
-    </g>
-    <g class="ptg-auth-robot__lids"><path class="ptg-auth-robot__lid-left" d="M68 82q7 5 14 0"/><path class="ptg-auth-robot__lid-right" d="M98 82q7 5 14 0"/></g>
-    <circle class="ptg-auth-robot__cheek" cx="64" cy="98" r="4.3"/><circle class="ptg-auth-robot__cheek" cx="116" cy="98" r="4.3"/>
-    <path class="ptg-auth-robot__mouth ptg-auth-robot__mouth-neutral" d="M83 99q7 5 14 0"/>
-    <path class="ptg-auth-robot__mouth ptg-auth-robot__mouth-happy" d="M79 98q11 11 22 0"/>
-    <ellipse class="ptg-auth-robot__mouth ptg-auth-robot__mouth-surprised" cx="90" cy="99" rx="4.2" ry="5.8"/>
-    <rect class="ptg-auth-robot__chest" x="80" y="128" width="20" height="9" rx="4.5"/>
-    <circle class="ptg-auth-robot__chest-light" cx="86" cy="132.5" r="1.2"/><circle class="ptg-auth-robot__chest-light" cx="94" cy="132.5" r="1.2"/>
-    <path class="ptg-auth-robot__feet" d="M70 158v8m40-8v8m-47 1h19m28 0h19"/>
-  </svg>`;
+  const robotSvg = (className = "", options = {}) => window.PTGMascotSvg?.(className, options) || "";
+  const authRobotSvg = () => robotSvg("ptg-robot-access ptg-auth-robot", {
+    pose: "wave", prop: "none", section: "auth",
+  });
   function installAuthMascot(el) {
     const robot = el.querySelector(".ptg-auth-robot");
     if (!robot) return null;
     const passwordInputs = [...el.querySelectorAll("#in-pass, #su-pass")];
-    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-    let hoveredByMouse = false;
-    let pressedPointer = null;
-    let holdTimer = 0;
-    let gazeFrame = 0;
-    let pendingGaze = null;
-    let blinkTimer = 0;
-    let blinkReleaseTimer = 0;
+    const basePose = robot.dataset.poseBase || "wave";
     let focusResetTimer = 0;
     let celebrationTimer = 0;
-    let celebrationListener = null;
+    let thoughtTimer = 0;
     let cleaned = false;
 
-    const clearBlinkTimers = () => {
-      window.clearTimeout(blinkTimer);
-      window.clearTimeout(blinkReleaseTimer);
-      blinkTimer = 0;
-      blinkReleaseTimer = 0;
+    const isSignupField = target => target instanceof Element
+      && !!target.closest("#pane-signup")
+      && target.matches('input:not([type="password"]), select, textarea');
+    const restorePose = () => {
+      if (cleaned || robot.dataset.passwordActive === "true") return;
+      robot.dataset.thinking = "false";
+      robot.dataset.pose = basePose;
+      robot.dataset.expression = "neutral";
     };
-    const blinkBlocked = () => cleaned || !robot.isConnected || document.hidden
-      || robot.dataset.passwordActive === "true" || pressedPointer !== null || hoveredByMouse;
-    const scheduleBlink = (first = false) => {
-      window.clearTimeout(blinkTimer);
-      blinkTimer = 0;
-      if (reducedMotion || blinkBlocked()) return;
-      const delay = first ? 1500 + Math.random() * 900 : 4100 + Math.random() * 2200;
-      blinkTimer = window.setTimeout(() => {
-        blinkTimer = 0;
-        if (blinkBlocked()) { scheduleBlink(); return; }
-        robot.dataset.blink = "true";
-        blinkReleaseTimer = window.setTimeout(() => {
-          blinkReleaseTimer = 0;
-          robot.dataset.blink = "false";
-          scheduleBlink();
-        }, 220);
-      }, delay);
-    };
-    const setGaze = (clientX, clientY) => {
-      const rect = robot.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const limit = Math.min(2.2, rect.width * 0.018);
-      const x = Math.max(-1, Math.min(1, (clientX - rect.left - rect.width / 2) / (rect.width * 0.58))) * limit;
-      const y = Math.max(-1, Math.min(1, (clientY - rect.top - rect.height * 0.46) / (rect.height * 0.62))) * limit;
-      robot.style.setProperty("--ptg-auth-gaze-x", `${x.toFixed(2)}px`);
-      robot.style.setProperty("--ptg-auth-gaze-y", `${y.toFixed(2)}px`);
-    };
-    const resetGaze = () => {
-      robot.style.setProperty("--ptg-auth-gaze-x", "0px");
-      robot.style.setProperty("--ptg-auth-gaze-y", "0px");
-    };
-    const restoreExpression = () => {
-      if (pressedPointer !== null) return;
-      robot.dataset.expression = hoveredByMouse ? "happy" : "neutral";
-      scheduleBlink();
-    };
-    const onPointerMove = event => {
-      pendingGaze = { x: event.clientX, y: event.clientY };
-      if (gazeFrame) return;
-      gazeFrame = window.requestAnimationFrame(() => {
-        gazeFrame = 0;
-        const point = pendingGaze;
-        pendingGaze = null;
-        if (!cleaned && point) setGaze(point.x, point.y);
-      });
-    };
-    const onRootPointerLeave = () => {
-      pendingGaze = null;
-      if (gazeFrame) window.cancelAnimationFrame(gazeFrame);
-      gazeFrame = 0;
-      resetGaze();
-    };
-    const onRobotPointerEnter = event => {
-      if (event.pointerType !== "mouse") return;
-      hoveredByMouse = true;
-      window.clearTimeout(blinkTimer);
-      blinkTimer = 0;
-      if (pressedPointer === null) robot.dataset.expression = "happy";
-    };
-    const onRobotPointerLeave = event => {
-      if (event.pointerType !== "mouse") return;
-      hoveredByMouse = false;
-      if (pressedPointer === null) robot.dataset.expression = "neutral";
-      scheduleBlink();
-    };
-    const onPointerDown = event => {
-      if (event.isPrimary === false || (event.button !== undefined && event.button !== 0)) return;
-      if (Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) setGaze(event.clientX, event.clientY);
-      pressedPointer = event.pointerId;
-      robot.dataset.expression = "surprised";
-      window.clearTimeout(blinkTimer);
-      blinkTimer = 0;
-      window.clearTimeout(holdTimer);
-      holdTimer = window.setTimeout(() => {
-        if (pressedPointer === event.pointerId) robot.dataset.expression = "wink";
-      }, 470);
-      try { robot.setPointerCapture(event.pointerId); } catch {}
-    };
-    const onPointerUp = event => {
-      if (pressedPointer === null || event.pointerId !== pressedPointer) return;
-      pressedPointer = null;
-      window.clearTimeout(holdTimer);
-      holdTimer = 0;
-      if (event.pointerType === "touch") hoveredByMouse = false;
-      else if (event.pointerType === "mouse") hoveredByMouse = robot.matches(":hover");
-      restoreExpression();
+    const showThinking = () => {
+      if (cleaned || robot.dataset.passwordActive === "true") return;
+      window.clearTimeout(focusResetTimer);
+      window.clearTimeout(thoughtTimer);
+      focusResetTimer = 0;
+      thoughtTimer = 0;
+      robot.dataset.thinking = "true";
+      robot.dataset.pose = "think";
+      robot.dataset.expression = "thinking";
     };
     const onFocusIn = event => {
-      if (!passwordInputs.includes(event.target)) return;
-      window.clearTimeout(focusResetTimer);
-      focusResetTimer = 0;
-      robot.dataset.passwordActive = "true";
-      robot.dataset.blink = "false";
-      clearBlinkTimers();
+      if (passwordInputs.includes(event.target)) {
+        window.clearTimeout(focusResetTimer);
+        window.clearTimeout(thoughtTimer);
+        focusResetTimer = thoughtTimer = 0;
+        robot.dataset.thinking = "false";
+        robot.dataset.pose = basePose;
+        robot.dataset.expression = "neutral";
+        robot.dataset.passwordActive = "true";
+        robot.dataset.blink = "false";
+        return;
+      }
+      if (isSignupField(event.target)) showThinking();
+    };
+    const onSignupEdit = event => {
+      if (isSignupField(event.target)) showThinking();
     };
     const onFocusOut = event => {
-      if (!passwordInputs.includes(event.target)) return;
+      if (!passwordInputs.includes(event.target) && !isSignupField(event.target)) return;
       window.clearTimeout(focusResetTimer);
       focusResetTimer = window.setTimeout(() => {
         focusResetTimer = 0;
-        const stillInPassword = passwordInputs.includes(document.activeElement);
-        if (stillInPassword) return;
+        if (cleaned) return;
+        if (passwordInputs.includes(document.activeElement)) {
+          robot.dataset.passwordActive = "true";
+          return;
+        }
         robot.dataset.passwordActive = "false";
-        scheduleBlink();
+        if (isSignupField(document.activeElement)) showThinking();
+        else {
+          window.clearTimeout(thoughtTimer);
+          thoughtTimer = window.setTimeout(() => {
+            thoughtTimer = 0;
+            if (!isSignupField(document.activeElement) && !passwordInputs.includes(document.activeElement)) restorePose();
+          }, 420);
+        }
       }, 0);
     };
-    const onVisibilityChange = () => {
-      if (document.hidden) {
-        clearBlinkTimers();
-        robot.dataset.blink = "false";
-      } else scheduleBlink();
-    };
-    const onAnimationEnd = event => {
-      if (event.target !== robot || event.animationName !== "ptg-auth-robot-success" || !celebrationListener) return;
-      celebrationListener();
+    const celebrate = () => {
+      if (!robot.isConnected || cleaned) return Promise.resolve();
+      window.clearTimeout(focusResetTimer);
+      window.clearTimeout(thoughtTimer);
+      window.clearTimeout(celebrationTimer);
+      focusResetTimer = thoughtTimer = 0;
+      robot.dataset.passwordActive = "false";
+      robot.dataset.thinking = "false";
+      robot.dataset.blink = "false";
+      robot.dataset.expression = "happy";
+      robot.dataset.pose = "celebrate";
+      robot.dataset.celebrating = "true";
+      return new Promise(resolve => {
+        celebrationTimer = window.setTimeout(() => {
+          celebrationTimer = 0;
+          robot.dataset.celebrating = "false";
+          robot.dataset.pose = basePose;
+          robot.dataset.expression = "happy";
+          resolve();
+        }, 760);
+      });
     };
     const cleanup = () => {
       if (cleaned) return;
       cleaned = true;
-      clearBlinkTimers();
-      window.clearTimeout(holdTimer);
       window.clearTimeout(focusResetTimer);
+      window.clearTimeout(thoughtTimer);
       window.clearTimeout(celebrationTimer);
-      if (gazeFrame) window.cancelAnimationFrame(gazeFrame);
-      gazeFrame = 0;
-      pendingGaze = null;
-      holdTimer = 0;
-      focusResetTimer = 0;
-      celebrationTimer = 0;
-      el.removeEventListener("pointermove", onPointerMove);
-      el.removeEventListener("pointerleave", onRootPointerLeave);
+      focusResetTimer = thoughtTimer = celebrationTimer = 0;
       el.removeEventListener("focusin", onFocusIn, true);
       el.removeEventListener("focusout", onFocusOut, true);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      robot.removeEventListener("pointerenter", onRobotPointerEnter);
-      robot.removeEventListener("pointerleave", onRobotPointerLeave);
-      robot.removeEventListener("pointerdown", onPointerDown);
-      robot.removeEventListener("pointerup", onPointerUp);
-      robot.removeEventListener("pointercancel", onPointerUp);
-      robot.removeEventListener("lostpointercapture", onPointerUp);
-      robot.removeEventListener("animationend", onAnimationEnd);
-      if (celebrationListener) celebrationListener();
-    };
-    const celebrate = () => {
-      if (!robot.isConnected) return Promise.resolve();
-      clearBlinkTimers();
-      robot.dataset.passwordActive = "false";
-      robot.dataset.blink = "false";
-      robot.dataset.expression = "happy";
-      if (reducedMotion || cleaned) return Promise.resolve();
-      return new Promise(resolve => {
-        let settled = false;
-        const finish = () => {
-          if (settled) return;
-          settled = true;
-          window.clearTimeout(celebrationTimer);
-          celebrationTimer = 0;
-          celebrationListener = null;
-          robot.dataset.celebrating = "false";
-          resolve();
-        };
-        celebrationListener = finish;
-        robot.dataset.celebrating = "true";
-        celebrationTimer = window.setTimeout(finish, 520);
-      });
+      el.removeEventListener("input", onSignupEdit, true);
+      el.removeEventListener("change", onSignupEdit, true);
     };
 
-    el.addEventListener("pointermove", onPointerMove, { passive: true });
-    el.addEventListener("pointerleave", onRootPointerLeave, { passive: true });
     el.addEventListener("focusin", onFocusIn, true);
     el.addEventListener("focusout", onFocusOut, true);
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    robot.addEventListener("pointerenter", onRobotPointerEnter);
-    robot.addEventListener("pointerleave", onRobotPointerLeave);
-    robot.addEventListener("pointerdown", onPointerDown);
-    robot.addEventListener("pointerup", onPointerUp);
-    robot.addEventListener("pointercancel", onPointerUp);
-    robot.addEventListener("lostpointercapture", onPointerUp);
-    robot.addEventListener("animationend", onAnimationEnd);
-    scheduleBlink(true);
+    el.addEventListener("input", onSignupEdit, true);
+    el.addEventListener("change", onSignupEdit, true);
     el._ptgCelebrateAuthMascot = celebrate;
     el._ptgCleanupAuthMascot = cleanup;
     return { celebrate, cleanup };
@@ -1541,7 +1412,10 @@
         try {
           const res = await api("/api/register", d);
           if (!el.isConnected) return;
-          saveSession(res); done(res);
+          saveSession(res);
+          await el._ptgCelebrateAuthMascot?.();
+          if (!el.isConnected) return;
+          done(res);
         } catch (e) {
           if (!el.isConnected) return;
           signupState.pending = false;
@@ -2309,7 +2183,7 @@
     dialog.innerHTML = `
       <div class="ptg-free-play-head">
         <div class="ptg-free-play-title"><span class="ptg-free-play-kicker">FREE PLAY · PRACTICE</span><h2 id="ptg-free-play-title">بازی آزاد</h2></div>
-        <span class="ptg-free-play-mascot" aria-hidden="true">${robotSvg("ptg-robot-dialog")}</span>
+        <span class="ptg-free-play-mascot" aria-hidden="true">${robotSvg("ptg-robot-dialog ptg-robot-free-play", { pose: "gamepad", prop: "gamepad", section: "free-play" })}</span>
         <button id="ptg-free-play-close" type="button" class="ptg-free-play-close" aria-label="بستن">×</button>
       </div>
       <p class="ptg-free-play-copy">یک بازی را برای تمرین انتخاب کن. امتیاز و رکورد تمرین جدا ذخیره می‌شوند و هیچ نتیجه‌ای در جدول مسابقه ثبت نمی‌شود.</p>
@@ -2656,7 +2530,7 @@
     const actions = document.createElement("div");
     actions.className = "lobby-nav-actions";
     actions.innerHTML = `<button id="btn-profile" class="lobby-action" type="button" title="پروفایل" aria-label="پروفایل">
-      <span class="profile-avatar" aria-hidden="true">${ptgIcon("robot")}</span><span>پروفایل</span></button>
+      <span class="profile-avatar" aria-hidden="true">${robotSvg("ptg-robot-avatar", { pose: "wave", section: "avatar" })}</span><span>پروفایل</span></button>
       <button id="btn-feedback" class="lobby-action" type="button" title="ارسال بازخورد" aria-label="ارسال بازخورد">
         ${ptgIcon("feedback")}<span>بازخورد</span></button>`;
     board.className = "lobby-action";
@@ -2719,7 +2593,7 @@
       </section>
       <div class="lobby-side-cards">
         <section class="learning-preview practice-preview" aria-labelledby="free-play-title-card">
-          <div class="learning-icon" aria-hidden="true">${ptgArtworkSvg("freePlay")}</div>
+          <div class="learning-icon" aria-hidden="true">${robotSvg("ptg-robot-free-play", { pose: "gamepad", prop: "gamepad", section: "free-play" })}</div>
           <div class="learning-copy"><span class="learning-kicker">تمرین مستقل از مسابقه</span><h2 id="free-play-title-card">بازی آزاد</h2>
             <p>بازی‌های الگوریتمی و محاسباتی را در حالت تمرین انجام بده؛ امتیازها از جدول مسابقه جدا هستند.</p>
             <div class="practice-categories" role="group" aria-label="دسته‌های بازی آزاد">
@@ -2733,7 +2607,7 @@
           </div>
         </section>
         <section class="learning-preview learning-coming-soon" aria-labelledby="learning-coming-title">
-          <div class="learning-icon" aria-hidden="true">${ptgArtworkSvg("learning")}</div>
+          <div class="learning-icon" aria-hidden="true">${robotSvg("ptg-robot-learning", { pose: "think", prop: "book", section: "learning" })}</div>
           <div class="learning-copy"><span class="learning-kicker">مسیرهای آموزشی</span><h2 id="learning-coming-title">یادگیری</h2>
             <p>درس‌های کوتاه و تمرین‌های مرحله‌به‌مرحله برای ساختن مهارت‌های تازه در دست آماده‌سازی‌اند.</p>
             <div class="learning-path-preview" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -3242,7 +3116,6 @@
   // Keep the saved avatar ids stable; only their presentation is upgraded here.
   const AVATAR_ILLUSTRATIONS = Object.freeze({
     gamepad: `<ellipse class="av-shadow" cx="32" cy="51" rx="20" ry="4"/><path class="av-shell" d="M17 24q2-5 9-5h12q7 0 9 5l5 17q1 5-3 7t-7-1l-5-5H27l-5 5q-3 3-7 1t-3-7l5-17Z"/><path class="av-light" d="M19 27q2-4 7-4h12q5 0 7 4l3 11H16l3-11Z"/><path class="av-line" d="M22 30v8m-4-4h8"/><circle class="av-warm" cx="41" cy="31" r="2.7"/><circle class="av-pink" cx="46" cy="36" r="2.7"/><path class="av-line" d="M28 29h8m-8 4h6"/>`,
-    robot: `<path class="av-line" d="M32 15V9"/><circle class="av-warm" cx="32" cy="8" r="3.5"/><path class="av-shell" d="M13 27q0-7 7-7h24q7 0 7 7v19q0 7-7 7H20q-7 0-7-7V27Z"/><path class="av-deep" d="M10 31h3v12h-3q-3 0-3-3v-6q0-3 3-3Zm41 0h3q3 0 3 3v6q0 3-3 3h-3V31Z"/><rect class="av-light" x="18" y="25" width="28" height="19" rx="7"/><circle class="av-deep" cx="26" cy="33" r="2"/><circle class="av-deep" cx="38" cy="33" r="2"/><path class="av-line" d="M27 38q5 5 10 0"/><circle class="av-pink" cx="21" cy="39" r="2"/><circle class="av-pink" cx="43" cy="39" r="2"/><rect class="av-accent" x="26" y="47" width="12" height="4" rx="2"/>`,
     rocket: `<ellipse class="av-shadow" cx="32" cy="51" rx="17" ry="4"/><g transform="rotate(38 32 31)"><path class="av-warm" d="M29 42q3 8 6 0l-3-6-3 6Z"/><path class="av-pink" d="M31 40q1 5 2 0l-1-3-1 3Z"/><path class="av-shell" d="M32 10q10 9 10 23l-6 9h-8l-6-9q0-14 10-23Z"/><path class="av-accent" d="M22 29 15 35l2 9 8-5m17-10 7 6-2 9-8-5"/><circle class="av-light" cx="32" cy="27" r="5"/><circle class="av-deep" cx="32" cy="27" r="2.3"/><path class="av-line" d="M28 17q4-4 8 0"/></g>`,
     orbit: `<ellipse class="av-shadow" cx="32" cy="48" rx="19" ry="4"/><ellipse class="av-line" cx="32" cy="31" rx="23" ry="10" transform="rotate(-28 32 31)"/><ellipse class="av-line" cx="32" cy="31" rx="23" ry="10" transform="rotate(28 32 31)"/><circle class="av-shell" cx="32" cy="31" r="10"/><path class="av-accent" d="M25 29q3-5 8-4l4 4-3 3-3-1-3 4-4-2 1-4Z"/><circle class="av-warm" cx="51" cy="17" r="3"/><path class="av-pink" d="m14 17 1.5 3.5L19 22l-3.5 1.5L14 27l-1.5-3.5L9 22l3.5-1.5L14 17Z"/>`,
     code: `<ellipse class="av-shadow" cx="32" cy="50" rx="22" ry="4"/><rect class="av-shell" x="12" y="14" width="40" height="29" rx="5"/><rect class="av-light" x="16" y="18" width="32" height="21" rx="2.5"/><path class="av-line" d="m27 24-5 4 5 4m10-8 5 4-5 4m-2-10-4 12" stroke-width="2.5"/><path class="av-accent" d="M9 44h46l-4 5H13l-4-5Z"/><circle class="av-warm" cx="32" cy="16" r="1.2"/>`,
@@ -3296,9 +3169,11 @@
       const kind = Object.prototype.hasOwnProperty.call(AVATAR_HUES, savedIconName) ? savedIconName : glyph;
       const hue = AVATAR_HUES[kind] || AVATAR_HUES.bookmark;
       const illustration = AVATAR_ILLUSTRATIONS[iconName];
-      const artwork = illustration
-        ? `<svg class="ptg-avatar-illustration" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${illustration}</svg>`
-        : window.PTGIcon(glyph);
+      const artwork = iconName === "robot"
+        ? (window.PTGMascotSvg?.("ptg-avatar-mascot", { pose: "wave", section: "avatar" }) || window.PTGIcon(glyph))
+        : illustration
+          ? `<svg class="ptg-avatar-illustration" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${illustration}</svg>`
+          : window.PTGIcon(glyph);
       el.innerHTML = `<span class="ptg-avatar-art" data-avatar-kind="${kind}" style="--ptg-avatar-hue:${hue}" aria-hidden="true">${artwork}</span>`;
       return;
     }
@@ -3684,7 +3559,7 @@
         const record = practiceRecords[mode];
         const line = `${Number(record.plays || 0).toLocaleString("fa-IR")} تمرین · رکورد شخصی ${Number(record.best_score || 0).toLocaleString("fa-IR")} امتیاز${record.best_win ? ` · بهترین برد ${Number(record.best_win).toLocaleString("fa-IR")}` : ""}`;
         return `<div class="pf-practice-record"><span class="pf-record-art" aria-hidden="true">${window.PTGArtworkSvg("record", GAME_BADGE_ICONS[mode] || "code")}</span><span class="pf-record-copy"><b>${esc(name)}</b><span>${esc(line)}</span></span></div>`;
-      }).join("") || `<div class="pf-empty-state pf-empty-records"><span class="pf-empty-mascot" aria-hidden="true">${window.PTGArtworkSvg("emptyRecords")}</span><div class="pf-empty-copy"><b>هنوز رکورد تمرینی نداری</b><span>پس از انجام بازی آزاد، بهترین نتیجه‌هایت در این بخش نمایش داده می‌شوند.</span></div></div>`;
+      }).join("") || `<div class="pf-empty-state pf-empty-records"><span class="pf-empty-mascot" aria-hidden="true">${robotSvg("ptg-robot-empty ptg-robot-empty-records", { pose: "think", prop: "book", section: "profile-empty" })}</span><div class="pf-empty-copy"><b>هنوز رکورد تمرینی نداری</b><span>پس از انجام بازی آزاد، بهترین نتیجه‌هایت در این بخش نمایش داده می‌شوند.</span></div></div>`;
     }
 
     // Only earned, admin-activated game badges are returned by the server.
@@ -3718,7 +3593,7 @@
         <span class="pf-b-sc">${esc(detail)}</span>
         ${medals.length ? `<span class="pf-medals">${medals.join("")}</span>` : ""}
       </div>`;
-    }).join("") : `<div class="pf-empty-state pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${window.PTGArtworkSvg("emptyBadges")}</span><div class="pf-empty-copy"><b>هنوز نشانی نگرفته‌ای</b><span>پس از نخستین برد معتبر، دستاوردها و نشان‌ها در این بخش نمایش داده می‌شوند.</span></div></div>`;
+    }).join("") : `<div class="pf-empty-state pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${robotSvg("ptg-robot-empty ptg-robot-empty-badges", { pose: "wave", prop: "medal", section: "profile-empty" })}</span><div class="pf-empty-copy"><b>هنوز نشانی نگرفته‌ای</b><span>پس از نخستین برد معتبر، دستاوردها و نشان‌ها در این بخش نمایش داده می‌شوند.</span></div></div>`;
 
     const earnedRewards = Array.isArray(d.rewards) ? d.rewards : [];
     const rewardSection = el.querySelector("#pf-rewards-section");

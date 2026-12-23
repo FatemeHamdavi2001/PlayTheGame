@@ -27,7 +27,7 @@
   body.auth-pending { overflow: hidden; background: var(--ptg-ui-bg, #fff8fc); }
   .ptg-boot-screen { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; background: var(--ptg-ui-bg, #fff8fc); color: var(--ptg-ui-ink, #3d2441); font-family: "Vazirmatn", system-ui, sans-serif; text-align: center; }
   .ptg-boot-card { display: grid; justify-items: center; gap: 12px; width: min(360px, 100%); padding: 30px 24px; border: 1px solid var(--ptg-ui-border, #ead8e8); border-radius: 24px; background: var(--ptg-ui-surface, #fff); box-shadow: var(--ptg-ui-shadow, 0 16px 40px rgba(76,40,91,.08)); }
-  .ptg-boot-robot { width: 112px; height: 112px; }
+  .ptg-boot-mascot { display: grid; place-items: center; width: 112px; height: 124px; }
   .ptg-boot-card strong { font-size: 1rem; line-height: 1.7; }
   .ptg-boot-card span { color: var(--ptg-ui-muted, #735b77); font-size: .86rem; line-height: 1.8; }
   @media (prefers-reduced-motion: reduce) { .ptg-boot-screen *, .ptg-boot-screen *::before, .ptg-boot-screen *::after { animation: none !important; transition: none !important; } }
@@ -614,15 +614,7 @@ p,.hint2,.bl{text-wrap:pretty}
 <body class="auth-pending">
 <div id="ptg-boot-screen" class="ptg-boot-screen" role="status" aria-live="polite" aria-label="در حال آماده‌سازی بازی">
   <div class="ptg-boot-card">
-    <svg class="ptg-boot-robot" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-      <path d="M60 18V9" fill="none" stroke="var(--ptg-robot-outline,#73458c)" stroke-width="4" stroke-linecap="round"/>
-      <circle cx="60" cy="7" r="5" fill="var(--ptg-robot-accent,#c46a9c)"/>
-      <rect x="22" y="25" width="76" height="68" rx="24" fill="var(--ptg-robot-shell,#fff)" stroke="var(--ptg-robot-outline,#73458c)" stroke-width="4"/>
-      <rect x="33" y="37" width="54" height="34" rx="13" fill="var(--ptg-robot-screen,#f3e8f7)" stroke="var(--ptg-robot-outline,#73458c)" stroke-width="2"/>
-      <circle cx="48" cy="52" r="3.5" fill="var(--ptg-robot-face,#3d2441)"/><circle cx="72" cy="52" r="3.5" fill="var(--ptg-robot-face,#3d2441)"/>
-      <path d="M50 62q10 8 20 0" fill="none" stroke="var(--ptg-robot-face,#3d2441)" stroke-width="3" stroke-linecap="round"/>
-      <path d="M43 94v10m34-10v10m-42 1h18m18 0h18" fill="none" stroke="var(--ptg-robot-outline,#73458c)" stroke-width="4" stroke-linecap="round"/>
-    </svg>
+    <span class="ptg-boot-mascot" data-ptg-mascot-slot data-ptg-mascot-class="ptg-robot-boot" data-ptg-mascot-pose="think" data-ptg-mascot-prop="bulb" data-ptg-mascot-section="boot" aria-hidden="true"></span>
     <strong>در حال آماده‌سازی PLAY THE GAME</strong>
     <span>چند لحظه تا نمایش صفحهٔ بازی</span>
   </div>
@@ -822,6 +814,7 @@ p,.hint2,.bl{text-wrap:pretty}
   <div class="sheet result-sheet" data-outcome="win">
     <div class="center">
       <div class="result-emblem" id="result-emblem-win" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 4.5-2.5 4.5 2.5-1-9"/></svg></div>
+      <span id="result-mascot-win" class="result-mascot" data-ptg-mascot-slot data-ptg-mascot-class="ptg-robot-result-win" data-ptg-mascot-pose="celebrate" data-ptg-mascot-prop="trophy" data-ptg-mascot-section="results" aria-hidden="true"></span>
       <div class="big" style="color:var(--green)" id="win-title">مرتب شد!</div>
       <p id="win-sub">همهٔ <b id="win-count"></b> خط به ترتیب درست چیده شد. این کدِ کامل:</p>
     </div>
@@ -849,6 +842,7 @@ p,.hint2,.bl{text-wrap:pretty}
 <div class="overlay" id="ov-lose">
   <div class="sheet result-sheet center" data-outcome="partial">
     <div class="result-emblem" id="result-emblem-lose" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/></svg></div>
+    <span id="result-mascot-lose" class="result-mascot" data-ptg-mascot-slot data-ptg-mascot-class="ptg-robot-result-lose" data-ptg-mascot-pose="think" data-ptg-mascot-prop="bulb" data-ptg-mascot-section="results" aria-hidden="true"></span>
     <div class="big" style="color:var(--red)" id="lose-title">زمان تمام شد!</div>
     <p id="lose-sub">این دور تمام شد؛ پیشرفت تأییدشده‌ات ثبت می‌شود.</p>
     <section class="score-breakdown" id="lose-score-breakdown" aria-label="ریز امتیاز مسابقه" hidden>
@@ -5503,7 +5497,6 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 #ov-login {position:fixed; inset:0; z-index:200; overflow:auto; display:flex; padding:24px; background:#f7f6fb; color:#242038; --muted:#645b7e}
 .access-card {width:min(900px,100%); margin:auto; background:white; border-radius:24px; display:grid; grid-template-columns: 45% 55%; overflow:hidden; box-shadow:0 12px 38px #29145d17}
 .access-art {display:flex; flex-direction:column; justify-content:center; align-items:center; background:#5627ae; padding:28px 0}
-.access-art img {width:100%; height:auto; mask-image:radial-gradient(ellipse,black 58%,transparent 71%)}
 .login-brand {font:clamp(26px,3.3vw,42px) Lilita,sans-serif; transform:rotate(-4deg); color:white; text-shadow:0 4px #331475}
 .access-form {padding:clamp(18px,4vw,44px); align-self:center; min-width:0}
 #ov-login .access-form label, #ov-profile .pf-edit label {font:600 14px var(--f-body) !important; color:#493966 !important; margin:12px 0 4px !important}
@@ -5536,9 +5529,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
   #ov-login {padding:12px !important}
   .access-card {display:block; max-width:460px}
   .access-art {padding:18px 0 0}
-  .access-art img {width:min(160px,22dvh)}
   .access-form {padding:6px 20px 18px}
-  .access-card:has(#pane-signup[style*="display: grid"]) .access-art img {display:none}
   .member-page {padding:22px 0}
 }
 
@@ -5556,11 +5547,10 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 #ov-login::after{content:"";position:fixed;z-index:0;inset:0;pointer-events:none;opacity:.45;background-image:radial-gradient(circle,#fff 0 1.4px,transparent 2px),radial-gradient(circle,rgba(100,67,165,.22) 0 1px,transparent 1.8px);background-size:73px 73px,109px 109px;background-position:5px 8px,42px 56px;animation:accessTwinkle 7s ease-in-out infinite alternate}
 #ov-login .access-card{position:relative;z-index:1;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.94);box-shadow:0 28px 80px rgba(61,35,116,.15),0 4px 18px rgba(61,35,116,.08);animation:accessCardIn .7s cubic-bezier(.2,.8,.2,1) both}
 #ov-login .access-art{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 45% 46%,#865fe0 0,#633bb7 43%,#48218d 100%)}
-#ov-login .access-art::before{content:"";position:absolute;z-index:0;width:72%;aspect-ratio:1;border:1px solid rgba(255,255,255,.22);border-radius:50%;box-shadow:0 0 0 18px rgba(255,255,255,.035),0 0 0 40px rgba(255,255,255,.025);animation:robotOrbit 22s linear infinite}
+#ov-login .access-art::before{content:"";position:absolute;z-index:0;width:72%;aspect-ratio:1;border:1px solid rgba(255,255,255,.22);border-radius:50%;box-shadow:0 0 0 18px rgba(255,255,255,.035),0 0 0 40px rgba(255,255,255,.025);animation:accessOrbit 22s linear infinite}
 #ov-login .access-art::after{content:"";position:absolute;z-index:0;inset:0;pointer-events:none;background:radial-gradient(circle at 18% 28%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 82% 20%,#ffdf81 0 2px,transparent 2.8px),radial-gradient(circle at 22% 76%,#b3f5ff 0 1.5px,transparent 2px),radial-gradient(circle at 82% 70%,#fff 0 1px,transparent 2px);animation:accessTwinkle 4.5s ease-in-out infinite alternate}
 #ov-login .access-art>*{position:relative;z-index:1}
 #ov-login .login-brand{animation:brandBob 3.8s ease-in-out infinite;text-shadow:0 4px #331475,0 0 24px rgba(255,255,255,.45)}
-#ov-login .access-art img{transform-origin:50% 57%;filter:drop-shadow(0 15px 16px rgba(29,12,68,.28));animation:robotFloat 4.2s ease-in-out infinite}
 #ov-login .access-form{position:relative;animation:accessFormIn .68s .08s cubic-bezier(.2,.8,.2,1) both}
 #ov-login .access-signature{display:grid;justify-items:center;gap:7px;margin:14px 0 0;text-align:center;color:#675780;font-size:.76rem;line-height:1.7}
 #ov-login .access-signature>span{font-weight:800;color:#4b287e}
@@ -5571,25 +5561,12 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 #ov-login .access-credit-link svg{width:11px;height:11px;flex:none}
 #ov-login .access-credit-link:hover{color:#4b287e}
 #ov-login .access-credit-link:focus-visible{outline:2px solid rgba(115,76,190,.35);outline-offset:2px}
-.access-buddy{position:relative;width:54px;height:54px;margin:8px auto 0;animation:buddyBob 2.8s ease-in-out infinite}
-.buddy-antenna{position:absolute;top:0;left:50%;width:2px;height:12px;background:#8b6acb;transform:translateX(-50%)}
-.buddy-antenna::before{content:"";position:absolute;left:50%;top:-4px;width:8px;height:8px;border-radius:50%;background:#ffcf45;box-shadow:0 0 9px #ffcf45;transform:translateX(-50%);animation:antennaGlow 1.8s ease-in-out infinite}
-.buddy-head{position:absolute;left:3px;right:3px;bottom:1px;height:39px;border:2px solid #8c6bc1;border-radius:17px 17px 15px 15px;background:linear-gradient(145deg,#fff,#e9e1fb);box-shadow:0 5px 0 #d5c7ed,0 9px 16px rgba(63,39,103,.12)}
-.buddy-head i{position:absolute;top:11px;width:5px;height:7px;border-radius:50%;background:#49316f;animation:buddyBlink 4.6s infinite}
-.buddy-head i:first-child{left:12px}.buddy-head i:nth-child(2){right:12px;animation-delay:.12s}
-.buddy-head b{position:absolute;left:50%;bottom:4px;color:#d45f92;font-size:14px;line-height:1;transform:translateX(-50%)}
-.buddy-cheek{position:absolute;top:31px;width:7px;height:4px;border-radius:50%;background:#ffadc8;opacity:.75}
-.buddy-cheek.left{left:8px}.buddy-cheek.right{right:8px}
 @keyframes accessAura{from{transform:translate3d(-1.5%,1%,0) scale(1)}to{transform:translate3d(2%,-2%,0) scale(1.08)}}
 @keyframes accessTwinkle{from{opacity:.25}to{opacity:.68}}
 @keyframes accessCardIn{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes accessFormIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
-@keyframes robotFloat{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-9px) rotate(1.1deg)}}
-@keyframes robotOrbit{to{transform:rotate(360deg)}}
+@keyframes accessOrbit{to{transform:rotate(360deg)}}
 @keyframes brandBob{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(-2deg) translateY(-3px)}}
-@keyframes buddyBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
-@keyframes buddyBlink{0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.12)}}
-@keyframes antennaGlow{0%,100%{transform:translateX(-50%) scale(.85)}50%{transform:translateX(-50%) scale(1.2)}}
 @keyframes heartBeat{0%,100%{transform:scale(1)}12%{transform:scale(1.22)}24%{transform:scale(1)}}
 
 /* Member-only feedback dialog. */
@@ -5649,7 +5626,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 .pf-medal.bronze{border-color:#e1b190;background:#fff3e9;color:#8b4c23}
 .pf-medal.precision{border-style:dashed}
 .pf-medal.flawless{border-color:#98d4b2;background:#ecfbf2;color:#176b42}
-@media(max-width:700px){#ov-login .access-form{padding:12px 20px 16px}.access-buddy{width:48px;height:48px}.buddy-head{height:35px}}
+@media(max-width:700px){#ov-login .access-form{padding:12px 20px 16px}}
 @media(max-width:520px){
   .lobby-nav{grid-template-columns:auto minmax(65px,1fr) auto auto;gap:2px;padding-inline:7px}
   .lobby-action{min-height:42px;font-size:11px;padding:3px 5px;gap:4px}
@@ -5662,8 +5639,7 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 }
 @media(prefers-reduced-motion:reduce){
   #ov-login::before,#ov-login::after,#ov-login .access-art::before,#ov-login .access-art::after,
-  #ov-login .login-brand,#ov-login .access-art img,.access-buddy,.buddy-antenna::before,
-  .buddy-head i,#scr-setup.on::before,#today-card,.learning-preview,
+  #ov-login .login-brand,#scr-setup.on::before,#today-card,.learning-preview,
   #ov-feedback,.feedback-sheet{animation:none!important;transition:none!important}
 }
 
@@ -6044,8 +6020,7 @@ body[data-ptg-theme] #ov-feedback .feedback-submit{color:#fff;background:linear-
   #scr-setup.lobby-active .mode.on::before,.mode.on::before{animation:none!important}
   .card,.pane,.sheet,#ov-feedback,.feedback-sheet{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   #ov-login::before,#ov-login::after,#ov-login .access-art::before,#ov-login .access-art::after,
-  #ov-login .login-brand,#ov-login .access-art img,.access-buddy,.buddy-antenna::before,.buddy-head i,
-  #today-card,.learning-preview,.result-emblem{animation:none!important;filter:none!important}
+  #ov-login .login-brand,#today-card,.learning-preview,.result-emblem{animation:none!important;filter:none!important}
 }
 
 /* Performance mode: keep the layouts, fonts, colors, and game feedback static.
@@ -7569,9 +7544,6 @@ html[data-ptg-appearance] body #ov-login .access-art {
   background: var(--ptg-ui-bg-soft);
   color: var(--ptg-ui-ink);
 }
-html[data-ptg-appearance] body #ov-login .access-art::before,
-html[data-ptg-appearance] body #ov-login .access-art::after,
-html[data-ptg-appearance] body #ov-login .access-art img { display: none !important; content: none !important; }
 html[data-ptg-appearance] body #ov-login .access-brand-lockup {
   display: flex;
   align-items: center;
@@ -7695,7 +7667,6 @@ html[data-ptg-appearance] body #ov-login .access-signature {
   line-height: 1.75;
   text-align: center;
 }
-html[data-ptg-appearance] body #ov-login .access-buddy { display: none !important; }
 html[data-ptg-appearance] body #ov-login .access-credit { color: var(--ptg-ui-subtle); }
 html[data-ptg-appearance] body #ov-login .access-credit-link { color: var(--ptg-ui-accent); }
 html[data-ptg-appearance] body #ov-login .access-feedback-note { color: var(--ptg-ui-muted); }
@@ -10125,8 +10096,11 @@ html[data-ptg-theme="candy-robot"] {
   --ptg-ui-danger: #a7344a; --ptg-ui-danger-soft: #fff0f1;
   --ptg-ui-warn: #80550e; --ptg-ui-warn-soft: #fff6df;
   --ptg-ui-overlay: rgba(55, 33, 63, .56); --ptg-ui-shadow: 0 16px 40px rgba(76, 40, 91, .08);
-  --ptg-robot-shell: #ffffff; --ptg-robot-outline: #73458c; --ptg-robot-screen: #f3e8f7;
-  --ptg-robot-face: #3d2441; --ptg-robot-cheek: #e28bb0; --ptg-robot-accent: #c46a9c;
+  --ptg-mascot-shell: #fff9fd; --ptg-mascot-shell-shade: #f5dce9;
+  --ptg-mascot-pink: #ee8eb5; --ptg-mascot-pink-light: #ffc3d9; --ptg-mascot-pink-deep: #d86d9b; --ptg-mascot-outline: #78538e;
+  --ptg-mascot-lilac: #a98bd6; --ptg-mascot-lilac-light: #d7c8ef;
+  --ptg-mascot-screen: #211e35; --ptg-mascot-screen-top: #3b3155; --ptg-mascot-glow: #76e8ef;
+  --ptg-mascot-cheek: #ef88ad; --ptg-mascot-gold: #f5c76c;
 }
 html[data-ptg-theme="mint-playground"] {
   color-scheme: light;
@@ -10140,8 +10114,11 @@ html[data-ptg-theme="mint-playground"] {
   --ptg-ui-danger: #a53d49; --ptg-ui-danger-soft: #fff0f0;
   --ptg-ui-warn: #79540e; --ptg-ui-warn-soft: #fff6de;
   --ptg-ui-overlay: rgba(23, 59, 48, .54); --ptg-ui-shadow: 0 16px 40px rgba(32, 91, 67, .08);
-  --ptg-robot-shell: #ffffff; --ptg-robot-outline: #28775c; --ptg-robot-screen: #e2f4e9;
-  --ptg-robot-face: #173b30; --ptg-robot-cheek: #75c3a3; --ptg-robot-accent: #68a98a;
+  --ptg-mascot-shell: #fffafd; --ptg-mascot-shell-shade: #f2dce6;
+  --ptg-mascot-pink: #eb8caf; --ptg-mascot-pink-light: #ffc4d8; --ptg-mascot-pink-deep: #d56791; --ptg-mascot-outline: #477b68;
+  --ptg-mascot-lilac: #83b89f; --ptg-mascot-lilac-light: #c1e0cf;
+  --ptg-mascot-screen: #18352f; --ptg-mascot-screen-top: #285044; --ptg-mascot-glow: #80ead3;
+  --ptg-mascot-cheek: #ef88a9; --ptg-mascot-gold: #e8c779;
 }
 html[data-ptg-theme="lavender-dream"] {
   color-scheme: light;
@@ -10155,8 +10132,11 @@ html[data-ptg-theme="lavender-dream"] {
   --ptg-ui-danger: #a7364d; --ptg-ui-danger-soft: #fff0f2;
   --ptg-ui-warn: #80570f; --ptg-ui-warn-soft: #fff6df;
   --ptg-ui-overlay: rgba(42, 30, 62, .56); --ptg-ui-shadow: 0 16px 40px rgba(68, 48, 104, .09);
-  --ptg-robot-shell: #ffffff; --ptg-robot-outline: #7250a8; --ptg-robot-screen: #eee8fa;
-  --ptg-robot-face: #35264b; --ptg-robot-cheek: #c392db; --ptg-robot-accent: #9b73c8;
+  --ptg-mascot-shell: #fff9fd; --ptg-mascot-shell-shade: #f3dceb;
+  --ptg-mascot-pink: #ed8eb7; --ptg-mascot-pink-light: #ffc2d9; --ptg-mascot-pink-deep: #d86b9d; --ptg-mascot-outline: #765da3;
+  --ptg-mascot-lilac: #a58acb; --ptg-mascot-lilac-light: #d5c8ee;
+  --ptg-mascot-screen: #29243d; --ptg-mascot-screen-top: #443458; --ptg-mascot-glow: #83e7ee;
+  --ptg-mascot-cheek: #ed8caf; --ptg-mascot-gold: #efc875;
 }
 html[data-ptg-theme="sky-quest"] {
   color-scheme: light;
@@ -10170,8 +10150,11 @@ html[data-ptg-theme="sky-quest"] {
   --ptg-ui-danger: #a7374b; --ptg-ui-danger-soft: #fff0f1;
   --ptg-ui-warn: #79530e; --ptg-ui-warn-soft: #fff6de;
   --ptg-ui-overlay: rgba(27, 54, 82, .55); --ptg-ui-shadow: 0 16px 40px rgba(37, 81, 123, .09);
-  --ptg-robot-shell: #ffffff; --ptg-robot-outline: #286b9b; --ptg-robot-screen: #e5f1fc;
-  --ptg-robot-face: #1e354d; --ptg-robot-cheek: #79b7da; --ptg-robot-accent: #5d9bc6;
+  --ptg-mascot-shell: #fff9fd; --ptg-mascot-shell-shade: #f1dce9;
+  --ptg-mascot-pink: #eb91b5; --ptg-mascot-pink-light: #ffc5d9; --ptg-mascot-pink-deep: #d66e9a; --ptg-mascot-outline: #4b7798;
+  --ptg-mascot-lilac: #8ebcdb; --ptg-mascot-lilac-light: #d0e5f5;
+  --ptg-mascot-screen: #203249; --ptg-mascot-screen-top: #344d6a; --ptg-mascot-glow: #75e7f2;
+  --ptg-mascot-cheek: #ed8cad; --ptg-mascot-gold: #f1c86e;
 }
 html[data-ptg-theme="peach-soda"] {
   color-scheme: light;
@@ -10185,8 +10168,11 @@ html[data-ptg-theme="peach-soda"] {
   --ptg-ui-danger: #a63143; --ptg-ui-danger-soft: #fff0f0;
   --ptg-ui-warn: #80540f; --ptg-ui-warn-soft: #fff5dc;
   --ptg-ui-overlay: rgba(70, 42, 32, .55); --ptg-ui-shadow: 0 16px 40px rgba(117, 71, 49, .09);
-  --ptg-robot-shell: #ffffff; --ptg-robot-outline: #a94f38; --ptg-robot-screen: #fce9df;
-  --ptg-robot-face: #4b3029; --ptg-robot-cheek: #e59077; --ptg-robot-accent: #c96b61;
+  --ptg-mascot-shell: #fffaf8; --ptg-mascot-shell-shade: #f6dedc;
+  --ptg-mascot-pink: #ee8fa5; --ptg-mascot-pink-light: #ffc2d0; --ptg-mascot-pink-deep: #d96d7e; --ptg-mascot-outline: #98604d;
+  --ptg-mascot-lilac: #d39ba4; --ptg-mascot-lilac-light: #f4d4d5;
+  --ptg-mascot-screen: #49302f; --ptg-mascot-screen-top: #65413e; --ptg-mascot-glow: #72e5e9;
+  --ptg-mascot-cheek: #f08ba4; --ptg-mascot-gold: #f2bd69;
 }
 html[data-ptg-theme="forest-buddy"] {
   color-scheme: light;
@@ -10200,8 +10186,11 @@ html[data-ptg-theme="forest-buddy"] {
   --ptg-ui-danger: #a53b47; --ptg-ui-danger-soft: #fff0f0;
   --ptg-ui-warn: #77510e; --ptg-ui-warn-soft: #fff5dc;
   --ptg-ui-overlay: rgba(35, 51, 32, .55); --ptg-ui-shadow: 0 16px 40px rgba(57, 79, 43, .09);
-  --ptg-robot-shell: #ffffff; --ptg-robot-outline: #47663c; --ptg-robot-screen: #e9efdf;
-  --ptg-robot-face: #2b3a2a; --ptg-robot-cheek: #96b16e; --ptg-robot-accent: #769051;
+  --ptg-mascot-shell: #fffaf8; --ptg-mascot-shell-shade: #f2e1dc;
+  --ptg-mascot-pink: #e98aa7; --ptg-mascot-pink-light: #ffc1d2; --ptg-mascot-pink-deep: #d26c89; --ptg-mascot-outline: #5c714e;
+  --ptg-mascot-lilac: #9db487; --ptg-mascot-lilac-light: #d1dfbb;
+  --ptg-mascot-screen: #263526; --ptg-mascot-screen-top: #3b5136; --ptg-mascot-glow: #95e6cb;
+  --ptg-mascot-cheek: #eb87a5; --ptg-mascot-gold: #e9c66f;
 }
 html[data-ptg-theme="midnight-mascot"] {
   color-scheme: dark;
@@ -10215,8 +10204,11 @@ html[data-ptg-theme="midnight-mascot"] {
   --ptg-ui-danger: #f29cab; --ptg-ui-danger-soft: #472c39;
   --ptg-ui-warn: #efca79; --ptg-ui-warn-soft: #443a28;
   --ptg-ui-overlay: rgba(3, 8, 18, .72); --ptg-ui-shadow: 0 20px 44px rgba(0, 0, 0, .3);
-  --ptg-robot-shell: #2a3b55; --ptg-robot-outline: #91c9ec; --ptg-robot-screen: #18263a;
-  --ptg-robot-face: #eff3fb; --ptg-robot-cheek: #e69ab2; --ptg-robot-accent: #b49ced;
+  --ptg-mascot-shell: #fff7fb; --ptg-mascot-shell-shade: #efd5e5;
+  --ptg-mascot-pink: #f191bd; --ptg-mascot-pink-light: #ffc7e0; --ptg-mascot-pink-deep: #da6f9f; --ptg-mascot-outline: #b79bd8;
+  --ptg-mascot-lilac: #a894d8; --ptg-mascot-lilac-light: #d7c7f2;
+  --ptg-mascot-screen: #141d2e; --ptg-mascot-screen-top: #28344a; --ptg-mascot-glow: #77e7f1;
+  --ptg-mascot-cheek: #f18caf; --ptg-mascot-gold: #f3c873;
 }
 html[data-ptg-theme="royal-game"] {
   color-scheme: light;
@@ -10230,8 +10222,11 @@ html[data-ptg-theme="royal-game"] {
   --ptg-ui-danger: #a5364b; --ptg-ui-danger-soft: #fff0f1;
   --ptg-ui-warn: #7e5710; --ptg-ui-warn-soft: #fff6df;
   --ptg-ui-overlay: rgba(32, 43, 72, .58); --ptg-ui-shadow: 0 18px 44px rgba(38, 62, 107, .12);
-  --ptg-robot-shell: #ffffff; --ptg-robot-outline: #385b9c; --ptg-robot-screen: #eaf0fb;
-  --ptg-robot-face: #202b48; --ptg-robot-cheek: #96afd8; --ptg-robot-accent: #c59b4a;
+  --ptg-mascot-shell: #fff9fc; --ptg-mascot-shell-shade: #f2ddeb;
+  --ptg-mascot-pink: #ed8eb2; --ptg-mascot-pink-light: #ffc5d9; --ptg-mascot-pink-deep: #d96c98; --ptg-mascot-outline: #53678f;
+  --ptg-mascot-lilac: #a9a1d0; --ptg-mascot-lilac-light: #d6cee9;
+  --ptg-mascot-screen: #242a40; --ptg-mascot-screen-top: #394462; --ptg-mascot-glow: #82e7ed;
+  --ptg-mascot-cheek: #ef8bab; --ptg-mascot-gold: #d1a653;
 }
 
 html[data-ptg-theme] {
@@ -10325,27 +10320,109 @@ html[data-ptg-theme] {
 .ptg-theme-picker select option { background: var(--ptg-ui-surface); color: var(--ptg-ui-ink); }
 .ptg-theme-picker:focus-within { border-color: var(--ptg-ui-focus); }
 
-/* Theme-aware vector mascot shared by sign-in, lobby, and status/empty states. */
+/* One pink inline-SVG character, palette-tuned by each of the eight site themes. */
 .ptg-robot-svg {
   display: block;
   width: min(100%, 220px);
   height: auto;
   overflow: visible;
-  color: var(--ptg-robot-outline);
+  color: var(--ptg-mascot-outline);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  cursor: pointer;
+  filter: drop-shadow(0 7px 7px color-mix(in srgb, var(--ptg-ui-ink) 13%, transparent));
 }
-.ptg-robot-svg .ptg-robot-ground { fill: color-mix(in srgb, var(--ptg-ui-accent), transparent 88%); }
-.ptg-robot-svg .ptg-robot-shell {
-  fill: var(--ptg-robot-shell); stroke: var(--ptg-robot-outline); stroke-width: 4;
-  stroke-linecap: round; stroke-linejoin: round;
+.ptg-robot-svg .ptg-mascot-ground { fill: color-mix(in srgb, var(--ptg-mascot-pink) 22%, transparent); }
+.ptg-robot-svg .ptg-mascot-antenna,
+.ptg-robot-svg .ptg-mascot-ear,
+.ptg-robot-svg .ptg-mascot-leg,
+.ptg-robot-svg .ptg-mascot-shell,
+.ptg-robot-svg .ptg-mascot-body {
+  stroke: var(--ptg-mascot-outline);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.ptg-robot-svg .ptg-robot-trim { fill: var(--ptg-robot-accent); stroke: var(--ptg-robot-outline); stroke-width: 3; }
-.ptg-robot-svg .ptg-robot-screen { fill: var(--ptg-robot-screen); stroke: var(--ptg-robot-outline); stroke-width: 3; }
-.ptg-robot-svg .ptg-robot-face { fill: var(--ptg-robot-face); }
-.ptg-robot-svg .ptg-robot-smile {
-  fill: none; stroke: var(--ptg-robot-face); stroke-width: 3; stroke-linecap: round;
-}
-.ptg-robot-svg .ptg-robot-cheek { fill: var(--ptg-robot-cheek); opacity: .9; }
-.ptg-robot-svg .ptg-robot-spark { fill: var(--ptg-ui-accent-2); }
+.ptg-robot-svg .ptg-mascot-antenna { fill: none; stroke-width: 3; }
+.ptg-robot-svg .ptg-mascot-antenna-heart { fill: var(--ptg-mascot-pink); stroke: var(--ptg-mascot-pink-deep, var(--ptg-mascot-outline)); stroke-width: 2.1; stroke-linejoin: round; }
+.ptg-robot-svg .ptg-mascot-ear-cup { fill: var(--ptg-mascot-pink); stroke: var(--ptg-mascot-outline); stroke-width: 2.4; }
+.ptg-robot-svg .ptg-mascot-ear-inset { fill: var(--ptg-mascot-lilac); stroke: var(--ptg-mascot-outline); stroke-width: 1.5; }
+.ptg-robot-svg .ptg-mascot-ear-glint { fill: none; stroke: var(--ptg-mascot-pink-light); stroke-width: 2; stroke-linecap: round; }
+.ptg-robot-svg .ptg-mascot-shell { stroke-width: 3.2; }
+.ptg-robot-svg .ptg-mascot-shell-glint,
+.ptg-robot-svg .ptg-mascot-body-glint,
+.ptg-robot-svg .ptg-mascot-face-glint { fill: none; stroke: #fff; stroke-width: 2.1; stroke-linecap: round; opacity: .78; }
+.ptg-robot-svg .ptg-mascot-band { stroke: var(--ptg-mascot-pink-deep, var(--ptg-mascot-outline)); stroke-width: 2.8; stroke-linejoin: round; }
+.ptg-robot-svg .ptg-mascot-band-trim { fill: none; stroke: var(--ptg-mascot-lilac); stroke-width: 3.2; stroke-linecap: round; opacity: .92; }
+.ptg-robot-svg .ptg-mascot-face { fill: var(--ptg-mascot-shell); stroke: var(--ptg-mascot-shell-shade); stroke-width: 1.6; }
+.ptg-robot-svg .ptg-mascot-eyes { transform: translate(var(--ptg-mascot-gaze-x, 0px), var(--ptg-mascot-gaze-y, 0px)); transform-box: fill-box; transform-origin: center; }
+.ptg-robot-svg .ptg-mascot-eye { fill: var(--ptg-mascot-screen); stroke: var(--ptg-mascot-outline); stroke-width: 1.8; filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--ptg-mascot-ink, #382443) 22%, transparent)); }
+.ptg-robot-svg .ptg-mascot-eye-glint { fill: #fff; opacity: .98; }
+.ptg-robot-svg .ptg-mascot-eye-glint-small { fill: var(--ptg-mascot-pink-light); opacity: .95; }
+.ptg-robot-svg .ptg-mascot-lids { display: none; fill: none; stroke: var(--ptg-mascot-glow); stroke-width: 5.5; stroke-linecap: round; }
+.ptg-robot-svg .ptg-mascot-cheek { fill: var(--ptg-mascot-cheek); opacity: .86; }
+.ptg-robot-svg .ptg-mascot-mouth { display: none; fill: none; stroke: var(--ptg-mascot-glow); stroke-width: 3.5; stroke-linecap: round; }
+.ptg-robot-svg .ptg-mascot-mouth-surprised { fill: var(--ptg-mascot-glow); stroke: none; }
+.ptg-robot-svg .ptg-mascot-neck { fill: var(--ptg-mascot-lilac); stroke: var(--ptg-mascot-outline); stroke-width: 2.5; }
+.ptg-robot-svg .ptg-mascot-body { stroke-width: 3; }
+.ptg-robot-svg .ptg-mascot-leg { fill: var(--ptg-mascot-shell); }
+.ptg-robot-svg .ptg-mascot-chest { stroke: var(--ptg-mascot-pink-deep, var(--ptg-mascot-outline)); stroke-width: 2.2; stroke-linejoin: round; }
+.ptg-robot-svg .ptg-mascot-pencil { fill: var(--ptg-mascot-shell); stroke: var(--ptg-mascot-outline); stroke-width: 1.5; stroke-linejoin: round; }
+.ptg-robot-svg .ptg-mascot-pencil-line { fill: none; stroke: var(--ptg-mascot-lilac); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ptg-robot-svg .ptg-mascot-chest-heart { fill: var(--ptg-mascot-lilac); stroke: var(--ptg-mascot-outline); stroke-width: .8; }
+.ptg-robot-svg .ptg-mascot-arm-rest,
+.ptg-robot-svg .ptg-mascot-pose-arm,
+.ptg-robot-svg .ptg-mascot-password-hands { fill: none; stroke: var(--ptg-mascot-shell); stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; }
+.ptg-robot-svg .ptg-mascot-arms { display: none; fill: none; }
+.ptg-robot-svg .ptg-mascot-hand { fill: var(--ptg-mascot-shell); stroke: var(--ptg-mascot-outline); stroke-width: 2.2; }
+.ptg-robot-svg .ptg-mascot-fingers { fill: none; stroke: var(--ptg-mascot-pink-deep, #d66b98); stroke-width: 2; stroke-linecap: round; }
+.ptg-robot-svg .ptg-mascot-password-hands { display: none; stroke: var(--ptg-mascot-pink); stroke-width: 13; }
+.ptg-robot-svg .ptg-mascot-cover-hand { fill: var(--ptg-mascot-pink); stroke: var(--ptg-mascot-outline); stroke-width: 2.2; }
+.ptg-robot-svg .ptg-mascot-cover-fingers { fill: none; stroke: var(--ptg-mascot-pink-deep, #d66b98); stroke-width: 2; stroke-linecap: round; opacity: .9; }
+.ptg-robot-svg .ptg-mascot-prop { display: none; fill: var(--ptg-mascot-gold); stroke: var(--ptg-mascot-outline); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ptg-robot-svg .ptg-mascot-prop-line { fill: none; stroke: var(--ptg-mascot-outline); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.ptg-robot-svg .ptg-mascot-prop-star { fill: var(--ptg-mascot-pink-light); stroke: var(--ptg-mascot-outline); stroke-width: 1.2; }
+.ptg-robot-svg .ptg-mascot-prop-light { fill: var(--ptg-mascot-glow); stroke: var(--ptg-mascot-outline); stroke-width: 1.2; }
+.ptg-robot-svg .ptg-mascot-prop-ribbon { fill: var(--ptg-mascot-pink); stroke: var(--ptg-mascot-outline); stroke-width: 1.5; }
+.ptg-robot-svg .ptg-mascot-sparkles { fill: var(--ptg-mascot-gold); stroke: var(--ptg-mascot-outline); stroke-width: .8; }
+.ptg-robot-svg .ptg-mascot-confetti { display: none; fill: var(--ptg-mascot-pink); stroke: var(--ptg-mascot-outline); stroke-width: .9; }
+.ptg-robot-svg[data-expression="neutral"] .ptg-mascot-mouth-neutral,
+.ptg-robot-svg[data-expression="happy"] .ptg-mascot-mouth-happy,
+.ptg-robot-svg[data-expression="surprised"] .ptg-mascot-mouth-surprised,
+.ptg-robot-svg[data-expression="wink"] .ptg-mascot-mouth-happy,
+.ptg-robot-svg[data-expression="thinking"] .ptg-mascot-mouth-thinking,
+.ptg-robot-svg[data-expression="sad"] .ptg-mascot-mouth-sad { display: block; }
+.ptg-robot-svg[data-expression="happy"] .ptg-mascot-cheek { opacity: 1; }
+.ptg-robot-svg[data-expression="surprised"] .ptg-mascot-cheek { opacity: .55; }
+.ptg-robot-svg[data-expression="thinking"] .ptg-mascot-eye-right { transform: translateY(-2px); }
+.ptg-robot-svg[data-expression="wink"] .ptg-mascot-eye-right { opacity: 0; }
+.ptg-robot-svg[data-expression="wink"] .ptg-mascot-lids,
+.ptg-robot-svg[data-blink="true"] .ptg-mascot-lids { display: block; }
+.ptg-robot-svg[data-blink="true"] .ptg-mascot-eyes,
+.ptg-robot-svg[data-password-active="true"] .ptg-mascot-eyes { opacity: 0; }
+.ptg-robot-svg[data-pose="neutral"] .ptg-mascot-arm-rest,
+.ptg-robot-svg[data-pose="wave"] .ptg-mascot-arm-wave,
+.ptg-robot-svg[data-pose="think"] .ptg-mascot-arm-think,
+.ptg-robot-svg[data-pose="present"] .ptg-mascot-arm-present,
+.ptg-robot-svg[data-pose="celebrate"] .ptg-mascot-arm-celebrate,
+.ptg-robot-svg[data-pose="gamepad"] .ptg-mascot-arm-gamepad,
+.ptg-robot-svg[data-pose="book"] .ptg-mascot-arm-book,
+.ptg-robot-svg[data-pose="profile"] .ptg-mascot-arm-profile { display: inline; }
+.ptg-robot-svg[data-password-active="true"] .ptg-mascot-arm-rest,
+.ptg-robot-svg[data-password-active="true"] .ptg-mascot-arms:not(.ptg-mascot-password-hands) { display: none !important; }
+.ptg-robot-svg[data-password-active="true"] .ptg-mascot-password-hands { display: inline !important; }
+.ptg-robot-svg[data-prop="trophy"] .ptg-mascot-prop-trophy,
+.ptg-robot-svg[data-prop="gamepad"] .ptg-mascot-prop-gamepad,
+.ptg-robot-svg[data-prop="book"] .ptg-mascot-prop-book,
+.ptg-robot-svg[data-prop="badge"] .ptg-mascot-prop-badge,
+.ptg-robot-svg[data-prop="bulb"] .ptg-mascot-prop-bulb,
+.ptg-robot-svg[data-prop="medal"] .ptg-mascot-prop-medal,
+.ptg-robot-svg[data-prop="heart"] .ptg-mascot-prop-heart,
+.ptg-robot-svg[data-prop="star"] .ptg-mascot-prop-star { display: inline; }
+.ptg-robot-svg[data-pose="celebrate"] .ptg-mascot-confetti,
+.ptg-robot-svg[data-celebrating="true"] .ptg-mascot-confetti { display: inline; }
+.ptg-robot-svg[data-pose="think"] .ptg-mascot-prop-bulb { transform-origin: 151px 61px; animation: ptg-mascot-thought 2.2s ease-in-out infinite; }
 .ptg-mascot-stage,
 .lobby-mascot,
 .feedback-mascot,
@@ -10367,6 +10444,13 @@ html[data-ptg-theme] {
 .ptg-robot-status { width: min(100%, 68px); }
 .pf-empty-mascot { width: 56px; }
 .ptg-robot-empty { width: min(100%, 60px); }
+.ptg-robot-dialog { width: 100%; height: auto; max-width: none; }
+.ptg-robot-avatar { width: 30px; height: 33px; max-width: none; }
+.ptg-admin-robot { width: 100%; height: 100%; max-width: none; }
+.ptg-boot-mascot { display: grid; place-items: center; width: 112px; height: 124px; }
+.ptg-boot-mascot .ptg-robot-svg { width: 100%; max-width: none; }
+.ptg-robot-svg.ptg-avatar-mascot { width: 100%; height: 100%; max-width: none; filter: none; }
+.ptg-robot-svg[data-section="admin"] { cursor: default; }
 html[data-ptg-appearance] body #scr-setup .rank-empty-icon .ptg-robot-empty { width: 30px; }
 html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
   display: flex;
@@ -10374,7 +10458,26 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
   align-items: center;
   gap: 7px;
 }
-
+@media (prefers-reduced-motion: no-preference) {
+  .ptg-robot-svg .ptg-mascot-antenna-heart { transform-box: fill-box; transform-origin: center; animation: ptg-mascot-antenna 2.1s ease-in-out infinite; }
+  .ptg-robot-svg[data-pose="wave"] .ptg-mascot-arm-wave { transform-box: view-box; transform-origin: 130px 148px; animation: ptg-mascot-wave 1.05s ease-in-out infinite alternate; }
+  .ptg-robot-svg[data-pose="think"] .ptg-mascot-prop-bulb { animation-duration: 2.2s; }
+  .ptg-robot-svg[data-pose="celebrate"] .ptg-mascot-confetti,
+  .ptg-robot-svg[data-celebrating="true"] .ptg-mascot-confetti { animation: ptg-mascot-confetti 1.2s ease-in-out infinite alternate; }
+  .ptg-robot-svg[data-celebrating="true"] { animation: ptg-mascot-success 740ms cubic-bezier(.2,.82,.3,1) both; }
+  @keyframes ptg-mascot-antenna { 0%,100% { transform: scale(.86); } 50% { transform: scale(1.12); } }
+  @keyframes ptg-mascot-wave { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+  @keyframes ptg-mascot-thought { 0%,100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+  @keyframes ptg-mascot-confetti { from { opacity: .65; transform: translateY(1px); } to { opacity: 1; transform: translateY(-3px); } }
+  @keyframes ptg-mascot-success { 0% { transform: translateY(0) rotate(0); } 34% { transform: translateY(-11px) rotate(-3deg) scale(1.035); } 67% { transform: translateY(-3px) rotate(2deg) scale(1.01); } 100% { transform: translateY(0) rotate(0) scale(1); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ptg-robot-svg, .ptg-robot-svg *, .ptg-robot-svg *::before, .ptg-robot-svg *::after { animation: none !important; transition: none !important; }
+}
+.ptg-robot-svg[data-celebrating="true"] .ptg-mascot-mouth-neutral { display: none; }
+@media (max-width: 520px) {
+  .ptg-boot-mascot { width: 96px; height: 106px; }
+}
 @media (max-width: 390px) {
   .ptg-theme-picker { gap: 4px; min-height: 36px; padding: 3px 5px; }
   .ptg-theme-picker > span:not(.ptg-theme-swatch) { display: none; }
@@ -14632,148 +14735,13 @@ html[data-ptg-appearance] body #ov-login:has(.access-card #pane-signup[style*="d
   }
 }
 
-/* The animated mascot belongs to the auth hero only; other robots stay static. */
+/* Auth hero uses the same shared mascot SVG as every other section. */
 html[data-ptg-appearance] body #ov-login .ptg-auth-robot {
+  width: min(100%, 230px);
+  max-height: min(32vh, 260px);
   overflow: visible;
   cursor: pointer;
   touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  transform-origin: 50% 82%;
-  user-select: none;
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__shadow {
-  fill: color-mix(in srgb, var(--ptg-ui-accent), transparent 86%);
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__antenna,
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__ear,
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__feet {
-  fill: none;
-  stroke: var(--ptg-robot-outline);
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__antenna-tip,
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__chest {
-  fill: var(--ptg-robot-accent);
-  stroke: var(--ptg-robot-outline);
-  stroke-width: 1.7;
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__shell {
-  fill: var(--ptg-robot-shell);
-  stroke: var(--ptg-robot-outline);
-  stroke-width: 2.8;
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__shell-glint,
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__visor-glint {
-  fill: none;
-  stroke: color-mix(in srgb, var(--ptg-robot-outline), var(--ptg-robot-shell) 72%);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  opacity: .68;
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__visor {
-  fill: var(--ptg-robot-screen);
-  stroke: color-mix(in srgb, var(--ptg-robot-outline), transparent 28%);
-  stroke-width: 1.8;
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__gaze {
-  --ptg-auth-eye-scale: 1;
-  transform: translate(var(--ptg-auth-gaze-x, 0px), var(--ptg-auth-gaze-y, 0px)) scale(var(--ptg-auth-eye-scale));
-  transform-box: fill-box;
-  transform-origin: center;
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__eye ellipse {
-  fill: var(--ptg-robot-face);
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__eye-glint {
-  fill: var(--ptg-robot-screen);
-  opacity: .9;
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__lids {
-  fill: none;
-  stroke: var(--ptg-robot-face);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  opacity: 0;
-  pointer-events: none;
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__cheek {
-  fill: var(--ptg-robot-cheek);
-  opacity: .58;
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__mouth {
-  fill: none;
-  stroke: var(--ptg-robot-face);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  opacity: 0;
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__mouth-surprised {
-  fill: var(--ptg-robot-face);
-  stroke: none;
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot__chest-light {
-  fill: var(--ptg-robot-shell);
-  opacity: .9;
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="neutral"] .ptg-auth-robot__mouth-neutral,
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="happy"] .ptg-auth-robot__mouth-happy,
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="surprised"] .ptg-auth-robot__mouth-surprised,
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="wink"] .ptg-auth-robot__mouth-happy {
-  opacity: 1;
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="happy"] .ptg-auth-robot__cheek { opacity: .94; }
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="surprised"] .ptg-auth-robot__gaze { --ptg-auth-eye-scale: 1.13; }
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="wink"] .ptg-auth-robot__eye-right { opacity: 0; }
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="wink"] .ptg-auth-robot__lids,
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-blink="true"] .ptg-auth-robot__lids,
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-password-active="true"] .ptg-auth-robot__lids {
-  opacity: 1;
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="wink"] .ptg-auth-robot__lid-left,
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="wink"] .ptg-auth-robot__lid-right,
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-blink="true"] :is(.ptg-auth-robot__lid-left, .ptg-auth-robot__lid-right),
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-password-active="true"] :is(.ptg-auth-robot__lid-left, .ptg-auth-robot__lid-right) {
-  opacity: 1;
-}
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-expression="wink"] .ptg-auth-robot__lid-left { opacity: 0; }
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-blink="true"] .ptg-auth-robot__gaze,
-html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-password-active="true"] .ptg-auth-robot__gaze {
-  opacity: 0;
-  --ptg-auth-eye-scale: .08;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  /* Override the legacy all-static !important rule for this mascot only. */
-  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__gaze:not(#ptg-static-never-a):not(#ptg-static-never-b),
-  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__eye-right:not(#ptg-static-never-a):not(#ptg-static-never-b),
-  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__lids:not(#ptg-static-never-a):not(#ptg-static-never-b),
-  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__mouth:not(#ptg-static-never-a):not(#ptg-static-never-b),
-  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__cheek:not(#ptg-static-never-a):not(#ptg-static-never-b) {
-    transition: transform 160ms cubic-bezier(.2, .75, .3, 1), opacity 110ms ease-out !important;
-  }
-  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__gaze:not(#ptg-static-never-a):not(#ptg-static-never-b) {
-    transition-duration: 180ms, 120ms !important;
-  }
-  html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-celebrating="true"]:not(#ptg-static-never-a):not(#ptg-static-never-b) {
-    animation: ptg-auth-robot-success 360ms cubic-bezier(.22, .8, .32, 1) both !important;
-  }
-  @keyframes ptg-auth-robot-success {
-    0% { transform: translateY(0) rotate(0); }
-    34% { transform: translateY(-4px) rotate(-1.8deg); }
-    70% { transform: translateY(-1px) rotate(1.2deg); }
-    100% { transform: translateY(0) rotate(0); }
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__gaze,
-  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__eye-right,
-  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__lids,
-  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__mouth,
-  html[data-ptg-appearance] body #ov-login .ptg-auth-robot__cheek {
-    transition: none;
-  }
 }
 
 /* Lobby-only final balance: equal feature cards, two real practice categories, and an honest future path. */
@@ -15957,7 +15925,508 @@ html[data-ptg-appearance] body #ov-profile .pf-av-opt:hover { transform: transla
   html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-mascot > .ptg-artwork { width: 52px; height: 52px; }
 }
 
+/* Shared pink mascot: section poses, props, and compact inline-SVG placements. */
+html[data-ptg-appearance] body #ov-login .ptg-mascot-stage > .ptg-auth-robot {
+  width: min(100%, 230px);
+  max-width: 230px;
+  max-height: min(32vh, 260px);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-icon > .ptg-robot-svg {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 88px);
+  max-width: none;
+  max-height: 100%;
+  filter: drop-shadow(0 7px 8px color-mix(in srgb, var(--ptg-ui-ink) 14%, transparent));
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .practice-preview .learning-icon > .ptg-robot-svg {
+  width: min(100%, 92px);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-coming-soon .learning-icon > .ptg-robot-svg {
+  width: min(100%, 92px);
+}
+html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-mascot > .ptg-robot-svg {
+  width: min(100%, 92px);
+  max-width: none;
+  height: auto;
+}
+html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-mascot > .ptg-robot-svg[data-section="profile-empty"] {
+  filter: drop-shadow(0 4px 5px color-mix(in srgb, var(--ptg-ui-ink) 13%, transparent));
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .rank-empty-robot > .ptg-robot-board {
+  width: min(100%, 162px);
+  max-width: 162px;
+  height: auto;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-mascot > .ptg-robot-free-play,
+html[data-ptg-appearance] body #ptg-action-dialog .ptg-action-mascot > .ptg-robot-dialog {
+  width: 100%;
+  max-width: none;
+  height: auto;
+}
+html[data-ptg-appearance] body #ov-profile .pf-profile-scene > .ptg-robot-profile {
+  width: 74px;
+  height: 82px;
+  max-width: none;
+}
+html[data-ptg-appearance] body #ov-profile .pf-load-mascot > .ptg-robot-status {
+  width: min(100%, 58px);
+  max-width: 58px;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active .profile-avatar > .ptg-robot-svg {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none;
+  filter: none;
+}
+.ptg-avatar-art > svg.ptg-robot-svg.ptg-avatar-mascot {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none;
+  fill: initial !important;
+  stroke: initial !important;
+  stroke-width: initial !important;
+  filter: none;
+}
+.result-mascot {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 84px;
+  margin: 2px auto 8px;
+}
+.result-mascot > .ptg-robot-svg {
+  width: 100%;
+  max-width: none;
+  height: auto;
+}
+html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-mascot > .ptg-admin-robot {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  filter: none;
+}
+@media (max-width: 760px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-icon > .ptg-robot-svg {
+    width: min(100%, 76px);
+  }
+  html[data-ptg-appearance] body #ov-profile .pf-profile-scene > .ptg-robot-profile {
+    width: 52px;
+    height: 58px;
+  }
+  .result-mascot { width: 62px; height: 70px; margin-block: 0 5px; }
+}
+
+/* The legacy performance override disables every animation globally. Keep the one requested auth-success beat, unless the user asks for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ptg-appearance] body #ov-login .ptg-auth-robot[data-celebrating="true"]:not(#ptg-static-never-a):not(#ptg-static-never-b) {
+    animation: ptg-mascot-success 740ms cubic-bezier(.2,.82,.3,1) both !important;
+  }
+}
+
 </style>
+<script id="ptg-mascot-runtime">
+/* ================= PTG SHARED PINK MASCOT ================= */
+/* Shared pink mascot renderer and lightweight interactions for player + organizer pages. */
+(() => {
+  "use strict";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const VALID_POSES = new Set(["neutral", "wave", "think", "present", "celebrate", "gamepad", "book", "profile"]);
+  const VALID_PROPS = new Set(["none", "trophy", "gamepad", "book", "badge", "bulb", "medal", "heart", "star"]);
+  const SECTION_PRESETS = [
+    ["ptg-robot-result-win", "celebrate", "trophy", "results"],
+    ["ptg-robot-result-lose", "think", "bulb", "results"],
+    ["ptg-robot-free-play", "gamepad", "gamepad", "free-play"],
+    ["ptg-robot-learning", "think", "book", "learning"],
+    ["ptg-robot-empty-records", "think", "book", "profile-empty"],
+    ["ptg-robot-empty-badges", "wave", "medal", "profile-empty"],
+    ["ptg-robot-status", "think", "bulb", "status"],
+    ["ptg-robot-board", "present", "trophy", "leaderboard"],
+    ["ptg-robot-profile", "profile", "badge", "profile"],
+    ["ptg-robot-lobby", "wave", "trophy", "lobby"],
+    ["ptg-robot-header", "wave", "none", "brand"],
+    ["ptg-robot-footer", "wave", "none", "brand"],
+    ["ptg-robot-feedback", "wave", "heart", "feedback"],
+    ["ptg-robot-dialog", "wave", "star", "dialog"],
+    ["ptg-robot-access", "wave", "none", "auth"],
+    ["ptg-robot-avatar", "wave", "none", "avatar"],
+    ["ptg-admin-robot", "wave", "badge", "admin"],
+    ["ptg-robot-boot", "think", "bulb", "boot"],
+  ];
+  let sequence = 0;
+  let gazeFrame = 0;
+  let pendingPoint = null;
+  let blinkTimer = 0;
+  let observer = null;
+  let booted = false;
+
+  const escapeAttribute = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char]);
+  const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  const classTokens = value => String(value || "").split(/\s+/).filter(token => /^[a-z0-9_-]+$/i.test(token));
+
+  function presetFor(classes) {
+    const joined = classes.join(" ");
+    for (const [name, pose, prop, section] of SECTION_PRESETS) {
+      if (joined.includes(name)) return { pose, prop, section };
+    }
+    return { pose: "neutral", prop: "none", section: "site" };
+  }
+
+  function mascotMarkup(id) {
+    return `
+      <defs>
+        <linearGradient id="${id}-shell" x1="42" y1="34" x2="161" y2="152" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="var(--ptg-mascot-shell, #fff8fc)"/>
+          <stop offset=".58" stop-color="var(--ptg-mascot-shell, #fff8fc)"/>
+          <stop offset="1" stop-color="var(--ptg-mascot-shell-shade, #f8e5ef)"/>
+        </linearGradient>
+        <linearGradient id="${id}-pink" x1="69" y1="37" x2="136" y2="128" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="var(--ptg-mascot-pink-light, #ffc0d7)"/>
+          <stop offset="1" stop-color="var(--ptg-mascot-pink, #ee8eb5)"/>
+        </linearGradient>
+        <linearGradient id="${id}-chest" x1="77" y1="148" x2="126" y2="179" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="var(--ptg-mascot-pink-light, #ffc0d7)"/>
+          <stop offset="1" stop-color="var(--ptg-mascot-pink, #ee8eb5)"/>
+        </linearGradient>
+        <linearGradient id="${id}-visor" x1="59" y1="65" x2="146" y2="124" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="var(--ptg-mascot-screen-top, #37314c)"/>
+          <stop offset="1" stop-color="var(--ptg-mascot-screen, #211e35)"/>
+        </linearGradient>
+        <linearGradient id="${id}-lilac" x1="31" y1="65" x2="170" y2="136" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="var(--ptg-mascot-lilac-light, #d8c8ef)"/>
+          <stop offset="1" stop-color="var(--ptg-mascot-lilac, #a98bd6)"/>
+        </linearGradient>
+      </defs>
+      <ellipse class="ptg-mascot-ground" cx="100" cy="207" rx="46" ry="7"/>
+      <g class="ptg-mascot-back-limbs">
+        <path class="ptg-mascot-leg" d="M79 169v18q0 8-9 9l-10 1q-7 1-7 7h36q6 0 6-6v-29Z"/>
+        <path class="ptg-mascot-leg" d="M121 169v18q0 8 9 9l10 1q7 1 7 7h-36q-6 0-6-6v-29Z"/>
+        <path class="ptg-mascot-arm-rest ptg-mascot-arm-left" d="M69 137q-12 2-20 13l-10 13q-5 7 2 12l3 2q7 4 13-2l16-17"/>
+        <path class="ptg-mascot-arm-rest ptg-mascot-arm-right" d="M131 137q12 2 20 13l10 13q5 7-2 12l-3 2q-7 4-13-2l-16-17"/>
+      </g>
+      <path class="ptg-mascot-neck" d="M88 129h24v18q0 7-12 7t-12-7Z"/>
+      <path class="ptg-mascot-body" fill="url(#${id}-shell)" d="M64 151q1-17 18-20h36q17 3 18 20l4 24q1 10-10 12-30 8-60 0-11-2-10-12Z"/>
+      <path class="ptg-mascot-body-glint" d="M80 141q20-8 40 0"/>
+      <path class="ptg-mascot-chest" fill="url(#${id}-chest)" d="M77 148q23-8 46 0l5 29q-28 11-56 0Z"/>
+      <path class="ptg-mascot-pencil" d="m88 171 14-20 7 5-14 20-8 2Z"/>
+      <path class="ptg-mascot-pencil-line" d="m102 151 7 5m-16 11 7 5m-10 4 3-5"/>
+      <path class="ptg-mascot-chest-heart" d="M108 181s-4-2.6-4-5.4a2.5 2.5 0 0 1 4-1.9 2.5 2.5 0 0 1 4 1.9c0 2.8-4 5.4-4 5.4Z"/>
+      <path class="ptg-mascot-antenna" d="M100 39V24"/>
+      <path class="ptg-mascot-antenna-heart" d="M100 24c-4-3-13-9-13-15 0-7 9-9 13-3 4-6 13-4 13 3 0 6-9 12-13 15Z"/>
+      <rect class="ptg-mascot-ear-cup" x="26" y="76" width="28" height="51" rx="14"/>
+      <rect class="ptg-mascot-ear-cup" x="146" y="76" width="28" height="51" rx="14"/>
+      <rect class="ptg-mascot-ear-inset" x="31" y="84" width="17" height="35" rx="8.5"/>
+      <rect class="ptg-mascot-ear-inset" x="152" y="84" width="17" height="35" rx="8.5"/>
+      <path class="ptg-mascot-ear-glint" d="M33 91q2-7 8-7m121 7q-2-7-8-7"/>
+      <path class="ptg-mascot-shell" fill="url(#${id}-shell)" d="M100 35c-38 0-65 27-65 64v7c0 31 26 51 65 51s65-20 65-51v-7c0-37-27-64-65-64Z"/>
+      <path class="ptg-mascot-band" fill="url(#${id}-pink)" d="M43 69q12-33 57-35 45 2 57 35l-7 8q-10-27-50-30-40 3-50 30Z"/>
+      <path class="ptg-mascot-band-trim" d="M49 77q16-28 51-29 35 1 51 29"/>
+      <path class="ptg-mascot-shell-glint" d="M60 57q16-12 40-12 23 0 39 12"/>
+      <rect class="ptg-mascot-face" x="47" y="54" width="106" height="96" rx="43"/>
+      <path class="ptg-mascot-face-glint" d="M62 69q10-8 23-8"/>
+      <g class="ptg-mascot-eyes">
+        <ellipse class="ptg-mascot-eye ptg-mascot-eye-left" cx="79" cy="98" rx="11" ry="15"/>
+        <ellipse class="ptg-mascot-eye ptg-mascot-eye-right" cx="121" cy="98" rx="11" ry="15"/>
+        <ellipse class="ptg-mascot-eye-glint" cx="75" cy="92" rx="3.1" ry="4"/>
+        <ellipse class="ptg-mascot-eye-glint" cx="117" cy="92" rx="3.1" ry="4"/>
+        <circle class="ptg-mascot-eye-glint-small" cx="84" cy="103" r="1.5"/>
+        <circle class="ptg-mascot-eye-glint-small" cx="126" cy="103" r="1.5"/>
+      </g>
+      <g class="ptg-mascot-lids"><path d="M68 99q11 8 22 0m20 0q11 8 22 0"/></g>
+      <circle class="ptg-mascot-cheek ptg-mascot-cheek-left" cx="63" cy="116" r="7"/>
+      <circle class="ptg-mascot-cheek ptg-mascot-cheek-right" cx="137" cy="116" r="7"/>
+      <path class="ptg-mascot-mouth ptg-mascot-mouth-neutral" d="M94 127q6 4 12 0"/>
+      <path class="ptg-mascot-mouth ptg-mascot-mouth-happy" d="M89 123q11 16 22 0"/>
+      <ellipse class="ptg-mascot-mouth ptg-mascot-mouth-surprised" cx="100" cy="127" rx="4.5" ry="6"/>
+      <path class="ptg-mascot-mouth ptg-mascot-mouth-thinking" d="M96 128q5-3 10 0"/>
+      <path class="ptg-mascot-mouth ptg-mascot-mouth-sad" d="M90 130q10-10 20 0"/>
+      <g class="ptg-mascot-arms ptg-mascot-arm-wave">
+        <path class="ptg-mascot-pose-arm" d="M130 148q14-8 19-24l2-23"/>
+        <ellipse class="ptg-mascot-hand" cx="151" cy="94" rx="10" ry="9" transform="rotate(16 151 94)"/>
+        <path class="ptg-mascot-fingers" d="m146 87-2-8m8 7 1-9m5 12 4-6"/>
+      </g>
+      <g class="ptg-mascot-arms ptg-mascot-arm-think">
+        <path class="ptg-mascot-pose-arm" d="M130 148q14-8 15-24l-8-15"/>
+        <ellipse class="ptg-mascot-hand" cx="134" cy="105" rx="10" ry="8" transform="rotate(-35 134 105)"/>
+        <path class="ptg-mascot-fingers" d="m129 101-4-5m11 3-1-7"/>
+      </g>
+      <g class="ptg-mascot-arms ptg-mascot-arm-present">
+        <path class="ptg-mascot-pose-arm" d="M70 148q-15-8-19-23l-1-9m80 32q15-8 19-23l1-9"/>
+        <ellipse class="ptg-mascot-hand" cx="50" cy="112" rx="9" ry="8"/>
+        <ellipse class="ptg-mascot-hand" cx="150" cy="112" rx="9" ry="8"/>
+      </g>
+      <g class="ptg-mascot-arms ptg-mascot-arm-celebrate">
+        <path class="ptg-mascot-pose-arm" d="M70 148q-14-9-17-24L48 96m82 52q14-9 17-24l5-28"/>
+        <ellipse class="ptg-mascot-hand" cx="47" cy="89" rx="10" ry="9"/>
+        <ellipse class="ptg-mascot-hand" cx="153" cy="88" rx="10" ry="9"/>
+        <path class="ptg-mascot-fingers" d="m41 82-2-8m9 6 1-9m6 10 4-7m87 8 2-8m7 7 4-7m-1 13 7-3"/>
+      </g>
+      <g class="ptg-mascot-arms ptg-mascot-arm-gamepad">
+        <path class="ptg-mascot-pose-arm" d="M70 148q8 8 15 12m45-12q-8 8-15 12"/>
+        <ellipse class="ptg-mascot-hand" cx="84" cy="159" rx="8" ry="7"/>
+        <ellipse class="ptg-mascot-hand" cx="116" cy="159" rx="8" ry="7"/>
+      </g>
+      <g class="ptg-mascot-arms ptg-mascot-arm-book">
+        <path class="ptg-mascot-pose-arm" d="M70 148q8 9 17 13m43-13q-8 9-17 13"/>
+        <ellipse class="ptg-mascot-hand" cx="87" cy="161" rx="7" ry="6"/>
+        <ellipse class="ptg-mascot-hand" cx="113" cy="161" rx="7" ry="6"/>
+      </g>
+      <g class="ptg-mascot-arms ptg-mascot-arm-profile">
+        <path class="ptg-mascot-pose-arm" d="M70 148q8 9 17 13m43-13q9-7 17-12"/>
+        <ellipse class="ptg-mascot-hand" cx="87" cy="161" rx="7" ry="6"/>
+        <ellipse class="ptg-mascot-hand" cx="149" cy="136" rx="7" ry="6"/>
+      </g>
+      <g class="ptg-mascot-arms ptg-mascot-password-hands">
+        <path class="ptg-mascot-pose-arm" d="M70 148q4-19 16-35m44 35q-4-19-16-35"/>
+        <path class="ptg-mascot-cover-hand" d="M72 83q-2-8 5-12l4-2q5-2 8 3l5 8q3 6-3 10l-6 4q-8 4-12-4Zm56 0q2-8-5-12l-4-2q-5-2-8 3l-5 8q-3 6 3 10l6 4q8 4 12-4Z"/>
+        <path class="ptg-mascot-cover-fingers" d="m77 76 9 14m38-14-9 14m-32-16 11 15m33-15-11 15"/>
+      </g>
+      <g class="ptg-mascot-prop ptg-mascot-prop-trophy">
+        <path d="M138 41h27v21q0 15-13.5 15T138 62V41Z"/>
+        <path class="ptg-mascot-prop-line" d="M138 47h-9v8q0 11 13 11m23-19h9v8q0 11-13 11m-9 10v9m-11 4h22m-18-4h14"/>
+        <path class="ptg-mascot-prop-star" d="m151 47 2 5 5 .5-3.8 3.2 1.2 5-4.4-2.6-4.4 2.6 1.2-5-3.8-3.2 5-.5 2-5Z"/>
+      </g>
+      <g class="ptg-mascot-prop ptg-mascot-prop-gamepad">
+        <path d="M78 150q2-6 8-6h28q6 0 8 6l4 15q1 5-4 7-3 1-6-2l-5-4H89l-5 4q-3 3-6 2-5-2-4-7l4-15Z"/>
+        <path class="ptg-mascot-prop-line" d="M88 151v10m-5-5h10m23-4h.1m-5 10h.1"/>
+      </g>
+      <g class="ptg-mascot-prop ptg-mascot-prop-book">
+        <path d="M79 145q11-5 21 2 10-7 21-2v27q-11-4-21 3-10-7-21-3v-27Z"/>
+        <path class="ptg-mascot-prop-line" d="M100 147v28m-15-20q6-2 11 1m8-1q5-3 11-1m-19 9q-5-3-10-1m18 0q5-3 10-1"/>
+      </g>
+      <g class="ptg-mascot-prop ptg-mascot-prop-badge">
+        <path d="M133 120h31q4 0 4 4v21q0 4-4 4h-31q-4 0-4-4v-21q0-4 4-4Z"/>
+        <circle class="ptg-mascot-prop-light" cx="141" cy="135" r="6"/>
+        <path class="ptg-mascot-prop-line" d="M151 131h11m-11 7h8"/>
+        <path class="ptg-mascot-prop-ribbon" d="m138 140-2 8 5-2 4 2-2-8"/>
+      </g>
+      <g class="ptg-mascot-prop ptg-mascot-prop-bulb">
+        <path d="M149 43a13 13 0 0 0-8 23q4 3 4 8h10q0-5 4-8a13 13 0 0 0-10-23Z"/>
+        <path class="ptg-mascot-prop-line" d="M145 77h9m-8 5h7m-7-27 3 5 4-7"/>
+      </g>
+      <g class="ptg-mascot-prop ptg-mascot-prop-medal">
+        <path class="ptg-mascot-prop-ribbon" d="m144 40 7 16 7-16"/>
+        <circle cx="151" cy="64" r="12"/>
+        <path class="ptg-mascot-prop-star" d="m151 56 2.4 5 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8 2.4-5Z"/>
+      </g>
+      <g class="ptg-mascot-prop ptg-mascot-prop-heart">
+        <path d="M151 51c-8-9-20 2-9 12l9 8 9-8c11-10-1-21-9-12Z"/>
+        <path class="ptg-mascot-prop-line" d="m145 59 4 4 8-9"/>
+      </g>
+      <g class="ptg-mascot-prop ptg-mascot-prop-star">
+        <path d="m151 41 5 11 12 2-9 8 2 12-10-6-10 6 2-12-9-8 12-2 5-11Z"/>
+        <circle class="ptg-mascot-prop-light" cx="151" cy="60" r="3"/>
+      </g>
+      <g class="ptg-mascot-sparkles">
+        <path d="m31 48 3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Zm139 66 2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Z"/>
+        <circle cx="31" cy="127" r="2.5"/><circle cx="170" cy="77" r="2"/>
+      </g>
+      <g class="ptg-mascot-confetti">
+        <path d="m38 71 8 4-2 4-8-4Zm121 36 7-5 3 4-7 5Zm-122 43 7-2 2 5-7 2Z"/>
+        <circle cx="29" cy="101" r="2"/><circle cx="174" cy="145" r="2.5"/>
+      </g>`;
+  }
+
+  function PTGMascotSvg(className = "", options = {}) {
+    const classes = ["ptg-robot-svg", ...classTokens(className).filter(token => token !== "ptg-robot-svg")];
+    const preset = presetFor(classes);
+    const pose = VALID_POSES.has(options.pose) ? options.pose : preset.pose;
+    const prop = VALID_PROPS.has(options.prop) ? options.prop : preset.prop;
+    const section = String(options.section || preset.section).replace(/[^a-z0-9_-]/gi, "") || "site";
+    const expression = ["neutral", "happy", "surprised", "wink", "thinking", "sad"].includes(options.expression)
+      ? options.expression : (["wave", "present", "celebrate"].includes(pose) ? "happy" : "neutral");
+    const id = `ptg-mascot-${++sequence}`;
+    return `<svg class="${classes.join(" ")}" viewBox="0 0 200 220" role="img" aria-hidden="true" focusable="false"
+      data-ptg-mascot="true" data-section="${escapeAttribute(section)}" data-pose="${pose}" data-pose-base="${pose}"
+      data-prop="${prop}" data-expression="${expression}" data-blink="false" data-password-active="false"
+      data-celebrating="false" data-pressed="false" style="--ptg-mascot-instance:${sequence}">${mascotMarkup(id)}</svg>`;
+  }
+
+  window.PTGMascotSvg = PTGMascotSvg;
+  window.PTGRobotSvg = PTGMascotSvg;
+
+  function fillSlots(root) {
+    if (!root?.querySelectorAll) return;
+    const slots = [];
+    if (root.matches?.("[data-ptg-mascot-slot]:not([data-ptg-mascot-mounted])")) slots.push(root);
+    slots.push(...root.querySelectorAll("[data-ptg-mascot-slot]:not([data-ptg-mascot-mounted])"));
+    slots.forEach(slot => {
+      slot.dataset.ptgMascotMounted = "true";
+      const className = slot.dataset.ptgMascotClass || "ptg-robot-svg";
+      const options = {
+        pose: slot.dataset.ptgMascotPose,
+        prop: slot.dataset.ptgMascotProp,
+        section: slot.dataset.ptgMascotSection,
+        expression: slot.dataset.ptgMascotExpression,
+      };
+      slot.innerHTML = PTGMascotSvg(className, options);
+    });
+  }
+
+  function visibleMascot(robot) {
+    if (!robot?.isConnected || !robot.getClientRects().length) return false;
+    const rect = robot.getBoundingClientRect();
+    return rect.width > 1 && rect.height > 1 && getComputedStyle(robot).visibility !== "hidden";
+  }
+
+  function setGaze(robot, point) {
+    const rect = robot.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const reachX = Math.min(2.8, rect.width * .025);
+    const reachY = Math.min(2.5, rect.height * .02);
+    const x = Math.max(-1, Math.min(1, (point.x - rect.left - rect.width / 2) / (rect.width * .58))) * reachX;
+    const y = Math.max(-1, Math.min(1, (point.y - rect.top - rect.height * .41) / (rect.height * .62))) * reachY;
+    robot.style.setProperty("--ptg-mascot-gaze-x", `${x.toFixed(2)}px`);
+    robot.style.setProperty("--ptg-mascot-gaze-y", `${y.toFixed(2)}px`);
+  }
+
+  function bindMascot(robot) {
+    if (!robot || robot.dataset.ptgMascotBound === "true") return;
+    robot.dataset.ptgMascotBound = "true";
+    robot.dataset.expression ||= "neutral";
+    robot.dataset.pose ||= robot.dataset.poseBase || "neutral";
+    robot.dataset.passwordActive ||= "false";
+    robot.dataset.blink ||= "false";
+    robot.dataset.celebrating ||= "false";
+    let pointer = null;
+    let hovered = false;
+    let holdTimer = 0;
+    let resetTimer = 0;
+
+    const restore = () => {
+      if (pointer !== null) return;
+      window.clearTimeout(resetTimer);
+      robot.dataset.pressed = "false";
+      robot.dataset.expression = hovered ? "happy" : "neutral";
+      if (robot.dataset.passwordActive !== "true" && robot.dataset.thinking !== "true") {
+        robot.dataset.pose = robot.dataset.poseBase || "neutral";
+      }
+    };
+    robot.addEventListener("pointerenter", event => {
+      if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+      hovered = true;
+      if (pointer === null && robot.dataset.passwordActive !== "true" && robot.dataset.thinking !== "true") {
+        robot.dataset.expression = "happy";
+      }
+    });
+    robot.addEventListener("pointerleave", event => {
+      if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+      hovered = false;
+      if (pointer === null && robot.dataset.passwordActive !== "true" && robot.dataset.thinking !== "true") {
+        robot.dataset.expression = "neutral";
+      }
+    });
+    robot.addEventListener("pointerdown", event => {
+      if (event.isPrimary === false || (event.button !== undefined && event.button !== 0)) return;
+      pointer = event.pointerId;
+      hovered = event.pointerType === "mouse" || event.pointerType === "pen";
+      robot.dataset.pressed = "true";
+      robot.dataset.expression = "surprised";
+      window.clearTimeout(holdTimer);
+      window.clearTimeout(resetTimer);
+      holdTimer = window.setTimeout(() => {
+        if (pointer === event.pointerId) {
+          robot.dataset.expression = "wink";
+          robot.dataset.hold = "true";
+        }
+      }, 460);
+      try { robot.setPointerCapture(event.pointerId); } catch {}
+    });
+    const release = event => {
+      if (pointer === null || event.pointerId !== pointer) return;
+      pointer = null;
+      window.clearTimeout(holdTimer);
+      holdTimer = 0;
+      robot.dataset.hold = "false";
+      if (event.pointerType === "touch") hovered = false;
+      else hovered = robot.matches(":hover");
+      resetTimer = window.setTimeout(restore, 260);
+    };
+    robot.addEventListener("pointerup", release);
+    robot.addEventListener("pointercancel", release);
+    robot.addEventListener("lostpointercapture", release);
+    robot.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      robot.dataset.pressed = "true";
+      robot.dataset.expression = "surprised";
+      window.clearTimeout(resetTimer);
+    });
+    robot.addEventListener("keyup", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      robot.dataset.pressed = "false";
+      restore();
+    });
+    robot.addEventListener("blur", () => {
+      pointer = null;
+      window.clearTimeout(holdTimer);
+      robot.dataset.hold = "false";
+      restore();
+    });
+  }
+
+  function scan(root = document) {
+    fillSlots(root);
+    if (root.matches?.(".ptg-robot-svg")) bindMascot(root);
+    root.querySelectorAll?.(".ptg-robot-svg").forEach(bindMascot);
+  }
+
+  function scheduleBlink() {
+    window.clearTimeout(blinkTimer);
+    blinkTimer = 0;
+    if (reducedMotion() || document.hidden) return;
+    blinkTimer = window.setTimeout(() => {
+      blinkTimer = 0;
+      const visible = [...document.querySelectorAll(".ptg-robot-svg")].filter(robot => visibleMascot(robot)
+        && robot.dataset.passwordActive !== "true" && robot.dataset.pressed !== "true");
+      visible.forEach((robot, index) => {
+        window.setTimeout(() => {
+          if (!visibleMascot(robot) || robot.dataset.passwordActive === "true" || robot.dataset.pressed === "true") return;
+          robot.dataset.blink = "true";
+          window.setTimeout(() => { robot.dataset.blink = "false"; }, 150);
+        }, index * 95 + Math.random() * 120);
+      });
+      scheduleBlink();
+    }, 2200 + Math.random() * 2600);
+  }
+
+  function onPointerMove(event) {
+    pendingPoint = { x: event.clientX, y: event.clientY };
+    if (gazeFrame) return;
+    gazeFrame = window.requestAnimationFrame(() => {
+      gazeFrame = 0;
+      const point = pendingPoint;
+      pendingPoint = null;
+      if (!point) return;
+      document.querySelectorAll(".ptg-robot-svg").forEach(robot => {
+        if (visibleMascot(robot)) setGaze(robot, point);
+      });
+    });
+  }
+
+  function boot() {
+    if (booted) return;
+    booted = true;
+    scan(document);
+    document.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("visibilitychange", scheduleBlink);
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").addEventListener?.("change", scheduleBlink);
+    if (window.MutationObserver && document.documentElement) {
+      observer = new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+        if (node.nodeType === Node.ELEMENT_NODE) scan(node);
+      })));
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+    }
+    scheduleBlink();
+  }
+
+  if (document.body) boot();
+  else document.addEventListener("DOMContentLoaded", boot, { once: true });
+})();
+
+</script>
 <script>
 /* ================= PTG GALAXY ================= */
 /* Decorative stars, nebulae, pointer trails, and click bursts are intentionally disabled.
@@ -17944,7 +18413,6 @@ html[data-ptg-appearance] body #ov-profile .pf-av-opt:hover { transform: transla
     camera: '<path d="M4 7h3l1.5-2h7L17 7h3v13H4z"/><circle cx="12" cy="13" r="3.5"/>',
     eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>',
     eyeOff: '<path d="m3 3 18 18M10.6 6.2A10.9 10.9 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.1 3.7M6.2 6.2C3.5 7.8 2 12 2 12s3.5 6 10 6c1.2 0 2.3-.2 3.3-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
-    robot: '<rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M8.5 12h.01M15.5 12h.01M9 16h6"/><circle cx="12" cy="3" r="1"/>',
     rocket: '<path d="M12 21c-2-2-2-5-2-7l2-3 2 3c0 2 0 5-2 7ZM12 3c3 2 5 5 5 9l-3 3h-4l-3-3c0-4 2-7 5-9Z"/><path d="m7 12-3 2-1 4 5-2m9-4 3 2 1 4-5-2"/>',
     paw: '<circle cx="7" cy="7" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="17" cy="7" r="2"/><path d="M5 15c1.5-3 3.5-4 7-4s5.5 1 7 4c1.2 2.5-.5 5-3 5-1.2 0-2.5-.8-4-.8s-2.8.8-4 .8c-2.5 0-4.2-2.5-3-5Z"/>',
     bolt: '<path d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z"/>',
@@ -18021,244 +18489,116 @@ html[data-ptg-appearance] body #ov-profile .pf-av-opt:hover { transform: transla
     label.append(select);
     return label;
   }
-  const robotSvg = (className = "") => `<svg class="ptg-robot-svg${className ? ` ${className}` : ""}" viewBox="0 0 180 190" aria-hidden="true" focusable="false">
-    <ellipse class="ptg-robot-ground" cx="90" cy="178" rx="48" ry="7"/>
-    <path class="ptg-robot-shell" d="M90 34V19"/><circle class="ptg-robot-trim" cx="90" cy="14" r="8"/>
-    <path class="ptg-robot-shell" d="M43 79 25 91v32l20-8m92-36 18 12v32l-20-8"/>
-    <rect class="ptg-robot-shell" x="29" y="46" width="122" height="112" rx="34"/>
-    <rect class="ptg-robot-screen" x="43" y="62" width="94" height="57" rx="20"/>
-    <circle class="ptg-robot-face" cx="69" cy="88" r="5"/><circle class="ptg-robot-face" cx="111" cy="88" r="5"/>
-    <circle class="ptg-robot-cheek" cx="55" cy="101" r="6"/><circle class="ptg-robot-cheek" cx="125" cy="101" r="6"/>
-    <path class="ptg-robot-smile" d="M76 103q14 12 28 0"/>
-    <rect class="ptg-robot-trim" x="74" y="130" width="32" height="12" rx="6"/>
-    <circle class="ptg-robot-spark" cx="84" cy="136" r="2"/><circle class="ptg-robot-spark" cx="96" cy="136" r="2"/>
-    <path class="ptg-robot-shell" d="M60 157v10m60-10v10"/><path class="ptg-robot-shell" d="M49 168h22m38 0h22"/>
-    <path class="ptg-robot-spark" d="m151 34 3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z"/>
-  </svg>`;
-  const authRobotSvg = () => `<svg class="ptg-robot-svg ptg-robot-access ptg-auth-robot" viewBox="0 0 180 190" aria-hidden="true" focusable="false" data-expression="neutral" data-password-active="false" data-blink="false" data-celebrating="false">
-    <ellipse class="ptg-auth-robot__shadow" cx="90" cy="174" rx="37" ry="4.5"/>
-    <path class="ptg-auth-robot__antenna" d="M90 36V24"/><circle class="ptg-auth-robot__antenna-tip" cx="90" cy="19" r="4"/>
-    <path class="ptg-auth-robot__ear" d="M43 72h-6v22h6m94-22h6v22h-6"/>
-    <rect class="ptg-auth-robot__shell" x="43" y="37" width="94" height="123" rx="35"/>
-    <path class="ptg-auth-robot__shell-glint" d="M63 45q27-12 54 0"/>
-    <rect class="ptg-auth-robot__visor" x="52" y="57" width="76" height="60" rx="21"/>
-    <path class="ptg-auth-robot__visor-glint" d="M66 64h48"/>
-    <g class="ptg-auth-robot__gaze">
-      <g class="ptg-auth-robot__eye ptg-auth-robot__eye-left"><ellipse cx="75" cy="81" rx="4.7" ry="5.7"/><circle class="ptg-auth-robot__eye-glint" cx="76.6" cy="79.2" r="1.35"/></g>
-      <g class="ptg-auth-robot__eye ptg-auth-robot__eye-right"><ellipse cx="105" cy="81" rx="4.7" ry="5.7"/><circle class="ptg-auth-robot__eye-glint" cx="106.6" cy="79.2" r="1.35"/></g>
-    </g>
-    <g class="ptg-auth-robot__lids"><path class="ptg-auth-robot__lid-left" d="M68 82q7 5 14 0"/><path class="ptg-auth-robot__lid-right" d="M98 82q7 5 14 0"/></g>
-    <circle class="ptg-auth-robot__cheek" cx="64" cy="98" r="4.3"/><circle class="ptg-auth-robot__cheek" cx="116" cy="98" r="4.3"/>
-    <path class="ptg-auth-robot__mouth ptg-auth-robot__mouth-neutral" d="M83 99q7 5 14 0"/>
-    <path class="ptg-auth-robot__mouth ptg-auth-robot__mouth-happy" d="M79 98q11 11 22 0"/>
-    <ellipse class="ptg-auth-robot__mouth ptg-auth-robot__mouth-surprised" cx="90" cy="99" rx="4.2" ry="5.8"/>
-    <rect class="ptg-auth-robot__chest" x="80" y="128" width="20" height="9" rx="4.5"/>
-    <circle class="ptg-auth-robot__chest-light" cx="86" cy="132.5" r="1.2"/><circle class="ptg-auth-robot__chest-light" cx="94" cy="132.5" r="1.2"/>
-    <path class="ptg-auth-robot__feet" d="M70 158v8m40-8v8m-47 1h19m28 0h19"/>
-  </svg>`;
+  const robotSvg = (className = "", options = {}) => window.PTGMascotSvg?.(className, options) || "";
+  const authRobotSvg = () => robotSvg("ptg-robot-access ptg-auth-robot", {
+    pose: "wave", prop: "none", section: "auth",
+  });
   function installAuthMascot(el) {
     const robot = el.querySelector(".ptg-auth-robot");
     if (!robot) return null;
     const passwordInputs = [...el.querySelectorAll("#in-pass, #su-pass")];
-    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-    let hoveredByMouse = false;
-    let pressedPointer = null;
-    let holdTimer = 0;
-    let gazeFrame = 0;
-    let pendingGaze = null;
-    let blinkTimer = 0;
-    let blinkReleaseTimer = 0;
+    const basePose = robot.dataset.poseBase || "wave";
     let focusResetTimer = 0;
     let celebrationTimer = 0;
-    let celebrationListener = null;
+    let thoughtTimer = 0;
     let cleaned = false;
 
-    const clearBlinkTimers = () => {
-      window.clearTimeout(blinkTimer);
-      window.clearTimeout(blinkReleaseTimer);
-      blinkTimer = 0;
-      blinkReleaseTimer = 0;
+    const isSignupField = target => target instanceof Element
+      && !!target.closest("#pane-signup")
+      && target.matches('input:not([type="password"]), select, textarea');
+    const restorePose = () => {
+      if (cleaned || robot.dataset.passwordActive === "true") return;
+      robot.dataset.thinking = "false";
+      robot.dataset.pose = basePose;
+      robot.dataset.expression = "neutral";
     };
-    const blinkBlocked = () => cleaned || !robot.isConnected || document.hidden
-      || robot.dataset.passwordActive === "true" || pressedPointer !== null || hoveredByMouse;
-    const scheduleBlink = (first = false) => {
-      window.clearTimeout(blinkTimer);
-      blinkTimer = 0;
-      if (reducedMotion || blinkBlocked()) return;
-      const delay = first ? 1500 + Math.random() * 900 : 4100 + Math.random() * 2200;
-      blinkTimer = window.setTimeout(() => {
-        blinkTimer = 0;
-        if (blinkBlocked()) { scheduleBlink(); return; }
-        robot.dataset.blink = "true";
-        blinkReleaseTimer = window.setTimeout(() => {
-          blinkReleaseTimer = 0;
-          robot.dataset.blink = "false";
-          scheduleBlink();
-        }, 220);
-      }, delay);
-    };
-    const setGaze = (clientX, clientY) => {
-      const rect = robot.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const limit = Math.min(2.2, rect.width * 0.018);
-      const x = Math.max(-1, Math.min(1, (clientX - rect.left - rect.width / 2) / (rect.width * 0.58))) * limit;
-      const y = Math.max(-1, Math.min(1, (clientY - rect.top - rect.height * 0.46) / (rect.height * 0.62))) * limit;
-      robot.style.setProperty("--ptg-auth-gaze-x", `${x.toFixed(2)}px`);
-      robot.style.setProperty("--ptg-auth-gaze-y", `${y.toFixed(2)}px`);
-    };
-    const resetGaze = () => {
-      robot.style.setProperty("--ptg-auth-gaze-x", "0px");
-      robot.style.setProperty("--ptg-auth-gaze-y", "0px");
-    };
-    const restoreExpression = () => {
-      if (pressedPointer !== null) return;
-      robot.dataset.expression = hoveredByMouse ? "happy" : "neutral";
-      scheduleBlink();
-    };
-    const onPointerMove = event => {
-      pendingGaze = { x: event.clientX, y: event.clientY };
-      if (gazeFrame) return;
-      gazeFrame = window.requestAnimationFrame(() => {
-        gazeFrame = 0;
-        const point = pendingGaze;
-        pendingGaze = null;
-        if (!cleaned && point) setGaze(point.x, point.y);
-      });
-    };
-    const onRootPointerLeave = () => {
-      pendingGaze = null;
-      if (gazeFrame) window.cancelAnimationFrame(gazeFrame);
-      gazeFrame = 0;
-      resetGaze();
-    };
-    const onRobotPointerEnter = event => {
-      if (event.pointerType !== "mouse") return;
-      hoveredByMouse = true;
-      window.clearTimeout(blinkTimer);
-      blinkTimer = 0;
-      if (pressedPointer === null) robot.dataset.expression = "happy";
-    };
-    const onRobotPointerLeave = event => {
-      if (event.pointerType !== "mouse") return;
-      hoveredByMouse = false;
-      if (pressedPointer === null) robot.dataset.expression = "neutral";
-      scheduleBlink();
-    };
-    const onPointerDown = event => {
-      if (event.isPrimary === false || (event.button !== undefined && event.button !== 0)) return;
-      if (Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) setGaze(event.clientX, event.clientY);
-      pressedPointer = event.pointerId;
-      robot.dataset.expression = "surprised";
-      window.clearTimeout(blinkTimer);
-      blinkTimer = 0;
-      window.clearTimeout(holdTimer);
-      holdTimer = window.setTimeout(() => {
-        if (pressedPointer === event.pointerId) robot.dataset.expression = "wink";
-      }, 470);
-      try { robot.setPointerCapture(event.pointerId); } catch {}
-    };
-    const onPointerUp = event => {
-      if (pressedPointer === null || event.pointerId !== pressedPointer) return;
-      pressedPointer = null;
-      window.clearTimeout(holdTimer);
-      holdTimer = 0;
-      if (event.pointerType === "touch") hoveredByMouse = false;
-      else if (event.pointerType === "mouse") hoveredByMouse = robot.matches(":hover");
-      restoreExpression();
+    const showThinking = () => {
+      if (cleaned || robot.dataset.passwordActive === "true") return;
+      window.clearTimeout(focusResetTimer);
+      window.clearTimeout(thoughtTimer);
+      focusResetTimer = 0;
+      thoughtTimer = 0;
+      robot.dataset.thinking = "true";
+      robot.dataset.pose = "think";
+      robot.dataset.expression = "thinking";
     };
     const onFocusIn = event => {
-      if (!passwordInputs.includes(event.target)) return;
-      window.clearTimeout(focusResetTimer);
-      focusResetTimer = 0;
-      robot.dataset.passwordActive = "true";
-      robot.dataset.blink = "false";
-      clearBlinkTimers();
+      if (passwordInputs.includes(event.target)) {
+        window.clearTimeout(focusResetTimer);
+        window.clearTimeout(thoughtTimer);
+        focusResetTimer = thoughtTimer = 0;
+        robot.dataset.thinking = "false";
+        robot.dataset.pose = basePose;
+        robot.dataset.expression = "neutral";
+        robot.dataset.passwordActive = "true";
+        robot.dataset.blink = "false";
+        return;
+      }
+      if (isSignupField(event.target)) showThinking();
+    };
+    const onSignupEdit = event => {
+      if (isSignupField(event.target)) showThinking();
     };
     const onFocusOut = event => {
-      if (!passwordInputs.includes(event.target)) return;
+      if (!passwordInputs.includes(event.target) && !isSignupField(event.target)) return;
       window.clearTimeout(focusResetTimer);
       focusResetTimer = window.setTimeout(() => {
         focusResetTimer = 0;
-        const stillInPassword = passwordInputs.includes(document.activeElement);
-        if (stillInPassword) return;
+        if (cleaned) return;
+        if (passwordInputs.includes(document.activeElement)) {
+          robot.dataset.passwordActive = "true";
+          return;
+        }
         robot.dataset.passwordActive = "false";
-        scheduleBlink();
+        if (isSignupField(document.activeElement)) showThinking();
+        else {
+          window.clearTimeout(thoughtTimer);
+          thoughtTimer = window.setTimeout(() => {
+            thoughtTimer = 0;
+            if (!isSignupField(document.activeElement) && !passwordInputs.includes(document.activeElement)) restorePose();
+          }, 420);
+        }
       }, 0);
     };
-    const onVisibilityChange = () => {
-      if (document.hidden) {
-        clearBlinkTimers();
-        robot.dataset.blink = "false";
-      } else scheduleBlink();
-    };
-    const onAnimationEnd = event => {
-      if (event.target !== robot || event.animationName !== "ptg-auth-robot-success" || !celebrationListener) return;
-      celebrationListener();
+    const celebrate = () => {
+      if (!robot.isConnected || cleaned) return Promise.resolve();
+      window.clearTimeout(focusResetTimer);
+      window.clearTimeout(thoughtTimer);
+      window.clearTimeout(celebrationTimer);
+      focusResetTimer = thoughtTimer = 0;
+      robot.dataset.passwordActive = "false";
+      robot.dataset.thinking = "false";
+      robot.dataset.blink = "false";
+      robot.dataset.expression = "happy";
+      robot.dataset.pose = "celebrate";
+      robot.dataset.celebrating = "true";
+      return new Promise(resolve => {
+        celebrationTimer = window.setTimeout(() => {
+          celebrationTimer = 0;
+          robot.dataset.celebrating = "false";
+          robot.dataset.pose = basePose;
+          robot.dataset.expression = "happy";
+          resolve();
+        }, 760);
+      });
     };
     const cleanup = () => {
       if (cleaned) return;
       cleaned = true;
-      clearBlinkTimers();
-      window.clearTimeout(holdTimer);
       window.clearTimeout(focusResetTimer);
+      window.clearTimeout(thoughtTimer);
       window.clearTimeout(celebrationTimer);
-      if (gazeFrame) window.cancelAnimationFrame(gazeFrame);
-      gazeFrame = 0;
-      pendingGaze = null;
-      holdTimer = 0;
-      focusResetTimer = 0;
-      celebrationTimer = 0;
-      el.removeEventListener("pointermove", onPointerMove);
-      el.removeEventListener("pointerleave", onRootPointerLeave);
+      focusResetTimer = thoughtTimer = celebrationTimer = 0;
       el.removeEventListener("focusin", onFocusIn, true);
       el.removeEventListener("focusout", onFocusOut, true);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      robot.removeEventListener("pointerenter", onRobotPointerEnter);
-      robot.removeEventListener("pointerleave", onRobotPointerLeave);
-      robot.removeEventListener("pointerdown", onPointerDown);
-      robot.removeEventListener("pointerup", onPointerUp);
-      robot.removeEventListener("pointercancel", onPointerUp);
-      robot.removeEventListener("lostpointercapture", onPointerUp);
-      robot.removeEventListener("animationend", onAnimationEnd);
-      if (celebrationListener) celebrationListener();
-    };
-    const celebrate = () => {
-      if (!robot.isConnected) return Promise.resolve();
-      clearBlinkTimers();
-      robot.dataset.passwordActive = "false";
-      robot.dataset.blink = "false";
-      robot.dataset.expression = "happy";
-      if (reducedMotion || cleaned) return Promise.resolve();
-      return new Promise(resolve => {
-        let settled = false;
-        const finish = () => {
-          if (settled) return;
-          settled = true;
-          window.clearTimeout(celebrationTimer);
-          celebrationTimer = 0;
-          celebrationListener = null;
-          robot.dataset.celebrating = "false";
-          resolve();
-        };
-        celebrationListener = finish;
-        robot.dataset.celebrating = "true";
-        celebrationTimer = window.setTimeout(finish, 520);
-      });
+      el.removeEventListener("input", onSignupEdit, true);
+      el.removeEventListener("change", onSignupEdit, true);
     };
 
-    el.addEventListener("pointermove", onPointerMove, { passive: true });
-    el.addEventListener("pointerleave", onRootPointerLeave, { passive: true });
     el.addEventListener("focusin", onFocusIn, true);
     el.addEventListener("focusout", onFocusOut, true);
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    robot.addEventListener("pointerenter", onRobotPointerEnter);
-    robot.addEventListener("pointerleave", onRobotPointerLeave);
-    robot.addEventListener("pointerdown", onPointerDown);
-    robot.addEventListener("pointerup", onPointerUp);
-    robot.addEventListener("pointercancel", onPointerUp);
-    robot.addEventListener("lostpointercapture", onPointerUp);
-    robot.addEventListener("animationend", onAnimationEnd);
-    scheduleBlink(true);
+    el.addEventListener("input", onSignupEdit, true);
+    el.addEventListener("change", onSignupEdit, true);
     el._ptgCelebrateAuthMascot = celebrate;
     el._ptgCleanupAuthMascot = cleanup;
     return { celebrate, cleanup };
@@ -19433,7 +19773,10 @@ html[data-ptg-appearance] body #ov-profile .pf-av-opt:hover { transform: transla
         try {
           const res = await api("/api/register", d);
           if (!el.isConnected) return;
-          saveSession(res); done(res);
+          saveSession(res);
+          await el._ptgCelebrateAuthMascot?.();
+          if (!el.isConnected) return;
+          done(res);
         } catch (e) {
           if (!el.isConnected) return;
           signupState.pending = false;
@@ -20201,7 +20544,7 @@ html[data-ptg-appearance] body #ov-profile .pf-av-opt:hover { transform: transla
     dialog.innerHTML = `
       <div class="ptg-free-play-head">
         <div class="ptg-free-play-title"><span class="ptg-free-play-kicker">FREE PLAY · PRACTICE</span><h2 id="ptg-free-play-title">بازی آزاد</h2></div>
-        <span class="ptg-free-play-mascot" aria-hidden="true">${robotSvg("ptg-robot-dialog")}</span>
+        <span class="ptg-free-play-mascot" aria-hidden="true">${robotSvg("ptg-robot-dialog ptg-robot-free-play", { pose: "gamepad", prop: "gamepad", section: "free-play" })}</span>
         <button id="ptg-free-play-close" type="button" class="ptg-free-play-close" aria-label="بستن">×</button>
       </div>
       <p class="ptg-free-play-copy">یک بازی را برای تمرین انتخاب کن. امتیاز و رکورد تمرین جدا ذخیره می‌شوند و هیچ نتیجه‌ای در جدول مسابقه ثبت نمی‌شود.</p>
@@ -20548,7 +20891,7 @@ html[data-ptg-appearance] body #ov-profile .pf-av-opt:hover { transform: transla
     const actions = document.createElement("div");
     actions.className = "lobby-nav-actions";
     actions.innerHTML = `<button id="btn-profile" class="lobby-action" type="button" title="پروفایل" aria-label="پروفایل">
-      <span class="profile-avatar" aria-hidden="true">${ptgIcon("robot")}</span><span>پروفایل</span></button>
+      <span class="profile-avatar" aria-hidden="true">${robotSvg("ptg-robot-avatar", { pose: "wave", section: "avatar" })}</span><span>پروفایل</span></button>
       <button id="btn-feedback" class="lobby-action" type="button" title="ارسال بازخورد" aria-label="ارسال بازخورد">
         ${ptgIcon("feedback")}<span>بازخورد</span></button>`;
     board.className = "lobby-action";
@@ -20611,7 +20954,7 @@ html[data-ptg-appearance] body #ov-profile .pf-av-opt:hover { transform: transla
       </section>
       <div class="lobby-side-cards">
         <section class="learning-preview practice-preview" aria-labelledby="free-play-title-card">
-          <div class="learning-icon" aria-hidden="true">${ptgArtworkSvg("freePlay")}</div>
+          <div class="learning-icon" aria-hidden="true">${robotSvg("ptg-robot-free-play", { pose: "gamepad", prop: "gamepad", section: "free-play" })}</div>
           <div class="learning-copy"><span class="learning-kicker">تمرین مستقل از مسابقه</span><h2 id="free-play-title-card">بازی آزاد</h2>
             <p>بازی‌های الگوریتمی و محاسباتی را در حالت تمرین انجام بده؛ امتیازها از جدول مسابقه جدا هستند.</p>
             <div class="practice-categories" role="group" aria-label="دسته‌های بازی آزاد">
@@ -20625,7 +20968,7 @@ html[data-ptg-appearance] body #ov-profile .pf-av-opt:hover { transform: transla
           </div>
         </section>
         <section class="learning-preview learning-coming-soon" aria-labelledby="learning-coming-title">
-          <div class="learning-icon" aria-hidden="true">${ptgArtworkSvg("learning")}</div>
+          <div class="learning-icon" aria-hidden="true">${robotSvg("ptg-robot-learning", { pose: "think", prop: "book", section: "learning" })}</div>
           <div class="learning-copy"><span class="learning-kicker">مسیرهای آموزشی</span><h2 id="learning-coming-title">یادگیری</h2>
             <p>درس‌های کوتاه و تمرین‌های مرحله‌به‌مرحله برای ساختن مهارت‌های تازه در دست آماده‌سازی‌اند.</p>
             <div class="learning-path-preview" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -21134,7 +21477,6 @@ html[data-ptg-appearance] body #ov-profile .pf-av-opt:hover { transform: transla
   // Keep the saved avatar ids stable; only their presentation is upgraded here.
   const AVATAR_ILLUSTRATIONS = Object.freeze({
     gamepad: `<ellipse class="av-shadow" cx="32" cy="51" rx="20" ry="4"/><path class="av-shell" d="M17 24q2-5 9-5h12q7 0 9 5l5 17q1 5-3 7t-7-1l-5-5H27l-5 5q-3 3-7 1t-3-7l5-17Z"/><path class="av-light" d="M19 27q2-4 7-4h12q5 0 7 4l3 11H16l3-11Z"/><path class="av-line" d="M22 30v8m-4-4h8"/><circle class="av-warm" cx="41" cy="31" r="2.7"/><circle class="av-pink" cx="46" cy="36" r="2.7"/><path class="av-line" d="M28 29h8m-8 4h6"/>`,
-    robot: `<path class="av-line" d="M32 15V9"/><circle class="av-warm" cx="32" cy="8" r="3.5"/><path class="av-shell" d="M13 27q0-7 7-7h24q7 0 7 7v19q0 7-7 7H20q-7 0-7-7V27Z"/><path class="av-deep" d="M10 31h3v12h-3q-3 0-3-3v-6q0-3 3-3Zm41 0h3q3 0 3 3v6q0 3-3 3h-3V31Z"/><rect class="av-light" x="18" y="25" width="28" height="19" rx="7"/><circle class="av-deep" cx="26" cy="33" r="2"/><circle class="av-deep" cx="38" cy="33" r="2"/><path class="av-line" d="M27 38q5 5 10 0"/><circle class="av-pink" cx="21" cy="39" r="2"/><circle class="av-pink" cx="43" cy="39" r="2"/><rect class="av-accent" x="26" y="47" width="12" height="4" rx="2"/>`,
     rocket: `<ellipse class="av-shadow" cx="32" cy="51" rx="17" ry="4"/><g transform="rotate(38 32 31)"><path class="av-warm" d="M29 42q3 8 6 0l-3-6-3 6Z"/><path class="av-pink" d="M31 40q1 5 2 0l-1-3-1 3Z"/><path class="av-shell" d="M32 10q10 9 10 23l-6 9h-8l-6-9q0-14 10-23Z"/><path class="av-accent" d="M22 29 15 35l2 9 8-5m17-10 7 6-2 9-8-5"/><circle class="av-light" cx="32" cy="27" r="5"/><circle class="av-deep" cx="32" cy="27" r="2.3"/><path class="av-line" d="M28 17q4-4 8 0"/></g>`,
     orbit: `<ellipse class="av-shadow" cx="32" cy="48" rx="19" ry="4"/><ellipse class="av-line" cx="32" cy="31" rx="23" ry="10" transform="rotate(-28 32 31)"/><ellipse class="av-line" cx="32" cy="31" rx="23" ry="10" transform="rotate(28 32 31)"/><circle class="av-shell" cx="32" cy="31" r="10"/><path class="av-accent" d="M25 29q3-5 8-4l4 4-3 3-3-1-3 4-4-2 1-4Z"/><circle class="av-warm" cx="51" cy="17" r="3"/><path class="av-pink" d="m14 17 1.5 3.5L19 22l-3.5 1.5L14 27l-1.5-3.5L9 22l3.5-1.5L14 17Z"/>`,
     code: `<ellipse class="av-shadow" cx="32" cy="50" rx="22" ry="4"/><rect class="av-shell" x="12" y="14" width="40" height="29" rx="5"/><rect class="av-light" x="16" y="18" width="32" height="21" rx="2.5"/><path class="av-line" d="m27 24-5 4 5 4m10-8 5 4-5 4m-2-10-4 12" stroke-width="2.5"/><path class="av-accent" d="M9 44h46l-4 5H13l-4-5Z"/><circle class="av-warm" cx="32" cy="16" r="1.2"/>`,
@@ -21188,9 +21530,11 @@ html[data-ptg-appearance] body #ov-profile .pf-av-opt:hover { transform: transla
       const kind = Object.prototype.hasOwnProperty.call(AVATAR_HUES, savedIconName) ? savedIconName : glyph;
       const hue = AVATAR_HUES[kind] || AVATAR_HUES.bookmark;
       const illustration = AVATAR_ILLUSTRATIONS[iconName];
-      const artwork = illustration
-        ? `<svg class="ptg-avatar-illustration" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${illustration}</svg>`
-        : window.PTGIcon(glyph);
+      const artwork = iconName === "robot"
+        ? (window.PTGMascotSvg?.("ptg-avatar-mascot", { pose: "wave", section: "avatar" }) || window.PTGIcon(glyph))
+        : illustration
+          ? `<svg class="ptg-avatar-illustration" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${illustration}</svg>`
+          : window.PTGIcon(glyph);
       el.innerHTML = `<span class="ptg-avatar-art" data-avatar-kind="${kind}" style="--ptg-avatar-hue:${hue}" aria-hidden="true">${artwork}</span>`;
       return;
     }
@@ -21576,7 +21920,7 @@ html[data-ptg-appearance] body #ov-profile .pf-av-opt:hover { transform: transla
         const record = practiceRecords[mode];
         const line = `${Number(record.plays || 0).toLocaleString("fa-IR")} تمرین · رکورد شخصی ${Number(record.best_score || 0).toLocaleString("fa-IR")} امتیاز${record.best_win ? ` · بهترین برد ${Number(record.best_win).toLocaleString("fa-IR")}` : ""}`;
         return `<div class="pf-practice-record"><span class="pf-record-art" aria-hidden="true">${window.PTGArtworkSvg("record", GAME_BADGE_ICONS[mode] || "code")}</span><span class="pf-record-copy"><b>${esc(name)}</b><span>${esc(line)}</span></span></div>`;
-      }).join("") || `<div class="pf-empty-state pf-empty-records"><span class="pf-empty-mascot" aria-hidden="true">${window.PTGArtworkSvg("emptyRecords")}</span><div class="pf-empty-copy"><b>هنوز رکورد تمرینی نداری</b><span>پس از انجام بازی آزاد، بهترین نتیجه‌هایت در این بخش نمایش داده می‌شوند.</span></div></div>`;
+      }).join("") || `<div class="pf-empty-state pf-empty-records"><span class="pf-empty-mascot" aria-hidden="true">${robotSvg("ptg-robot-empty ptg-robot-empty-records", { pose: "think", prop: "book", section: "profile-empty" })}</span><div class="pf-empty-copy"><b>هنوز رکورد تمرینی نداری</b><span>پس از انجام بازی آزاد، بهترین نتیجه‌هایت در این بخش نمایش داده می‌شوند.</span></div></div>`;
     }
 
     // Only earned, admin-activated game badges are returned by the server.
@@ -21610,7 +21954,7 @@ html[data-ptg-appearance] body #ov-profile .pf-av-opt:hover { transform: transla
         <span class="pf-b-sc">${esc(detail)}</span>
         ${medals.length ? `<span class="pf-medals">${medals.join("")}</span>` : ""}
       </div>`;
-    }).join("") : `<div class="pf-empty-state pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${window.PTGArtworkSvg("emptyBadges")}</span><div class="pf-empty-copy"><b>هنوز نشانی نگرفته‌ای</b><span>پس از نخستین برد معتبر، دستاوردها و نشان‌ها در این بخش نمایش داده می‌شوند.</span></div></div>`;
+    }).join("") : `<div class="pf-empty-state pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${robotSvg("ptg-robot-empty ptg-robot-empty-badges", { pose: "wave", prop: "medal", section: "profile-empty" })}</span><div class="pf-empty-copy"><b>هنوز نشانی نگرفته‌ای</b><span>پس از نخستین برد معتبر، دستاوردها و نشان‌ها در این بخش نمایش داده می‌شوند.</span></div></div>`;
 
     const earnedRewards = Array.isArray(d.rewards) ? d.rewards : [];
     const rewardSection = el.querySelector("#pf-rewards-section");

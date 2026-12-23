@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src import practice_games, quiz_games
 ONLINE = (ROOT / "src/online.js").read_text(encoding="utf-8")
+MASCOT = (ROOT / "src/mascot.js").read_text(encoding="utf-8")
+THEME_CSS = (ROOT / "src/theme.css").read_text(encoding="utf-8")
 QUIZ_CLIENT = (ROOT / "src/quiz_client.js").read_text(encoding="utf-8")
 DIALOGS_CSS = (ROOT / "src/dialogs.css").read_text(encoding="utf-8")
 POSTER_CSS = (ROOT / "src/poster.css").read_text(encoding="utf-8")
@@ -170,22 +172,84 @@ class FrontendContractTest(unittest.TestCase):
     def test_auth_mascot_is_theme_aware_interactive_and_scoped_to_the_login_sheet(self):
         login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
         ask_login = ONLINE[ONLINE.index("function askLogin() {"):ONLINE.index("function showAdminShellError")]
+        signup_submit = ask_login[ask_login.index('el.querySelector("#pane-signup").onsubmit'):]
+        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
+        lockup_rule = appearance[appearance.index(".access-brand-lockup {"):appearance.index(".access-brand-mark {")]
         design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
-        self.assertIn('class="ptg-robot-svg ptg-robot-access ptg-auth-robot"', ONLINE)
+        theme = (ROOT / "src/theme.css").read_text(encoding="utf-8")
+        mascot = (ROOT / "src/mascot.js").read_text(encoding="utf-8")
+        self.assertIn('robotSvg("ptg-robot-access ptg-auth-robot"', ONLINE)
         self.assertIn("${authRobotSvg()}", login_sheet)
         self.assertIn("function installAuthMascot(el)", ONLINE)
         self.assertIn("installAuthMascot(el);", login_sheet)
-        self.assertIn('el.addEventListener("pointermove", onPointerMove, { passive: true });', ONLINE)
-        self.assertIn('robot.dataset.expression = "surprised";', ONLINE)
-        self.assertIn('robot.dataset.expression = "wink";', ONLINE)
+        self.assertIn('document.addEventListener("pointermove", onPointerMove, { passive: true });', mascot)
+        self.assertIn('robot.dataset.expression = "surprised";', mascot)
+        self.assertIn('robot.dataset.expression = "wink";', mascot)
         self.assertIn('robot.dataset.passwordActive = "true";', ONLINE)
+        self.assertIn('robot.dataset.pose = "think";', ONLINE)
+        self.assertIn('robot.dataset.expression = "thinking";', ONLINE)
+        self.assertIn('"#in-pass, #su-pass"', ONLINE)
+        self.assertIn('target.closest("#pane-signup")', ONLINE)
+        self.assertIn('robot.dataset.pose = "celebrate";', ONLINE)
+        self.assertIn('robot.dataset.celebrating = "true";', ONLINE)
         self.assertIn('await el._ptgCelebrateAuthMascot?.();', ask_login)
-        self.assertIn("var(--ptg-robot-shell)", design)
-        self.assertIn("var(--ptg-robot-screen)", design)
+        self.assertIn('await el._ptgCelebrateAuthMascot?.();', signup_submit)
+        self.assertLess(signup_submit.index("saveSession(res);"), signup_submit.index("await el._ptgCelebrateAuthMascot?.();"))
+        self.assertIn('el.removeEventListener("focusin", onFocusIn, true);', ONLINE)
+        self.assertIn('el.removeEventListener("input", onSignupEdit, true);', ONLINE)
+        self.assertIn("var(--ptg-mascot-shell", theme)
+        self.assertIn("var(--ptg-mascot-screen", theme)
         self.assertIn('body #ov-login .ptg-auth-robot', design)
-        self.assertIn("@keyframes ptg-auth-robot-success", design)
-        self.assertIn("prefers-reduced-motion: no-preference", design)
+        self.assertNotIn(".access-art::", lockup_rule)
+        self.assertIn("@keyframes ptg-mascot-success", theme)
+        self.assertIn("prefers-reduced-motion: no-preference", theme)
+        self.assertIn('body #ov-login .ptg-auth-robot[data-celebrating="true"]:not(#ptg-static-never-a):not(#ptg-static-never-b)', design)
+        self.assertIn("animation: ptg-mascot-success 740ms cubic-bezier(.2,.82,.3,1) both !important;", design)
         self.assertNotIn("ptg-auth-mascot-toggle", ONLINE + design)
+
+    def test_shared_mascot_runtime_covers_themes_sections_and_game_results(self):
+        build = (ROOT / "scripts/build.py").read_text(encoding="utf-8")
+        public_html = (ROOT / "public/play-the-game.html").read_text(encoding="utf-8")
+        themes = (
+            "candy-robot", "mint-playground", "lavender-dream", "sky-quest",
+            "peach-soda", "forest-buddy", "midnight-mascot", "royal-game",
+        )
+        for theme in themes:
+            with self.subTest(theme=theme):
+                selector = f'html[data-ptg-theme="{theme}"] {{'
+                start = THEME_CSS.index(selector)
+                block = THEME_CSS[start:THEME_CSS.index("}", start)]
+                for token in ("--ptg-mascot-shell:", "--ptg-mascot-pink:", "--ptg-mascot-pink-deep:", "--ptg-mascot-outline:"):
+                    self.assertIn(token, block)
+        for contract in (
+            'const VALID_POSES = new Set(["neutral", "wave", "think", "present", "celebrate", "gamepad", "book", "profile"]);',
+            'const VALID_PROPS = new Set(["none", "trophy", "gamepad", "book", "badge", "bulb", "medal", "heart", "star"]);',
+            'window.PTGMascotSvg = PTGMascotSvg;',
+            'window.PTGRobotSvg = PTGMascotSvg;',
+            'data-pose-base="${pose}"',
+            'class="ptg-mascot-antenna-heart"',
+            'class="ptg-mascot-ear-cup"',
+            'class="ptg-mascot-face"',
+            'class="ptg-mascot-pencil"',
+            'ptg-mascot-password-hands',
+        ):
+            with self.subTest(contract=contract):
+                self.assertIn(contract, MASCOT)
+        self.assertIn('robotSvg("ptg-robot-lobby")', ONLINE)
+        self.assertIn('robotSvg("ptg-robot-profile")', ONLINE)
+        self.assertIn('robotSvg("ptg-robot-feedback")', ONLINE)
+        self.assertIn('robotSvg("ptg-robot-empty ptg-robot-empty-records"', ONLINE)
+        self.assertIn('robotSvg("ptg-robot-empty ptg-robot-empty-badges"', ONLINE)
+        self.assertIn('data-ptg-mascot-slot data-ptg-mascot-class="ptg-robot-result-win"', BASE_HTML)
+        self.assertIn('data-ptg-mascot-slot data-ptg-mascot-class="ptg-robot-result-lose"', BASE_HTML)
+        self.assertIn('data-ptg-mascot-slot data-ptg-mascot-class="ptg-admin-robot"', ADMIN_API)
+        self.assertIn('id="ptg-mascot-runtime"', BUILD)
+        self.assertLess(BUILD.index('{mascot}'), BUILD.index('{online}'))
+        self.assertIn('id="ptg-mascot-runtime"', public_html)
+        self.assertLess(public_html.index('id="ptg-mascot-runtime"'), public_html.index("PTG ONLINE PATCH"))
+        self.assertIn('ptg-robot-result-win', public_html)
+        self.assertIn('ptg-robot-result-lose', public_html)
+        self.assertIn('ptg-mascot-success', THEME_CSS)
 
     def test_signup_first_open_clears_browser_injected_values_without_erasing_typing(self):
         login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
@@ -624,14 +688,15 @@ class FrontendContractTest(unittest.TestCase):
         for art in ('contest: `', 'freePlay: `', 'learning: `', 'leaderboard: `', 'badge: `', 'record: `', 'emptyBoard: `', 'emptyBadges: `', 'emptyRecords: `'):
             self.assertIn(art, ONLINE)
         self.assertIn('ptgArtworkSvg("contest")', ONLINE)
-        self.assertIn('ptgArtworkSvg("freePlay")', ONLINE)
+        self.assertIn('robotSvg("ptg-robot-free-play", { pose: "gamepad", prop: "gamepad", section: "free-play" })', ONLINE)
+        self.assertIn('robotSvg("ptg-robot-learning", { pose: "think", prop: "book", section: "learning" })', ONLINE)
         self.assertIn('ptgArtworkSvg("learning")', ONLINE)
         self.assertIn('ptgArtworkSvg("leaderboard")', ONLINE)
         self.assertIn('ptgArtworkSvg("emptyBoard")', ONLINE)
         self.assertIn('window.PTGArtworkSvg("record", GAME_BADGE_ICONS[mode] || "code")', ONLINE)
         self.assertIn('window.PTGArtworkSvg("badge", GAME_BADGE_ICONS[mode] || "code")', ONLINE)
-        self.assertIn('window.PTGArtworkSvg("emptyRecords")', ONLINE)
-        self.assertIn('window.PTGArtworkSvg("emptyBadges")', ONLINE)
+        self.assertIn('robotSvg("ptg-robot-empty ptg-robot-empty-records"', ONLINE)
+        self.assertIn('robotSvg("ptg-robot-empty ptg-robot-empty-badges"', ONLINE)
         self.assertIn("window.PTGLobbyEmblemSvg = lobbyEmblemSvg;", ONLINE)
         self.assertNotIn("window.PTGLobbyEmblemSvg(", ONLINE)
         self.assertIn("--ptg-ui-accent-soft", appearance)
@@ -1079,7 +1144,7 @@ class FrontendContractTest(unittest.TestCase):
         design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
         marker = "/* Profile-only finishing pass:"
         self.assertIn(marker, design)
-        profile_pass = design.split(marker, 1)[1]
+        profile_pass = design.split(marker, 1)[1].split("/* Shared pink mascot:", 1)[0]
         self.assertIn('font-family: var(--f-body, "Vazirmatn", Tahoma, sans-serif);', profile_pass)
         self.assertIn('font-weight: 900;', profile_pass)
         self.assertIn('font-variation-settings: "wght" 900;', profile_pass)
@@ -1101,12 +1166,15 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("const illustration = AVATAR_ILLUSTRATIONS[iconName];", ONLINE)
         self.assertIn('class="ptg-avatar-illustration" viewBox="0 0 64 64"', ONLINE)
         for preset in (
-            "gamepad", "robot", "rocket", "orbit", "code", "flask", "paw", "leaf",
+            "gamepad", "rocket", "orbit", "code", "flask", "paw", "leaf",
             "moon", "star", "bolt", "brain", "target", "crown", "headphones",
             "spark", "telescope", "coffee", "book", "camera",
         ):
             with self.subTest(preset=preset):
                 self.assertIn(f"    {preset}: `", ONLINE)
+        self.assertIn('const artwork = iconName === "robot"', ONLINE)
+        self.assertIn('window.PTGMascotSvg?.("ptg-avatar-mascot", { pose: "wave", section: "avatar" })', ONLINE)
+        self.assertNotIn("    robot: `", ONLINE)
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
         self.assertIn("aspect-ratio: 1 / 1;", appearance)
         self.assertIn(".ptg-avatar-art.is-monogram", appearance)

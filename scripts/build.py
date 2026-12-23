@@ -29,6 +29,7 @@ def find_base() -> Path:
 def patch(html: str) -> str:
     """قلاب‌های ONLINE — هر کدام دقیقاً یک نقطه‌ی مشخص در موتور بازی."""
     online = (SRC / "online.js").read_text(encoding="utf-8")
+    mascot = (SRC / "mascot.js").read_text(encoding="utf-8")
     quiz_client = (SRC / "quiz_client.js").read_text(encoding="utf-8")
     quiz_css = (SRC / "quiz.css").read_text(encoding="utf-8")
     galaxy_css = (SRC / "galaxy.css").read_text(encoding="utf-8")
@@ -77,6 +78,10 @@ def patch(html: str) -> str:
 /* ================= PTG COMPOSITION CORRECTION PASS ================= */
 {design_correction_css}
 </style>
+<script id="ptg-mascot-runtime">
+/* ================= PTG SHARED PINK MASCOT ================= */
+{mascot}
+</script>
 <script>
 /* ================= PTG GALAXY ================= */
 {galaxy_js}
@@ -103,15 +108,7 @@ document.addEventListener("DOMContentLoaded", () => {
     boot_screen = '''
 <div id="ptg-boot-screen" class="ptg-boot-screen" role="status" aria-live="polite" aria-label="در حال آماده‌سازی بازی">
   <div class="ptg-boot-card">
-    <svg class="ptg-boot-robot" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-      <path d="M60 18V9" fill="none" stroke="var(--ptg-robot-outline,#73458c)" stroke-width="4" stroke-linecap="round"/>
-      <circle cx="60" cy="7" r="5" fill="var(--ptg-robot-accent,#c46a9c)"/>
-      <rect x="22" y="25" width="76" height="68" rx="24" fill="var(--ptg-robot-shell,#fff)" stroke="var(--ptg-robot-outline,#73458c)" stroke-width="4"/>
-      <rect x="33" y="37" width="54" height="34" rx="13" fill="var(--ptg-robot-screen,#f3e8f7)" stroke="var(--ptg-robot-outline,#73458c)" stroke-width="2"/>
-      <circle cx="48" cy="52" r="3.5" fill="var(--ptg-robot-face,#3d2441)"/><circle cx="72" cy="52" r="3.5" fill="var(--ptg-robot-face,#3d2441)"/>
-      <path d="M50 62q10 8 20 0" fill="none" stroke="var(--ptg-robot-face,#3d2441)" stroke-width="3" stroke-linecap="round"/>
-      <path d="M43 94v10m34-10v10m-42 1h18m18 0h18" fill="none" stroke="var(--ptg-robot-outline,#73458c)" stroke-width="4" stroke-linecap="round"/>
-    </svg>
+    <span class="ptg-boot-mascot" data-ptg-mascot-slot data-ptg-mascot-class="ptg-robot-boot" data-ptg-mascot-pose="think" data-ptg-mascot-prop="bulb" data-ptg-mascot-section="boot" aria-hidden="true"></span>
     <strong>در حال آماده‌سازی PLAY THE GAME</strong>
     <span>چند لحظه تا نمایش صفحهٔ بازی</span>
   </div>

@@ -1036,9 +1036,6 @@ html[data-ptg-appearance] body #ov-login .access-art {
   background: var(--ptg-ui-bg-soft);
   color: var(--ptg-ui-ink);
 }
-html[data-ptg-appearance] body #ov-login .access-art::before,
-html[data-ptg-appearance] body #ov-login .access-art::after,
-html[data-ptg-appearance] body #ov-login .access-art img { display: none !important; content: none !important; }
 html[data-ptg-appearance] body #ov-login .access-brand-lockup {
   display: flex;
   align-items: center;
@@ -1162,7 +1159,6 @@ html[data-ptg-appearance] body #ov-login .access-signature {
   line-height: 1.75;
   text-align: center;
 }
-html[data-ptg-appearance] body #ov-login .access-buddy { display: none !important; }
 html[data-ptg-appearance] body #ov-login .access-credit { color: var(--ptg-ui-subtle); }
 html[data-ptg-appearance] body #ov-login .access-credit-link { color: var(--ptg-ui-accent); }
 html[data-ptg-appearance] body #ov-login .access-feedback-note { color: var(--ptg-ui-muted); }

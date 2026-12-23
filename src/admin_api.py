@@ -28,14 +28,7 @@ from src import antifraud, auth, state
 from src.passwords import hash_password, password_problem, verify_password
 
 SHARED_THEME_CSS = (Path(__file__).resolve().with_name("theme.css")).read_text(encoding="utf-8")
-ADMIN_ROBOT_MARK = '''<svg class="ptg-robot-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-  <path d="M24 10V6" stroke="var(--ptg-robot-outline)" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="24" cy="5" r="3" fill="var(--ptg-robot-accent)"/>
-  <rect x="8" y="12" width="32" height="29" rx="10" fill="var(--ptg-robot-shell)" stroke="var(--ptg-robot-outline)" stroke-width="2.5"/>
-  <rect x="13" y="18" width="22" height="14" rx="5" fill="var(--ptg-robot-screen)"/>
-  <circle cx="19" cy="24" r="1.8" fill="var(--ptg-robot-face)"/><circle cx="29" cy="24" r="1.8" fill="var(--ptg-robot-face)"/>
-  <path d="M20 28q4 3 8 0" fill="none" stroke="var(--ptg-robot-face)" stroke-width="1.5" stroke-linecap="round"/>
-</svg>'''
+SHARED_MASCOT_JS = (Path(__file__).resolve().with_name("mascot.js")).read_text(encoding="utf-8")
 
 REWARD_TYPES = {
     "recharge_code": "کد شارژ",
@@ -90,7 +83,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
 <div id="ptg-admin-root">
 <section id="admin-login" class="admin-login" aria-labelledby="admin-login-title" hidden>
   <form id="admin-login-form" class="admin-login-card" autocomplete="on">
-    <div class="mark sm admin-mascot" aria-hidden="true">__PTG_ADMIN_ROBOT__</div>
+    <div class="mark sm admin-mascot" data-ptg-mascot-slot data-ptg-mascot-class="ptg-admin-robot" data-ptg-mascot-pose="wave" data-ptg-mascot-prop="badge" data-ptg-mascot-section="admin-login" aria-hidden="true"></div>
     <div class="admin-access-toolbar"><p class="admin-kicker">ADMIN ACCESS</p><span class="ptg-theme-slot"></span></div>
     <h1 id="admin-login-title">ورود برگزارکننده</h1>
     <p class="hint">این درگاه فقط برای مدیریت مسابقه است؛ صفحهٔ بازیکنان جدا می‌ماند.</p>
@@ -104,7 +97,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
 <section id="panel" class="panel" hidden>
   <header class="topbar">
     <div class="brand">
-      <div class="mark sm admin-mascot" aria-hidden="true">__PTG_ADMIN_ROBOT__</div>
+      <div class="mark sm admin-mascot" data-ptg-mascot-slot data-ptg-mascot-class="ptg-admin-robot" data-ptg-mascot-pose="present" data-ptg-mascot-prop="trophy" data-ptg-mascot-section="admin-brand" aria-hidden="true"></div>
       <div><b>PLAY THE GAME</b><span>پنل برگزارکننده</span></div>
     </div>
     <nav class="tabs">
@@ -421,13 +414,14 @@ ADMIN_HTML = r'''<!DOCTYPE html>
 </section>
 </div>
 
+<script id="ptg-mascot-runtime">__PTG_MASCOT_RUNTIME__</script>
 <script src="/admin.js"></script>
 </body>
 </html>'''
 
 
 ADMIN_HTML = ADMIN_HTML.replace("__PTG_SHARED_THEME_CSS__", SHARED_THEME_CSS)
-ADMIN_HTML = ADMIN_HTML.replace("__PTG_ADMIN_ROBOT__", ADMIN_ROBOT_MARK)
+ADMIN_HTML = ADMIN_HTML.replace("__PTG_MASCOT_RUNTIME__", SHARED_MASCOT_JS)
 
 _ADMIN_ASSET_DIR = Path(__file__).resolve().parent
 _ADMIN_CSS_URL = "/admin.css?v=" + hashlib.sha256((_ADMIN_ASSET_DIR / "admin.css").read_bytes()).hexdigest()[:12]
@@ -439,7 +433,7 @@ ADMIN_HTML = ADMIN_HTML.replace('src="/admin.js"', f'src="{_ADMIN_JS_URL}"')
 def panel_fragment() -> str:
     """HTML پنل برای قراردادن در همان صفحهٔ سایت، نه یک سایت جداگانه."""
     start = ADMIN_HTML.index('<section id="panel"')
-    marker = f'\n</section>\n</div>\n\n<script src="{_ADMIN_JS_URL}"></script>'
+    marker = '\n</section>\n</div>\n\n<script id="ptg-mascot-runtime">'
     end = ADMIN_HTML.index(marker, start) + len('\n</section>')
     return ADMIN_HTML[start:end]
 
