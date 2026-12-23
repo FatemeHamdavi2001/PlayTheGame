@@ -1068,6 +1068,27 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('class="ptg-free-play-mascot"', ONLINE)
         self.assertIn(".ptg-free-play-head", appearance)
 
+    def test_profile_finishing_pass_balances_empty_states_and_sizes_artwork_tiles(self):
+        design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
+        marker = "/* Profile-only finishing pass:"
+        self.assertIn(marker, design)
+        profile_pass = design.split(marker, 1)[1]
+        self.assertIn('font-family: var(--f-body, "Vazirmatn", Tahoma, sans-serif);', profile_pass)
+        self.assertIn('font-weight: 900;', profile_pass)
+        self.assertIn('font-variation-settings: "wght" 900;', profile_pass)
+        self.assertIn("-webkit-text-stroke: .18px currentColor;", profile_pass)
+        self.assertIn("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);", profile_pass)
+        self.assertIn("grid-column: 1 / -1;", profile_pass)
+        self.assertIn("width: min(100%, 900px);", profile_pass)
+        self.assertIn("grid-template-columns: repeat(var(--pf-avatar-columns-desktop, 7), 54px);", profile_pass)
+        self.assertIn("grid-template-columns: repeat(var(--pf-avatar-columns-mobile, 3), 54px);", profile_pass)
+        self.assertIn("width: 54px;\n  height: 54px;", profile_pass)
+        self.assertIn("width: 50px;\n  height: 50px;", profile_pass)
+        self.assertIn("width: 94% !important;", profile_pass)
+        self.assertNotIn("#ov-login", profile_pass)
+        self.assertNotIn("#ov-register", profile_pass)
+        self.assertNotIn(".lobby-nav", profile_pass)
+
     def test_avatar_presets_use_illustrated_svg_and_square_circle_frames(self):
         self.assertIn("const AVATAR_ILLUSTRATIONS = Object.freeze({", ONLINE)
         self.assertIn("const illustration = AVATAR_ILLUSTRATIONS[iconName];", ONLINE)

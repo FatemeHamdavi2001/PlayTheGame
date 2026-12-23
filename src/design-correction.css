@@ -4415,3 +4415,140 @@ html[data-ptg-appearance] body #scr-setup:not(#ptg-static-never-a):not(#ptg-stat
   html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-card { padding-inline: 3px; }
   html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-name { font-size: .7rem; }
 }
+
+/* Profile-only finishing pass: even-weight Persian metrics, compact avatar art, and balanced empty states. */
+html[data-ptg-appearance] body #ov-profile #pf-stats .pf-stat > b {
+  font-family: var(--f-body, "Vazirmatn", Tahoma, sans-serif);
+  font-weight: 900;
+  font-variation-settings: "wght" 900;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-synthesis: none;
+  -webkit-text-stroke: .18px currentColor;
+}
+html[data-ptg-appearance] body #ov-profile #pf-badges > .pf-empty-state,
+html[data-ptg-appearance] body #ov-profile #pf-practice-record-list > .pf-empty-state {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(100%, 900px);
+  max-width: 900px;
+  min-height: 176px;
+  gap: clamp(20px, 3vw, 36px);
+  margin: 14px auto 18px;
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 22px;
+  background: linear-gradient(112deg, var(--ptg-ui-surface-2), color-mix(in srgb, var(--ptg-ui-accent-soft) 82%, var(--ptg-ui-surface)));
+  text-align: start;
+}
+html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-mascot {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  flex: 0 0 auto;
+  width: 108px;
+  height: 108px;
+  padding: 8px;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 28px;
+  background: radial-gradient(circle at 30% 24%, var(--ptg-ui-surface), var(--ptg-ui-accent-soft));
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--ptg-ui-ink) 8%, transparent);
+}
+html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-mascot > .ptg-artwork {
+  width: 88px;
+  height: 88px;
+}
+html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-copy {
+  display: grid;
+  align-content: center;
+  gap: 7px;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  text-align: start;
+}
+html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-copy > :is(b, span) { text-align: start; }
+html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-copy > b { font-size: 1.05rem; line-height: 1.55; }
+html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-copy > span { font-size: .86rem; line-height: 1.8; text-wrap: pretty; }
+html[data-ptg-appearance] body #ov-profile .pf-avrow {
+  box-sizing: border-box;
+  grid-template-columns: repeat(var(--pf-avatar-columns-desktop, 7), 54px);
+  justify-content: center;
+  align-content: start;
+  width: fit-content;
+  max-width: 100%;
+  max-height: 352px;
+  margin-inline: auto;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 17px;
+}
+html[data-ptg-appearance] body #ov-profile .pf-av-opt {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  min-height: 54px;
+  padding: 1px;
+  border-radius: 16px;
+}
+html[data-ptg-appearance] body #ov-profile .pf-av-opt > .ptg-avatar-art {
+  width: 50px;
+  height: 50px;
+  border: 0;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--ptg-ui-ink) 12%, transparent);
+}
+html[data-ptg-appearance] body #ov-profile .pf-av-opt > .ptg-avatar-art::before {
+  inset: 5%;
+  border-color: color-mix(in srgb, var(--ptg-ui-surface) 55%, transparent);
+}
+html[data-ptg-appearance] body #ov-profile .pf-av-opt > .ptg-avatar-art::after { display: none; }
+html[data-ptg-appearance] body #ov-profile .pf-av-opt > .ptg-avatar-art > svg.ptg-avatar-illustration {
+  width: 94% !important;
+  height: 94% !important;
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--ptg-ui-ink) 17%, transparent));
+}
+html[data-ptg-appearance] body #ov-profile .pf-av-opt:hover { transform: translateY(-1px); }
+@media (max-width: 760px) {
+  html[data-ptg-appearance] body #ov-profile #pf-badges > .pf-empty-state,
+  html[data-ptg-appearance] body #ov-profile #pf-practice-record-list > .pf-empty-state {
+    grid-template-columns: 64px minmax(0, 1fr);
+    width: 100%;
+    max-width: none;
+    min-height: 128px;
+    gap: 13px;
+    margin: 12px auto 16px;
+    padding: 14px;
+  }
+  html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-mascot {
+    width: 64px;
+    height: 64px;
+    padding: 4px;
+    border-radius: 18px;
+  }
+  html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-mascot > .ptg-artwork { width: 54px; height: 54px; }
+  html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-copy { justify-self: stretch; }
+  html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-copy > b { font-size: .91rem; }
+  html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-copy > span { font-size: .76rem; line-height: 1.68; }
+  html[data-ptg-appearance] body #ov-profile .pf-avrow {
+    grid-template-columns: repeat(var(--pf-avatar-columns-mobile, 3), 54px);
+    gap: 7px;
+    padding: 9px;
+  }
+}
+@media (max-width: 390px) {
+  html[data-ptg-appearance] body #ov-profile #pf-badges > .pf-empty-state,
+  html[data-ptg-appearance] body #ov-profile #pf-practice-record-list > .pf-empty-state {
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 11px;
+    padding: 12px;
+  }
+  html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-mascot { width: 60px; height: 60px; }
+  html[data-ptg-appearance] body #ov-profile .pf-empty-state .pf-empty-mascot > .ptg-artwork { width: 52px; height: 52px; }
+}
