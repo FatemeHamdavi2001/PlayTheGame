@@ -2003,29 +2003,90 @@
       card.replaceChildren(empty);
       return;
     }
-    card.innerHTML = `<div class="rank-row rank-head"><span>رتبه</span><span aria-hidden="true"></span><span>بازیکن</span><span>بازی‌ها</span><span>امتیاز</span></div>`;
-    rows.forEach((row, i) => {
+    const podium = document.createElement("div");
+    podium.className = "rank-podium";
+    podium.dataset.count = String(Math.min(rows.length, 3));
+    podium.setAttribute("role", "list");
+    podium.setAttribute("aria-label", "سه رتبهٔ نخست جدول افتخار");
+    rows.slice(0, 3).forEach((row, i) => {
+      const rankValue = i + 1;
+      const entry = document.createElement("article");
+      entry.className = "rank-podium-card";
+      entry.dataset.rank = String(rankValue);
+      entry.setAttribute("role", "listitem");
+      const rank = document.createElement("span");
+      rank.className = "rank-podium-rank rank-number";
+      rank.textContent = faNumber(rankValue);
+      rank.setAttribute("aria-label", `رتبهٔ ${faNumber(rankValue)}`);
+      const avatar = document.createElement("span");
+      avatar.className = "rank-avatar rank-podium-avatar";
+      avatar.setAttribute("aria-hidden", "true");
+      window.PTGRenderAvatar?.(avatar, { avatar: row.avatar || "", name: row.name });
+      const name = document.createElement("span");
+      name.className = "rank-podium-name";
+      name.textContent = row.name || "بازیکن";
+      const metrics = document.createElement("span");
+      metrics.className = "rank-podium-metrics";
+      const score = document.createElement("span");
+      score.className = "rank-podium-stat";
+      const scoreValue = document.createElement("b");
+      scoreValue.className = "rank-podium-score";
+      scoreValue.textContent = faNumber(row.score);
+      const scoreLabel = document.createElement("small");
+      scoreLabel.textContent = "امتیاز";
+      score.append(scoreValue, scoreLabel);
+      const games = document.createElement("span");
+      games.className = "rank-podium-stat rank-podium-games";
+      const gamesValue = document.createElement("b");
+      gamesValue.className = "rank-podium-games-value";
+      gamesValue.textContent = toPersianDigits(row.lines || "—");
+      const gamesLabel = document.createElement("small");
+      gamesLabel.textContent = "بازی";
+      games.append(gamesValue, gamesLabel);
+      metrics.append(score, games);
+      entry.append(rank, avatar, name, metrics);
+      podium.append(entry);
+    });
+    card.replaceChildren(podium);
+    if (rows.length <= 3) return;
+
+    const list = document.createElement("div");
+    list.className = "rank-list";
+    list.setAttribute("role", "table");
+    list.setAttribute("aria-label", "ادامهٔ جدول رتبه‌ها");
+    const head = document.createElement("div");
+    head.className = "rank-row rank-head";
+    head.setAttribute("role", "row");
+    head.innerHTML = `<span role="columnheader">رتبه</span><span aria-hidden="true"></span><span role="columnheader">بازیکن</span><span role="columnheader">بازی‌ها</span><span role="columnheader">امتیاز</span>`;
+    list.append(head);
+    rows.slice(3).forEach((row, offset) => {
       const line = document.createElement("div");
       line.className = "rank-row rank-player";
+      line.setAttribute("role", "row");
       const rank = document.createElement("span");
       rank.className = "rank-number";
-      rank.textContent = faNumber(i + 1);
+      rank.setAttribute("role", "cell");
+      rank.textContent = faNumber(offset + 4);
       const avatar = document.createElement("span");
       avatar.className = "rank-avatar";
       avatar.setAttribute("aria-hidden", "true");
       window.PTGRenderAvatar?.(avatar, { avatar: row.avatar || "", name: row.name });
       const name = document.createElement("span");
       name.className = "rank-player-name";
+      name.setAttribute("role", "cell");
       name.textContent = row.name || "بازیکن";
       const games = document.createElement("span");
       games.className = "rank-player-games";
+      games.setAttribute("role", "cell");
       games.textContent = toPersianDigits(row.lines || "—");
       const score = document.createElement("span");
       score.className = "rank-player-score";
+      score.setAttribute("role", "cell");
       score.textContent = faNumber(row.score);
       line.append(rank, avatar, name, games, score);
-      card.append(line);
+      list.append(line);
     });
+    card.append(list);
   }
 
   /* ---------------- فرم خصوصیِ بازخورد برای اعضای واردشده ---------------- */

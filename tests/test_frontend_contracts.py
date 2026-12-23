@@ -269,7 +269,9 @@ class FrontendContractTest(unittest.TestCase):
 
     def test_player_scrollbars_are_hidden_sitewide_without_disabling_native_scrolling(self):
         design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
-        scrollbar_rules = design[design.index("/* Hide every player-facing scrollbar"):]
+        scrollbar_start = design.index("/* Hide every player-facing scrollbar")
+        scrollbar_end = design.index("/* Profile-only polish", scrollbar_start)
+        scrollbar_rules = design[scrollbar_start:scrollbar_end]
         self.assertIn("html[data-ptg-appearance] body *", scrollbar_rules)
         self.assertIn("scrollbar-width: none !important;", scrollbar_rules)
         self.assertIn("-ms-overflow-style: none !important;", scrollbar_rules)
@@ -693,6 +695,33 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("const rows = await leaderboard();", ONLINE)
         self.assertIn("board.onclick = refreshBoard;", ONLINE)
         self.assertIn('cache: "no-store"', ONLINE)
+
+    def test_leaderboard_podium_rows_and_header_brand_stay_presentation_only_and_theme_aware(self):
+        board = ONLINE[ONLINE.index("async function refreshBoard()"):ONLINE.index("/* ---------------- فرم خصوصیِ بازخورد")]
+        design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
+        self.assertIn('const rows = await leaderboard();', board)
+        self.assertIn("rows.slice(0, 3).forEach", board)
+        self.assertIn('podium.dataset.count = String(Math.min(rows.length, 3));', board)
+        self.assertIn("rows.slice(3).forEach", board)
+        self.assertIn('entry.dataset.rank = String(rankValue);', board)
+        self.assertIn("faNumber(offset + 4)", board)
+        self.assertIn("rank.className = \"rank-podium-rank rank-number\"", board)
+        self.assertIn("scoreValue.className = \"rank-podium-score\"", board)
+        self.assertIn("gamesValue.className = \"rank-podium-games-value\"", board)
+        self.assertNotIn("rows.sort(", board)
+        self.assertIn("width: min(980px, 100%) !important;", design)
+        self.assertIn("min-height: 238px;", design)
+        self.assertIn(".rank-podium[data-count=\"2\"]", design)
+        self.assertIn("font-variant-numeric: lining-nums tabular-nums;", design)
+        self.assertIn("color: var(--ptg-ui-accent-strong);", design)
+        self.assertIn("@media (min-width: 761px)", design)
+        self.assertIn("@media (min-width: 761px) and (max-width: 1050px)", design)
+        self.assertIn("grid-template-columns: repeat(3, minmax(0, 1fr));", design)
+        self.assertIn("transform: translate(-50%, -50%);", design)
+        self.assertIn(".lobby-brand:focus-visible", design)
+        self.assertIn("var(--ptg-ui-focus)", design)
+        self.assertIn("animation: ptg-header-mascot-float 5.8s ease-in-out infinite !important;", design)
+        self.assertIn("@media (prefers-reduced-motion: reduce)", design)
 
     def test_standalone_organizer_has_its_own_confirmation_and_prompt_fallback(self):
         self.assertIn("function standaloneAdminDialog(kind, message, value = '', options = {})", ADMIN_JS)

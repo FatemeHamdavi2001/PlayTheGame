@@ -15406,6 +15406,420 @@ html[data-ptg-appearance] body #ov-profile .pf-upload-preview > img {
   object-position: center;
 }
 
+/* Leaderboard and centered brand: compact empty state, ranked podium, shared number styling. */
+html[data-ptg-appearance] body #scr-setup.lobby-active > .member-page#rankings {
+  box-sizing: border-box;
+  width: min(1160px, 100%);
+  max-width: 1160px;
+  align-self: center;
+  gap: 14px;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings > .rank-card:has(> .rank-empty) {
+  flex: 0 0 auto;
+  width: min(980px, 100%) !important;
+  max-width: 980px;
+  min-height: 0;
+  height: auto;
+  align-self: center;
+  padding: 0;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings > .rank-card > .rank-empty {
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  align-items: center;
+  gap: clamp(18px, 2.4vw, 30px);
+  width: 100%;
+  min-height: 238px;
+  flex: 0 0 auto;
+  padding: clamp(18px, 2vw, 26px);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-scene {
+  box-sizing: border-box;
+  height: 184px;
+  min-height: 184px;
+  gap: clamp(8px, 1.2vw, 16px);
+  border-radius: 22px;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-scene::before {
+  width: min(70%, 138px);
+  height: auto;
+  max-height: none;
+  aspect-ratio: 1;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-icon {
+  width: clamp(88px, 9vw, 116px);
+  height: clamp(88px, 9vw, 116px);
+  border-radius: 24px;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-robot {
+  width: clamp(96px, 10vw, 132px);
+  height: clamp(112px, 11vw, 150px);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .ptg-robot-board { width: min(100%, 126px); }
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-copy { gap: 9px; }
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty h2 {
+  max-width: 28ch;
+  font-size: clamp(1.2rem, 2vw, 1.62rem);
+  line-height: 1.45;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty p {
+  max-width: 46ch;
+  font-size: .86rem;
+  line-height: 1.75;
+}
+
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(8px, 1.5vw, 18px);
+  width: min(920px, 100%);
+  margin: 0 auto 22px;
+  direction: ltr;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium[data-count="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 680px;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium[data-count="1"] {
+  grid-template-columns: minmax(0, 260px);
+  justify-content: center;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-card {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 180px;
+  padding: 16px 12px 14px;
+  overflow: hidden;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--ptg-ui-accent) 11%, transparent), transparent 68%),
+    linear-gradient(145deg, var(--ptg-ui-surface), var(--ptg-ui-surface-2));
+  color: var(--ptg-ui-ink);
+  text-align: center;
+  direction: rtl;
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--ptg-ui-ink) 8%, transparent);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-card[data-rank="1"] {
+  grid-column: 2;
+  min-height: 220px;
+  border-color: color-mix(in srgb, var(--ptg-ui-accent-2) 48%, var(--ptg-ui-border));
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--ptg-ui-accent-2) 20%, transparent), transparent 70%),
+    linear-gradient(145deg, var(--ptg-ui-surface), color-mix(in srgb, var(--ptg-ui-surface-2) 72%, var(--ptg-ui-accent-soft)));
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-card[data-rank="2"] {
+  grid-column: 1;
+  min-height: 190px;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-card[data-rank="3"] {
+  grid-column: 3;
+  min-height: 174px;
+  border-color: color-mix(in srgb, var(--ptg-ui-accent) 38%, var(--ptg-ui-border));
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium[data-count="2"] .rank-podium-card[data-rank="1"] { grid-column: 2; }
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium[data-count="2"] .rank-podium-card[data-rank="2"] { grid-column: 1; }
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium[data-count="1"] .rank-podium-card[data-rank="1"] { grid-column: 1; }
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-rank {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ptg-ui-border-strong);
+  border-radius: 50%;
+  background: var(--ptg-ui-accent-soft);
+  color: var(--ptg-ui-accent-strong);
+  font-size: .82rem;
+  font-weight: 850;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-card[data-rank="1"] .rank-podium-rank {
+  width: 36px;
+  height: 36px;
+  border-color: color-mix(in srgb, var(--ptg-ui-accent-2) 46%, var(--ptg-ui-border));
+  background: color-mix(in srgb, var(--ptg-ui-accent-2) 20%, var(--ptg-ui-surface));
+  color: var(--ptg-ui-accent-strong);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-avatar {
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  border-color: var(--ptg-ui-border-strong);
+  background: linear-gradient(145deg, var(--ptg-ui-surface), var(--ptg-ui-accent-soft));
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-avatar svg { width: 30px; height: 30px; }
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-name {
+  max-width: 100%;
+  color: var(--ptg-ui-ink);
+  font-size: .9rem;
+  font-weight: 800;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-metrics {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  min-width: 0;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-stat {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 0;
+  color: var(--ptg-ui-accent-strong);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-stat small {
+  color: var(--ptg-ui-muted);
+  font-size: .62rem;
+  line-height: 1.4;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-list {
+  width: min(980px, 100%);
+  margin-inline: auto;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-list .rank-head {
+  min-height: 42px;
+  margin-bottom: 7px;
+  padding-block: 8px;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 11px;
+  background: var(--ptg-ui-accent-soft);
+  color: var(--ptg-ui-muted);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-list .rank-player {
+  min-height: 54px;
+  margin-top: 6px;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 12px;
+  background: var(--ptg-ui-surface);
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-list .rank-player:nth-of-type(odd) {
+  background: color-mix(in srgb, var(--ptg-ui-surface-2) 72%, var(--ptg-ui-surface));
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings :is(.rank-number, .rank-player-games, .rank-player-score, .rank-podium-score, .rank-podium-games-value) {
+  font-family: "Vazirmatn", var(--f-body, Tahoma, sans-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-synthesis: none;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-number {
+  justify-self: center;
+  color: var(--ptg-ui-accent-strong);
+  font-weight: 850;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-player-games,
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-games-value {
+  color: var(--ptg-ui-muted);
+  font-weight: 700;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-player-score,
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-score {
+  color: var(--ptg-ui-accent-strong);
+  font-size: 1.02rem;
+  font-weight: 850;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-player-name {
+  color: var(--ptg-ui-ink);
+  font-weight: 700;
+}
+
+/* The masthead stays optically centered between unequal control groups at every desktop width. */
+@media (min-width: 761px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav .lobby-brand {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 3;
+    grid-column: auto;
+    grid-row: auto;
+    justify-self: auto;
+    width: max-content;
+    max-width: min(420px, calc(100% - 520px));
+    margin: 0;
+    transform: translate(-50%, -50%);
+  }
+}
+@media (min-width: 761px) and (max-width: 920px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav .lobby-brand { gap: 6px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav .lobby-brand-mark {
+    width: 46px;
+    height: 46px;
+    flex-basis: 46px;
+    border-radius: 12px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav .lobby-brand-mark > svg { width: 38px; height: 40px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-brand-name { font-size: clamp(.9rem, 1.8vw, 1.08rem); }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-brand-copy small { display: none; }
+}
+@media (min-width: 761px) and (max-width: 1050px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    gap: 6px 10px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #ptg-tehran-clock {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    max-width: 100%;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav .lobby-brand {
+    position: relative;
+    top: auto;
+    left: auto;
+    z-index: 2;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    width: max-content;
+    max-width: 100%;
+    transform: none;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #btn-profile {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #btn-board-top {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #btn-feedback {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: end;
+  }
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav .lobby-brand {
+  border: 0;
+  outline: none;
+  transition: background-color .18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav .lobby-brand:hover {
+  background-color: color-mix(in srgb, var(--ptg-ui-accent-soft) 70%, var(--ptg-ui-surface));
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav .lobby-brand:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav .lobby-brand:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--ptg-ui-focus) 74%, transparent) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--ptg-ui-focus) 12%, transparent);
+  background-color: color-mix(in srgb, var(--ptg-ui-accent-soft) 55%, var(--ptg-ui-surface));
+}
+html[data-ptg-appearance] body #scr-setup:not(#ptg-static-never-a):not(#ptg-static-never-b).lobby-active > .lobby-nav .ptg-robot-header {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: ptg-header-mascot-float 5.8s ease-in-out infinite !important;
+}
+@keyframes ptg-header-mascot-float {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-1.5px) rotate(.35deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-ptg-appearance] body #scr-setup:not(#ptg-static-never-a):not(#ptg-static-never-b).lobby-active > .lobby-nav .ptg-robot-header { animation: none !important; }
+}
+@media (max-width: 760px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active > .member-page#rankings {
+    width: 100%;
+    max-width: 100%;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings > .rank-card:has(> .rank-empty) {
+    width: 100% !important;
+    max-width: none;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings > .rank-card > .rank-empty {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    min-height: 0;
+    padding: 14px;
+    text-align: center;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-scene {
+    height: 148px;
+    min-height: 148px;
+    max-width: 360px;
+    margin-inline: auto;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-icon {
+    width: 84px;
+    height: 84px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-robot {
+    width: 88px;
+    height: 106px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .ptg-robot-board { width: min(100%, 92px); }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty-copy {
+    justify-items: center;
+    gap: 7px;
+    text-align: center;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty h2 {
+    max-width: 30ch;
+    font-size: 1.08rem;
+    line-height: 1.45;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-empty p { font-size: .77rem; line-height: 1.65; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium {
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium[data-count="1"] { grid-template-columns: minmax(0, 220px); }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-card {
+    min-height: 154px;
+    gap: 6px;
+    padding: 11px 5px 10px;
+    border-radius: 15px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-card[data-rank="1"] { min-height: 176px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-card[data-rank="2"] { min-height: 162px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-card[data-rank="3"] { min-height: 148px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-rank { width: 28px; height: 28px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-card[data-rank="1"] .rank-podium-rank { width: 32px; height: 32px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-avatar {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-avatar svg { width: 24px; height: 24px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-name { font-size: .75rem; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-metrics { gap: 4px 8px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-stat small { font-size: .54rem; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-score,
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-games-value { font-size: .8rem; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-list .rank-player {
+    grid-template-columns: 30px 28px minmax(0, 1fr) minmax(46px, 16%) minmax(52px, 18%);
+    gap: 3px;
+    padding: 8px 4px;
+    font-size: .7rem;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-list .rank-head {
+    grid-template-columns: 30px 28px minmax(0, 1fr) minmax(46px, 16%) minmax(52px, 18%);
+    gap: 3px;
+    padding-inline: 4px;
+    font-size: .66rem;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-list .rank-avatar { width: 26px; height: 26px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-list .rank-avatar svg { width: 16px; height: 16px; }
+}
+@media (max-width: 360px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium { gap: 4px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-card { padding-inline: 3px; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-name { font-size: .7rem; }
+}
+
 </style>
 <script>
 /* ================= PTG GALAXY ================= */
@@ -19344,29 +19758,90 @@ html[data-ptg-appearance] body #ov-profile .pf-upload-preview > img {
       card.replaceChildren(empty);
       return;
     }
-    card.innerHTML = `<div class="rank-row rank-head"><span>رتبه</span><span aria-hidden="true"></span><span>بازیکن</span><span>بازی‌ها</span><span>امتیاز</span></div>`;
-    rows.forEach((row, i) => {
+    const podium = document.createElement("div");
+    podium.className = "rank-podium";
+    podium.dataset.count = String(Math.min(rows.length, 3));
+    podium.setAttribute("role", "list");
+    podium.setAttribute("aria-label", "سه رتبهٔ نخست جدول افتخار");
+    rows.slice(0, 3).forEach((row, i) => {
+      const rankValue = i + 1;
+      const entry = document.createElement("article");
+      entry.className = "rank-podium-card";
+      entry.dataset.rank = String(rankValue);
+      entry.setAttribute("role", "listitem");
+      const rank = document.createElement("span");
+      rank.className = "rank-podium-rank rank-number";
+      rank.textContent = faNumber(rankValue);
+      rank.setAttribute("aria-label", `رتبهٔ ${faNumber(rankValue)}`);
+      const avatar = document.createElement("span");
+      avatar.className = "rank-avatar rank-podium-avatar";
+      avatar.setAttribute("aria-hidden", "true");
+      window.PTGRenderAvatar?.(avatar, { avatar: row.avatar || "", name: row.name });
+      const name = document.createElement("span");
+      name.className = "rank-podium-name";
+      name.textContent = row.name || "بازیکن";
+      const metrics = document.createElement("span");
+      metrics.className = "rank-podium-metrics";
+      const score = document.createElement("span");
+      score.className = "rank-podium-stat";
+      const scoreValue = document.createElement("b");
+      scoreValue.className = "rank-podium-score";
+      scoreValue.textContent = faNumber(row.score);
+      const scoreLabel = document.createElement("small");
+      scoreLabel.textContent = "امتیاز";
+      score.append(scoreValue, scoreLabel);
+      const games = document.createElement("span");
+      games.className = "rank-podium-stat rank-podium-games";
+      const gamesValue = document.createElement("b");
+      gamesValue.className = "rank-podium-games-value";
+      gamesValue.textContent = toPersianDigits(row.lines || "—");
+      const gamesLabel = document.createElement("small");
+      gamesLabel.textContent = "بازی";
+      games.append(gamesValue, gamesLabel);
+      metrics.append(score, games);
+      entry.append(rank, avatar, name, metrics);
+      podium.append(entry);
+    });
+    card.replaceChildren(podium);
+    if (rows.length <= 3) return;
+
+    const list = document.createElement("div");
+    list.className = "rank-list";
+    list.setAttribute("role", "table");
+    list.setAttribute("aria-label", "ادامهٔ جدول رتبه‌ها");
+    const head = document.createElement("div");
+    head.className = "rank-row rank-head";
+    head.setAttribute("role", "row");
+    head.innerHTML = `<span role="columnheader">رتبه</span><span aria-hidden="true"></span><span role="columnheader">بازیکن</span><span role="columnheader">بازی‌ها</span><span role="columnheader">امتیاز</span>`;
+    list.append(head);
+    rows.slice(3).forEach((row, offset) => {
       const line = document.createElement("div");
       line.className = "rank-row rank-player";
+      line.setAttribute("role", "row");
       const rank = document.createElement("span");
       rank.className = "rank-number";
-      rank.textContent = faNumber(i + 1);
+      rank.setAttribute("role", "cell");
+      rank.textContent = faNumber(offset + 4);
       const avatar = document.createElement("span");
       avatar.className = "rank-avatar";
       avatar.setAttribute("aria-hidden", "true");
       window.PTGRenderAvatar?.(avatar, { avatar: row.avatar || "", name: row.name });
       const name = document.createElement("span");
       name.className = "rank-player-name";
+      name.setAttribute("role", "cell");
       name.textContent = row.name || "بازیکن";
       const games = document.createElement("span");
       games.className = "rank-player-games";
+      games.setAttribute("role", "cell");
       games.textContent = toPersianDigits(row.lines || "—");
       const score = document.createElement("span");
       score.className = "rank-player-score";
+      score.setAttribute("role", "cell");
       score.textContent = faNumber(row.score);
       line.append(rank, avatar, name, games, score);
-      card.append(line);
+      list.append(line);
     });
+    card.append(list);
   }
 
   /* ---------------- فرم خصوصیِ بازخورد برای اعضای واردشده ---------------- */
