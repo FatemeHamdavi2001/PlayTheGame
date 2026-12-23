@@ -3580,10 +3580,8 @@
     bioDisplay.hidden = !d.bio;
     applyGameTheme(d.theme || "brand");
     const faNumber = (value) => Number(value || 0).toLocaleString("fa-IR");
-    const profileStatNumber = (value) => {
-      const formatted = faNumber(value);
-      return formatted.replaceAll("۰", '<span class="pf-stat-zero">۰</span>');
-    };
+    // Keep every Persian digit in the same font face and weight; zeros are not decorative glyphs.
+    const profileStatNumber = (value) => faNumber(value);
 
     const practiceTotals = d.practice && typeof d.practice === "object" ? d.practice : null;
     const practiceDataAvailable = !!practiceTotals && practiceTotals.records
@@ -3896,7 +3894,7 @@
         selectAvatar(button.dataset.av, message);
       };
     });
-    avatarRemoveButton.onclick = () => selectAvatar("", "تصویر برداشته شد؛ تغییر را برای ثبت ذخیره کن.");
+    avatarRemoveButton.onclick = () => selectAvatar("avatar:robot", "تصویر برداشته شد؛ آواتار ربات جایگزین می‌شود. برای ثبت، پروفایل را ذخیره کن.");
     avatarFileInput.addEventListener("change", async () => {
       const file = avatarFileInput.files?.[0];
       if (!file) return;
@@ -3940,6 +3938,8 @@
         return;
       }
       const submitted = captureProfileState();
+      const removedPhotoForPreset = String(d.avatar || "").startsWith("data:image/")
+        && submitted.avatar === "avatar:robot";
       const controls = Array.from(profileForm.elements)
         .filter(control => "disabled" in control)
         .map(control => [control, control.disabled]);
@@ -3985,13 +3985,16 @@
         bioDisplay.textContent = res.bio || "";
         bioDisplay.hidden = !res.bio;
         chosenTheme = applyGameTheme(res.theme || submitted.theme || chosenTheme);
-        if (Object.prototype.hasOwnProperty.call(res, "avatar")) chosen = String(res.avatar || "");
+        if (Object.prototype.hasOwnProperty.call(res, "avatar")) {
+          chosen = String(res.avatar || "");
+          d.avatar = chosen;
+        }
         updateAvatarEditor();
         setAvatarStatus(String(chosen).startsWith("data:image/")
           ? "تصویر پروفایل ذخیره شد و در نمایه، سربرگ و جدول رتبه‌ها نمایش داده می‌شود."
-          : chosen ? "آواتار برداری در پروفایلت ذخیره شد."
-            : String(d.avatar || "").startsWith("data:image/")
-              ? "تصویر قبلی حذف شد و حروف نام به‌عنوان جایگزین ذخیره شدند."
+          : removedPhotoForPreset
+            ? "تصویر قبلی حذف شد و آواتار ربات جایگزین شد."
+            : chosen ? "آواتار برداری در پروفایلت ذخیره شد."
               : "حروف نام به‌عنوان آواتار ذخیره شدند.");
         paintProfileButton(res);
         originalProfileState = captureProfileState();
