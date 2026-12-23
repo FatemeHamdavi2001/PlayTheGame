@@ -508,6 +508,8 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("width: 100%;\n  max-width: none;\n  margin-inline: 0;", design)
         self.assertIn("grid-template-rows: minmax(190px, 36%) minmax(0, 1fr);", design)
         self.assertIn(".practice-preview .practice-action {\n  box-sizing: border-box;\n  width: min(100%, 300px);\n  min-height: 52px;", design)
+        self.assertIn("grid-row: 2;\n    box-sizing: border-box;\n    align-items: stretch;\n    justify-content: space-around;", design)
+        self.assertIn(".learning-path-preview { margin-top: 7px; }", design)
         self.assertIn(":nth-child(odd):last-child", design)
         self.assertIn("min-height: min(410px, 46vh);", design)
         self.assertIn("width: min(70%, 170px);", design)
@@ -799,6 +801,11 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('.ptg-free-play-scroll-track > span', design)
         self.assertIn('.ptg-free-play-picker-list {', design)
         self.assertIn('overflow-y: auto;', design)
+        self.assertIn('const atEnd = modeList.scrollTop > 2 && maxScroll - modeList.scrollTop <= 10;', ONLINE)
+        picker_open = ONLINE[ONLINE.index("const openGamePicker = () => {"):ONLINE.index("const selectGame = (row) =>", ONLINE.index("const openGamePicker = () => {"))]
+        self.assertIn("modeList.scrollTop = 0;", picker_open)
+        self.assertIn("setActiveChoice(selectedIndex >= 0 ? selectedIndex : 0);", picker_open)
+        self.assertIn('else if (event.key === "End") setActiveChoice(optionRows().length - 1);', ONLINE)
 
     def test_tree_clicks_lock_until_the_server_grades_each_step(self):
         start = QUIZ_CLIENT.index("async function chooseTreeNode(id)")

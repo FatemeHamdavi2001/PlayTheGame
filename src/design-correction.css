@@ -3728,7 +3728,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-actions { ma
     grid-row: 2;
     box-sizing: border-box;
     align-items: stretch;
-    justify-content: space-between;
+    justify-content: space-around;
     gap: 7px;
     min-height: 0;
     padding: 14px 15px 16px;
@@ -3771,7 +3771,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-actions { ma
     margin: 0;
   }
   html[data-ptg-appearance] body #scr-setup.lobby-active .practice-action { margin-top: auto; }
-  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-path-preview { margin-top: auto; }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-path-preview { margin-top: 7px; }
   html[data-ptg-appearance] body #scr-setup.lobby-active .learning-soon { align-self: center; }
 
   html[data-ptg-appearance] body #ptg-free-play-dialog {

@@ -2382,7 +2382,7 @@
       scrollTrack.hidden = !scrollable;
       if (!scrollable) return;
       const atStart = modeList.scrollTop <= 2;
-      const atEnd = modeList.scrollTop >= maxScroll - 2;
+      const atEnd = modeList.scrollTop > 2 && maxScroll - modeList.scrollTop <= 10;
       scrollHint.dataset.edge = atEnd ? "end" : atStart ? "start" : "middle";
       scrollHint.querySelector("span").textContent = atEnd
         ? "پایان فهرست بازی‌ها"
@@ -2440,8 +2440,9 @@
       if (modeTrigger.disabled || !optionRows().length) return;
       modePanel.hidden = false;
       modeTrigger.setAttribute("aria-expanded", "true");
+      modeList.scrollTop = 0;
       const selectedIndex = optionRows().findIndex(row => row.dataset.mode === modeSelect.value);
-      setActiveChoice(selectedIndex >= 0 ? selectedIndex : 0, false);
+      setActiveChoice(selectedIndex >= 0 ? selectedIndex : 0);
       requestAnimationFrame(() => {
         if (!dialog.open || modePanel.hidden) return;
         modeList.focus({ preventScroll: true });
@@ -2463,8 +2464,8 @@
       if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
         event.preventDefault();
         openGamePicker();
-        if (event.key === "Home") setActiveChoice(0, false);
-        else if (event.key === "End") setActiveChoice(optionRows().length - 1, false);
+        if (event.key === "Home") setActiveChoice(0);
+        else if (event.key === "End") setActiveChoice(optionRows().length - 1);
         else if (event.key === "ArrowUp") setActiveChoice(Math.max(0, activeChoiceIndex - 1));
       }
     });
