@@ -32,6 +32,32 @@
     math: { task: "اتاق ریاضی و منطق", win: "محاسبه و استدلال را به یک جواب دقیق رساندی." },
     trivia: { task: "دانش عمومی علمی", win: "یک حقیقت علمی یا رایانشی را با اطمینان شکار کردی." },
   };
+  const READY_RULES = Object.freeze({
+    sort: "خط‌های برنامه را به ترتیب درست بچین.",
+    predict: "کد را بررسی کن و خروجی درست را از میان گزینه‌ها انتخاب کن.",
+    flash: "کد را به خاطر بسپار و پس از نمایش، خروجی را انتخاب کن.",
+    graph: "از نقطهٔ شروع تا مقصد، مسیری با کمترین هزینه پیدا کن.",
+    tree: "گره‌های درخت را بر اساس نوع پیمایش خواسته‌شده لمس کن.",
+    stack: "عملیات پشته را اجرا کن و خروجی‌های آخرین‌ورودی را دنبال کن.",
+    paging: "ارجاع‌های حافظه را شبیه‌سازی و صفحهٔ قربانی را انتخاب کن.",
+    huffman: "رشتهٔ بیت را با جدول کد هافمن به متن برگردان.",
+    dfa: "ماشین حالت را برای هر ورودی به حالت درست هدایت کن.",
+    sortlive: "میله‌ها را از چپ به راست بخوان؛ در هر گام، دو خانهٔ مجاور را جابه‌جا کن. خانه‌های راهنما، اولین جفتِ نامرتب را نشان می‌دهند.",
+    knapsack: "ارزش وسایل را بیشینه کن و از ظرفیت کوله عبور نکن.",
+    konigsberg: "درجهٔ گره‌ها را بررسی و امکان مسیر اویلری را تعیین کن.",
+    schedule: "کارهای بدون هم‌پوشانی را برای بیشترین ارزش انتخاب کن.",
+    math: "پرسش محاسباتی را بخوان و پاسخ درست را انتخاب کن.",
+    trivia: "پرسش علمی یا رایانشی را بخوان و پاسخ درست را انتخاب کن.",
+    practice_calc: "عمل محاسباتی را حل کن و پاسخ درست را انتخاب کن.",
+    practice_sequence: "قاعدهٔ دنباله را پیدا کن و عدد بعدی را انتخاب کن.",
+    practice_fractions: "کسرها را مقایسه کن و پاسخ درست را انتخاب کن.",
+    practice_powers: "توان یا ریشه را محاسبه کن و پاسخ درست را انتخاب کن.",
+    practice_equation: "مجهول معادله را پیدا کن و پاسخ درست را انتخاب کن.",
+    practice_percent: "درصد را محاسبه کن و پاسخ درست را انتخاب کن.",
+    practice_units: "مقدار را به واحد خواسته‌شده تبدیل کن.",
+    practice_probability: "احتمال را محاسبه کن و پاسخ درست را انتخاب کن.",
+    practice_number_logic: "از سرنخ‌های عددی استفاده کن و پاسخ را استنتاج کن.",
+  });
   const READY_ICON_NAMES = Object.freeze({
     sort: "puzzle", predict: "eye", flash: "brain", graph: "map", tree: "tree",
     stack: "stack", paging: "memory", huffman: "lock", dfa: "traffic",
@@ -83,7 +109,10 @@
     if (!wrap) return null;
     ["flash-bar", "out-strip", "board", "alt-stage-wrap", "graph-stage-wrap", "predict-stage"].forEach((id) => {
       const element = $(id);
-      if (element) element.style.display = "none";
+      if (element) {
+        element.hidden = true;
+        element.style.setProperty("display", "none", "important");
+      }
     });
     const old = $("ptg-quiz");
     if (old) old.remove();
@@ -204,37 +233,38 @@
 
   function setReadyScreen(payload) {
     const game = payload.game;
-    setText("ready-mode", `${fa(payload.game_index)} از ${fa(payload.games_total)} · ${game.name || payload.mode_name}`);
+    const gameName = game.name || payload.mode_name || "بازی";
+    setText("ready-title", payload.practice ? "برای شروع بازی تمرینی آماده‌ای؟" : "برای شروع مسابقه آماده‌ای؟");
+    setText("ready-mode", gameName);
     const readyIcon = window.PTGGameIcon?.(READY_ICON_NAMES[game.mode] || "puzzle");
     const readyIconSlot = $("ready-mode-icon");
     if (readyIconSlot) readyIconSlot.innerHTML = readyIcon || "";
-    setText("ready-lang", game.language_name || LANG_NAMES[payload.lang] || payload.lang);
     setText("ready-level", game.level_name || fa(payload.level));
-    setText("ready-count", `${fa(payload.line_count)} واحد`);
     const resumedSeconds = payload.resumed ? payload.progress?.remaining : null;
     const visibleSeconds = resumedSeconds == null ? payload.seconds : resumedSeconds;
     const visibleShields = Math.max(0, Number(payload.shields || 0) - Number(payload.progress?.mistakes || 0));
     const shieldsApplicable = shieldsApplyToRound(payload);
     setText("ready-time", payload.practice ? "بدون محدودیت" : `${fa(visibleSeconds)} ثانیه`);
-    setText("ready-shields", payload.practice ? "تمرین"
+    setText("ready-shields", payload.practice ? "ندارد"
       : shieldsApplicable ? `${fa(visibleShields)} سپر` : "در این بازی کاربرد ندارد");
-    setText("ready-bonus", payload.practice ? "ندارد" : `${fa(payload.bonus || 0)} ثانیه برای هر پیشرفت تازه`);
-    const readyHints = {
-      sortlive: "میله‌ها را از چپ به راست بخوان؛ در هر گام، دو خانهٔ مجاور را جابه‌جا کن. خانه‌های راهنما، اولین جفتِ نامرتب را نشان می‌دهند.",
-    };
-    setText("ready-mode-hint", readyHints[game.mode] || game.prompt || "قانون بازی را بخوان و آماده شو.");
+    setText("ready-mode-hint", READY_RULES[game.mode] || "قانون بازی را بخوان و آماده شو.");
+    setText("ready-start-hint", payload.practice
+      ? "با زدن «شروع تمرین»، پرسش نمایش داده می‌شود؛ زمان آزاد است."
+      : "با زدن «شروع»، پرسش نمایش داده می‌شود و زمان‌سنج آغاز می‌شود.");
     const outputBlock = $("ready-output-block");
-    if (outputBlock) outputBlock.style.display = "none";
+    if (outputBlock) { outputBlock.hidden = true; outputBlock.style.display = "none"; }
+    const readyOutput = $("ready-output");
+    if (readyOutput) readyOutput.textContent = "";
     const go = $("btn-go");
     if (go) {
       const playIcon = window.PTGGameIcon?.("play") || "";
-      go.innerHTML = `شروع و روشن‌شدن زمان${playIcon}`;
+      go.innerHTML = `${payload.practice ? "شروع بازی تمرینی" : "شروع و روشن‌شدن زمان"}${playIcon}`;
       go.disabled = false;
     }
     const back = $("btn-ready-back");
     if (back) back.textContent = payload.practice ? "بازگشت به خانه" : "بازگشت به مسابقه";
     const ready = $("ready-sub");
-    if (ready) ready.setAttribute("aria-label", `${game.name || payload.mode_name}، ${game.level_name || ""}`);
+    if (ready) ready.setAttribute("aria-label", `${gameName}، ${game.level_name || ""}`);
     setText("ready-kicker", payload.practice
       ? "بازی آزاد · بدون محدودیت زمان و بدون ثبت نتیجه در جدول"
       : `میدان مسابقه · مأموریت ${fa(payload.game_index || 1)} از ${fa(payload.games_total || 1)}`);
@@ -274,7 +304,17 @@
     const gameWrap = document.querySelector("#scr-game .boardwrap");
     gameWrap?.classList.toggle("q-sort-active", Q.game.mode === "sort");
     if (Q.game.mode === "sort") Q.root?.classList.add("q-mode-sort");
-    updateTitle(); updateHud();
+    const canShowQuestion = !!payload.started && !!Q.game.data && typeof Q.game.data === "object";
+    if (Q.root) {
+      Q.root.hidden = !canShowQuestion;
+      Q.root.style.display = canShowQuestion ? "" : "none";
+      if (canShowQuestion) updateTitle();
+      else {
+        Q.root.querySelector(".q-title").textContent = Q.game.name || "بازی";
+        Q.root.querySelector(".q-prompt").textContent = "";
+      }
+    }
+    updateHud();
     if ($("lose-code")) $("lose-code").style.display = "none";
     if ($("btn-lose-show")) $("btn-lose-show").style.display = "none";
   }
@@ -554,6 +594,7 @@
       Q.flashDone = Q.game.mode === "flash" && Number(started.preview_remaining_ms || 0) <= 0;
       Q.busy = false;
       window.ov?.("ov-ready", false);
+      if (Q.root) { Q.root.hidden = false; Q.root.style.display = ""; }
       renderMode();
       updateHud();
       if (started.solved && !Q.practice) {
@@ -765,6 +806,7 @@
       if (context.uiState) restoreUiState(context.uiState);
       window.PTG_ON.roundToken = "";
       window.show?.("scr-game");
+      if (Q.root && Q.data) { Q.root.hidden = false; Q.root.style.display = ""; }
       if (Q.data) renderMode();
       updateHud();
       await presentFinishedResult(result, context.reason || "");

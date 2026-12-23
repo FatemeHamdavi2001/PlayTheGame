@@ -1013,9 +1013,14 @@ class H(BaseHTTPRequestHandler):
     @staticmethod
     def _practice_descriptor(session, *, practice_token: str, resumed: bool = False):
         game = json.loads(json.dumps(session.get("game") or {}, ensure_ascii=False))
+        started = bool(session.get("started"))
+        if not started and isinstance(game, dict):
+            game.pop("data", None)
+            game.pop("prompt", None)
+            game.pop("title", None)
         now_ms = time.time_ns() // 1_000_000
         preview_remaining_ms = 0
-        if session.get("started") and session.get("mode") == "flash":
+        if started and session.get("mode") == "flash":
             data = game.get("data") if isinstance(game, dict) else None
             if isinstance(data, dict) and session.get("preview_started_at_ms") is not None:
                 preview_ms = max(0, int(data.get("preview_seconds") or 5)) * 1000
@@ -1034,7 +1039,7 @@ class H(BaseHTTPRequestHandler):
         )
         return {
             "ok": True, "active": True, "practice": True, "practice_token": practice_token,
-            "resumed": bool(resumed), "started": bool(session.get("started")),
+            "resumed": bool(resumed), "started": started,
             "mode": session.get("mode"),
             "mode_name": game.get("name") or game.get("title") or session.get("mode"),
             "game_index": 1, "games_total": 1, "lang": session.get("lang"),
@@ -1368,9 +1373,10 @@ class H(BaseHTTPRequestHandler):
         """Return only mission metadata before the player's explicit start."""
         public, _private = self._game_payload(round_row)
         if isinstance(public, dict):
-            game = {key: value for key, value in public.items() if key != "data"}
+            game = {key: value for key, value in public.items() if key not in {"data", "prompt", "title"}}
         else:
-            game = {"mode": round_row.get("mode"), "title": round_row.get("puzzle_title", "")}
+            mode = str(round_row.get("mode") or "sort")
+            game = {"mode": mode, "name": MODE_NAMES.get(mode, mode)}
         mode = str(round_row.get("mode") or "sort")
         started_ms = round_row.get("seen_at_ms")
         if started_ms is None and round_row.get("seen_at"):

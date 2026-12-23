@@ -785,16 +785,16 @@ p,.hint2,.bl{text-wrap:pretty}
     <div class="center">
       <span class="result-kicker" id="ready-kicker">ورود به میدان رقابت</span>
       <h3 id="ready-title" style="margin-bottom:.1em">برای شروع مسابقه آماده‌ای؟</h3>
-      <p id="ready-sub" style="margin-bottom:.2em">بازی: <b id="ready-mode"></b> <span id="ready-mode-icon" class="mode-inline-icon" aria-hidden="true"></span> · زبان: <b id="ready-lang"></b> · سطح: <b id="ready-level"></b> · واحدها: <b id="ready-count"></b></p>
-      <p id="ready-limits" style="margin-bottom:.6em; font-size:.9em">زمان: <b id="ready-time"></b> · سپر: <b id="ready-shields"></b> · پاداش پیشرفت: <b id="ready-bonus"></b></p>
+      <p id="ready-sub" style="margin-bottom:.2em">بازی: <b id="ready-mode"></b> <span id="ready-mode-icon" class="mode-inline-icon" aria-hidden="true"></span> · سطح: <b id="ready-level"></b><span id="ready-lang" hidden></span><span id="ready-count" hidden></span></p>
+      <p id="ready-limits" style="margin-bottom:.6em; font-size:.9em">زمان: <b id="ready-time"></b> · سپر: <b id="ready-shields"></b></p>
       <p id="ready-mode-hint" style="margin-bottom:.6em; font-size:.95em"></p>
     </div>
-    <div id="ready-output-block">
+    <div id="ready-output-block" hidden>
     <div class="outlabel"><span data-game-icon="receipt" aria-hidden="true"></span>خروجی هدف — ترتیب کد را طوری تنظیم کن که این خروجی به دست بیاید
       <span class="tagl">OUTPUT</span></div>
       <div class="outbox big" id="ready-output"></div>
     </div>
-    <p class="center" style="margin-top:.9em">برای شروع هر دور آنلاین روی «شروع» بزن؛ زمان از همان لحظه محاسبه می‌شود.</p>
+    <p class="center" id="ready-start-hint" style="margin-top:.9em">با زدن «شروع»، پرسش نمایش داده می‌شود و زمان‌سنج آغاز می‌شود.</p>
     <div class="row ready-actions">
       <button class="btn ghost" id="btn-ready-back" type="button">بازگشت به مسابقه</button>
       <button class="btn" id="btn-go" type="button">شروع<span data-game-icon="play" aria-hidden="true"></span></button>

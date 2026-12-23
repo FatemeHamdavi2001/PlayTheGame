@@ -2443,6 +2443,33 @@
     // Local hints assume a different line ordering than the server.
     window.scheduleHint = () => {};
 
+    const legacyQuestionSurfaceIds = ["board", "predict-stage", "graph-stage-wrap", "alt-stage-wrap", "out-strip"];
+    const legacyGoButton = document.getElementById("btn-go");
+    const legacyGoHandler = legacyGoButton?.onclick;
+    if (legacyGoButton && legacyGoHandler && !legacyGoButton.dataset.ptgLegacyRenderOnStart) {
+      legacyGoButton.dataset.ptgLegacyRenderOnStart = "true";
+      legacyGoButton.onclick = function (event) {
+        const result = legacyGoHandler.call(this, event);
+        S.roundStartedAt = Date.now();
+        legacyQuestionSurfaceIds.forEach((id) => {
+          const element = $(id);
+          if (element) { element.hidden = false; element.style.removeProperty("display"); }
+        });
+        const flashBar = $("flash-bar");
+        if (flashBar) {
+          flashBar.hidden = false;
+          if (S.mode === "flash" && S.flashPhase === "show") flashBar.style.setProperty("display", "flex");
+        }
+        applyModeLayout();
+        legacyQuestionSurfaceIds.forEach((id) => {
+          const element = $(id);
+          if (element?.style.display === "none") element.style.setProperty("display", "none", "important");
+        });
+        if (S.mode !== "flash") { renderBoard(); updateHud(); }
+        return result;
+      };
+    }
+
     // بازیکن نباید درست‌بودن پاسخ را از دادهٔ محلی حدس بزند؛ شروع دور هم از سرور می‌آید.
     window.newRound = async function (keepSameVolunteer) {
       try {
@@ -2464,26 +2491,49 @@
         S.fixed = 0; S.combo = 0; S.score = 0; S.guesses = 0;
         S.timeLeft = round.seconds; S.timeMax = round.seconds;
         S.shields = round.shields; S.bonus = round.bonus;
+        const isPractice = round.practice === true;
         S.roundKey++;
-        S.roundStartedAt = Date.now();
-        // رندر واقعی تخته؛ بدون این، صفحه خالی می‌ماند.
-        try { renderBoard(); updateHud(); } catch (e) { console.error("render failed", e); }
-
-        // آماده‌سازی UI مطابق همان حالت
+        S.roundStartedAt = 0;
+        // Keep question material out of the DOM until Start; preserve the legacy choice-stage skeleton.
         stopFlash();
+        if ($("board")) $("board").replaceChildren();
+        if ($("predict-code")) $("predict-code").replaceChildren();
+        if ($("predict-choices")) $("predict-choices").replaceChildren();
+        if ($("ready-title")) $("ready-title").textContent = isPractice
+          ? "برای شروع بازی تمرینی آماده‌ای؟" : "برای شروع مسابقه آماده‌ای؟";
+        if ($("ready-kicker")) $("ready-kicker").textContent = isPractice
+          ? "بازی آزاد · بدون محدودیت زمان و بدون ثبت نتیجه در جدول" : "ورود به میدان رقابت";
         $("ready-lang").textContent = LANGS[S.lang].name;
         $("ready-level").textContent = LEVELS[S.level].name;
         $("ready-count").textContent = faNumber(round.line_count);
-        $("ready-mode").textContent = (round.games_total > 1 ? `${faNumber(round.game_index)} از ${faNumber(round.games_total)} · ` : "")
-          + (round.mode_name || _activeCache.mode_name);
+        const shieldsApplicable = round.shields_applicable !== false;
+        if ($("ready-time")) $("ready-time").textContent = isPractice ? "بدون محدودیت" : `${faNumber(round.seconds)} ثانیه`;
+        if ($("ready-shields")) $("ready-shields").textContent = isPractice ? "ندارد"
+          : shieldsApplicable ? `${faNumber(round.shields)} سپر` : "در این بازی کاربرد ندارد";
+        $("ready-mode").textContent = round.mode_name || _activeCache.mode_name;
         const readyIconName = S.mode === "predict" ? "eye" : S.mode === "flash" ? "brain" : "puzzle";
         const readyIcon = window.PTGGameIcon?.(readyIconName);
         if ($("ready-mode-icon")) $("ready-mode-icon").innerHTML = readyIcon || "";
         const outBlock = $("ready-output-block");
-        outBlock.style.display = (S.mode === "predict" || S.mode === "graph") ? "none" : "";
-        $("ready-output").textContent = round.output || "(بدون خروجی)";
-        $("ready-mode-hint").textContent = S.mode === "predict" ? "خروجی درست را از بین چهار گزینه انتخاب کن." : "خط‌های کد را به ترتیب انتخاب کن.";
-        applyModeLayout();
+        if (outBlock) { outBlock.hidden = true; outBlock.style.display = "none"; }
+        if ($("ready-output")) $("ready-output").textContent = "";
+        $("ready-mode-hint").textContent = S.mode === "predict"
+          ? "کد را بررسی کن و خروجی درست را از میان گزینه‌ها انتخاب کن."
+          : S.mode === "flash"
+            ? "کد را به خاطر بسپار و پس از نمایش، خروجی را انتخاب کن."
+            : "خط‌های برنامه را به ترتیب درست بچین.";
+        if ($("ready-start-hint")) $("ready-start-hint").textContent = isPractice
+          ? "با زدن «شروع تمرین»، پرسش نمایش داده می‌شود؛ زمان آزاد است."
+          : "با زدن «شروع»، پرسش نمایش داده می‌شود و زمان‌سنج آغاز می‌شود.";
+        legacyQuestionSurfaceIds.forEach((id) => {
+          const element = $(id);
+          if (element) { element.hidden = true; element.style.setProperty("display", "none", "important"); }
+        });
+        if ($("flash-bar")) {
+          $("flash-bar").hidden = true;
+          $("flash-bar").style.setProperty("display", "none", "important");
+        }
+        if ($("out-strip-txt")) $("out-strip-txt").textContent = "";
         show("scr-game");
         ov("ov-ready", true); ov("ov-win", false); ov("ov-lose", false);
         $("lose-code").style.display = "none"; ov("ov-output", false);

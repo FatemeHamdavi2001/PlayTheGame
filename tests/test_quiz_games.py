@@ -527,12 +527,17 @@ class QuizApiTest(unittest.TestCase):
                 self.assertEqual(round_data["mode"], mode)
                 public = round_data["game"]
                 self.assertEqual(public["mode"], mode)
-                self.assertIn("prompt", public)
+                self.assertNotIn("prompt", public)
+                self.assertNotIn("data", public)
+                self.assertNotIn("title", public)
                 self.assertNotIn("private", public)
                 self.assertNotIn("answer", public)
                 self.assertNotIn("correct_order", public)
                 private = self.private_for(round_data["round_id"])["private"]
-                self.api("round-start", {"round_token": round_data["round_token"]}, self.player)
+                started = self.api("round-start", {"round_token": round_data["round_token"]}, self.player)
+                self.assertIn("prompt", started["game"])
+                self.assertIn("data", started["game"])
+                self.assertIn("title", started["game"])
                 response = correct_response(mode, private)
                 progress = self.api("round-progress", {"round_token": round_data["round_token"], "response": response}, self.player)
                 self.assertTrue(progress["full"], mode)
@@ -624,15 +629,22 @@ class QuizApiTest(unittest.TestCase):
         self.assertFalse(practice["started"])
         self.assertNotIn("private", practice["game"])
         self.assertNotIn("answer", practice["game"])
+        self.assertNotIn("prompt", practice["game"])
+        self.assertNotIn("data", practice["game"])
+        self.assertNotIn("title", practice["game"])
         resumed = self.api("free-play/resume", {
             "practice_token": practice["practice_token"],
         }, self.player)
         self.assertTrue(resumed["active"])
+        self.assertFalse(resumed["started"])
         self.assertEqual(resumed["game"], practice["game"])
         started = self.api("free-play/round-start", {
             "practice_token": practice["practice_token"],
         }, self.player)
         self.assertTrue(started["started"])
+        self.assertIn("prompt", started["game"])
+        self.assertIn("data", started["game"])
+        self.assertIn("title", started["game"])
         saved_state = {"mode": "sort", "sortOrder": ["resume-marker"]}
         self.api("free-play/state", {
             "practice_token": practice["practice_token"], "ui_state": saved_state,
@@ -689,7 +701,14 @@ class QuizApiTest(unittest.TestCase):
                     }, self.player)
                     self.assertEqual(practice["mode"], mode)
                     self.assertEqual(practice["level"], level)
-                    choices = practice["game"]["data"]["choices"]
+                    self.assertNotIn("prompt", practice["game"])
+                    self.assertNotIn("data", practice["game"])
+                    self.assertNotIn("title", practice["game"])
+                    started = self.api("free-play/round-start", {
+                        "practice_token": practice["practice_token"],
+                    }, self.player)
+                    self.assertTrue(started["started"])
+                    choices = started["game"]["data"]["choices"]
                     self.assertEqual(len(choices), 4)
                     self.assertEqual(len({choice["text"] for choice in choices}), 4)
                     token_hash = hashlib.sha256(practice["practice_token"].encode()).hexdigest()
@@ -888,6 +907,8 @@ class QuizApiTest(unittest.TestCase):
         self.set_stage("sort", 77, time=30, shields=2, bonus=1)
         issued = self.api("begin-round", {}, self.player)
         self.assertNotIn("data", issued["game"])
+        self.assertNotIn("prompt", issued["game"])
+        self.assertNotIn("title", issued["game"])
         first_start = self.api("round-start", {"round_token": issued["round_token"]}, self.player)
         private = self.private_for(issued["round_id"])["private"]
         order = list(private["order"])
@@ -914,6 +935,8 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual(resumed["progress"]["mistakes"], 1)
         self.assertEqual(resumed["ui_state"], latest_ui_state)
         self.assertNotIn("data", resumed["game"])
+        self.assertNotIn("prompt", resumed["game"])
+        self.assertNotIn("title", resumed["game"])
         self.assertLessEqual(resumed["progress"]["remaining"], issued["seconds"])
 
         duplicate_begin = self.api("begin-round", {}, self.player)

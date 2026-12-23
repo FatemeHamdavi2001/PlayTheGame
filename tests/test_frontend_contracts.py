@@ -759,8 +759,9 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('"shields": v["shields"], "bonus": v["bonus"]', ADMIN_API)
 
     def test_player_ready_screen_and_in_game_header_share_round_shield_applicability(self):
-        for element in ("ready-time", "ready-shields", "ready-bonus"):
+        for element in ("ready-time", "ready-shields"):
             self.assertIn(f'id="{element}"', BASE_HTML)
+        self.assertNotIn('id="ready-bonus"', BASE_HTML)
         self.assertIn("ready-limits ready-mode-hint", BASE_HTML)
         self.assertIn('id="hud-shields">—', BASE_HTML)
         self.assertIn("function shieldsApplyToRound(payload)", QUIZ_CLIENT)
@@ -773,9 +774,53 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('window.PTGIcon?.("shield")', QUIZ_CLIENT)
         self.assertIn('shieldsValue.classList.toggle("ptg-shield-count", !!icon)', QUIZ_CLIENT)
         self.assertIn('started.shields_applicable === "boolean"', QUIZ_CLIENT)
-        self.assertIn('setText("ready-bonus", payload.practice', QUIZ_CLIENT)
+        self.assertIn('payload.practice ? "ندارد"', QUIZ_CLIENT)
         self.assertIn("const resumedSeconds = payload.resumed ? payload.progress?.remaining : null", QUIZ_CLIENT)
-        self.assertIn("`${fa(payload.bonus || 0)} ثانیه برای هر پیشرفت تازه`", QUIZ_CLIENT)
+
+    def test_ready_dialog_hides_questions_until_start_and_uses_practice_copy(self):
+        ready_screen = QUIZ_CLIENT[QUIZ_CLIENT.index("function setReadyScreen(payload) {"):QUIZ_CLIENT.index("function focusReadyStart() {")]
+        self.assertIn('setText("ready-title", payload.practice ? "برای شروع بازی تمرینی آماده‌ای؟"', ready_screen)
+        self.assertNotIn("game.prompt", ready_screen)
+        self.assertNotIn("game.data", ready_screen)
+        self.assertIn("READY_RULES[game.mode]", ready_screen)
+        self.assertIn('setText("ready-start-hint", payload.practice', ready_screen)
+        self.assertIn('outputBlock.hidden = true;', ready_screen)
+        self.assertIn('readyOutput.textContent = "";', ready_screen)
+        self.assertIn('go.innerHTML = `${payload.practice ? "شروع بازی تمرینی"', ready_screen)
+
+        ready_markup = BASE_HTML[BASE_HTML.index('<div class="overlay" id="ov-ready"'):BASE_HTML.index('<div class="overlay" id="ov-win"')]
+        self.assertIn('id="ready-output-block" hidden', ready_markup)
+        self.assertIn('id="ready-start-hint"', ready_markup)
+        self.assertNotIn("زبان:", ready_markup)
+        self.assertNotIn("واحدها:", ready_markup)
+        self.assertNotIn("پاداش پیشرفت:", ready_markup)
+
+        self.assertIn('game.pop("data", None)', SERVER)
+        self.assertIn('game.pop("prompt", None)', SERVER)
+        self.assertIn('if key not in {"data", "prompt", "title"}', SERVER)
+        legacy_start = ONLINE[ONLINE.index('const legacyGoButton = document.getElementById("btn-go");'):
+                              ONLINE.index('// بازیکن نباید درست‌بودن پاسخ را از دادهٔ محلی حدس بزند')]
+        self.assertLess(legacy_start.index("legacyGoHandler.call"), legacy_start.index("applyModeLayout()"))
+        self.assertIn('element.hidden = false; element.style.removeProperty("display");', legacy_start)
+        legacy_ready = ONLINE[ONLINE.index('window.newRound = async function (keepSameVolunteer) {'):
+                             ONLINE.index('show("scr-game");', ONLINE.index('window.newRound = async function (keepSameVolunteer) {'))]
+        self.assertNotIn("renderBoard()", legacy_ready)
+        self.assertNotIn("renderPredict()", legacy_ready)
+        self.assertNotIn("applyModeLayout()", legacy_ready)
+        self.assertIn('outBlock.hidden = true;', legacy_ready)
+        self.assertIn('$("ready-time").textContent = isPractice ? "بدون محدودیت"', legacy_ready)
+        self.assertIn('$("ready-shields").textContent = isPractice ? "ندارد"', legacy_ready)
+        self.assertIn('$("ready-output").textContent = ""', legacy_ready)
+        self.assertIn('element.hidden = true; element.style.setProperty("display", "none", "important")', legacy_ready)
+        self.assertIn('$("out-strip-txt").textContent = ""', legacy_ready)
+
+        self.assertIn('const canShowQuestion = !!payload.started && !!Q.game.data', QUIZ_CLIENT)
+        self.assertIn('Q.root.hidden = !canShowQuestion;', QUIZ_CLIENT)
+        self.assertIn('Q.root.style.display = canShowQuestion ? "" : "none";', QUIZ_CLIENT)
+        self.assertIn('element.style.setProperty("display", "none", "important")', QUIZ_CLIENT)
+        start_ready = QUIZ_CLIENT[QUIZ_CLIENT.index("async function startFromReady() {"):QUIZ_CLIENT.index("async function report(response)")]
+        self.assertIn('Q.root.hidden = false; Q.root.style.display = "";', start_ready)
+        self.assertLess(start_ready.index('Q.root.hidden = false;'), start_ready.index("renderMode();"))
 
     def test_participant_reset_is_disabled_during_open_stage_in_ui_and_database(self):
         self.assertIn('id="btn-purge-participants" class="btn danger sm" title=', ADMIN_API)
