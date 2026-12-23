@@ -976,7 +976,7 @@ def round_result(round_id: int, player_id: int) -> dict | None:
     with connect() as con:
         row = con.execute(
             "SELECT s.score, s.win, s.outcome, s.lines AS score_lines, s.time_left, "
-            "s.timed_out, r.mistakes, r.game_data AS round_game_data, r.id AS round_id, "
+            "s.timed_out, r.mistakes, r.shields, r.game_data AS round_game_data, r.id AS round_id, "
             "r.mode, r.lang, r.level, r.stage, r.game_index, r.games_total "
             "FROM rounds r JOIN scores s ON s.round_id=r.id "
             "WHERE r.id=? AND r.player_id=? AND r.status='done' "

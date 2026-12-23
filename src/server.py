@@ -1635,11 +1635,20 @@ class H(BaseHTTPRequestHandler):
         _public, private = self._game_payload({"game_data": result_row.get("round_game_data") or "{}"})
         explanation = str(private.get("explanation") or "")[:500] if isinstance(private, dict) else ""
         outcome = str(result_row.get("outcome") or "partial")
+        mode = str(result_row.get("mode") or "")
+        mistakes = max(0, int(result_row.get("mistakes") or 0))
+        shields = max(0, int(result_row.get("shields") or 0))
+        shields_applicable = not isinstance(private, dict) or mode in quiz_games.SHIELDED_MODES
+        score_breakdown = antifraud.score_breakdown(
+            fixed, bool(result_row.get("win")), result_row.get("time_left") or 0, total,
+            mistakes=mistakes, shields=shields, shields_applicable=shields_applicable,
+        )
         return {
             "ok": True,
             "win": bool(result_row.get("win")),
             "outcome": outcome,
             "score": int(result_row.get("score") or 0),
+            "score_breakdown": score_breakdown,
             "correct_lines": fixed,
             "total_lines": total,
             "mistakes": max(0, int(result_row.get("mistakes") or 0)),

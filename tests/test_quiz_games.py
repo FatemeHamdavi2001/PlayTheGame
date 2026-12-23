@@ -9,6 +9,8 @@ import hashlib
 import csv
 import http.client
 import io
+import random
+from fractions import Fraction
 import json
 import os
 from pathlib import Path
@@ -91,6 +93,48 @@ class QuizBuilderTest(unittest.TestCase):
                     self.assertNotIn("correct_order", public)
                     total += 1
         self.assertEqual(total, 15 * 4 * 3)
+
+    def test_predict_puzzles_match_language_and_have_three_difficulty_tiers(self):
+        expected_outputs = {1: "[2, 4, 6]", 2: "36", 3: "6"}
+        for language in quiz_games.LANG_NAMES:
+            codes = {}
+            for level in (1, 2, 3):
+                with self.subTest(language=language, level=level):
+                    game, private = quiz_games.build("predict", language, level, random.Random(12))
+                    self.assertEqual((game["language"], game["level"]), (language, level))
+                    self.assertEqual(game["level_name"], quiz_games.LEVEL_NAMES[level])
+                    self.assertEqual(game["data"]["language"], language)
+                    self.assertEqual(private["explanation"], expected_outputs[level])
+                    choices = game["data"]["choices"]
+                    self.assertEqual(len(choices), 4)
+                    self.assertEqual(len({choice["text"] for choice in choices}), 4)
+                    self.assertIn(expected_outputs[level], {choice["text"] for choice in choices})
+                    self.assertTrue(quiz_games.grade("predict", private, {"choice": private["choice"]})["full"])
+                    codes[level] = game["data"]["code"]
+            self.assertEqual(len(set(codes.values())), 3, language)
+            self.assertIn("for", codes[3], language)
+            self.assertIn("if" if language != "js" else "?", codes[2], language)
+
+    def test_server_score_breakdown_components_sum_to_the_persisted_formula(self):
+        winning = antifraud.score_breakdown(
+            1, True, 55, 1, mistakes=1, shields=2, shields_applicable=True,
+        )
+        self.assertEqual(
+            (winning["base_score"], winning["time_bonus"], winning["shield_effect"], winning["total"]),
+            (1025, 550, 0, 1575),
+        )
+        self.assertFalse(winning["shields_exhausted"])
+        self.assertEqual(antifraud.final_score(1, True, 55, 1), winning["total"])
+
+        partial = antifraud.score_breakdown(
+            2, False, 55, 4, mistakes=3, shields=2, shields_applicable=True,
+        )
+        self.assertEqual(
+            (partial["base_score"], partial["time_bonus"], partial["shield_effect"], partial["total"]),
+            (40, 0, 0, 40),
+        )
+        self.assertTrue(partial["shields_exhausted"])
+        self.assertEqual(antifraud.final_score(2, False, 55, 4), partial["total"])
 
     def test_each_mode_has_a_distinct_interaction_kind(self):
         self.assertEqual(len(quiz_games.MODE_KINDS), 15)
@@ -190,6 +234,29 @@ class QuizBuilderTest(unittest.TestCase):
                     self.assertTrue(practice_games.grade(mode, private, {"choice": private["choice"]})["full"])
                     wrong = next(choice for choice in choices if choice["id"] != private["choice"])
                     self.assertFalse(practice_games.grade(mode, private, {"choice": wrong["id"]})["full"])
+
+    def test_probability_choices_are_reduced_and_mathematically_distinct(self):
+        saw_half_answer = False
+        for level in (1, 2, 3):
+            for seed in range(40):
+                with self.subTest(level=level, seed=seed):
+                    game, private = practice_games.build(
+                        "practice_probability", level, random.Random(seed),
+                    )
+                    choices = game["data"]["choices"]
+                    fractions = [Fraction(choice["text"]) for choice in choices]
+                    self.assertEqual(len(choices), 4)
+                    self.assertEqual(len(set(fractions)), 4)
+                    self.assertTrue(all(0 < value < 1 for value in fractions))
+                    self.assertTrue(all(
+                        choice["text"] == f"{value.numerator}/{value.denominator}"
+                        for choice, value in zip(choices, fractions)
+                    ))
+                    correct = next(choice for choice in choices if choice["id"] == private["choice"])
+                    self.assertEqual(Fraction(correct["text"]), Fraction(private["answer"]))
+                    self.assertIn("ساده کن", game["prompt"])
+                    saw_half_answer = saw_half_answer or Fraction(private["answer"]) == Fraction(1, 2)
+        self.assertTrue(saw_half_answer)
 
 
 class QuizApiTest(unittest.TestCase):
@@ -556,6 +623,41 @@ class QuizApiTest(unittest.TestCase):
                 self.assertEqual(replay, result)
         profile = self.api("profile", token=self.player, method="GET")
         self.assertEqual((profile["rank"], profile["ranked_players"]), (1, 1))
+
+    def test_predict_round_honors_admin_language_level_and_explains_scoring(self):
+        self.set_stage("predict", 95, lang="py", level=2, time=30, shields=2, bonus=0)
+        issued = self.api("begin-round", {}, self.player)
+        self.assertEqual((issued["mode"], issued["lang"], issued["level"]), ("predict", "py", 2))
+        self.assertEqual((issued["game"]["language"], issued["game"]["level"]), ("py", 2))
+
+        started = self.api("round-start", {"round_token": issued["round_token"]}, self.player)
+        game = started["game"]
+        self.assertEqual((game["language"], game["level"], game["level_name"]), ("py", 2, "متوسط"))
+        self.assertEqual(game["data"]["language"], "py")
+        self.assertIn("if n % 2 == 0", game["data"]["code"])
+        self.assertNotIn("[n * 2 for n in nums]", game["data"]["code"])
+
+        private = self.private_for(issued["round_id"])["private"]
+        choices = game["data"]["choices"]
+        wrong = next(choice["id"] for choice in choices if choice["id"] != private["choice"])
+        rejected = self.api("round-progress", {
+            "round_token": issued["round_token"], "response": {"choice": wrong},
+        }, self.player)
+        self.assertEqual((rejected["mistakes"], rejected["shields_left"]), (1, 1))
+        correct = self.api("round-progress", {
+            "round_token": issued["round_token"], "response": correct_response("predict", private),
+        }, self.player)
+        self.assertTrue(correct["full"])
+        result = self.api("finish-round", {
+            "round_token": issued["round_token"], "response": correct_response("predict", private),
+        }, self.player)
+        breakdown = result["score_breakdown"]
+        self.assertTrue(result["win"])
+        self.assertEqual(breakdown["base_score"], antifraud.SCORE_WIN_BONUS + antifraud.SCORE_WIN_PER_UNIT)
+        self.assertEqual(breakdown["time_bonus"], result["time_left"] * antifraud.SCORE_PER_SECOND)
+        self.assertEqual(breakdown["shield_effect"], 0)
+        self.assertEqual((breakdown["mistakes"], breakdown["shields"]), (1, 2))
+        self.assertEqual(breakdown["total"], result["score"])
 
     def test_finish_round_is_idempotent_for_concurrent_and_changed_retries(self):
         self.set_stage("predict", 96)

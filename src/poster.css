@@ -1484,6 +1484,25 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 #ov-win #win-output[dir="ltr"]{direction:ltr!important;unicode-bidi:isolate!important;text-align:left!important}
 #ov-win .row,#ov-lose .row{position:relative;z-index:1;gap:9px}
 #ov-win .row .btn,#ov-lose .row .btn{min-height:44px;border-radius:10px}
+#ov-win .score-breakdown[hidden],#ov-lose .score-breakdown[hidden]{display:none!important}
+#ov-win .score-breakdown,#ov-lose .score-breakdown{
+  position:relative;z-index:1;width:min(100%,720px);margin:11px auto 15px;padding:12px 15px;
+  border:1px solid rgba(93,194,255,.3);border-radius:13px;background:linear-gradient(145deg,rgba(3,13,31,.82),rgba(9,22,44,.8));
+  text-align:right;box-shadow:inset 0 1px rgba(255,255,255,.035)
+}
+#ov-win .score-breakdown h3,#ov-lose .score-breakdown h3{margin:0 0 7px;color:#83e6ff;font-size:.83rem;font-weight:900}
+#ov-win .score-breakdown-list,#ov-lose .score-breakdown-list{display:grid;gap:3px;margin:0}
+#ov-win .score-breakdown-list>div,#ov-lose .score-breakdown-list>div{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:30px;padding:4px 0;border-bottom:1px solid rgba(109,164,220,.13)
+}
+#ov-win .score-breakdown-list dt,#ov-lose .score-breakdown-list dt{color:#b6cbe5;font-size:.75rem}
+#ov-win .score-breakdown-list dd,#ov-lose .score-breakdown-list dd{
+  margin:0;color:#f0f8ff;font-size:.82rem;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap
+}
+#ov-win .score-breakdown-list .score-breakdown-total,#ov-lose .score-breakdown-list .score-breakdown-total{margin-top:3px;padding-top:7px;border:0}
+#ov-win .score-breakdown-list .score-breakdown-total dt,#ov-lose .score-breakdown-list .score-breakdown-total dt{color:#fff;font-weight:900}
+#ov-win .score-breakdown-list .score-breakdown-total dd,#ov-lose .score-breakdown-list .score-breakdown-total dd{color:#8ff5d0;font-size:1rem}
+#ov-win .score-breakdown-note,#ov-lose .score-breakdown-note{margin:8px 0 0;color:#a9c4e5;font-size:.7rem;line-height:1.75}
 #btn-end-round{border-color:rgba(97,185,255,.3)!important;color:#b7d8f8!important;background:rgba(12,27,51,.75)!important}
 #btn-end-round:hover{border-color:#4fdfff!important;color:#effbff!important}
 @keyframes lobbyPulse{from{transform:translate3d(-1%,1%,0) scale(.96)}to{transform:translate3d(2%,-2%,0) scale(1.05)}}
@@ -1516,6 +1535,11 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
   #scr-setup.lobby-active .lobby-facts span{font-size:.66rem;padding-inline:6px}
   #ov-win .row .btn,#ov-lose .row .btn{flex:1 1 42%;font-size:.75rem;padding-inline:8px}
   #ov-win .result-sheet,#ov-lose .result-sheet{padding:16px!important}
+  #ov-win .score-breakdown,#ov-lose .score-breakdown{margin:9px auto 12px;padding:10px 11px}
+  #ov-win .score-breakdown-list>div,#ov-lose .score-breakdown-list>div{min-height:28px;gap:10px}
+  #ov-win .score-breakdown-list dt,#ov-lose .score-breakdown-list dt{font-size:.7rem}
+  #ov-win .score-breakdown-list dd,#ov-lose .score-breakdown-list dd{font-size:.78rem}
+  #ov-win .score-breakdown-note,#ov-lose .score-breakdown-note{font-size:.66rem}
   .result-emblem{width:54px;height:54px;border-radius:16px;font-size:28px}
 }
 @media(prefers-reduced-motion:reduce){

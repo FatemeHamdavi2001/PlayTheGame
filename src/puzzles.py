@@ -139,14 +139,76 @@ def _graph(lang: str, level: int) -> list[dict]:
 
 
 def _predict(lang: str, level: int) -> list[dict]:
-    code = {
-        "py": "nums = [1, 2, 3]\nprint([n * 2 for n in nums])",
-        "js": "const nums = [1, 2, 3];\nconsole.log(nums.map(n => n * 2));",
-        "java": "int[] nums = {1, 2, 3};\nfor (int i = 0; i < nums.length; i++) nums[i] *= 2;\nSystem.out.println(java.util.Arrays.toString(nums));",
-        "cpp": 'int nums[] = {1, 2, 3};\nfor (int &n : nums) n *= 2;\nstd::cout << "[" << nums[0] << ", " << nums[1] << ", " << nums[2] << "]";',
+    """Difficulty-tiered output-tracing puzzles in the organizer-selected language."""
+    examples = {
+        1: {
+            "py": {
+                "code": "nums = [1, 2, 3]\nprint([n * 2 for n in nums])",
+                "output": "[2, 4, 6]",
+                "choices": ["[1, 2, 3]", "[2, 4, 6]", "[3, 4, 5]", "[1, 4, 9]"],
+            },
+            "js": {
+                "code": 'const nums = [1, 2, 3];\nconsole.log("[" + nums.map(n => n * 2).join(", ") + "]");',
+                "output": "[2, 4, 6]",
+                "choices": ["[1, 2, 3]", "[2, 4, 6]", "[3, 4, 5]", "[1, 4, 9]"],
+            },
+            "java": {
+                "code": "int[] nums = {1, 2, 3};\nfor (int i = 0; i < nums.length; i++) nums[i] *= 2;\nSystem.out.println(java.util.Arrays.toString(nums));",
+                "output": "[2, 4, 6]",
+                "choices": ["[1, 2, 3]", "[2, 4, 6]", "[3, 4, 5]", "[1, 4, 9]"],
+            },
+            "cpp": {
+                "code": 'int nums[] = {1, 2, 3};\nfor (int &n : nums) n *= 2;\nstd::cout << "[" << nums[0] << ", " << nums[1] << ", " << nums[2] << "]";',
+                "output": "[2, 4, 6]",
+                "choices": ["[1, 2, 3]", "[2, 4, 6]", "[3, 4, 5]", "[1, 4, 9]"],
+            },
+        },
+        2: {
+            "py": {
+                "code": "nums = [2, 5, 8, 11]\ntotal = 0\nfor n in nums:\n    if n % 2 == 0:\n        total += n * 2\n    else:\n        total += n\nprint(total)",
+                "output": "36",
+                "choices": ["20", "31", "36", "40"],
+            },
+            "js": {
+                "code": "const nums = [2, 5, 8, 11];\nlet total = 0;\nfor (const n of nums) {\n  total += n % 2 === 0 ? n * 2 : n;\n}\nconsole.log(total);",
+                "output": "36",
+                "choices": ["20", "31", "36", "40"],
+            },
+            "java": {
+                "code": "int[] nums = {2, 5, 8, 11};\nint total = 0;\nfor (int n : nums) {\n    if (n % 2 == 0) total += n * 2;\n    else total += n;\n}\nSystem.out.println(total);",
+                "output": "36",
+                "choices": ["20", "31", "36", "40"],
+            },
+            "cpp": {
+                "code": "int nums[] = {2, 5, 8, 11};\nint total = 0;\nfor (int n : nums) {\n    if (n % 2 == 0) total += n * 2;\n    else total += n;\n}\nstd::cout << total;",
+                "output": "36",
+                "choices": ["20", "31", "36", "40"],
+            },
+        },
+        3: {
+            "py": {
+                "code": "nums = [2, 3, 5]\ntotal = 0\nfor i, left in enumerate(nums):\n    for right in nums[i + 1:]:\n        total += right - left\nprint(total)",
+                "output": "6",
+                "choices": ["2", "4", "6", "8"],
+            },
+            "js": {
+                "code": "const nums = [2, 3, 5];\nlet total = 0;\nfor (let i = 0; i < nums.length; i++) {\n  for (let j = i + 1; j < nums.length; j++) {\n    total += nums[j] - nums[i];\n  }\n}\nconsole.log(total);",
+                "output": "6",
+                "choices": ["2", "4", "6", "8"],
+            },
+            "java": {
+                "code": "int[] nums = {2, 3, 5};\nint total = 0;\nfor (int i = 0; i < nums.length; i++) {\n    for (int j = i + 1; j < nums.length; j++) {\n        total += nums[j] - nums[i];\n    }\n}\nSystem.out.println(total);",
+                "output": "6",
+                "choices": ["2", "4", "6", "8"],
+            },
+            "cpp": {
+                "code": "int nums[] = {2, 3, 5};\nint total = 0;\nfor (int i = 0; i < 3; i++) {\n    for (int j = i + 1; j < 3; j++) {\n        total += nums[j] - nums[i];\n    }\n}\nstd::cout << total;",
+                "output": "6",
+                "choices": ["2", "4", "6", "8"],
+            },
+        },
     }
-    return [{"title": "حدس خروجی", "code": code[lang], "output": "[2, 4, 6]",
-             "choices": ["[1, 2, 3]", "[2, 4, 6]", "[3, 4, 5]", "[1, 4, 9]"]}]
+    return [{"title": "حدس خروجی", **examples[level][lang]}]
 
 
 def _flash(lang: str, level: int) -> list[dict]:

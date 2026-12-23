@@ -833,6 +833,22 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('payload.practice ? "ندارد"', QUIZ_CLIENT)
         self.assertIn("const resumedSeconds = payload.resumed ? payload.progress?.remaining : null", QUIZ_CLIENT)
 
+    def test_contest_result_explains_base_time_and_shield_score_components(self):
+        for result_id in ("win-score-breakdown", "lose-score-breakdown"):
+            self.assertIn(f'id="{result_id}" aria-label="ریز امتیاز مسابقه" hidden', BASE_HTML)
+        for part in ("base", "time", "shield", "total", "note"):
+            self.assertGreaterEqual(BASE_HTML.count(f'data-score-part="{part}"'), 2)
+        self.assertIn("def score_breakdown(", (ROOT / "src/antifraud.py").read_text(encoding="utf-8"))
+        self.assertIn("score_breakdown = antifraud.score_breakdown(", SERVER)
+        self.assertIn('"score_breakdown": score_breakdown', SERVER)
+        self.assertIn("function renderScoreBreakdown(result)", QUIZ_CLIENT)
+        self.assertIn("renderScoreBreakdown(result);", QUIZ_CLIENT)
+        self.assertIn("breakdown.shields_exhausted", QUIZ_CLIENT)
+        self.assertIn("شیلد/خطا", QUIZ_CLIENT)
+        self.assertIn("#ov-win .score-breakdown-list", POSTER_CSS)
+        self.assertIn("#ov-lose .score-breakdown-list", POSTER_CSS)
+        self.assertIn("#ov-win .score-breakdown,#ov-lose .score-breakdown", POSTER_CSS)
+
     def test_ready_dialog_hides_questions_until_start_and_uses_practice_copy(self):
         ready_screen = QUIZ_CLIENT[QUIZ_CLIENT.index("function setReadyScreen(payload) {"):QUIZ_CLIENT.index("function focusReadyStart() {")]
         self.assertIn('setText("ready-title", payload.practice ? "برای شروع بازی تمرینی آماده‌ای؟"', ready_screen)

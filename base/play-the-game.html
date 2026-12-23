@@ -810,6 +810,16 @@ p,.hint2,.bl{text-wrap:pretty}
       <div class="big" style="color:var(--green)" id="win-title">مرتب شد!</div>
       <p id="win-sub">همهٔ <b id="win-count"></b> خط به ترتیب درست چیده شد. این کدِ کامل:</p>
     </div>
+    <section class="score-breakdown" id="win-score-breakdown" aria-label="ریز امتیاز مسابقه" hidden>
+      <h3>ریز امتیاز مسابقه</h3>
+      <dl class="score-breakdown-list">
+        <div><dt>امتیاز پایه</dt><dd data-score-part="base">—</dd></div>
+        <div><dt>پاداش امتیازی زمان</dt><dd data-score-part="time">—</dd></div>
+        <div><dt>اثر سپر/خطا</dt><dd data-score-part="shield">—</dd></div>
+        <div class="score-breakdown-total"><dt>امتیاز کل</dt><dd data-score-part="total">—</dd></div>
+      </dl>
+      <p class="score-breakdown-note" data-score-part="note"></p>
+    </section>
     <div class="pre" id="win-code-wrap"><div class="pre" id="win-code"></div></div>
     <div class="outlabel" id="acc-output-label"><span data-game-icon="receipt" aria-hidden="true"></span>خروجی برنامه <span class="tagl">MATCHED</span></div>
     <div class="outbox" id="win-output"></div>
@@ -826,6 +836,16 @@ p,.hint2,.bl{text-wrap:pretty}
     <div class="result-emblem" id="result-emblem-lose" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/></svg></div>
     <div class="big" style="color:var(--red)" id="lose-title">زمان تمام شد!</div>
     <p id="lose-sub">این دور تمام شد؛ پیشرفت تأییدشده‌ات ثبت می‌شود.</p>
+    <section class="score-breakdown" id="lose-score-breakdown" aria-label="ریز امتیاز مسابقه" hidden>
+      <h3>ریز امتیاز مسابقه</h3>
+      <dl class="score-breakdown-list">
+        <div><dt>امتیاز پایه</dt><dd data-score-part="base">—</dd></div>
+        <div><dt>پاداش امتیازی زمان</dt><dd data-score-part="time">—</dd></div>
+        <div><dt>اثر سپر/خطا</dt><dd data-score-part="shield">—</dd></div>
+        <div class="score-breakdown-total"><dt>امتیاز کل</dt><dd data-score-part="total">—</dd></div>
+      </dl>
+      <p class="score-breakdown-note" data-score-part="note"></p>
+    </section>
     <div class="result-solution"><span>پاسخ و نکتهٔ این دور</span><p id="lose-output"></p></div>
     <div class="row">
       <button class="btn ghost" id="btn-lose-show"><span data-game-icon="eye" aria-hidden="true"></span>نمایش کدِ صحیح</button>

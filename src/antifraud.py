@@ -24,7 +24,8 @@ PQ1 — پروتکل ضدتقلب PLAY THE GAME (سمت سرور)
      • seq را با ترتیب درستِ خودش مقایسه می‌کند
      • تعداد خطا = جاهایی که seq از مسیر درست خارج شده
      • اگر seq یک جایگشت کاملِ درست باشد → برد (و خطاهای قبلی با شیلد بخشیده)
-     • امتیاز = 100×تعداد خطِ درست + 50×جایزه‌ی زمان باقی‌مانده ... نه عدد کلاینت
+     • برد = ۱۰۰۰ + ۲۵×واحدهای کل + ۱۰×ثانیه‌های باقی‌مانده؛ غیرِبرد = ۲۰×واحدهای درست.
+     • خطاهای پوشش‌داده‌شده با سپر کسر مستقیم ندارند؛ تمام‌شدن سپرها برد و جایزهٔ زمان را می‌بندد.
      • اگر مدت گزارش‌شده از پنجرهٔ مجاز بیشتر باشد → پرچم + رد
      • اگر «خط‌های درست» جایی از کلاینت آمده باشد، بی‌فایده است: با آن مقایسه نمی‌شود
 """
@@ -95,8 +96,9 @@ LEVEL_RULES = {
     3: {"max_level": 3, "max_shields": 3, "max_time": 120, "base_seconds": 22},
 }
 BONUS_PER_LINE = 2          # طبق نسخه‌ی فعلی بازی
-SCORE_PER_LINE = 100
 SCORE_WIN_BONUS = 1000
+SCORE_WIN_PER_UNIT = 25
+SCORE_PARTIAL_PER_UNIT = 20
 SCORE_PER_SECOND = 10
 MAX_ROUND_DURATION_S = 60  # زمان کل یک دور، حتی با جایزهٔ پیشرفت، از یک دقیقه بیشتر نمی‌شود.
 MAX_DURATION_GRACE_S = 5    # بافر کوتاه برای تأخیر شبکه؛ زمان بازی از سرور محاسبه می‌شود
@@ -199,11 +201,43 @@ def score_lines(rd: Round, seq: list[int]) -> tuple[int, int, bool]:
     return fixed, (1 if seq else 0), False
 
 
+def score_breakdown(fixed: int, win: bool, seconds_left: int, total_units: int, *,
+                    mistakes: int = 0, shields: int = 0,
+                    shields_applicable: bool = False) -> dict[str, int | bool]:
+    """Return the server score as explainable components; covered errors are not direct deductions."""
+    win = bool(win)
+    fixed_units = max(0, int(fixed))
+    units = int(total_units)
+    remaining = max(0, int(seconds_left))
+    mistake_count = max(0, int(mistakes))
+    shield_limit = max(0, int(shields))
+    base = (SCORE_WIN_BONUS + units * SCORE_WIN_PER_UNIT if win
+            else fixed_units * SCORE_PARTIAL_PER_UNIT)
+    time_bonus = remaining * SCORE_PER_SECOND if win else 0
+    shield_exhausted = bool(shields_applicable and mistake_count > shield_limit)
+    return {
+        "base_score": base,
+        "time_bonus": time_bonus,
+        "shield_effect": 0,
+        "total": base + time_bonus,
+        "win_base": SCORE_WIN_BONUS,
+        "win_per_unit": SCORE_WIN_PER_UNIT,
+        "partial_per_unit": SCORE_PARTIAL_PER_UNIT,
+        "points_per_second": SCORE_PER_SECOND,
+        "correct_units": fixed_units,
+        "total_units": units,
+        "seconds_left": remaining,
+        "mistakes": mistake_count,
+        "shields": shield_limit,
+        "shields_applicable": bool(shields_applicable),
+        "shields_exhausted": shield_exhausted,
+        "win": win,
+    }
+
+
 def final_score(fixed: int, win: bool, seconds_left: int, total_lines: int) -> int:
-    """امتیاز سمت سرور. عدد کلاینت هرگز استفاده نمی‌شود."""
-    if win:
-        return SCORE_WIN_BONUS + int(max(0, seconds_left)) * SCORE_PER_SECOND + total_lines * 25
-    return int(max(0, fixed)) * 20
+    """Server-owned score. Client-provided score is never trusted."""
+    return int(score_breakdown(fixed, win, seconds_left, total_lines)["total"])
 
 
 def allowed_window(rd: Round) -> int:

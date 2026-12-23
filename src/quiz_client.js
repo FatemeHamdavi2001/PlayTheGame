@@ -121,6 +121,13 @@
     }
     ["win-code-wrap", "lose-code", "btn-lose-show", "btn-lose-same", "acc-output-label"]
       .forEach((id) => { if ($(id)) $(id).style.display = "none"; });
+    ["win-score-breakdown", "lose-score-breakdown"].forEach((id) => {
+      const section = $(id);
+      if (section) {
+        section.hidden = true;
+        section.querySelectorAll("[data-score-part]").forEach((element) => { element.textContent = ""; });
+      }
+    });
     ["result-emblem-win", "result-emblem-lose"].forEach((id) => $(id)?.replaceChildren());
     ["ov-win", "ov-lose"].forEach((id) => {
       const overlay = $(id);
@@ -798,6 +805,51 @@
     await finishRound(response, true, timedOut ? "time" : "mistake");
   }
 
+  function renderScoreBreakdown(result) {
+    const breakdown = result?.score_breakdown;
+    const visible = !Q.practice && breakdown && [
+      breakdown.base_score, breakdown.time_bonus, breakdown.shield_effect, breakdown.total,
+    ].every((value) => Number.isFinite(Number(value)));
+    const sections = [$("win-score-breakdown"), $("lose-score-breakdown")].filter(Boolean);
+    for (const section of sections) {
+      section.hidden = !visible;
+      if (!visible) {
+        section.querySelectorAll("[data-score-part]").forEach((element) => { element.textContent = ""; });
+        continue;
+      }
+      const put = (part, value) => {
+        const element = section.querySelector(`[data-score-part="${part}"]`);
+        if (element) element.textContent = value;
+      };
+      const won = breakdown.win === true;
+      const totalUnits = Number(breakdown.total_units ?? result.total_lines ?? 0);
+      const correctUnits = Number(breakdown.correct_units ?? result.correct_lines ?? 0);
+      const secondsLeft = Number(breakdown.seconds_left ?? result.time_left ?? 0);
+      const mistakes = Math.max(0, Number(breakdown.mistakes || 0));
+      const shields = Math.max(0, Number(breakdown.shields || 0));
+      const shieldsApplicable = breakdown.shields_applicable === true;
+      const exhausted = breakdown.shields_exhausted === true;
+      const baseFormula = won
+        ? `${fa(breakdown.win_base)} پایهٔ برد + ${fa(breakdown.win_per_unit)} × ${fa(totalUnits)} واحد`
+        : `${fa(breakdown.partial_per_unit)} × ${fa(correctUnits)} واحد درست`;
+      const shieldNote = !shieldsApplicable
+        ? "در این بازی شیلد اعمال نمی‌شود؛ خطا کسر مستقیم ندارد."
+        : exhausted
+          ? `${fa(mistakes)} خطا از حد ${fa(shields)} شیلد گذشت؛ برد و پاداش زمان تعلق نگرفت.`
+          : mistakes
+            ? `${fa(mistakes)} خطا با ${fa(shields)} شیلد پوشش داده شد؛ کسر مستقیم امتیاز: صفر.`
+            : `خطایی ثبت نشد؛ کسر مستقیم امتیاز بابت شیلد/خطا: صفر.`;
+      const formulaNote = won
+        ? `فرمول برد: ${baseFormula} + ${fa(breakdown.points_per_second)} × ${fa(secondsLeft)} ثانیهٔ باقی‌مانده. ${shieldNote}`
+        : `فرمول غیرِبرد: ${baseFormula}؛ پاداش زمان فقط برای برد است. ${shieldNote}`;
+      put("base", fa(breakdown.base_score));
+      put("time", `${Number(breakdown.time_bonus) > 0 ? "+" : ""}${fa(breakdown.time_bonus)}`);
+      put("shield", fa(breakdown.shield_effect));
+      put("total", fa(result.score ?? breakdown.total));
+      put("note", formulaNote);
+    }
+  }
+
   async function presentFinishedResult(result, reason = "") {
     Q.busy = false;
     Q.finishing = false;
@@ -819,6 +871,7 @@
       Q.root.inert = true;
     }
     updateHud();
+    renderScoreBreakdown(result);
     const progress = Q.practice ? null : await window.PTGSyncStageState?.().catch?.(() => null);
     const nextLabel = Q.practice ? "بازگشت به خانه" : (progress?.next_mode
       ? `ادامهٔ مسابقه · بازی ${fa(progress.next_index)} از ${fa(progress.games_total)}`

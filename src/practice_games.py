@@ -5,6 +5,7 @@ contest game catalog and its selected games cannot be changed by free play.
 """
 from __future__ import annotations
 
+from fractions import Fraction
 import math
 import random
 from typing import Any
@@ -103,6 +104,32 @@ def _text_options(answer: str, values: list[str], rng) -> list[dict[str, str]]:
     rng.shuffle(unique)
     ids = _choice_ids(len(unique), rng)
     return [{"id": ids[i], "text": value} for i, value in enumerate(unique)]
+
+
+def _probability_options(answer: str, candidates: list[Any], rng) -> list[dict[str, str]]:
+    """Show four reduced, mathematically distinct probability choices."""
+    correct = Fraction(str(answer))
+    seen: set[Fraction] = set()
+    labels: list[str] = []
+    alternatives: list[Any] = [answer, *candidates]
+    alternatives.extend(
+        Fraction(numerator, denominator)
+        for denominator in range(2, 10)
+        for numerator in range(1, denominator)
+    )
+    for raw in alternatives:
+        try:
+            value = Fraction(str(raw))
+        except (ValueError, ZeroDivisionError):
+            continue
+        if not 0 < value < 1 or value in seen:
+            continue
+        seen.add(value)
+        labels.append(f"{value.numerator}/{value.denominator}")
+        if len(labels) == 4:
+            break
+    correct_text = f"{correct.numerator}/{correct.denominator}"
+    return _text_options(correct_text, labels, rng)
 
 
 def _numeric_question(mode: str, level: int, rng) -> tuple[str, Any, list[Any], str]:
@@ -301,17 +328,13 @@ def build(mode: str, level: int, rng: Any = None) -> tuple[dict, dict]:
         raise ValueError("سطح بازی نامعتبر است")
     rng = _rng(rng)
     question, answer, candidates, explanation = _numeric_question(mode, level, rng)
-    if mode in {"practice_fractions", "practice_probability"}:
+    if mode == "practice_probability":
+        choices = _probability_options(str(answer), list(candidates), rng)
+    elif mode == "practice_fractions":
         options = candidates if isinstance(candidates, list) and candidates and isinstance(candidates[0], dict) else None
-        if options is None:
-            if mode == "practice_fractions":
-                texts = ["کسر اول بزرگ‌تر است", "کسر دوم بزرگ‌تر است", "دو کسر برابرند", "مقایسه ممکن نیست"]
-            else:
-                # Preserve a literal answer once, while keeping all distractors distinct.
-                texts = [str(answer), *[str(value) for value in candidates]]
-            choices = _text_options(str(answer), texts, rng)
-        else:
-            choices = options
+        choices = options or _text_options(str(answer), [
+            "کسر اول بزرگ‌تر است", "کسر دوم بزرگ‌تر است", "دو کسر برابرند", "مقایسه ممکن نیست",
+        ], rng)
     else:
         choices = _distinct_options(answer, list(candidates), rng)
     correct = next((item["id"] for item in choices if item["text"] == _format(answer)), None)
