@@ -145,6 +145,30 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('case "PageDown":', login_sheet)
         self.assertIn('case "PageUp":', login_sheet)
 
+    def test_public_auth_phone_layout_grows_the_stage_and_stacks_footer_items(self):
+        login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
+        self.assertIn('const footerOrganization = footer.querySelector(".ptg-footer-brand-copy small")?.cloneNode(true);', login_sheet)
+        self.assertIn('footerOrganization.classList.add("access-footer-organization");', login_sheet)
+        self.assertIn('footerInner?.insertBefore(footerOrganization, footerInner.querySelector(".ptg-footer-line"));', login_sheet)
+        self.assertIn('const accessCredit = el.querySelector(".access-credit");', login_sheet)
+        self.assertIn('footerCredit.classList.add("access-footer-credit");', login_sheet)
+        self.assertIn('classList.toggle("is-organization-copy"', ONLINE)
+
+        mobile = DESIGN_CORRECTION_CSS.split("/* Public auth phone layout:", 1)[1]
+        self.assertIn("@media (max-width: 760px)", mobile)
+        self.assertIn("height: auto !important;", mobile)
+        self.assertIn("max-height: none !important;", mobile)
+        self.assertIn("overflow: visible !important;", mobile)
+        self.assertIn("grid-template-columns: repeat(2, minmax(0, 1fr)) !important;", mobile)
+        self.assertIn("white-space: normal !important;", mobile)
+        self.assertIn("grid-row: 1 !important;", mobile)
+        self.assertIn("grid-row: 2 !important;", mobile)
+        self.assertIn("grid-row: 3 !important;", mobile)
+        self.assertIn("grid-row: 4 !important;", mobile)
+        self.assertIn("grid-row: 5 !important;", mobile)
+        self.assertIn(".access-footer-credit .access-credit-link", mobile)
+        self.assertIn("min-height: 44px;", mobile)
+
     def test_password_eye_toggles_all_player_fields_accessibly_and_stays_centered(self):
         start = ONLINE.index("function installPasswordVisibilityControls(root = document)")
         end = ONLINE.index("window.PTGInstallPasswordVisibilityControls = installPasswordVisibilityControls;", start)

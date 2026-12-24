@@ -760,7 +760,12 @@
     document.querySelectorAll(".ptg-footer-brand-name").forEach((el) => { el.textContent = title; });
     paintAccessContest(site.contest);
     const authSubtitle = document.getElementById("site-auth-subtitle");
-    if (authSubtitle) authSubtitle.textContent = subtitle;
+    if (authSubtitle) {
+      authSubtitle.textContent = subtitle;
+      const compactCopy = value => String(value || "").replace(/\s+/g, " ").trim();
+      const organization = document.querySelector("#ov-login .access-organization")?.textContent || "";
+      authSubtitle.classList.toggle("is-organization-copy", !!subtitle && compactCopy(subtitle) === compactCopy(organization));
+    }
     const lobbySubtitle = document.getElementById("site-subtitle");
     if (lobbySubtitle) lobbySubtitle.textContent = subtitle;
     const meta = document.querySelector('meta[name="description"]');
@@ -883,6 +888,18 @@
       </main>`;
     const footer = window.PTGCreateSiteFooter();
     footer.classList.add("access-footer");
+    const footerInner = footer.querySelector(".ptg-footer-inner");
+    const footerOrganization = footer.querySelector(".ptg-footer-brand-copy small")?.cloneNode(true);
+    if (footerOrganization) {
+      footerOrganization.classList.add("access-footer-organization");
+      footerInner?.insertBefore(footerOrganization, footerInner.querySelector(".ptg-footer-line"));
+    }
+    const accessCredit = el.querySelector(".access-credit");
+    const footerCredit = accessCredit?.cloneNode(true);
+    if (footerCredit) {
+      footerCredit.classList.add("access-footer-credit");
+      footerInner?.append(footerCredit);
+    }
     el.append(footer);
     document.body.appendChild(el);
     hideInitialBootScreen();
