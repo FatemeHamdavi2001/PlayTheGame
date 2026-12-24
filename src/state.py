@@ -1132,7 +1132,7 @@ def stage_progress_counts(stage: int) -> dict[str, int]:
 
 def save_active_stage(cfg: dict, *, stage: int, games: list[str],
                       confirm_progress_change: bool = False) -> tuple[dict | None, str | None]:
-    """Atomically save stage settings and gate sequence changes behind a progress warning."""
+    """Atomically save stage settings and gate result-affecting changes behind confirmation."""
     import json as _json
     with connect() as con:
         con.execute("BEGIN IMMEDIATE")
@@ -1155,13 +1155,23 @@ def save_active_stage(cfg: dict, *, stage: int, games: list[str],
                 (requested_stage, requested_stage),
             ).fetchone():
                 return None, "این شمارهٔ مرحله قبلاً در نتایج یا دورهای ذخیره‌شده استفاده شده است؛ شمارهٔ یکتای دیگری انتخاب کن"
-        elif list(games) != _configured_game_order(current):
-            progress = _stage_progress_counts(con, current_stage)
-            if progress["results"] or progress["rounds"]:
-                if not confirm_progress_change:
+        elif requested_stage == current_stage:
+            candidate = dict(current)
+            candidate.update({key: value for key, value in cfg.items() if value is not None})
+            candidate["games"] = list(games)
+            if games:
+                candidate["mode"] = games[0]
+            result_affecting_change = (
+                _configured_game_order(candidate) != _configured_game_order(current)
+                or any(candidate.get(key) != current.get(key)
+                       for key in ("lang", "level", "time", "shields", "bonus"))
+            )
+            if result_affecting_change:
+                progress = _stage_progress_counts(con, current_stage)
+                if progress["results"] and not confirm_progress_change:
                     return None, (
-                        f"ترتیب بازی‌های این مرحله تغییر می‌کند و {progress['results']} نتیجه و "
-                        f"{progress['rounds']} دور ذخیره‌شده دارد؛ برای تأیید آگاهانه دوباره ذخیره کن"
+                        f"این مرحله {progress['results']} نتیجهٔ ثبت‌شده دارد و تنظیمات مؤثر بر نتیجه تغییر می‌کند؛ "
+                        "برای تأیید آگاهانه دوباره ذخیره کن"
                     )
 
         current.update({key: value for key, value in cfg.items() if value is not None})

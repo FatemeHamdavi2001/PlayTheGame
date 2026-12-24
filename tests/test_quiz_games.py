@@ -1546,13 +1546,73 @@ class QuizApiTest(unittest.TestCase):
 
         changed = dict(body, games=["sort"], mode="sort")
         warning = self.api("admin/active", changed, self.admin, status=409)
-        self.assertIn("2 نتیجه", warning["error"])
-        self.assertIn("2 دور", warning["error"])
+        self.assertIn("2 نتیجهٔ ثبت‌شده", warning["error"])
+        self.assertNotIn("دور", warning["error"])
         self.assertEqual(self.api("admin/active", token=self.admin, method="GET")["stage"]["games"], ["graph", "sort"])
         changed["confirm_progress_change"] = True
         accepted = self.api("admin/active", changed, self.admin)["stage"]
         self.assertEqual(accepted["games"], ["sort"])
         self.assertEqual(accepted["progress"]["results"], 2)
+
+    def test_stage_confirmation_covers_only_result_affecting_changes_when_results_exist(self):
+        baseline = {
+            "title": "مرحلهٔ تأیید تنظیمات", "stage": 187, "games": ["graph", "sort"],
+            "mode": "graph", "lang": "js", "level": 2, "time": 30,
+            "shields": 1, "bonus": 2, "open": 1, "auto": 0,
+        }
+        self.api("admin/active", baseline, self.admin)
+        issued = self.api("begin-round", {}, self.player)
+        self.api("round-start", {"round_token": issued["round_token"]}, self.player)
+        private = self.private_for(issued["round_id"])["private"]
+        self.api("finish-round", {
+            "round_token": issued["round_token"], "response": correct_response("graph", private),
+        }, self.player)
+
+        progress = self.api("admin/active", token=self.admin, method="GET")["stage"]["progress"]
+        self.assertEqual(progress["results"], 1)
+        self.assertGreaterEqual(progress["rounds"], 1)
+
+        # A no-op save and edits that cannot affect recorded results do not need confirmation.
+        self.api("admin/active", baseline, self.admin)
+        metadata_only = dict(baseline, title="عنوان تازه", open=0)
+        self.api("admin/active", metadata_only, self.admin)
+        self.api("admin/active", baseline, self.admin)
+
+        changes = {
+            "games": (["sort", "graph"], "sort"),
+            "lang": ("py", "graph"),
+            "level": (3, "graph"),
+            "time": (35, "graph"),
+            "shields": (2, "graph"),
+            "bonus": (3, "graph"),
+        }
+        for field, (value, mode) in changes.items():
+            with self.subTest(field=field):
+                changed = dict(baseline, **{field: value}, mode=mode)
+                warning = self.api("admin/active", changed, self.admin, status=409)
+                self.assertIn("1 نتیجهٔ ثبت‌شده دارد", warning["error"])
+                current = self.api("admin/active", token=self.admin, method="GET")["stage"]
+                self.assertEqual(current["games"], baseline["games"])
+                self.assertEqual(current[field], baseline[field])
+
+                accepted = self.api("admin/active", dict(changed, confirm_progress_change=True), self.admin)["stage"]
+                self.assertEqual(accepted[field], value)
+                restored = self.api("admin/active", dict(baseline, confirm_progress_change=True), self.admin)["stage"]
+                self.assertEqual(restored[field], baseline[field])
+
+        # Durable rounds without a score do not trigger a results warning or block the save.
+        self.set_stage("sort", 188)
+        pending = self.api("begin-round", {}, self.player)
+        resultless_change = {
+            "title": "مرحلهٔ دور بدون نتیجه", "stage": 188, "games": ["sort"], "mode": "sort",
+            "lang": "js", "level": 2, "time": 36, "shields": 2, "bonus": 1,
+            "open": 1, "auto": 0,
+        }
+        self.assertGreater(pending["round_id"], 0)
+        saved = self.api("admin/active", resultless_change, self.admin)["stage"]
+        self.assertEqual(saved["time"], 36)
+        self.assertEqual(saved["progress"]["results"], 0)
+        self.assertGreaterEqual(saved["progress"]["rounds"], 1)
 
     def test_code_sort_does_not_consume_shields_and_reload_keeps_them_unavailable(self):
         configured = self.api("admin/active", {

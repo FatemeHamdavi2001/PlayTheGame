@@ -918,15 +918,26 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("html = html.replace(\"<body>\", '<body class=\"auth-pending\">' + boot_screen, 1)", BUILD)
         self.assertIn('document.body?.classList.remove("auth-pending")', ONLINE)
 
-    def test_stage_game_selection_is_dynamic_ordered_and_warns_before_progress_changes(self):
+    def test_stage_game_selection_is_dynamic_ordered_and_warns_for_result_affecting_changes(self):
         self.assertNotIn("FIXED_GAMES", ADMIN_JS)
         self.assertIn("function selectedStageGames()", ADMIN_JS)
         self.assertIn("[GAME_ORDER[index], GAME_ORDER[other]]", ADMIN_JS)
         self.assertIn('data-game-move="up"', ADMIN_JS)
+        self.assertIn("const RESULT_AFFECTING_STAGE_FIELDS = ['games', 'time', 'shields', 'bonus', 'lang', 'level'];", ADMIN_JS)
+        self.assertIn("stageResultsWouldBeAffected(savedForm, formBody)", ADMIN_JS)
+        self.assertIn("Number(STAGE_PROGRESS.results) > 0", ADMIN_JS)
+        self.assertIn("تغییر بازی‌ها یا ترتیب آن‌ها، زمان، تعداد شیلد، پاداش زمانی، زبان یا سطح دشواری", ADMIN_JS)
+        self.assertIn("ممکن است نتایج این مرحله را ناعادلانه یا ناسازگار کند", ADMIN_JS)
+        self.assertIn("if (!accepted) {\n      updateStageSaveStatus();\n      return;", ADMIN_JS)
         self.assertIn("confirm_progress_change", ADMIN_JS)
-        self.assertIn("این مرحله ${fmt(STAGE_PROGRESS.results)} نتیجه", ADMIN_JS)
+        self.assertIn("const selectedRows = GAME_ORDER.map((mode) => rowsByMode.get(mode)).filter(Boolean);", ADMIN_JS)
+        self.assertIn("picker.appendChild(fragment);", ADMIN_JS)
+        self.assertIn("#${fmt(index + 1)}", ADMIN_JS)
         self.assertIn("state.save_active_stage(", ADMIN_API)
-        self.assertIn("ترتیب بازی‌های این مرحله تغییر می‌کند", STATE)
+        save_stage = STATE[STATE.index("def save_active_stage("):STATE.index("# ---------------- ادمین", STATE.index("def save_active_stage("))]
+        self.assertIn('if progress["results"] and not confirm_progress_change:', save_stage)
+        self.assertIn("این مرحله {progress['results']} نتیجهٔ ثبت‌شده دارد", save_stage)
+        self.assertNotIn('if progress["results"] or progress["rounds"]:', save_stage)
         self.assertIn('id="stage-editor" hidden', ADMIN_API)
         for field in ("lang", "level", "time", "shields", "bonus"):
             self.assertIn(f'id="f-{field}"', ADMIN_API)
@@ -938,6 +949,8 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('if "open" in b:', ADMIN_API)
         self.assertIn('"lang": v["lang"], "level": v["level"], "time": v["time"]', ADMIN_API)
         self.assertIn('"shields": v["shields"], "bonus": v["bonus"]', ADMIN_API)
+        self.assertIn("@media(max-width:520px){.game-checks{grid-template-columns:1fr 1fr;", ADMIN_CSS)
+        self.assertIn("#ptg-admin-root #panel .game-checks{grid-template-columns:1fr}", ADMIN_CSS)
 
     def test_finished_games_render_final_board_and_lobby_clears_stale_round_ui(self):
         finished = QUIZ_CLIENT[QUIZ_CLIENT.index("async function presentFinishedResult("):QUIZ_CLIENT.index("async function resumeFinishedResult(")]

@@ -264,6 +264,12 @@ function selectedStageGames() {
   return GAME_ORDER.filter((mode) => selected.has(mode));
 }
 
+const RESULT_AFFECTING_STAGE_FIELDS = ['games', 'time', 'shields', 'bonus', 'lang', 'level'];
+function stageResultsWouldBeAffected(saved, next) {
+  return Number(saved?.stage) === Number(next?.stage)
+    && RESULT_AFFECTING_STAGE_FIELDS.some((field) => JSON.stringify(saved?.[field]) !== JSON.stringify(next?.[field]));
+}
+
 function stageFormBody() {
   const games = selectedStageGames();
   const body = {
@@ -479,9 +485,19 @@ function showTab(tab) {
 function paintGameOrder() {
   const picker = $('#f-games');
   if (!picker) return;
+  const rows = $$('.game-option', picker);
   const selected = new Set($$('input[type="checkbox"]', picker).filter((input) => input.checked).map((input) => input.value));
   GAME_ORDER = GAME_ORDER.filter((mode, index, order) => selected.has(mode) && order.indexOf(mode) === index);
-  $$('.game-option', picker).forEach((row) => {
+  const rowsByMode = new Map(rows.map((row) => [row.dataset.mode, row]));
+  const selectedRows = GAME_ORDER.map((mode) => rowsByMode.get(mode)).filter(Boolean);
+  const selectedModes = new Set(GAME_ORDER);
+  const orderedRows = [...selectedRows, ...rows.filter((row) => !selectedModes.has(row.dataset.mode))];
+  if (orderedRows.some((row, index) => row !== rows[index])) {
+    const fragment = document.createDocumentFragment();
+    orderedRows.forEach((row) => fragment.appendChild(row));
+    picker.appendChild(fragment);
+  }
+  orderedRows.forEach((row) => {
     const index = GAME_ORDER.indexOf(row.dataset.mode);
     const rank = $('.game-order-number', row);
     if (rank) rank.textContent = index < 0 ? '—' : `#${fmt(index + 1)}`;
@@ -801,15 +817,12 @@ async function saveStage() {
     inlineSaveStatus('save-msg', 'error', 'تاریخ و ساعت شروع را وارد کن؛ تغییرات هنوز ذخیره نشده‌اند.');
     return toast('تاریخ و ساعت شروع را وارد کن', 'err');
   }
+  const savedForm = JSON.parse(STAGE_SAVED_FORM);
   let confirmProgressChange = false;
-  let savedForm = {};
-  try { savedForm = JSON.parse(STAGE_SAVED_FORM); } catch {}
-  const sequenceChanged = Number(savedForm.stage) === Number(formBody.stage)
-    && JSON.stringify(savedForm.games || []) !== JSON.stringify(formBody.games);
-  if (sequenceChanged && (STAGE_PROGRESS.results || STAGE_PROGRESS.rounds)) {
+  if (stageResultsWouldBeAffected(savedForm, formBody) && Number(STAGE_PROGRESS.results) > 0) {
     const accepted = await askConfirmation(
-      `ترکیب یا ترتیب بازی‌های مرحلهٔ ${fmt(formBody.stage)} تغییر می‌کند. این مرحله ${fmt(STAGE_PROGRESS.results)} نتیجه و ${fmt(STAGE_PROGRESS.rounds)} دور ذخیره‌شده دارد${STAGE_PROGRESS.active_rounds ? `، از جمله ${fmt(STAGE_PROGRESS.active_rounds)} دور فعال` : ''}. نتیجه‌های قبلی حذف نمی‌شوند، اما پیشرفت بازیکن‌ها نسبت به فهرست تازه سنجیده می‌شود. فقط در صورت آگاهی از این اثر ادامه بده.`,
-      { title: 'تأیید تغییر بازی‌های مرحله', acceptText: 'تأیید و ذخیره', cancelText: 'بازگشت', tone: 'danger' },
+      `برای مرحلهٔ ${fmt(savedForm.stage || formBody.stage)} تاکنون ${fmt(STAGE_PROGRESS.results)} نتیجه ثبت شده است. تغییر بازی‌ها یا ترتیب آن‌ها، زمان، تعداد شیلد، پاداش زمانی، زبان یا سطح دشواری ممکن است نتایج این مرحله را ناعادلانه یا ناسازگار کند. اگر با آگاهی از این اثر می‌خواهی ادامه بدهی، «تأیید و ذخیره» را بزن؛ با «لغو تغییر» هیچ تنظیمی ذخیره نمی‌شود.`,
+      { title: 'تأیید تغییر تنظیمات مرحله', acceptText: 'تأیید و ذخیره', cancelText: 'لغو تغییر', tone: 'danger' },
     );
     if (!accepted) {
       updateStageSaveStatus();
