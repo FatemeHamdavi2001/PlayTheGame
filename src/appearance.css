@@ -3301,6 +3301,25 @@ html[data-ptg-appearance] body #ov-login .access-field label > span[aria-hidden=
   object-fit: cover;
   object-position: center;
 }
+.ptg-avatar-art.is-preset {
+  overflow: hidden;
+  background: transparent;
+  box-shadow: none;
+}
+.ptg-avatar-art.is-preset::before,
+.ptg-avatar-art.is-preset::after { display: none; content: none; }
+.ptg-avatar-preset-image {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  aspect-ratio: 1 / 1;
+  border-radius: inherit;
+  object-fit: cover;
+  object-position: center;
+}
 html[data-ptg-appearance] body #ov-profile .pf-upload-row {
   display: flex;
   align-items: center;

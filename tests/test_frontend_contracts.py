@@ -419,7 +419,8 @@ class FrontendContractTest(unittest.TestCase):
         lobby_builder = ONLINE[ONLINE.index("function buildLobby()"):ONLINE.index("async function startTodayRound()")]
         self.assertNotIn("PTGTheme.createControl", lobby_builder)
         self.assertIn('theme: window.PTGTheme?.current?.() || chosenTheme', ONLINE)
-        self.assertIn('const active = !isPhoto && button.dataset.av === chosen;', ONLINE)
+        self.assertIn('const selectedAvatar = chosen ? `avatar:${resolveAvatarPresetId(String(chosen))}` : "";', ONLINE)
+        self.assertIn('const active = !isPhoto && button.dataset.av === selectedAvatar;', ONLINE)
         self.assertIn("تصویر فعلی حساب حفظ شده است", ONLINE)
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
         self.assertIn("#scr-setup > .lobby-nav[hidden]", appearance)
@@ -1141,16 +1142,19 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("test_public_site_exposes_only_login_safe_contest_details", (ROOT / "tests/test_quiz_games.py").read_text(encoding="utf-8"))
 
     def test_profile_pass_four_zero_states_and_avatar_renderer_are_consistent(self):
-        self.assertIn("const AVATAR_HUES = {", ONLINE)
+        self.assertIn("const AVATAR_PRESETS = Object.freeze([", ONLINE)
         self.assertIn('if (value.startsWith("data:image/")) {', ONLINE)
         self.assertIn('image.className = "ptg-avatar-photo"', ONLINE)
         self.assertIn('art.className = "ptg-avatar-art is-photo"', ONLINE)
-        self.assertIn('value.startsWith("avatar:") ? value.slice("avatar:".length) : LEGACY_AVATAR_ICONS.get(value)', ONLINE)
-        self.assertIn('class="ptg-avatar-art"', ONLINE)
+        self.assertIn('const presetId = resolveAvatarPresetId(value) || "pink-robot";', ONLINE)
+        self.assertIn('image.className = "ptg-avatar-preset-image"', ONLINE)
+        self.assertIn('image.alt = `آواتار ${preset.label}`;', ONLINE)
         self.assertIn('"avatar": str(row["avatar"] or "")', STATE)
-        self.assertIn('button.className = "pf-av-opt"', ONLINE)
-        self.assertIn('renderAvatar(button, { avatar: value, first_name: d.first_name, name: d.name });', ONLINE)
+        self.assertIn('button.className = initials ? "pf-av-opt pf-avatar-initials" : "pf-av-opt";', ONLINE)
+        self.assertIn('renderAvatar(button, { avatar: value, first_name: d.first_name, name: d.name }, { lazy: !initials });', ONLINE)
         self.assertIn('button.setAttribute("aria-pressed", "false")', ONLINE)
+        self.assertIn('image.loading = lazy ? "lazy" : "eager";', ONLINE)
+        self.assertIn("LEGACY_AVATAR_PRESET_ALIASES[savedId] || \"pink-robot\"", ONLINE)
         self.assertIn('data-empty="${contestPlays === 0}"', ONLINE)
         self.assertIn('class="pf-stat-note"', ONLINE)
         self.assertIn('const playedRecords = Object.entries(practiceNames)', ONLINE)
@@ -1196,27 +1200,52 @@ class FrontendContractTest(unittest.TestCase):
         self.assertNotIn("#ov-register", profile_pass)
         self.assertNotIn(".lobby-nav", profile_pass)
 
-    def test_avatar_presets_use_illustrated_svg_and_square_circle_frames(self):
-        self.assertIn("const AVATAR_ILLUSTRATIONS = Object.freeze({", ONLINE)
-        self.assertIn("const illustration = AVATAR_ILLUSTRATIONS[iconName];", ONLINE)
-        self.assertIn('class="ptg-avatar-illustration" viewBox="0 0 64 64"', ONLINE)
-        for preset in (
-            "gamepad", "rocket", "orbit", "code", "flask", "paw", "leaf",
-            "moon", "star", "bolt", "brain", "target", "crown", "headphones",
-            "spark", "telescope", "coffee", "book", "camera",
-        ):
-            with self.subTest(preset=preset):
-                self.assertIn(f"    {preset}: `", ONLINE)
-        self.assertIn('const artwork = iconName === "robot"', ONLINE)
-        self.assertIn('window.PTGMascotSvg?.("ptg-avatar-mascot", { pose: "wave", section: "avatar" })', ONLINE)
-        self.assertNotIn("    robot: `", ONLINE)
-        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
-        self.assertIn("aspect-ratio: 1 / 1;", appearance)
-        self.assertIn(".ptg-avatar-art.is-monogram", appearance)
-        self.assertIn(".ptg-avatar-photo", appearance)
-        self.assertIn("object-fit: cover;", appearance)
-        self.assertIn(".rank-avatar > .ptg-avatar-art > svg.ptg-avatar-illustration", appearance)
-        self.assertIn(".pf-av-opt > .ptg-avatar-art > svg.ptg-avatar-illustration", appearance)
+    def test_numbered_avatar_registry_has_ordered_unique_persian_webp_assets(self):
+        expected = [
+            "pink-robot", "mint-robot", "purple-cat", "owl", "fox", "panda",
+            "frog-wizard", "penguin-astronaut", "bunny-laptop", "dragon", "axolotl", "koala",
+            "navy-robot", "dinosaur", "tiger", "shark", "hacker-cat", "bear-basketball",
+            "wolf", "red-panda-skater", "octopus", "astronaut", "knight", "racer",
+            "unicorn", "hamster", "turtle", "deer", "whale", "chick", "fairy", "crab",
+            "polar-bear", "flamingo", "sloth", "puppy",
+        ]
+        start = ONLINE.index("const AVATAR_PRESETS = Object.freeze([")
+        end = ONLINE.index("\n  ]);", start)
+        presets = re.findall(r'\["([a-z0-9-]+)", "([^"]+)"\]', ONLINE[start:end])
+        self.assertEqual([avatar_id for avatar_id, _ in presets], expected)
+        self.assertEqual(len({avatar_id for avatar_id, _ in presets}), 36)
+        for avatar_id, label in presets:
+            with self.subTest(avatar=avatar_id):
+                self.assertTrue(any(0x0600 <= ord(character) <= 0x06FF for character in label))
+        asset_dir = ROOT / "assets" / "avatars"
+        self.assertEqual({path.stem for path in asset_dir.glob("*.webp")}, set(expected))
+        digests = set()
+        total_bytes = 0
+        for avatar_id in expected:
+            path = asset_dir / f"{avatar_id}.webp"
+            data = path.read_bytes()
+            self.assertEqual(data[:4], b"RIFF")
+            self.assertEqual(data[8:12], b"WEBP")
+            self.assertEqual(data[12:16], b"VP8X")
+            width = int.from_bytes(data[24:27], "little") + 1
+            height = int.from_bytes(data[27:30], "little") + 1
+            self.assertEqual((width, height), (256, 256))
+            self.assertLess(len(data), 40 * 1024)
+            digest = hashlib.sha256(data).hexdigest()
+            self.assertNotIn(digest, digests, "each numbered avatar tile must be a distinct image")
+            digests.add(digest)
+            total_bytes += len(data)
+        self.assertLess(total_bytes, 700_000)
+        self.assertIn('button.setAttribute("aria-label", initials ? "استفاده از حروف اول نام" : `آواتار ${label}`);', ONLINE)
+        self.assertIn("image.alt = `آواتار ${preset.label}`;", ONLINE)
+        self.assertIn("image.loading = lazy ? \"lazy\" : \"eager\";", ONLINE)
+        self.assertIn(".ptg-avatar-art.is-preset", (ROOT / "src/appearance.css").read_text(encoding="utf-8"))
+        self.assertIn("object-fit: cover;", (ROOT / "src/appearance.css").read_text(encoding="utf-8"))
+        self.assertIn("grid-template-columns: repeat(var(--pf-avatar-columns-mobile, 3), 60px);", DESIGN_CORRECTION_CSS)
+        self.assertIn("scroll-behavior: smooth;", DESIGN_CORRECTION_CSS)
+        self.assertIn("padding-block-end: 20px;", DESIGN_CORRECTION_CSS)
+        self.assertIn("/assets/avatars/${id}.webp", ONLINE)
+        self.assertIn('p.startswith("/assets/avatars/")', SERVER)
 
     def test_gallery_avatar_upload_is_image_only_cropped_compressed_and_previewed(self):
         uploader = ONLINE[ONLINE.index("const AVATAR_UPLOAD_MAX_FILE_BYTES"):ONLINE.index("function shell(html)")]
@@ -1256,7 +1285,8 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('el.querySelector("#pf-pw-validation")', ONLINE)
         self.assertIn("const profileFormIsValid = ()", ONLINE)
         self.assertIn("const passwordFormIsValid = ()", ONLINE)
-        self.assertIn("LEGACY_AVATAR_ICONS.get(d.avatar)", ONLINE)
+        self.assertIn("LEGACY_AVATAR_ICONS.get(value)", ONLINE)
+        self.assertIn("LEGACY_AVATAR_PRESET_ALIASES[savedId] || \"pink-robot\"", ONLINE)
         self.assertNotIn("LEGACY_AVATAR_ICONS[d.avatar]", ONLINE)
         self.assertIn("passwordValidation.textContent = message", ONLINE)
         self.assertIn('setAttribute("aria-busy", "false")', ONLINE)

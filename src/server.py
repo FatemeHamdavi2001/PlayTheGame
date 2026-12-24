@@ -78,6 +78,10 @@ PROFILE_THEMES = frozenset({
     "candy-robot", "mint-playground", "lavender-dream", "sky-quest",
     "peach-soda", "forest-buddy", "midnight-mascot", "royal-game",
 })
+AVATAR_PRESET_IDS = frozenset(
+    path.stem for path in (ROOT / "assets" / "avatars").glob("*.webp")
+    if re.fullmatch(r"[a-z0-9-]+", path.stem)
+)
 
 _lock = threading.Lock()
 _free_play_lock = threading.Lock()
@@ -617,6 +621,16 @@ class H(BaseHTTPRequestHandler):
                 if self.command != "HEAD":
                     self.wfile.write(data)
                 return
+            if p.startswith("/assets/avatars/"):
+                name = p.removeprefix("/assets/avatars/")
+                if not re.fullmatch(r"[a-z0-9-]+\.webp", name):
+                    return self._fail("not found", 404)
+                avatar = ROOT / "assets" / "avatars" / name
+                try:
+                    data = avatar.read_bytes()
+                except FileNotFoundError:
+                    return self._fail("not found", 404)
+                return self._send(200, data, "image/webp", cacheable=True)
             if p.startswith("/assets/game-artwork/"):
                 name = p.removeprefix("/assets/game-artwork/")
                 if not re.fullmatch(r"[a-z0-9_-]+\.webp", name):
@@ -987,7 +1001,8 @@ class H(BaseHTTPRequestHandler):
                 if not valid_avatar_data_url(avatar):
                     return self._fail("تصویر باید PNG، JPG یا WebP معتبر و کمتر از ۱۵۰ کیلوبایت باشد", 400)
             elif avatar:
-                if len(avatar) > 16 or any(c in avatar for c in "<>\n\r\t"):
+                numbered_preset = avatar.startswith("avatar:") and avatar[7:] in AVATAR_PRESET_IDS
+                if (len(avatar) > 16 and not numbered_preset) or any(c in avatar for c in "<>\n\r\t"):
                     return self._fail("تصویر پروفایل نامعتبر است", 400)
 
         bio = None

@@ -456,6 +456,17 @@ class QuizApiTest(unittest.TestCase):
         oversized_webp = b"RIFF" + (150_000).to_bytes(4, "little") + b"WEBP" + b"x" * (150_000 - 12)
         oversized_url = "data:image/webp;base64," + base64.b64encode(oversized_webp).decode("ascii")
         self.api("profile", {"player_token": self.player, "avatar": oversized_url}, status=400)
+
+        # Current artwork slugs may exceed the original 16-character custom-value limit;
+        # old saved aliases remain valid and arbitrary longer values stay rejected.
+        for preset in ("avatar:pink-robot", "avatar:red-panda-skater"):
+            with self.subTest(avatar=preset):
+                saved = self.api("profile", {"player_token": self.player, "avatar": preset})
+                self.assertEqual(saved["avatar"], preset)
+        legacy_preset = self.api("profile", {"player_token": self.player, "avatar": "avatar:scientist"})
+        self.assertEqual(legacy_preset["avatar"], "avatar:scientist")
+        self.api("profile", {"player_token": self.player, "avatar": "avatar:unknown-long-preset"}, status=400)
+
         cleared_photo = self.api("profile", {"player_token": self.player, "avatar": ""})
         self.assertEqual(cleared_photo["avatar"], "")
         self.assertEqual((cleared_photo["first_name"], cleared_photo["last_name"]),
