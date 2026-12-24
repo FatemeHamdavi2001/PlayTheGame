@@ -471,3 +471,16 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
   .ptg-theme-picker > span:not(.ptg-theme-swatch) { display: none; }
   .ptg-theme-picker select { width: 150px; min-height: 28px; font-size: .66rem; }
 }
+
+/* Palette-tuned ambient background accents (kept separate from text tokens). */
+html[data-ptg-theme="candy-robot"] { --ptg-scene-a: #cf8cb8; --ptg-scene-b: #8bbbd3; --ptg-scene-mark: #79508f; }
+html[data-ptg-theme="mint-playground"] { --ptg-scene-a: #70bca0; --ptg-scene-b: #65bbb1; --ptg-scene-mark: #2e775d; }
+html[data-ptg-theme="lavender-dream"] { --ptg-scene-a: #9b83cb; --ptg-scene-b: #cb83ad; --ptg-scene-mark: #6b4e9d; }
+html[data-ptg-theme="sky-quest"] { --ptg-scene-a: #6eacd7; --ptg-scene-b: #68bccf; --ptg-scene-mark: #3c6994; }
+html[data-ptg-theme="peach-soda"] { --ptg-scene-a: #e69b79; --ptg-scene-b: #d77f8f; --ptg-scene-mark: #a64f38; }
+html[data-ptg-theme="forest-buddy"] { --ptg-scene-a: #8eb274; --ptg-scene-b: #6ea68f; --ptg-scene-mark: #4f6b3d; }
+html[data-ptg-theme="midnight-mascot"] { --ptg-scene-a: #62a9d0; --ptg-scene-b: #9b84d3; --ptg-scene-mark: #9dd7f2; }
+html[data-ptg-theme="royal-game"] { --ptg-scene-a: #6e8bc7; --ptg-scene-b: #c8a256; --ptg-scene-mark: #47618c; }
+html[data-ptg-theme="galaxy-violet"] { --ptg-scene-a: #a381e8; --ptg-scene-b: #d780b4; --ptg-scene-mark: #d6c4ff; }
+html[data-ptg-theme="night-emerald"] { --ptg-scene-a: #5eb99a; --ptg-scene-b: #bea35a; --ptg-scene-mark: #a7efce; }
+html[data-ptg-theme="charcoal-rose"] { --ptg-scene-a: #d6819d; --ptg-scene-b: #dc9279; --ptg-scene-mark: #f4b5ca; }

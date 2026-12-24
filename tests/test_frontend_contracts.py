@@ -536,6 +536,25 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('function installAdminPasswordVisibility', ADMIN_JS)
         self.assertIn('input.type = "password"', ONLINE)
 
+    def test_static_theme_background_scenes_cover_auth_player_game_and_reduced_motion(self):
+        themes = (
+            "candy-robot", "mint-playground", "lavender-dream", "sky-quest",
+            "peach-soda", "forest-buddy", "midnight-mascot", "royal-game",
+            "galaxy-violet", "night-emerald", "charcoal-rose",
+        )
+        for theme in themes:
+            with self.subTest(theme=theme):
+                scene_rule = next((line for line in THEME_CSS.splitlines() if line.startswith(f'html[data-ptg-theme="{theme}"] {{ --ptg-scene-a:')), "")
+                self.assertIn("--ptg-scene-b:", scene_rule)
+                self.assertIn("--ptg-scene-mark:", scene_rule)
+        self.assertIn("#ov-login::before", DESIGN_CORRECTION_CSS)
+        self.assertIn("#ov-login .ptg-mascot-stage", DESIGN_CORRECTION_CSS)
+        self.assertIn("#scr-setup.lobby-active::after", DESIGN_CORRECTION_CSS)
+        self.assertIn("#scr-setup.lobby-active .lobby-mascot::before", DESIGN_CORRECTION_CSS)
+        self.assertIn("#scr-game", DESIGN_CORRECTION_CSS)
+        self.assertIn("animation: none !important;", DESIGN_CORRECTION_CSS)
+        self.assertIn("@media (prefers-reduced-motion: reduce)", DESIGN_CORRECTION_CSS)
+
     def test_profile_theme_ui_uses_one_global_picker_only_in_signed_in_settings(self):
         self.assertNotIn("PROFILE_THEMES", ONLINE)
         self.assertNotIn("themeSaving", ONLINE)
