@@ -60,15 +60,6 @@
     practice_probability: "احتمال را محاسبه کن و پاسخ درست را انتخاب کن.",
     practice_number_logic: "از سرنخ‌های عددی استفاده کن و پاسخ را استنتاج کن.",
   });
-  const READY_ICON_NAMES = Object.freeze({
-    sort: "puzzle", predict: "eye", flash: "brain", graph: "map", tree: "tree",
-    stack: "stack", paging: "memory", huffman: "lock", dfa: "traffic",
-    sortlive: "chart", knapsack: "backpack", konigsberg: "bridge", schedule: "computer",
-    math: "calculator", trivia: "flask", science: "flask",
-    practice_calc: "calculator", practice_sequence: "chart", practice_fractions: "target",
-    practice_powers: "spark", practice_equation: "calculator", practice_percent: "chart",
-    practice_units: "ruler", practice_probability: "target", practice_number_logic: "brain",
-  });
 
   function isPracticeChoiceMode(mode) {
     return String(mode || "").startsWith("practice_");
@@ -202,7 +193,9 @@
     root.id = "ptg-quiz";
     root.setAttribute("aria-live", "polite");
     const head = make("header", "q-head");
-    const titles = make("div");
+    const gameArtwork = window.PTGArtworkImage?.("sort", "", "ptg-image-artwork q-game-artwork");
+    if (gameArtwork) { gameArtwork.hidden = true; gameArtwork.alt = ""; add(head, gameArtwork); }
+    const titles = make("div", "q-heading-copy");
     add(titles, make("h2", "q-title", "مسابقه"));
     add(titles, make("p", "q-prompt", ""));
     add(head, titles);
@@ -309,8 +302,22 @@
   }
   function updateTitle() {
     if (!Q.root) return;
-    Q.root.querySelector(".q-title").textContent = Q.game?.title || Q.game?.name || "بازی";
+    const title = Q.game?.title || Q.game?.name || "بازی";
+    const mode = String(Q.game?.mode || "");
+    Q.root.querySelector(".q-title").textContent = title;
     Q.root.querySelector(".q-prompt").textContent = Q.game?.prompt || "پازل را حل کن و امتیاز بگیر.";
+    const image = Q.root.querySelector(".q-game-artwork");
+    const artwork = window.PTGArtworkRegistry?.[mode];
+    if (image && artwork) {
+      image.src = artwork.src;
+      image.alt = `نماد ${String(title)}`;
+      image.dataset.ptgArtwork = mode;
+      image.hidden = false;
+    } else if (image) {
+      image.removeAttribute("src");
+      image.alt = "";
+      image.hidden = true;
+    }
   }
 
   function setReadyScreen(payload) {
@@ -318,7 +325,7 @@
     const gameName = game.name || payload.mode_name || "بازی";
     setText("ready-title", payload.practice ? "برای شروع بازی تمرینی آماده‌ای؟" : "برای شروع مسابقه آماده‌ای؟");
     setText("ready-mode", gameName);
-    const readyIcon = window.PTGGameIcon?.(READY_ICON_NAMES[game.mode] || "puzzle");
+    const readyIcon = window.PTGArtworkMarkup?.(game.mode, `نماد ${gameName}`, "ptg-image-artwork ptg-ready-game-artwork");
     const readyIconSlot = $("ready-mode-icon");
     if (readyIconSlot) readyIconSlot.innerHTML = readyIcon || "";
     setText("ready-level", game.level_name || fa(payload.level));
@@ -389,11 +396,8 @@
     if (Q.root) {
       Q.root.hidden = !canShowQuestion;
       Q.root.style.display = canShowQuestion ? "" : "none";
-      if (canShowQuestion) updateTitle();
-      else {
-        Q.root.querySelector(".q-title").textContent = Q.game.name || "بازی";
-        Q.root.querySelector(".q-prompt").textContent = "";
-      }
+      updateTitle();
+      if (!canShowQuestion) Q.root.querySelector(".q-prompt").textContent = "";
     }
     updateHud();
     if ($("lose-code")) $("lose-code").style.display = "none";

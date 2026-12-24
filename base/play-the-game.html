@@ -1627,6 +1627,71 @@ const GAME_ICONS = {
   error: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
   spark: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/>',
 };
+const PTG_ARTWORK_REGISTRY = Object.freeze({
+  sort: { src: '/assets/game-artwork/sort.webp', alt: 'نماد بازی مرتب‌سازی کد', width: 256, height: 387 },
+  predict: { src: '/assets/game-artwork/predict.webp', alt: 'نماد بازی حدس خروجی', width: 256, height: 387 },
+  flash: { src: '/assets/game-artwork/flash.webp', alt: 'نماد بازی فینال حافظه‌ای', width: 256, height: 387 },
+  graph: { src: '/assets/game-artwork/graph.webp', alt: 'نماد بازی مسیر گمشده', width: 256, height: 387 },
+  tree: { src: '/assets/game-artwork/tree.webp', alt: 'نماد بازی پیمایش درخت', width: 256, height: 387 },
+  stack: { src: '/assets/game-artwork/stack.webp', alt: 'نماد بازی پشته و صف', width: 256, height: 387 },
+  paging: { src: '/assets/game-artwork/paging.webp', alt: 'نماد بازی جایگزینی صفحه', width: 256, height: 387 },
+  huffman: { src: '/assets/game-artwork/huffman.webp', alt: 'نماد بازی رمزگشایی هافمن', width: 256, height: 387 },
+  dfa: { src: '/assets/game-artwork/dfa.webp', alt: 'نماد بازی ماشین حالت', width: 256, height: 387 },
+  sortlive: { src: '/assets/game-artwork/sortlive.webp', alt: 'نماد بازی مرتب‌سازی زنده', width: 256, height: 387 },
+  knapsack: { src: '/assets/game-artwork/knapsack.webp', alt: 'نماد بازی کوله‌پشتی', width: 256, height: 387 },
+  konigsberg: { src: '/assets/game-artwork/konigsberg.webp', alt: 'نماد بازی پل‌های کونیگزبرگ', width: 256, height: 387 },
+  schedule: { src: '/assets/game-artwork/schedule.webp', alt: 'نماد بازی زمان‌بندی پردازنده', width: 256, height: 387 },
+  math: { src: '/assets/game-artwork/math.webp', alt: 'نماد بازی ریاضی و منطق', width: 256, height: 387 },
+  trivia: { src: '/assets/game-artwork/trivia.webp', alt: 'نماد بازی دانش عمومی علمی', width: 256, height: 387 },
+  practice_calc: { src: '/assets/game-artwork/practice_calc.webp', alt: 'نماد تمرین محاسبه', width: 256, height: 387 },
+  practice_sequence: { src: '/assets/game-artwork/practice_sequence.webp', alt: 'نماد تمرین دنباله عددی', width: 256, height: 387 },
+  practice_fractions: { src: '/assets/game-artwork/practice_fractions.webp', alt: 'نماد تمرین کسرها', width: 256, height: 387 },
+  practice_powers: { src: '/assets/game-artwork/practice_powers.webp', alt: 'نماد تمرین توان و ریشه', width: 256, height: 387 },
+  practice_equation: { src: '/assets/game-artwork/practice_equation.webp', alt: 'نماد تمرین معادله', width: 256, height: 387 },
+  practice_percent: { src: '/assets/game-artwork/practice_percent.webp', alt: 'نماد تمرین درصد', width: 256, height: 387 },
+  practice_units: { src: '/assets/game-artwork/practice_units.webp', alt: 'نماد تمرین تبدیل واحد', width: 256, height: 387 },
+  practice_probability: { src: '/assets/game-artwork/practice_probability.webp', alt: 'نماد تمرین احتمال', width: 256, height: 387 },
+  practice_number_logic: { src: '/assets/game-artwork/practice_number_logic.webp', alt: 'نماد تمرین منطق عددی', width: 256, height: 387 },
+  speed: { src: '/assets/game-artwork/speed.webp', alt: 'نشان سرعت', width: 256, height: 256 },
+  accuracy: { src: '/assets/game-artwork/accuracy.webp', alt: 'نشان دقت', width: 256, height: 256 },
+  flawless: { src: '/assets/game-artwork/flawless.webp', alt: 'نشان بدون خطا', width: 256, height: 256 },
+  streak: { src: '/assets/game-artwork/streak.webp', alt: 'نشان پیوستگی', width: 256, height: 256 },
+  champion: { src: '/assets/game-artwork/champion.webp', alt: 'نشان قهرمان', width: 256, height: 256 },
+  'first-win': { src: '/assets/game-artwork/first-win.webp', alt: 'نشان نخستین برد', width: 256, height: 256 },
+  'logic-master': { src: '/assets/game-artwork/logic-master.webp', alt: 'نشان استاد منطق', width: 256, height: 256 },
+  'perfect-score': { src: '/assets/game-artwork/perfect-score.webp', alt: 'نشان امتیاز کامل', width: 256, height: 256 },
+});
+const ptgArtworkEscape = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[character]));
+function ptgArtworkMarkup(id, alt = '', className = 'ptg-image-artwork') {
+  const key = String(id || '');
+  const artwork = Object.prototype.hasOwnProperty.call(PTG_ARTWORK_REGISTRY, key)
+    ? PTG_ARTWORK_REGISTRY[key] : null;
+  if (!artwork) return '';
+  const safeClass = String(className).replace(/[^a-z0-9 _-]/gi, '').trim() || 'ptg-image-artwork';
+  const label = ptgArtworkEscape(alt || artwork.alt);
+  return `<img class="${safeClass}" src="${artwork.src}" alt="${label}" width="${artwork.width}" height="${artwork.height}" loading="lazy" decoding="async" data-ptg-artwork="${key}">`;
+}
+function ptgArtworkImage(id, alt = '', className = 'ptg-image-artwork') {
+  const key = String(id || '');
+  const artwork = Object.prototype.hasOwnProperty.call(PTG_ARTWORK_REGISTRY, key)
+    ? PTG_ARTWORK_REGISTRY[key] : null;
+  if (!artwork) return null;
+  const image = document.createElement('img');
+  image.className = String(className).replace(/[^a-z0-9 _-]/gi, '').trim() || 'ptg-image-artwork';
+  image.src = artwork.src;
+  image.alt = String(alt || artwork.alt);
+  image.width = artwork.width;
+  image.height = artwork.height;
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.dataset.ptgArtwork = key;
+  return image;
+}
+window.PTGArtworkRegistry = PTG_ARTWORK_REGISTRY;
+window.PTGArtworkMarkup = ptgArtworkMarkup;
+window.PTGArtworkImage = ptgArtworkImage;
 function gameIcon(name, className = 'ui-icon') {
   const iconClass = String(className).replace(/[^a-z0-9 _-]/gi, '');
   return `<svg class="${iconClass}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${GAME_ICONS[name] || GAME_ICONS.spark}</svg>`;
@@ -1739,7 +1804,7 @@ function renderSetup() {
   modes.forEach(([key, M], index) => {
     const b = el('button', 'mode' + (S.mode === key ? ' on' : ''));
     b.style.setProperty('--h', MODE_HUES[index % MODE_HUES.length]);
-    b.innerHTML = `<div class="hd"><span class="ico">${gameIcon(M.icon)}</span><span class="nm">${M.name}</span></div>
+    b.innerHTML = `<div class="hd"><span class="ico" aria-hidden="true">${ptgArtworkMarkup(key, `نماد بازی ${M.name}`, 'ptg-image-artwork ptg-mode-game-artwork')}</span><span class="nm">${M.name}</span></div>
       <div class="bl">${M.blurb}</div>
       <div class="chips"><span class="tg">${M.tag}</span><span class="course">${M.course}</span></div>`;
     b.onclick = () => { S.mode = key; renderSetup(); };
@@ -1865,7 +1930,7 @@ function newRound(keepSameVolunteer) {
   $('ready-level').textContent = LEVELS[S.level].name;
   $('ready-count').textContent = S.lines.length;
   $('ready-mode').textContent = MODES[S.mode].name;
-  $('ready-mode-icon').innerHTML = gameIcon(MODES[S.mode].icon);
+  $('ready-mode-icon').innerHTML = ptgArtworkMarkup(S.mode, `نماد بازی ${MODES[S.mode].name}`, 'ptg-image-artwork ptg-ready-game-artwork');
 
   const outBlock = $('ready-output-block');
   const ALT = ['tree','stack','paging','huffman','dfa','sortlive','knapsack','konigsberg','schedule'];
@@ -3843,18 +3908,18 @@ $('btn-clear-board').onclick = async () => {
 function renderHelp() {
   const grid = $('help-grid');
   grid.innerHTML = '';
-  Object.values(MODES).forEach((M) => {
+  Object.entries(MODES).forEach(([mode, M]) => {
     const card = el('div', 'helpcard');
-    card.innerHTML = `<div class="h">${gameIcon(M.icon)} ${M.name} <span class="cc">${M.course}</span></div>
+    card.innerHTML = `<div class="h">${ptgArtworkMarkup(mode, `نماد بازی ${M.name}`, 'ptg-image-artwork ptg-help-game-artwork')} ${M.name} <span class="cc">${M.course}</span></div>
       <ul>${M.rules.map((r) => `<li>${r}</li>`).join('')}</ul>`;
     grid.appendChild(card);
   });
   [
-    { icon: 'calculator', name: 'اتاق ریاضی و منطق', course: 'ریاضی گسسته و تحلیل الگوریتم', rules: ['چالش‌های مبنا، شمارش و پیچیدگی را در زمان محدود حل کن.', 'گزینهٔ درست را انتخاب کن؛ پاسخ و توضیح فقط پس از پایان آشکار می‌شود.'] },
-    { icon: 'brain', name: 'دانش عمومی علمی', course: 'علوم رایانه و دانش علمی', rules: ['از DNS و الگوریتم‌ها تا فضا و دانستنی‌های علمی رقابت کن.', 'محتوای هر دور از سرور می‌آید و نتیجهٔ انتخابت همان‌جا بررسی می‌شود.'] },
+    { mode: 'math', name: 'اتاق ریاضی و منطق', course: 'ریاضی گسسته و تحلیل الگوریتم', rules: ['چالش‌های مبنا، شمارش و پیچیدگی را در زمان محدود حل کن.', 'گزینهٔ درست را انتخاب کن؛ پاسخ و توضیح فقط پس از پایان آشکار می‌شود.'] },
+    { mode: 'trivia', name: 'دانش عمومی علمی', course: 'علوم رایانه و دانش علمی', rules: ['از DNS و الگوریتم‌ها تا فضا و دانستنی‌های علمی رقابت کن.', 'محتوای هر دور از سرور می‌آید و نتیجهٔ انتخابت همان‌جا بررسی می‌شود.'] },
   ].forEach((M) => {
     const card = el('div', 'helpcard');
-    card.innerHTML = `<div class="h">${gameIcon(M.icon)} ${M.name} <span class="cc">${M.course}</span></div>
+    card.innerHTML = `<div class="h">${ptgArtworkMarkup(M.mode, `نماد بازی ${M.name}`, 'ptg-image-artwork ptg-help-game-artwork')} ${M.name} <span class="cc">${M.course}</span></div>
       <ul>${M.rules.map((r) => `<li>${r}</li>`).join('')}</ul>`;
     grid.appendChild(card);
   });

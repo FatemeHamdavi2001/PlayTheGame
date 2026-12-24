@@ -40,6 +40,7 @@ def patch(html: str) -> str:
     theme_css = (SRC / "theme.css").read_text(encoding="utf-8")
     design_pass_css = (SRC / "design-pass.css").read_text(encoding="utf-8")
     design_correction_css = (SRC / "design-correction.css").read_text(encoding="utf-8")
+    artwork_css = (SRC / "artwork.css").read_text(encoding="utf-8")
     galaxy_js = (SRC / "galaxy.js").read_text(encoding="utf-8")
 
     # 2) جایگزینی تابع‌های محلی با نسخهٔ سروری
@@ -77,6 +78,10 @@ def patch(html: str) -> str:
 {design_pass_css}
 /* ================= PTG COMPOSITION CORRECTION PASS ================= */
 {design_correction_css}
+</style>
+<style id="ptg-artwork-style">
+/* ================= PTG REGISTERED GAME AND BADGE ARTWORK ================= */
+{artwork_css}
 </style>
 <script id="ptg-mascot-runtime">
 /* ================= PTG SHARED PINK MASCOT ================= */

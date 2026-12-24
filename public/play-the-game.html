@@ -1634,6 +1634,71 @@ const GAME_ICONS = {
   error: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
   spark: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/>',
 };
+const PTG_ARTWORK_REGISTRY = Object.freeze({
+  sort: { src: '/assets/game-artwork/sort.webp', alt: 'نماد بازی مرتب‌سازی کد', width: 256, height: 387 },
+  predict: { src: '/assets/game-artwork/predict.webp', alt: 'نماد بازی حدس خروجی', width: 256, height: 387 },
+  flash: { src: '/assets/game-artwork/flash.webp', alt: 'نماد بازی فینال حافظه‌ای', width: 256, height: 387 },
+  graph: { src: '/assets/game-artwork/graph.webp', alt: 'نماد بازی مسیر گمشده', width: 256, height: 387 },
+  tree: { src: '/assets/game-artwork/tree.webp', alt: 'نماد بازی پیمایش درخت', width: 256, height: 387 },
+  stack: { src: '/assets/game-artwork/stack.webp', alt: 'نماد بازی پشته و صف', width: 256, height: 387 },
+  paging: { src: '/assets/game-artwork/paging.webp', alt: 'نماد بازی جایگزینی صفحه', width: 256, height: 387 },
+  huffman: { src: '/assets/game-artwork/huffman.webp', alt: 'نماد بازی رمزگشایی هافمن', width: 256, height: 387 },
+  dfa: { src: '/assets/game-artwork/dfa.webp', alt: 'نماد بازی ماشین حالت', width: 256, height: 387 },
+  sortlive: { src: '/assets/game-artwork/sortlive.webp', alt: 'نماد بازی مرتب‌سازی زنده', width: 256, height: 387 },
+  knapsack: { src: '/assets/game-artwork/knapsack.webp', alt: 'نماد بازی کوله‌پشتی', width: 256, height: 387 },
+  konigsberg: { src: '/assets/game-artwork/konigsberg.webp', alt: 'نماد بازی پل‌های کونیگزبرگ', width: 256, height: 387 },
+  schedule: { src: '/assets/game-artwork/schedule.webp', alt: 'نماد بازی زمان‌بندی پردازنده', width: 256, height: 387 },
+  math: { src: '/assets/game-artwork/math.webp', alt: 'نماد بازی ریاضی و منطق', width: 256, height: 387 },
+  trivia: { src: '/assets/game-artwork/trivia.webp', alt: 'نماد بازی دانش عمومی علمی', width: 256, height: 387 },
+  practice_calc: { src: '/assets/game-artwork/practice_calc.webp', alt: 'نماد تمرین محاسبه', width: 256, height: 387 },
+  practice_sequence: { src: '/assets/game-artwork/practice_sequence.webp', alt: 'نماد تمرین دنباله عددی', width: 256, height: 387 },
+  practice_fractions: { src: '/assets/game-artwork/practice_fractions.webp', alt: 'نماد تمرین کسرها', width: 256, height: 387 },
+  practice_powers: { src: '/assets/game-artwork/practice_powers.webp', alt: 'نماد تمرین توان و ریشه', width: 256, height: 387 },
+  practice_equation: { src: '/assets/game-artwork/practice_equation.webp', alt: 'نماد تمرین معادله', width: 256, height: 387 },
+  practice_percent: { src: '/assets/game-artwork/practice_percent.webp', alt: 'نماد تمرین درصد', width: 256, height: 387 },
+  practice_units: { src: '/assets/game-artwork/practice_units.webp', alt: 'نماد تمرین تبدیل واحد', width: 256, height: 387 },
+  practice_probability: { src: '/assets/game-artwork/practice_probability.webp', alt: 'نماد تمرین احتمال', width: 256, height: 387 },
+  practice_number_logic: { src: '/assets/game-artwork/practice_number_logic.webp', alt: 'نماد تمرین منطق عددی', width: 256, height: 387 },
+  speed: { src: '/assets/game-artwork/speed.webp', alt: 'نشان سرعت', width: 256, height: 256 },
+  accuracy: { src: '/assets/game-artwork/accuracy.webp', alt: 'نشان دقت', width: 256, height: 256 },
+  flawless: { src: '/assets/game-artwork/flawless.webp', alt: 'نشان بدون خطا', width: 256, height: 256 },
+  streak: { src: '/assets/game-artwork/streak.webp', alt: 'نشان پیوستگی', width: 256, height: 256 },
+  champion: { src: '/assets/game-artwork/champion.webp', alt: 'نشان قهرمان', width: 256, height: 256 },
+  'first-win': { src: '/assets/game-artwork/first-win.webp', alt: 'نشان نخستین برد', width: 256, height: 256 },
+  'logic-master': { src: '/assets/game-artwork/logic-master.webp', alt: 'نشان استاد منطق', width: 256, height: 256 },
+  'perfect-score': { src: '/assets/game-artwork/perfect-score.webp', alt: 'نشان امتیاز کامل', width: 256, height: 256 },
+});
+const ptgArtworkEscape = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[character]));
+function ptgArtworkMarkup(id, alt = '', className = 'ptg-image-artwork') {
+  const key = String(id || '');
+  const artwork = Object.prototype.hasOwnProperty.call(PTG_ARTWORK_REGISTRY, key)
+    ? PTG_ARTWORK_REGISTRY[key] : null;
+  if (!artwork) return '';
+  const safeClass = String(className).replace(/[^a-z0-9 _-]/gi, '').trim() || 'ptg-image-artwork';
+  const label = ptgArtworkEscape(alt || artwork.alt);
+  return `<img class="${safeClass}" src="${artwork.src}" alt="${label}" width="${artwork.width}" height="${artwork.height}" loading="lazy" decoding="async" data-ptg-artwork="${key}">`;
+}
+function ptgArtworkImage(id, alt = '', className = 'ptg-image-artwork') {
+  const key = String(id || '');
+  const artwork = Object.prototype.hasOwnProperty.call(PTG_ARTWORK_REGISTRY, key)
+    ? PTG_ARTWORK_REGISTRY[key] : null;
+  if (!artwork) return null;
+  const image = document.createElement('img');
+  image.className = String(className).replace(/[^a-z0-9 _-]/gi, '').trim() || 'ptg-image-artwork';
+  image.src = artwork.src;
+  image.alt = String(alt || artwork.alt);
+  image.width = artwork.width;
+  image.height = artwork.height;
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.dataset.ptgArtwork = key;
+  return image;
+}
+window.PTGArtworkRegistry = PTG_ARTWORK_REGISTRY;
+window.PTGArtworkMarkup = ptgArtworkMarkup;
+window.PTGArtworkImage = ptgArtworkImage;
 function gameIcon(name, className = 'ui-icon') {
   const iconClass = String(className).replace(/[^a-z0-9 _-]/gi, '');
   return `<svg class="${iconClass}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${GAME_ICONS[name] || GAME_ICONS.spark}</svg>`;
@@ -1746,7 +1811,7 @@ function renderSetup() {
   modes.forEach(([key, M], index) => {
     const b = el('button', 'mode' + (S.mode === key ? ' on' : ''));
     b.style.setProperty('--h', MODE_HUES[index % MODE_HUES.length]);
-    b.innerHTML = `<div class="hd"><span class="ico">${gameIcon(M.icon)}</span><span class="nm">${M.name}</span></div>
+    b.innerHTML = `<div class="hd"><span class="ico" aria-hidden="true">${ptgArtworkMarkup(key, `نماد بازی ${M.name}`, 'ptg-image-artwork ptg-mode-game-artwork')}</span><span class="nm">${M.name}</span></div>
       <div class="bl">${M.blurb}</div>
       <div class="chips"><span class="tg">${M.tag}</span><span class="course">${M.course}</span></div>`;
     b.onclick = () => { S.mode = key; renderSetup(); };
@@ -1872,7 +1937,7 @@ function newRound(keepSameVolunteer) {
   $('ready-level').textContent = LEVELS[S.level].name;
   $('ready-count').textContent = S.lines.length;
   $('ready-mode').textContent = MODES[S.mode].name;
-  $('ready-mode-icon').innerHTML = gameIcon(MODES[S.mode].icon);
+  $('ready-mode-icon').innerHTML = ptgArtworkMarkup(S.mode, `نماد بازی ${MODES[S.mode].name}`, 'ptg-image-artwork ptg-ready-game-artwork');
 
   const outBlock = $('ready-output-block');
   const ALT = ['tree','stack','paging','huffman','dfa','sortlive','knapsack','konigsberg','schedule'];
@@ -3850,18 +3915,18 @@ $('btn-clear-board').onclick = async () => {
 function renderHelp() {
   const grid = $('help-grid');
   grid.innerHTML = '';
-  Object.values(MODES).forEach((M) => {
+  Object.entries(MODES).forEach(([mode, M]) => {
     const card = el('div', 'helpcard');
-    card.innerHTML = `<div class="h">${gameIcon(M.icon)} ${M.name} <span class="cc">${M.course}</span></div>
+    card.innerHTML = `<div class="h">${ptgArtworkMarkup(mode, `نماد بازی ${M.name}`, 'ptg-image-artwork ptg-help-game-artwork')} ${M.name} <span class="cc">${M.course}</span></div>
       <ul>${M.rules.map((r) => `<li>${r}</li>`).join('')}</ul>`;
     grid.appendChild(card);
   });
   [
-    { icon: 'calculator', name: 'اتاق ریاضی و منطق', course: 'ریاضی گسسته و تحلیل الگوریتم', rules: ['چالش‌های مبنا، شمارش و پیچیدگی را در زمان محدود حل کن.', 'گزینهٔ درست را انتخاب کن؛ پاسخ و توضیح فقط پس از پایان آشکار می‌شود.'] },
-    { icon: 'brain', name: 'دانش عمومی علمی', course: 'علوم رایانه و دانش علمی', rules: ['از DNS و الگوریتم‌ها تا فضا و دانستنی‌های علمی رقابت کن.', 'محتوای هر دور از سرور می‌آید و نتیجهٔ انتخابت همان‌جا بررسی می‌شود.'] },
+    { mode: 'math', name: 'اتاق ریاضی و منطق', course: 'ریاضی گسسته و تحلیل الگوریتم', rules: ['چالش‌های مبنا، شمارش و پیچیدگی را در زمان محدود حل کن.', 'گزینهٔ درست را انتخاب کن؛ پاسخ و توضیح فقط پس از پایان آشکار می‌شود.'] },
+    { mode: 'trivia', name: 'دانش عمومی علمی', course: 'علوم رایانه و دانش علمی', rules: ['از DNS و الگوریتم‌ها تا فضا و دانستنی‌های علمی رقابت کن.', 'محتوای هر دور از سرور می‌آید و نتیجهٔ انتخابت همان‌جا بررسی می‌شود.'] },
   ].forEach((M) => {
     const card = el('div', 'helpcard');
-    card.innerHTML = `<div class="h">${gameIcon(M.icon)} ${M.name} <span class="cc">${M.course}</span></div>
+    card.innerHTML = `<div class="h">${ptgArtworkMarkup(M.mode, `نماد بازی ${M.name}`, 'ptg-image-artwork ptg-help-game-artwork')} ${M.name} <span class="cc">${M.course}</span></div>
       <ul>${M.rules.map((r) => `<li>${r}</li>`).join('')}</ul>`;
     grid.appendChild(card);
   });
@@ -16148,6 +16213,116 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-mascot > .ptg-a
 }
 
 </style>
+<style id="ptg-artwork-style">
+/* ================= PTG REGISTERED GAME AND BADGE ARTWORK ================= */
+/* Unified user-provided game and achievement artwork. */
+.ptg-image-artwork {
+  display: block;
+  flex: 0 0 auto;
+  max-width: 100%;
+  object-fit: cover;
+  object-position: center;
+  image-rendering: auto;
+  border-radius: inherit;
+}
+
+.mode .ico > .ptg-mode-game-artwork {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+}
+.mode-inline-icon > .ptg-ready-game-artwork {
+  width: 23px;
+  height: 23px;
+  border-radius: 6px;
+}
+.helpcard .h > .ptg-help-game-artwork {
+  width: 1.65em;
+  height: 1.65em;
+  border-radius: 6px;
+  vertical-align: middle;
+}
+
+#scr-setup.lobby-active .lobby-game-chip {
+  gap: 7px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+#scr-setup.lobby-active .lobby-game-chip > .ptg-lobby-game-artwork {
+  width: 24px;
+  height: 24px;
+  border: 1px solid color-mix(in srgb, var(--ptg-ui-border) 84%, transparent);
+  border-radius: 7px;
+}
+#scr-setup.lobby-active .lobby-game-chip-label { min-width: 0; }
+#scr-setup.lobby-active .practice-category-art > .ptg-category-game-artwork {
+  width: 31px;
+  height: 31px;
+  border-radius: 8px;
+}
+
+#ptg-free-play-dialog .ptg-free-play-selected-icon > .ptg-free-play-game-artwork {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+#ptg-free-play-dialog .ptg-free-play-choice-icon > .ptg-free-play-game-artwork {
+  width: 31px;
+  height: 31px;
+  border-radius: 8px;
+}
+
+#ov-profile .pf-record-art > .ptg-profile-game-artwork {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+}
+#ov-profile .pf-b-ico {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+#ov-profile .pf-b-ico > .ptg-profile-game-artwork {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+}
+#ov-profile .pf-medal {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  text-align: start;
+}
+#ov-profile .pf-medal > .ptg-achievement-artwork {
+  width: 21px;
+  height: 21px;
+  border-radius: 5px;
+  vertical-align: middle;
+}
+
+#ptg-quiz .q-game-artwork {
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--q-border-strong);
+  border-radius: 13px;
+  box-shadow: 0 4px 12px var(--q-shadow);
+}
+#ptg-quiz .q-heading-copy { flex: 1 1 220px; min-width: 0; }
+
+@media (max-width: 520px) {
+  #scr-setup.lobby-active .lobby-game-chip { gap: 5px; padding-inline: 7px; }
+  #scr-setup.lobby-active .lobby-game-chip > .ptg-lobby-game-artwork { width: 21px; height: 21px; }
+  #scr-setup.lobby-active .practice-category-art > .ptg-category-game-artwork { width: 24px; height: 24px; }
+  #ov-profile .pf-b-ico,
+  #ov-profile .pf-b-ico > .ptg-profile-game-artwork { width: 48px; height: 48px; }
+  #ptg-quiz .q-game-artwork { width: 42px; height: 42px; border-radius: 11px; }
+  #ptg-quiz .q-heading-copy { flex-basis: 180px; }
+}
+
+</style>
 <script id="ptg-mascot-runtime">
 /* ================= PTG SHARED PINK MASCOT ================= */
 /* Shared pink mascot renderer and lightweight interactions for player + organizer pages. */
@@ -16624,15 +16799,6 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-mascot > .ptg-a
     practice_probability: "احتمال را محاسبه کن و پاسخ درست را انتخاب کن.",
     practice_number_logic: "از سرنخ‌های عددی استفاده کن و پاسخ را استنتاج کن.",
   });
-  const READY_ICON_NAMES = Object.freeze({
-    sort: "puzzle", predict: "eye", flash: "brain", graph: "map", tree: "tree",
-    stack: "stack", paging: "memory", huffman: "lock", dfa: "traffic",
-    sortlive: "chart", knapsack: "backpack", konigsberg: "bridge", schedule: "computer",
-    math: "calculator", trivia: "flask", science: "flask",
-    practice_calc: "calculator", practice_sequence: "chart", practice_fractions: "target",
-    practice_powers: "spark", practice_equation: "calculator", practice_percent: "chart",
-    practice_units: "ruler", practice_probability: "target", practice_number_logic: "brain",
-  });
 
   function isPracticeChoiceMode(mode) {
     return String(mode || "").startsWith("practice_");
@@ -16766,7 +16932,9 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-mascot > .ptg-a
     root.id = "ptg-quiz";
     root.setAttribute("aria-live", "polite");
     const head = make("header", "q-head");
-    const titles = make("div");
+    const gameArtwork = window.PTGArtworkImage?.("sort", "", "ptg-image-artwork q-game-artwork");
+    if (gameArtwork) { gameArtwork.hidden = true; gameArtwork.alt = ""; add(head, gameArtwork); }
+    const titles = make("div", "q-heading-copy");
     add(titles, make("h2", "q-title", "مسابقه"));
     add(titles, make("p", "q-prompt", ""));
     add(head, titles);
@@ -16873,8 +17041,22 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-mascot > .ptg-a
   }
   function updateTitle() {
     if (!Q.root) return;
-    Q.root.querySelector(".q-title").textContent = Q.game?.title || Q.game?.name || "بازی";
+    const title = Q.game?.title || Q.game?.name || "بازی";
+    const mode = String(Q.game?.mode || "");
+    Q.root.querySelector(".q-title").textContent = title;
     Q.root.querySelector(".q-prompt").textContent = Q.game?.prompt || "پازل را حل کن و امتیاز بگیر.";
+    const image = Q.root.querySelector(".q-game-artwork");
+    const artwork = window.PTGArtworkRegistry?.[mode];
+    if (image && artwork) {
+      image.src = artwork.src;
+      image.alt = `نماد ${String(title)}`;
+      image.dataset.ptgArtwork = mode;
+      image.hidden = false;
+    } else if (image) {
+      image.removeAttribute("src");
+      image.alt = "";
+      image.hidden = true;
+    }
   }
 
   function setReadyScreen(payload) {
@@ -16882,7 +17064,7 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-mascot > .ptg-a
     const gameName = game.name || payload.mode_name || "بازی";
     setText("ready-title", payload.practice ? "برای شروع بازی تمرینی آماده‌ای؟" : "برای شروع مسابقه آماده‌ای؟");
     setText("ready-mode", gameName);
-    const readyIcon = window.PTGGameIcon?.(READY_ICON_NAMES[game.mode] || "puzzle");
+    const readyIcon = window.PTGArtworkMarkup?.(game.mode, `نماد ${gameName}`, "ptg-image-artwork ptg-ready-game-artwork");
     const readyIconSlot = $("ready-mode-icon");
     if (readyIconSlot) readyIconSlot.innerHTML = readyIcon || "";
     setText("ready-level", game.level_name || fa(payload.level));
@@ -16953,11 +17135,8 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-mascot > .ptg-a
     if (Q.root) {
       Q.root.hidden = !canShowQuestion;
       Q.root.style.display = canShowQuestion ? "" : "none";
-      if (canShowQuestion) updateTitle();
-      else {
-        Q.root.querySelector(".q-title").textContent = Q.game.name || "بازی";
-        Q.root.querySelector(".q-prompt").textContent = "";
-      }
+      updateTitle();
+      if (!canShowQuestion) Q.root.querySelector(".q-prompt").textContent = "";
     }
     updateHud();
     if ($("lose-code")) $("lose-code").style.display = "none";
@@ -20567,7 +20746,14 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-mascot > .ptg-a
     if (gameList) {
       gameList.replaceChildren(...gameNames.map((name, i) => {
         const chip = document.createElement("span");
-        chip.className = "lobby-game-chip"; chip.textContent = `${faNumber(i + 1)} · ${name}`;
+        chip.className = "lobby-game-chip";
+        const mode = Array.isArray(a.games) ? String(a.games[i] || "") : "";
+        const artwork = window.PTGArtworkImage?.(mode, `نماد ${String(name)}`, "ptg-image-artwork ptg-lobby-game-artwork");
+        if (artwork) chip.append(artwork);
+        const label = document.createElement("span");
+        label.className = "lobby-game-chip-label";
+        label.textContent = `${faNumber(i + 1)} · ${name}`;
+        chip.append(label);
         return chip;
       }));
     }
@@ -20632,7 +20818,9 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-mascot > .ptg-a
         const item = progress[i];
         const name = (_activeCache?.games_names || [])[i] || "";
         el.classList.toggle("done", !!item?.played);
-        el.textContent = `${faNumber(i + 1)} · ${name}${item?.played ? " · انجام شد" : ""}`;
+        const label = el.querySelector(".lobby-game-chip-label");
+        if (label) label.textContent = `${faNumber(i + 1)} · ${name}${item?.played ? " · انجام شد" : ""}`;
+        else el.textContent = `${faNumber(i + 1)} · ${name}${item?.played ? " · انجام شد" : ""}`;
       });
       return d;
     } catch { return null; }
@@ -20718,21 +20906,11 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-mascot > .ptg-a
     let typeahead = "";
     let typeaheadTimer = 0;
     const optionRows = () => [...modeList.querySelectorAll('[role="option"]')];
-    const iconForGame = game => {
-      const iconByMode = {
-        sort: "code", predict: "target", flash: "brain", graph: "orbit", tree: "tree",
-        stack: "code", paging: "laptop", huffman: "diamond", dfa: "orbit", sortlive: "bolt",
-        knapsack: "diamond", konigsberg: "orbit", schedule: "clock", math: "flask", trivia: "book",
-        practice_calc: "flask", practice_sequence: "chart", practice_fractions: "target",
-        practice_powers: "spark", practice_equation: "code", practice_percent: "chart",
-        practice_units: "laptop", practice_probability: "orbit", practice_number_logic: "brain",
-      };
-      const mode = String(game?.mode || "");
-      const detail = Object.prototype.hasOwnProperty.call(iconByMode, mode)
-        ? iconByMode[mode]
-        : game?.category === "محاسبات و منطق" ? "flask" : "gamepad";
-      return ptgArtworkSvg("badge", detail);
-    };
+    const iconForGame = game => window.PTGArtworkMarkup?.(
+      String(game?.mode || ""),
+      game?.name ? `نماد ${String(game.name)}` : "نماد بازی آزاد",
+      "ptg-image-artwork ptg-free-play-game-artwork",
+    ) || "";
     const updateScrollAffordance = () => {
       const maxScroll = Math.max(0, modeList.scrollHeight - modeList.clientHeight);
       const scrollable = maxScroll > 2;
@@ -21081,8 +21259,8 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-mascot > .ptg-a
           <div class="learning-copy"><span class="learning-kicker">تمرین مستقل از مسابقه</span><h2 id="free-play-title-card">بازی آزاد</h2>
             <p>بازی‌های الگوریتمی و محاسباتی را در حالت تمرین انجام بده؛ امتیازها از جدول مسابقه جدا هستند.</p>
             <div class="practice-categories" role="group" aria-label="دسته‌های بازی آزاد">
-              <div class="practice-category"><span class="practice-category-art" aria-hidden="true">${ptgArtworkSvg("badge", "code")}</span><span class="practice-category-copy"><b>کدنویسی و الگوریتم</b><small>چالش‌های الگوریتمی</small></span></div>
-              <div class="practice-category"><span class="practice-category-art" aria-hidden="true">${ptgArtworkSvg("badge", "flask")}</span><span class="practice-category-copy"><b>محاسبات و منطق</b><small>تمرین‌های عددی و منطقی</small></span></div>
+              <div class="practice-category"><span class="practice-category-art" aria-hidden="true">${window.PTGArtworkMarkup?.("sort", "نماد بازی‌های کدنویسی و الگوریتم", "ptg-image-artwork ptg-category-game-artwork") || ""}</span><span class="practice-category-copy"><b>کدنویسی و الگوریتم</b><small>چالش‌های الگوریتمی</small></span></div>
+              <div class="practice-category"><span class="practice-category-art" aria-hidden="true">${window.PTGArtworkMarkup?.("practice_calc", "نماد بازی‌های محاسبات و منطق", "ptg-image-artwork ptg-category-game-artwork") || ""}</span><span class="practice-category-copy"><b>محاسبات و منطق</b><small>تمرین‌های عددی و منطقی</small></span></div>
             </div>
             <ul class="learning-highlights" aria-label="ویژگی‌های بازی آزاد">
               <li>تمرین مستقل</li><li>امتیاز جدا</li><li>رکورد شخصی</li>
@@ -21695,11 +21873,16 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-mascot > .ptg-a
 
   /* ---------- صفحهٔ پروفایل ---------- */
   const BADGE_ICONS = { gold: "award", silver: "award", bronze: "award" };
-  const GAME_BADGE_ICONS = {
-    sort: "code", predict: "target", flash: "brain", graph: "orbit", tree: "tree",
-    stack: "code", paging: "laptop", huffman: "diamond", dfa: "orbit", sortlive: "bolt",
-    knapsack: "diamond", konigsberg: "orbit", schedule: "clock", math: "flask", trivia: "book",
-  };
+  const BADGE_ACHIEVEMENT_ARTWORK = Object.freeze({
+    speed: "speed", accuracy: "accuracy", flawless: "flawless", streak: "streak",
+    champion: "champion", firstWin: "first-win", logicMaster: "logic-master", perfectScore: "perfect-score",
+  });
+  window.PTGBadgeAchievementArtwork = BADGE_ACHIEVEMENT_ARTWORK;
+  const achievementArtwork = (id, label) => window.PTGArtworkMarkup?.(
+    BADGE_ACHIEVEMENT_ARTWORK[id] || id,
+    `نشان ${label}`,
+    "ptg-image-artwork ptg-achievement-artwork",
+  ) || "";
   const LEGACY_REWARD_ICONS = new Map([
     ["\u{1F381}", "gift"], ["\u{1F3C6}", "award"], ["\u{2728}", "spark"],
     ["\u{1F3AF}", "target"], ["\u{1F382}", "star"], ["\u{1F31F}", "star"],
@@ -22042,7 +22225,8 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-mascot > .ptg-a
       practiceList.innerHTML = playedRecords.map(([mode, name]) => {
         const record = practiceRecords[mode];
         const line = `${Number(record.plays || 0).toLocaleString("fa-IR")} تمرین · رکورد شخصی ${Number(record.best_score || 0).toLocaleString("fa-IR")} امتیاز${record.best_win ? ` · بهترین برد ${Number(record.best_win).toLocaleString("fa-IR")}` : ""}`;
-        return `<div class="pf-practice-record"><span class="pf-record-art" aria-hidden="true">${window.PTGArtworkSvg("record", GAME_BADGE_ICONS[mode] || "code")}</span><span class="pf-record-copy"><b>${esc(name)}</b><span>${esc(line)}</span></span></div>`;
+        const icon = window.PTGArtworkMarkup?.(mode, `نماد ${String(name)}`, "ptg-image-artwork ptg-profile-game-artwork") || "";
+        return `<div class="pf-practice-record"><span class="pf-record-art" aria-hidden="true">${icon}</span><span class="pf-record-copy"><b>${esc(name)}</b><span>${esc(line)}</span></span></div>`;
       }).join("") || `<div class="pf-empty-state pf-empty-records"><span class="pf-empty-mascot" aria-hidden="true">${robotSvg("ptg-robot-empty ptg-robot-empty-records", { pose: "think", prop: "book", section: "profile-empty" })}</span><div class="pf-empty-copy"><b>هنوز رکورد تمرینی نداری</b><span>پس از انجام بازی آزاد، بهترین نتیجه‌هایت در این بخش نمایش داده می‌شوند.</span></div></div>`;
     }
 
@@ -22056,7 +22240,6 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-mascot > .ptg-a
       .sort((a, b) => (b[1].wins - a[1].wins) || (b[1].best_score - a[1].best_score));
     const box = el.querySelector("#pf-badges");
     const medalNames = { 1: "طلایی", 2: "نقره‌ای", 3: "برنزی" };
-    const medalIcons = { 1: window.PTGIcon("award"), 2: window.PTGIcon("award"), 3: window.PTGIcon("award") };
     box.innerHTML = rows.length ? rows.map(([mode, row]) => {
       const bg = badgeOf(row);
       if (!bg) return "";
@@ -22064,15 +22247,16 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root .admin-mascot > .ptg-a
       const medals = [];
       if (medalNames[row.speed_rank]) {
         const seconds = Math.max(0, Number(row.fastest_ms || 0) / 1000).toLocaleString("fa-IR", { maximumFractionDigits: 1 });
-        medals.push(`<span class="pf-medal ${["", "gold", "silver", "bronze"][row.speed_rank]}" title="سریع‌ترین نتیجهٔ معتبر این بازی · رتبهٔ ${faNumber(row.speed_rank)}">${medalIcons[row.speed_rank]} سرعت ${medalNames[row.speed_rank]} · ${seconds} ث</span>`);
+        medals.push(`<span class="pf-medal speed ${["", "gold", "silver", "bronze"][row.speed_rank]}" title="سریع‌ترین نتیجهٔ معتبر این بازی · رتبهٔ ${faNumber(row.speed_rank)}">${achievementArtwork("speed", "سرعت")} سرعت ${medalNames[row.speed_rank]} · ${seconds} ث</span>`);
       }
       if (medalNames[row.precision_rank]) {
-        medals.push(`<span class="pf-medal precision ${["", "gold", "silver", "bronze"][row.precision_rank]}" title="کم‌اشتباه‌ترین بردهای این بازی · رتبهٔ ${faNumber(row.precision_rank)}">${window.PTGIcon("target")} دقت ${medalNames[row.precision_rank]} · ${faNumber(row.fewest_mistakes)} خطا</span>`);
+        medals.push(`<span class="pf-medal precision ${["", "gold", "silver", "bronze"][row.precision_rank]}" title="کم‌اشتباه‌ترین بردهای این بازی · رتبهٔ ${faNumber(row.precision_rank)}">${achievementArtwork("accuracy", "دقت")} دقت ${medalNames[row.precision_rank]} · ${faNumber(row.fewest_mistakes)} خطا</span>`);
       }
-      if (row.flawless) medals.push(`<span class="pf-medal flawless" title="یک برد را بدون هیچ اشتباهی تمام کردی.">${window.PTGIcon("brain")} بی‌خطا</span>`);
+      if (row.flawless) medals.push(`<span class="pf-medal flawless" title="یک برد را بدون هیچ اشتباهی تمام کردی.">${achievementArtwork("flawless", "بدون خطا")} بدون خطا</span>`);
       const detail = `${faNumber(row.best_score)} امتیاز برتر · ${faNumber(row.wins)} برد`;
+      const gameArtwork = window.PTGArtworkMarkup?.(mode, `نماد ${nm}`, "ptg-image-artwork ptg-profile-game-artwork") || "";
       return `<div class="pf-badge ${bg.key}" title="${esc(bg.label)}">
-        <span class="pf-b-ico">${window.PTGArtworkSvg("badge", GAME_BADGE_ICONS[mode] || "code")}</span>
+        <span class="pf-b-ico">${gameArtwork}</span>
         <span class="pf-b-nm">${esc(nm)}</span>
         <span class="pf-b-sc">${esc(detail)}</span>
         ${medals.length ? `<span class="pf-medals">${medals.join("")}</span>` : ""}

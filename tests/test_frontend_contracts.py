@@ -5,6 +5,7 @@ claiming to replace manual browser/device visual review.
 """
 from html.parser import HTMLParser
 from pathlib import Path
+import hashlib
 import re
 import sys
 import unittest
@@ -20,6 +21,7 @@ DIALOGS_CSS = (ROOT / "src/dialogs.css").read_text(encoding="utf-8")
 POSTER_CSS = (ROOT / "src/poster.css").read_text(encoding="utf-8")
 QUIZ_CSS = (ROOT / "src/quiz.css").read_text(encoding="utf-8")
 FREE_PLAY_CSS = (ROOT / "src/free_play.css").read_text(encoding="utf-8")
+ARTWORK_CSS = (ROOT / "src/artwork.css").read_text(encoding="utf-8")
 ADMIN_JS = (ROOT / "src/admin.js").read_text(encoding="utf-8")
 ADMIN_CSS = (ROOT / "src/admin.css").read_text(encoding="utf-8")
 ADMIN_API = (ROOT / "src/admin_api.py").read_text(encoding="utf-8")
@@ -693,8 +695,9 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('ptgArtworkSvg("learning")', ONLINE)
         self.assertIn('ptgArtworkSvg("leaderboard")', ONLINE)
         self.assertIn('ptgArtworkSvg("emptyBoard")', ONLINE)
-        self.assertIn('window.PTGArtworkSvg("record", GAME_BADGE_ICONS[mode] || "code")', ONLINE)
-        self.assertIn('window.PTGArtworkSvg("badge", GAME_BADGE_ICONS[mode] || "code")', ONLINE)
+        self.assertIn('ptg-image-artwork ptg-profile-game-artwork', ONLINE)
+        self.assertIn('window.PTGArtworkMarkup?.(mode,', ONLINE)
+        self.assertNotIn('GAME_BADGE_ICONS', ONLINE)
         self.assertIn('robotSvg("ptg-robot-empty ptg-robot-empty-records"', ONLINE)
         self.assertIn('robotSvg("ptg-robot-empty ptg-robot-empty-badges"', ONLINE)
         self.assertIn("window.PTGLobbyEmblemSvg = lobbyEmblemSvg;", ONLINE)
@@ -1239,21 +1242,85 @@ class FrontendContractTest(unittest.TestCase):
             with self.subTest(source=source.relative_to(ROOT)):
                 self.assertIsNone(pictograph.search(source.read_text(encoding="utf-8")))
         self.assertIn("function gameIcon(name", BASE_HTML)
-        self.assertIn("${gameIcon(M.icon)}", BASE_HTML)
-        ready_map = re.search(r'const READY_ICON_NAMES = Object.freeze\(\{(.*?)\n  \}\);', QUIZ_CLIENT, re.S)
-        self.assertIsNotNone(ready_map)
-        ready_icons = dict(re.findall(r'([A-Za-z][A-Za-z0-9_]*):\s*"([A-Za-z][A-Za-z0-9_]*)"', ready_map.group(1)))
-        expected_modes = set(quiz_games.MODE_KINDS) | set(practice_games.GAMES)
-        self.assertFalse(expected_modes - ready_icons.keys(), f"Ready-screen icons missing for {expected_modes - ready_icons.keys()}")
-        icons_block = re.search(r'const GAME_ICONS = \{(.*?)\n\};\nfunction gameIcon', BASE_HTML, re.S)
-        self.assertIsNotNone(icons_block)
-        game_icon_names = set(re.findall(r'^\s*([A-Za-z][A-Za-z0-9_]*): ', icons_block.group(1), re.M))
-        self.assertFalse(set(ready_icons.values()) - game_icon_names, f"Ready-screen SVGs missing: {set(ready_icons.values()) - game_icon_names}")
+        self.assertIn("const PTG_ARTWORK_REGISTRY = Object.freeze({", BASE_HTML)
+        self.assertIn("window.PTGArtworkRegistry = PTG_ARTWORK_REGISTRY", BASE_HTML)
+        self.assertIn("ptgArtworkMarkup(key", BASE_HTML)
+        self.assertNotIn("${gameIcon(M.icon)}", BASE_HTML)
+        self.assertNotIn("READY_ICON_NAMES", QUIZ_CLIENT)
+        self.assertIn("window.PTGArtworkRegistry?.[mode]", QUIZ_CLIENT)
         self.assertIn('REWARD_ICON_IDS =', ADMIN_API)
         self.assertIn("diamond: '<path", ADMIN_JS)
         self.assertIn("cake: '<path", ADMIN_JS)
         self.assertIn('diamond: \'<path', ONLINE)
         self.assertIn('cake: \'<path', ONLINE)
+
+    def test_game_and_badge_artwork_registry_matches_optimized_assets(self):
+        game_ids = set(quiz_games.MODE_KINDS) | set(practice_games.GAMES)
+        badge_ids = {
+            "speed", "accuracy", "flawless", "streak", "champion", "first-win",
+            "logic-master", "perfect-score",
+        }
+        block_start = BASE_HTML.index("const PTG_ARTWORK_REGISTRY = Object.freeze({")
+        block_end = BASE_HTML.index("\n});", block_start)
+        registry = {}
+        for line in BASE_HTML[block_start:block_end].splitlines()[1:]:
+            key, separator, metadata = line.strip().partition(": {")
+            if not separator:
+                continue
+            key = key.strip().strip("'")
+            src = metadata.split("src: '", 1)[1].split("'", 1)[0]
+            alt = metadata.split("alt: '", 1)[1].split("'", 1)[0]
+            width = int(metadata.split("width: ", 1)[1].split(",", 1)[0])
+            height = int(metadata.split("height: ", 1)[1].split("}", 1)[0])
+            registry[key] = (src, alt, width, height)
+        self.assertEqual(set(registry), game_ids | badge_ids)
+        asset_dir = ROOT / "assets" / "game-artwork"
+        self.assertEqual({path.stem for path in asset_dir.glob("*.webp")}, set(registry))
+        digests = set()
+        for asset_id, (src, alt, width, height) in registry.items():
+            with self.subTest(artwork=asset_id):
+                self.assertEqual(src, f"/assets/game-artwork/{asset_id}.webp")
+                self.assertTrue(any(0x0600 <= ord(character) <= 0x06FF for character in alt))
+                self.assertEqual(width, 256)
+                path = asset_dir / f"{asset_id}.webp"
+                data = path.read_bytes()
+                self.assertLessEqual(len(data), 256 * 1024)
+                self.assertEqual(data[:4], b"RIFF")
+                self.assertEqual(data[8:12], b"WEBP")
+                self.assertEqual(data[12:16], b"VP8 ")
+                self.assertEqual(data[23:26], bytes([0x9D, 0x01, 0x2A]))
+                actual_width = int.from_bytes(data[26:28], "little") & 0x3FFF
+                actual_height = int.from_bytes(data[28:30], "little") & 0x3FFF
+                self.assertEqual((actual_width, actual_height), (width, height))
+                self.assertLessEqual(actual_width, 256)
+                digest = hashlib.sha256(data).hexdigest()
+                self.assertNotIn(digest, digests, "each registered game/badge tile must be distinct")
+                digests.add(digest)
+
+    def test_registered_artwork_is_used_for_game_identity_and_achievement_surfaces(self):
+        for source, contract in (
+            (BASE_HTML, "ptgArtworkMarkup(S.mode"),
+            (ONLINE, "ptg-free-play-game-artwork"),
+            (ONLINE, "ptg-profile-game-artwork"),
+            (ONLINE, "ptg-lobby-game-artwork"),
+            (ONLINE, "ptg-category-game-artwork"),
+            (QUIZ_CLIENT, "q-game-artwork"),
+            (QUIZ_CLIENT, "PTGArtworkRegistry?.[mode]"),
+        ):
+            with self.subTest(contract=contract):
+                self.assertIn(contract, source)
+        for badge_id in ("speed", "accuracy", "flawless", "streak", "champion", "first-win", "logic-master", "perfect-score"):
+            self.assertIn(f"{badge_id}", BASE_HTML)
+        self.assertIn("window.PTGBadgeAchievementArtwork = BADGE_ACHIEVEMENT_ARTWORK", ONLINE)
+        for achievement in ("speed", "accuracy", "flawless"):
+            self.assertIn(f'achievementArtwork("{achievement}"', ONLINE)
+        self.assertIn('p.startswith("/assets/game-artwork/")', SERVER)
+        self.assertIn("loading = 'lazy'", BASE_HTML)
+        self.assertIn("decoding = 'async'", BASE_HTML)
+        self.assertIn("object-fit: cover", ARTWORK_CSS)
+        self.assertIn("object-position: center", ARTWORK_CSS)
+        self.assertIn("border-radius: inherit", ARTWORK_CSS)
+        self.assertIn("var(--ptg-ui-border)", ARTWORK_CSS)
 
 
 if __name__ == "__main__":

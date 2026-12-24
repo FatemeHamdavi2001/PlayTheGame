@@ -1,0 +1,106 @@
+/* Unified user-provided game and achievement artwork. */
+.ptg-image-artwork {
+  display: block;
+  flex: 0 0 auto;
+  max-width: 100%;
+  object-fit: cover;
+  object-position: center;
+  image-rendering: auto;
+  border-radius: inherit;
+}
+
+.mode .ico > .ptg-mode-game-artwork {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+}
+.mode-inline-icon > .ptg-ready-game-artwork {
+  width: 23px;
+  height: 23px;
+  border-radius: 6px;
+}
+.helpcard .h > .ptg-help-game-artwork {
+  width: 1.65em;
+  height: 1.65em;
+  border-radius: 6px;
+  vertical-align: middle;
+}
+
+#scr-setup.lobby-active .lobby-game-chip {
+  gap: 7px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+#scr-setup.lobby-active .lobby-game-chip > .ptg-lobby-game-artwork {
+  width: 24px;
+  height: 24px;
+  border: 1px solid color-mix(in srgb, var(--ptg-ui-border) 84%, transparent);
+  border-radius: 7px;
+}
+#scr-setup.lobby-active .lobby-game-chip-label { min-width: 0; }
+#scr-setup.lobby-active .practice-category-art > .ptg-category-game-artwork {
+  width: 31px;
+  height: 31px;
+  border-radius: 8px;
+}
+
+#ptg-free-play-dialog .ptg-free-play-selected-icon > .ptg-free-play-game-artwork {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+#ptg-free-play-dialog .ptg-free-play-choice-icon > .ptg-free-play-game-artwork {
+  width: 31px;
+  height: 31px;
+  border-radius: 8px;
+}
+
+#ov-profile .pf-record-art > .ptg-profile-game-artwork {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+}
+#ov-profile .pf-b-ico {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 12px;
+}
+#ov-profile .pf-b-ico > .ptg-profile-game-artwork {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+}
+#ov-profile .pf-medal {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  text-align: start;
+}
+#ov-profile .pf-medal > .ptg-achievement-artwork {
+  width: 21px;
+  height: 21px;
+  border-radius: 5px;
+  vertical-align: middle;
+}
+
+#ptg-quiz .q-game-artwork {
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--q-border-strong);
+  border-radius: 13px;
+  box-shadow: 0 4px 12px var(--q-shadow);
+}
+#ptg-quiz .q-heading-copy { flex: 1 1 220px; min-width: 0; }
+
+@media (max-width: 520px) {
+  #scr-setup.lobby-active .lobby-game-chip { gap: 5px; padding-inline: 7px; }
+  #scr-setup.lobby-active .lobby-game-chip > .ptg-lobby-game-artwork { width: 21px; height: 21px; }
+  #scr-setup.lobby-active .practice-category-art > .ptg-category-game-artwork { width: 24px; height: 24px; }
+  #ov-profile .pf-b-ico,
+  #ov-profile .pf-b-ico > .ptg-profile-game-artwork { width: 48px; height: 48px; }
+  #ptg-quiz .q-game-artwork { width: 42px; height: 42px; border-radius: 11px; }
+  #ptg-quiz .q-heading-copy { flex-basis: 180px; }
+}

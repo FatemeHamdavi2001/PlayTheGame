@@ -614,6 +614,16 @@ class H(BaseHTTPRequestHandler):
                 if self.command != "HEAD":
                     self.wfile.write(data)
                 return
+            if p.startswith("/assets/game-artwork/"):
+                name = p.removeprefix("/assets/game-artwork/")
+                if not re.fullmatch(r"[a-z0-9_-]+\.webp", name):
+                    return self._fail("not found", 404)
+                artwork = ROOT / "assets" / "game-artwork" / name
+                try:
+                    data = artwork.read_bytes()
+                except FileNotFoundError:
+                    return self._fail("not found", 404)
+                return self._send(200, data, "image/webp", cacheable=True)
             if p == "/assets/lobby.webp":
                 return self._send(200, (ROOT / "assets/lobby.webp").read_bytes(), "image/webp")
             if p.startswith("/fonts/") and p.endswith(".woff2"):

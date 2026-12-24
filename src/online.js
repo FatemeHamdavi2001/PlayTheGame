@@ -2083,7 +2083,14 @@
     if (gameList) {
       gameList.replaceChildren(...gameNames.map((name, i) => {
         const chip = document.createElement("span");
-        chip.className = "lobby-game-chip"; chip.textContent = `${faNumber(i + 1)} · ${name}`;
+        chip.className = "lobby-game-chip";
+        const mode = Array.isArray(a.games) ? String(a.games[i] || "") : "";
+        const artwork = window.PTGArtworkImage?.(mode, `نماد ${String(name)}`, "ptg-image-artwork ptg-lobby-game-artwork");
+        if (artwork) chip.append(artwork);
+        const label = document.createElement("span");
+        label.className = "lobby-game-chip-label";
+        label.textContent = `${faNumber(i + 1)} · ${name}`;
+        chip.append(label);
         return chip;
       }));
     }
@@ -2148,7 +2155,9 @@
         const item = progress[i];
         const name = (_activeCache?.games_names || [])[i] || "";
         el.classList.toggle("done", !!item?.played);
-        el.textContent = `${faNumber(i + 1)} · ${name}${item?.played ? " · انجام شد" : ""}`;
+        const label = el.querySelector(".lobby-game-chip-label");
+        if (label) label.textContent = `${faNumber(i + 1)} · ${name}${item?.played ? " · انجام شد" : ""}`;
+        else el.textContent = `${faNumber(i + 1)} · ${name}${item?.played ? " · انجام شد" : ""}`;
       });
       return d;
     } catch { return null; }
@@ -2234,21 +2243,11 @@
     let typeahead = "";
     let typeaheadTimer = 0;
     const optionRows = () => [...modeList.querySelectorAll('[role="option"]')];
-    const iconForGame = game => {
-      const iconByMode = {
-        sort: "code", predict: "target", flash: "brain", graph: "orbit", tree: "tree",
-        stack: "code", paging: "laptop", huffman: "diamond", dfa: "orbit", sortlive: "bolt",
-        knapsack: "diamond", konigsberg: "orbit", schedule: "clock", math: "flask", trivia: "book",
-        practice_calc: "flask", practice_sequence: "chart", practice_fractions: "target",
-        practice_powers: "spark", practice_equation: "code", practice_percent: "chart",
-        practice_units: "laptop", practice_probability: "orbit", practice_number_logic: "brain",
-      };
-      const mode = String(game?.mode || "");
-      const detail = Object.prototype.hasOwnProperty.call(iconByMode, mode)
-        ? iconByMode[mode]
-        : game?.category === "محاسبات و منطق" ? "flask" : "gamepad";
-      return ptgArtworkSvg("badge", detail);
-    };
+    const iconForGame = game => window.PTGArtworkMarkup?.(
+      String(game?.mode || ""),
+      game?.name ? `نماد ${String(game.name)}` : "نماد بازی آزاد",
+      "ptg-image-artwork ptg-free-play-game-artwork",
+    ) || "";
     const updateScrollAffordance = () => {
       const maxScroll = Math.max(0, modeList.scrollHeight - modeList.clientHeight);
       const scrollable = maxScroll > 2;
@@ -2597,8 +2596,8 @@
           <div class="learning-copy"><span class="learning-kicker">تمرین مستقل از مسابقه</span><h2 id="free-play-title-card">بازی آزاد</h2>
             <p>بازی‌های الگوریتمی و محاسباتی را در حالت تمرین انجام بده؛ امتیازها از جدول مسابقه جدا هستند.</p>
             <div class="practice-categories" role="group" aria-label="دسته‌های بازی آزاد">
-              <div class="practice-category"><span class="practice-category-art" aria-hidden="true">${ptgArtworkSvg("badge", "code")}</span><span class="practice-category-copy"><b>کدنویسی و الگوریتم</b><small>چالش‌های الگوریتمی</small></span></div>
-              <div class="practice-category"><span class="practice-category-art" aria-hidden="true">${ptgArtworkSvg("badge", "flask")}</span><span class="practice-category-copy"><b>محاسبات و منطق</b><small>تمرین‌های عددی و منطقی</small></span></div>
+              <div class="practice-category"><span class="practice-category-art" aria-hidden="true">${window.PTGArtworkMarkup?.("sort", "نماد بازی‌های کدنویسی و الگوریتم", "ptg-image-artwork ptg-category-game-artwork") || ""}</span><span class="practice-category-copy"><b>کدنویسی و الگوریتم</b><small>چالش‌های الگوریتمی</small></span></div>
+              <div class="practice-category"><span class="practice-category-art" aria-hidden="true">${window.PTGArtworkMarkup?.("practice_calc", "نماد بازی‌های محاسبات و منطق", "ptg-image-artwork ptg-category-game-artwork") || ""}</span><span class="practice-category-copy"><b>محاسبات و منطق</b><small>تمرین‌های عددی و منطقی</small></span></div>
             </div>
             <ul class="learning-highlights" aria-label="ویژگی‌های بازی آزاد">
               <li>تمرین مستقل</li><li>امتیاز جدا</li><li>رکورد شخصی</li>
@@ -3211,11 +3210,16 @@
 
   /* ---------- صفحهٔ پروفایل ---------- */
   const BADGE_ICONS = { gold: "award", silver: "award", bronze: "award" };
-  const GAME_BADGE_ICONS = {
-    sort: "code", predict: "target", flash: "brain", graph: "orbit", tree: "tree",
-    stack: "code", paging: "laptop", huffman: "diamond", dfa: "orbit", sortlive: "bolt",
-    knapsack: "diamond", konigsberg: "orbit", schedule: "clock", math: "flask", trivia: "book",
-  };
+  const BADGE_ACHIEVEMENT_ARTWORK = Object.freeze({
+    speed: "speed", accuracy: "accuracy", flawless: "flawless", streak: "streak",
+    champion: "champion", firstWin: "first-win", logicMaster: "logic-master", perfectScore: "perfect-score",
+  });
+  window.PTGBadgeAchievementArtwork = BADGE_ACHIEVEMENT_ARTWORK;
+  const achievementArtwork = (id, label) => window.PTGArtworkMarkup?.(
+    BADGE_ACHIEVEMENT_ARTWORK[id] || id,
+    `نشان ${label}`,
+    "ptg-image-artwork ptg-achievement-artwork",
+  ) || "";
   const LEGACY_REWARD_ICONS = new Map([
     ["\u{1F381}", "gift"], ["\u{1F3C6}", "award"], ["\u{2728}", "spark"],
     ["\u{1F3AF}", "target"], ["\u{1F382}", "star"], ["\u{1F31F}", "star"],
@@ -3558,7 +3562,8 @@
       practiceList.innerHTML = playedRecords.map(([mode, name]) => {
         const record = practiceRecords[mode];
         const line = `${Number(record.plays || 0).toLocaleString("fa-IR")} تمرین · رکورد شخصی ${Number(record.best_score || 0).toLocaleString("fa-IR")} امتیاز${record.best_win ? ` · بهترین برد ${Number(record.best_win).toLocaleString("fa-IR")}` : ""}`;
-        return `<div class="pf-practice-record"><span class="pf-record-art" aria-hidden="true">${window.PTGArtworkSvg("record", GAME_BADGE_ICONS[mode] || "code")}</span><span class="pf-record-copy"><b>${esc(name)}</b><span>${esc(line)}</span></span></div>`;
+        const icon = window.PTGArtworkMarkup?.(mode, `نماد ${String(name)}`, "ptg-image-artwork ptg-profile-game-artwork") || "";
+        return `<div class="pf-practice-record"><span class="pf-record-art" aria-hidden="true">${icon}</span><span class="pf-record-copy"><b>${esc(name)}</b><span>${esc(line)}</span></span></div>`;
       }).join("") || `<div class="pf-empty-state pf-empty-records"><span class="pf-empty-mascot" aria-hidden="true">${robotSvg("ptg-robot-empty ptg-robot-empty-records", { pose: "think", prop: "book", section: "profile-empty" })}</span><div class="pf-empty-copy"><b>هنوز رکورد تمرینی نداری</b><span>پس از انجام بازی آزاد، بهترین نتیجه‌هایت در این بخش نمایش داده می‌شوند.</span></div></div>`;
     }
 
@@ -3572,7 +3577,6 @@
       .sort((a, b) => (b[1].wins - a[1].wins) || (b[1].best_score - a[1].best_score));
     const box = el.querySelector("#pf-badges");
     const medalNames = { 1: "طلایی", 2: "نقره‌ای", 3: "برنزی" };
-    const medalIcons = { 1: window.PTGIcon("award"), 2: window.PTGIcon("award"), 3: window.PTGIcon("award") };
     box.innerHTML = rows.length ? rows.map(([mode, row]) => {
       const bg = badgeOf(row);
       if (!bg) return "";
@@ -3580,15 +3584,16 @@
       const medals = [];
       if (medalNames[row.speed_rank]) {
         const seconds = Math.max(0, Number(row.fastest_ms || 0) / 1000).toLocaleString("fa-IR", { maximumFractionDigits: 1 });
-        medals.push(`<span class="pf-medal ${["", "gold", "silver", "bronze"][row.speed_rank]}" title="سریع‌ترین نتیجهٔ معتبر این بازی · رتبهٔ ${faNumber(row.speed_rank)}">${medalIcons[row.speed_rank]} سرعت ${medalNames[row.speed_rank]} · ${seconds} ث</span>`);
+        medals.push(`<span class="pf-medal speed ${["", "gold", "silver", "bronze"][row.speed_rank]}" title="سریع‌ترین نتیجهٔ معتبر این بازی · رتبهٔ ${faNumber(row.speed_rank)}">${achievementArtwork("speed", "سرعت")} سرعت ${medalNames[row.speed_rank]} · ${seconds} ث</span>`);
       }
       if (medalNames[row.precision_rank]) {
-        medals.push(`<span class="pf-medal precision ${["", "gold", "silver", "bronze"][row.precision_rank]}" title="کم‌اشتباه‌ترین بردهای این بازی · رتبهٔ ${faNumber(row.precision_rank)}">${window.PTGIcon("target")} دقت ${medalNames[row.precision_rank]} · ${faNumber(row.fewest_mistakes)} خطا</span>`);
+        medals.push(`<span class="pf-medal precision ${["", "gold", "silver", "bronze"][row.precision_rank]}" title="کم‌اشتباه‌ترین بردهای این بازی · رتبهٔ ${faNumber(row.precision_rank)}">${achievementArtwork("accuracy", "دقت")} دقت ${medalNames[row.precision_rank]} · ${faNumber(row.fewest_mistakes)} خطا</span>`);
       }
-      if (row.flawless) medals.push(`<span class="pf-medal flawless" title="یک برد را بدون هیچ اشتباهی تمام کردی.">${window.PTGIcon("brain")} بی‌خطا</span>`);
+      if (row.flawless) medals.push(`<span class="pf-medal flawless" title="یک برد را بدون هیچ اشتباهی تمام کردی.">${achievementArtwork("flawless", "بدون خطا")} بدون خطا</span>`);
       const detail = `${faNumber(row.best_score)} امتیاز برتر · ${faNumber(row.wins)} برد`;
+      const gameArtwork = window.PTGArtworkMarkup?.(mode, `نماد ${nm}`, "ptg-image-artwork ptg-profile-game-artwork") || "";
       return `<div class="pf-badge ${bg.key}" title="${esc(bg.label)}">
-        <span class="pf-b-ico">${window.PTGArtworkSvg("badge", GAME_BADGE_ICONS[mode] || "code")}</span>
+        <span class="pf-b-ico">${gameArtwork}</span>
         <span class="pf-b-nm">${esc(nm)}</span>
         <span class="pf-b-sc">${esc(detail)}</span>
         ${medals.length ? `<span class="pf-medals">${medals.join("")}</span>` : ""}
