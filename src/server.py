@@ -236,35 +236,33 @@ def _safe_print(*parts, **kw):
 _DIGIT_TRANSLATION = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
 
-def clean_digits(raw, max_len=12) -> str:
-    """فقط رقم — شماره دانشجویی/تلفن. ارقام فارسی هم پذیرفته می‌شود."""
-    s = str(raw or "").translate(_DIGIT_TRANSLATION)
-    s = "".join(ch for ch in s if ch.isdigit())
-    return s[:max_len]
+def clean_digits(raw, max_len=15) -> str:
+    """Translate Persian/Arabic digits without silently deleting other characters."""
+    value = str(raw or "").translate(_DIGIT_TRANSLATION).strip()
+    if len(value) > max_len or not re.fullmatch(r"[0-9]*", value):
+        return ""
+    return value
 
 
 def normalize_phone(raw) -> str:
-    """Accept Iranian local and +98/0098 mobile formats, return canonical 09… form."""
-    value = str(raw or "").strip().translate(_DIGIT_TRANSLATION)
-    compact = re.sub(r"[\s().-]", "", value)
-    if not re.fullmatch(r"\+?[0-9]+", compact):
-        return ""
-    if compact.startswith("+98"):
-        compact = compact[3:]
-    elif compact.startswith("0098"):
-        compact = compact[4:]
-    elif compact.startswith("98") and len(compact) == 12:
-        compact = compact[2:]
-    if compact.startswith("9") and len(compact) == 10:
-        compact = "0" + compact
+    """Accept 09xxxxxxxxx with optional whitespace and Persian/Arabic digits."""
+    value = str(raw or "").translate(_DIGIT_TRANSLATION)
+    compact = re.sub(r"\s+", "", value)
     return compact if re.fullmatch(r"09[0-9]{9}", compact) else ""
 
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9._]{3,20}$")
+RESERVED_USERNAMES = frozenset({
+    "admin", "administrator", "organizer", "support", "system", "playthegame", "مدیر", "ادمین",
+})
+
+
+def normalized_username(value) -> str:
+    return str(value or "").strip().casefold()
 
 
 def valid_student_id(sid: str) -> bool:
-    return sid.isdigit() and 6 <= len(sid) <= 12
+    return bool(re.fullmatch(r"[0-9]{6,15}", sid))
 
 
 def valid_phone(ph: str) -> bool:
@@ -653,6 +651,10 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, css.read_bytes(), "text/css; charset=utf-8")
             if p == "/admin.css":
                 return self._send(200, _asset("admin.css", ADMIN_CSS), "text/css; charset=utf-8")
+            if p == "/choice-control.css":
+                return self._send(200, _asset("choice-control.css", ""), "text/css; charset=utf-8")
+            if p == "/choice-control.js":
+                return self._send(200, _asset("choice-control.js", ""), "application/javascript; charset=utf-8")
             if p == "/admin.js":
                 return self._send(200, _asset("admin.js", ADMIN_JS), "application/javascript; charset=utf-8")
             if p in ("/organizer", "/organizer/"):
@@ -702,6 +704,8 @@ class H(BaseHTTPRequestHandler):
                 return self.submit_feedback()
             if p == "/api/register":
                 return self.register()
+            if p == "/api/signup-availability":
+                return self.signup_availability()
             if p == "/api/login":
                 return self.login()
             if p == "/api/profile":
@@ -822,48 +826,79 @@ class H(BaseHTTPRequestHandler):
         state.audit("player", "feedback_submit", f"id={feedback_id}; kind={kind}; pid={player['id']}")
         return self._json({"ok": True, "id": feedback_id, "message": "پیامت به پنل مدیریت فرستاده شد."})
 
+    def signup_availability(self):
+        """Narrow public boolean checks for registration; never return account details."""
+        body = self._body()
+        response = {"ok": True}
+        if "username" in body:
+            username = str(body.get("username") or "").strip()
+            normalized = normalized_username(username)
+            valid = bool(USERNAME_RE.fullmatch(username))
+            reserved = normalized in RESERVED_USERNAMES
+            response["username_valid"] = valid
+            response["username_reserved"] = reserved
+            response["username_available"] = bool(
+                valid and not reserved and not state.find_player_by_username(username)
+            )
+        if "student_id" in body:
+            student_id = clean_digits(body.get("student_id"), 15)
+            valid = valid_student_id(student_id)
+            duplicate = state.find_player_by_sid(student_id) if valid else None
+            player = self._player()
+            response["student_id_valid"] = valid
+            response["student_id_available"] = bool(
+                valid and (not duplicate or (player and int(duplicate["id"]) == int(player["id"])))
+            )
+        return self._json(response)
+
     def register(self):
-        """ثبت‌نام: نام، نام خانوادگی، نام کاربری، شماره دانشجویی، رشته، تلفن، رمز عبور."""
+        """ثبت‌نام با هویت کاربری، اطلاعات تحصیلی/فعالیت، تلفن و گذرواژه."""
         if state.get_setting("registration_open") == "0":
             return self._fail("ثبت‌نام فعلاً بسته است", 403)
         body = self._body()
         first = clean_name(body.get("first_name"), 24)
         last = clean_name(body.get("last_name"), 32)
-        username = str(body.get("username") or "").strip().lower()
-        sid = clean_digits(body.get("student_id"), 13)
+        username_input = str(body.get("username") or "").strip()
+        username = username_input.lower()
         education_level = normalize_education_level(body.get("education_level"))
+        is_student = education_level in EDUCATION_LEVELS[:3]
+        sid = clean_digits(body.get("student_id"), 15) if is_student else ""
         major = normalize_major(body.get("major"))
         phone = normalize_phone(body.get("phone"))
         password = str(body.get("password") or "")
-
+        password_confirm = str(body.get("password_confirm") or "")
         name = f"{first} {last}".strip()
 
         if len(first) < 2:
             return self._fail("نام را کامل بنویس", 400)
         if len(last) < 2:
             return self._fail("نام خانوادگی را کامل بنویس", 400)
-        if username.lower() == "admin":
-            return self._fail("این نام کاربری برای مدیریت رزرو شده است", 409)
-        if not USERNAME_RE.match(username):
-            return self._fail("نام کاربری: ۳ تا ۲۰ کاراکتر، فقط حروف/عدد/نقطه/زیرخط", 400)
-        if not valid_student_id(sid):
-            return self._fail("شماره دانشجویی باید ۶ تا ۱۲ رقم باشد", 400)
+        if normalized_username(username_input) in RESERVED_USERNAMES:
+            return self._fail("این نام کاربری قابل استفاده نیست.", 400)
+        if not USERNAME_RE.fullmatch(username):
+            return self._fail("نام کاربری باید ۳ تا ۲۰ نویسهٔ انگلیسی، عدد، نقطه یا زیرخط باشد.", 400)
         if education_level not in EDUCATION_LEVEL_SET:
             return self._fail("مقطع تحصیلی را انتخاب کن.", 400)
-        if not major and education_level != NON_STUDENT_EDUCATION_LEVEL:
-            return self._fail("رشتهٔ تحصیلی را وارد کن.", 400)
+        if is_student and not valid_student_id(sid):
+            return self._fail("شمارهٔ دانشجویی را درست وارد کن.", 400)
+        if not major:
+            return self._fail(
+                "رشته یا حوزهٔ فعالیت را وارد کن." if not is_student else "رشتهٔ تحصیلی را وارد کن.", 400,
+            )
         if len(major) > MAX_MAJOR_LENGTH:
-            return self._fail("رشتهٔ تحصیلی باید حداکثر ۸۰ نویسه باشد.", 400)
+            return self._fail("رشته یا حوزهٔ فعالیت باید حداکثر ۸۰ نویسه باشد.", 400)
         if not valid_phone(phone):
-            return self._fail("شماره تلفن باید شمارهٔ معتبر همراه ایران باشد (۰۹… یا ‎+۹۸۹…)", 400)
+            return self._fail("شمارهٔ تلفن همراه را درست وارد کن.", 400)
         pw_err = passwords.password_problem(password)
         if pw_err:
             return self._fail(pw_err, 400)
+        if "password_confirm" in body and password_confirm != password:
+            return self._fail("رمز عبور و تکرار آن یکسان نیستند.", 400)
 
         if state.find_player_by_username(username):
-            return self._fail("این نام کاربری قبلاً ثبت شده — وارد شو یا نام دیگری بگذار", 409)
-        if state.find_player_by_sid(sid):
-            return self._fail("این شماره دانشجویی قبلاً ثبت‌نام کرده — از «ورود» استفاده کن", 409)
+            return self._fail("این نام کاربری قبلاً گرفته شده است.", 409)
+        if sid and state.find_player_by_sid(sid):
+            return self._fail("این شمارهٔ دانشجویی قبلاً ثبت شده است.", 409)
 
         pw_hash = passwords.hash_password(password)
         tmp = auth.sign({"kind": "player", "n": name}, ttl_seconds=PLAYER_TOKEN_TTL)
@@ -875,11 +910,12 @@ class H(BaseHTTPRequestHandler):
                 education_level=education_level,
             )
         except sqlite3.IntegrityError:
-            # The unique indexes are the final guard against simultaneous signups.
+            # The transaction repeats both canonical checks, while normalized DB
+            # indexes remain the last guard against simultaneous registrations.
             if state.find_player_by_username(username):
-                return self._fail("این نام کاربری قبلاً ثبت شده — وارد شو یا نام دیگری بگذار", 409)
-            if state.find_player_by_sid(sid):
-                return self._fail("این شماره دانشجویی قبلاً ثبت‌نام کرده — از «ورود» استفاده کن", 409)
+                return self._fail("این نام کاربری قبلاً گرفته شده است.", 409)
+            if sid and state.find_player_by_sid(sid):
+                return self._fail("این شمارهٔ دانشجویی قبلاً ثبت شده است.", 409)
             return self._fail("ثبت‌نام با این مشخصات ممکن نشد؛ دوباره تلاش کن", 409)
         final = auth.sign({"kind": "player", "pid": pid, "n": name, "ver": 0}, ttl_seconds=PLAYER_TOKEN_TTL)
         with state.connect() as con:
@@ -963,37 +999,42 @@ class H(BaseHTTPRequestHandler):
             return self._fail("نام خانوادگی را کامل بنویس", 400)
 
         phone = None
-        if "phone" in body:
-            phone = normalize_phone(body.get("phone"))
-            if not valid_phone(phone):
-                return self._fail("شماره تلفن باید شمارهٔ معتبر همراه ایران باشد (۰۹… یا ‎+۹۸۹…)", 400)
-
         student_id = None
-        if "student_id" in body:
-            student_id = clean_digits(body.get("student_id"), 13)
-            if not valid_student_id(student_id):
-                return self._fail("شماره دانشجویی باید ۶ تا ۱۲ رقم باشد", 400)
-            duplicate = state.find_player_by_sid(student_id)
-            if duplicate and int(duplicate["id"]) != int(pid):
-                return self._fail("این شماره دانشجویی قبلاً به حساب دیگری اختصاص داده شده است", 409)
-
         education_level = None
-        if "education_level" in body:
-            education_level = normalize_education_level(body.get("education_level"))
-            if education_level not in EDUCATION_LEVEL_SET:
-                return self._fail("مقطع تحصیلی را انتخاب کن.", 400)
-
         major = None
-        if "major" in body:
-            major = normalize_major(body.get("major"))
-            if len(major) > MAX_MAJOR_LENGTH:
-                return self._fail("رشتهٔ تحصیلی باید حداکثر ۸۰ نویسه باشد.", 400)
-        if "major" in body or "education_level" in body:
-            effective_education_level = (education_level if education_level is not None
-                                         else row.get("education_level", ""))
-            effective_major = major if major is not None else normalize_major(row.get("major", ""))
-            if not effective_major and effective_education_level != NON_STUDENT_EDUCATION_LEVEL:
-                return self._fail("رشتهٔ تحصیلی را وارد کن.", 400)
+        identity_fields = {"phone", "student_id", "education_level", "major"}
+        if identity_fields.intersection(body):
+            effective_education_level = normalize_education_level(
+                body.get("education_level") if "education_level" in body else row.get("education_level", "")
+            )
+            if effective_education_level not in EDUCATION_LEVEL_SET:
+                return self._fail("مقطع تحصیلی را انتخاب کن.", 400)
+            is_student = effective_education_level in EDUCATION_LEVELS[:3]
+            effective_major = normalize_major(
+                body.get("major") if "major" in body else row.get("major", "")
+            )
+            if not effective_major:
+                return self._fail(
+                    "رشته یا حوزهٔ فعالیت را وارد کن." if not is_student else "رشتهٔ تحصیلی را وارد کن.", 400,
+                )
+            if len(effective_major) > MAX_MAJOR_LENGTH:
+                return self._fail("رشته یا حوزهٔ فعالیت باید حداکثر ۸۰ نویسه باشد.", 400)
+            effective_phone = normalize_phone(body.get("phone") if "phone" in body else row.get("phone", ""))
+            if not valid_phone(effective_phone):
+                return self._fail("شمارهٔ تلفن همراه را درست وارد کن.", 400)
+            effective_student_id = clean_digits(
+                body.get("student_id") if "student_id" in body else row.get("student_id", ""), 15,
+            ) if is_student else ""
+            if is_student and not valid_student_id(effective_student_id):
+                return self._fail("شمارهٔ دانشجویی را درست وارد کن.", 400)
+            if effective_student_id:
+                duplicate = state.find_player_by_sid(effective_student_id)
+                if duplicate and int(duplicate["id"]) != int(pid):
+                    return self._fail("این شمارهٔ دانشجویی قبلاً ثبت شده است.", 409)
+            phone = effective_phone
+            student_id = effective_student_id
+            education_level = effective_education_level
+            major = effective_major
 
         avatar = None
         if "avatar" in body:
@@ -1026,7 +1067,7 @@ class H(BaseHTTPRequestHandler):
                                  phone=phone, student_id=student_id, major=major,
                                  education_level=education_level, avatar=avatar, bio=bio, theme=theme)
         except sqlite3.IntegrityError:
-            return self._fail("این شماره دانشجویی قبلاً به حساب دیگری اختصاص داده شده است", 409)
+            return self._fail("این شمارهٔ دانشجویی قبلاً ثبت شده است.", 409)
         prof = state.player_profile(pid)
         return self._json({"ok": True, **prof})
 

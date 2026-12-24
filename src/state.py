@@ -27,6 +27,49 @@ from src.puzzles import COMPETITION_GAMES
 DATA_DIR = Path(os.environ.get("DATA_DIR") or (Path(__file__).resolve().parent.parent / "data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "ptg.sqlite3"
+_IDENTITY_DIGIT_TRANSLATION = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+_IDENTITY_TRIM_CHARS = "".join(chr(codepoint) for codepoint in range(0x110000) if chr(codepoint).isspace())
+
+
+def _identity_trim_sql_expression(column: str) -> str:
+    """SQLite trim expression using the same Unicode boundary whitespace as str.strip()."""
+    return f"trim({column}, '{_IDENTITY_TRIM_CHARS}')"
+
+
+def _username_sql_expression(column: str = "username") -> str:
+    return f"lower({_identity_trim_sql_expression(column)})"
+
+
+def normalize_student_id_identity(value) -> str:
+    """Canonical valid student number for duplicate scans and lookups."""
+    text = str(value or "").translate(_IDENTITY_DIGIT_TRANSLATION).strip()
+    return text if re.fullmatch(r"[0-9]{6,15}", text) else ""
+
+
+def _student_id_sql_expression(column: str = "student_id") -> str:
+    """SQLite expression mirroring digit translation and whitespace trimming for the index."""
+    expression = _identity_trim_sql_expression(column)
+    for source, target in zip("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789"):
+        expression = f"replace({expression}, '{source}', '{target}')"
+    return _identity_trim_sql_expression(expression)
+
+
+def _identity_duplicate_groups(con: sqlite3.Connection):
+    """Scan legacy identity values before normalized unique indexes are installed."""
+    usernames: dict[str, list[int]] = {}
+    student_ids: dict[str, list[int]] = {}
+    for row in con.execute("SELECT id, username, student_id FROM players ORDER BY id"):
+        username_key = str(row["username"] or "").strip().casefold()
+        if username_key:
+            usernames.setdefault(username_key, []).append(int(row["id"]))
+        student_key = normalize_student_id_identity(row["student_id"])
+        if student_key:
+            student_ids.setdefault(student_key, []).append(int(row["id"]))
+    return (
+        {key: ids for key, ids in usernames.items() if len(ids) > 1},
+        {key: ids for key, ids in student_ids.items() if len(ids) > 1},
+    )
+
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS players (
@@ -343,8 +386,30 @@ def init() -> None:
             con.execute("ALTER TABLE scores ADD COLUMN student_id TEXT NOT NULL DEFAULT ''")
         if "major" not in scols:
             con.execute("ALTER TABLE scores ADD COLUMN major TEXT NOT NULL DEFAULT ''")
-        con.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_players_sid ON players(student_id) WHERE student_id <> ''")
-        con.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_players_un  ON players(username)   WHERE username   <> ''")
+        # Audit legacy values under the exact canonical rules before changing any
+        # identity index. Never repair duplicate accounts automatically.
+        duplicate_usernames, duplicate_student_ids = _identity_duplicate_groups(con)
+        username_expression = _username_sql_expression()
+        username_trimmed = _identity_trim_sql_expression("username")
+        if duplicate_usernames:
+            account_groups = [ids for ids in duplicate_usernames.values()]
+            print("[ptg] normalized username duplicates found; unique index was not changed; "
+                  f"account id groups={account_groups}. Resolve manually; no accounts were modified.", flush=True)
+        else:
+            con.execute(f"""CREATE UNIQUE INDEX IF NOT EXISTS idx_players_username_normalized
+                ON players({username_expression}) WHERE {username_trimmed} <> ''""")
+            con.execute("DROP INDEX IF EXISTS idx_players_un")
+        student_expression = _student_id_sql_expression()
+        student_valid = (f"length({student_expression}) BETWEEN 6 AND 15 AND "
+                         f"{student_expression} NOT GLOB '*[^0-9]*'")
+        if duplicate_student_ids:
+            account_groups = [ids for ids in duplicate_student_ids.values()]
+            print("[ptg] normalized student-number duplicates found; unique index was not changed; "
+                  f"account id groups={account_groups}. Resolve manually; no accounts were modified.", flush=True)
+        else:
+            con.execute(f"""CREATE UNIQUE INDEX IF NOT EXISTS idx_players_student_id_normalized
+                ON players({student_expression}) WHERE {student_valid}""")
+            con.execute("DROP INDEX IF EXISTS idx_players_sid")
         fcols = {r["name"] for r in con.execute("PRAGMA table_info(flags)")}
         if "score_id" not in fcols:
             con.execute("ALTER TABLE flags ADD COLUMN score_id INTEGER")
@@ -622,6 +687,24 @@ def create_player(name: str, recover_token: str, ip: str, *, student_id: str = "
                   first_name: str = "", last_name: str = "", username: str = "",
                   password_hash: str = "", major: str = "", education_level: str = "") -> int:
     with connect() as con:
+        # Serialize the check and insert even on a legacy database where an
+        # operator must first review unresolved normalized duplicates.
+        con.execute("BEGIN IMMEDIATE")
+        if username and con.execute(
+            f"SELECT 1 FROM players WHERE {_username_sql_expression('username')}={_username_sql_expression('?')} LIMIT 1",
+            (username,),
+        ).fetchone():
+            raise sqlite3.IntegrityError("duplicate username")
+        sid = normalize_student_id_identity(student_id)
+        if sid:
+            student_expression = _student_id_sql_expression()
+            student_valid = (f"length({student_expression}) BETWEEN 6 AND 15 AND "
+                             f"{student_expression} NOT GLOB '*[^0-9]*'")
+            if con.execute(
+                f"SELECT 1 FROM players WHERE {student_expression}=? AND {student_valid} LIMIT 1",
+                (sid,),
+            ).fetchone():
+                raise sqlite3.IntegrityError("duplicate student number")
         cur = con.execute(
             """INSERT INTO players (name, first_name, last_name, username, password_hash,
                                     student_id, major, education_level, phone, recover_token, created_at, ip)
@@ -633,9 +716,17 @@ def create_player(name: str, recover_token: str, ip: str, *, student_id: str = "
 
 
 def find_player_by_username(username: str):
+    username_expression = _username_sql_expression("username")
+    lookup_expression = _username_sql_expression("?")
+    stored_trimmed = _identity_trim_sql_expression("username")
+    lookup_trimmed = _identity_trim_sql_expression("?")
     with connect() as con:
-        row = con.execute("SELECT * FROM players WHERE lower(username)=lower(?) LIMIT 1",
-                          (username,)).fetchone()
+        row = con.execute(
+            f"""SELECT * FROM players
+               WHERE {username_expression}={lookup_expression}
+               ORDER BY CASE WHEN {stored_trimmed}={lookup_trimmed} THEN 0 ELSE 1 END, id ASC LIMIT 1""",
+            (username, username),
+        ).fetchone()
     return dict(row) if row else None
 
 
@@ -653,9 +744,16 @@ def major_stats():
 
 
 def find_player_by_sid(student_id: str):
+    normalized = normalize_student_id_identity(student_id)
+    if not normalized:
+        return None
+    expression = _student_id_sql_expression()
+    valid = f"length({expression}) BETWEEN 6 AND 15 AND {expression} NOT GLOB '*[^0-9]*'"
     with connect() as con:
-        row = con.execute("SELECT * FROM players WHERE student_id=? ORDER BY id DESC LIMIT 1",
-                          (student_id,)).fetchone()
+        row = con.execute(
+            f"SELECT * FROM players WHERE {expression}=? AND {valid} ORDER BY id DESC LIMIT 1",
+            (normalized,),
+        ).fetchone()
     return dict(row) if row else None
 
 
@@ -1665,7 +1763,7 @@ def list_players(search: str = "", limit: int = 50, offset: int = 0):
            FROM players p LEFT JOIN scores s ON s.player_id = p.id"""
     args: tuple = ()
     if search:
-        q += " WHERE ptg_player_search(?, p.name, p.first_name, p.last_name, p.username, p.student_id, p.major, p.education_level)"
+        q += " WHERE ptg_player_search(?, p.name, p.first_name, p.last_name, p.username, p.student_id, p.phone, p.major, p.education_level)"
         args = (str(search)[:100],)
     q += " GROUP BY p.id ORDER BY p.id DESC LIMIT ? OFFSET ?"
     args += (max(1, min(200, int(limit))), max(0, int(offset)))
@@ -1678,7 +1776,7 @@ def count_players(search: str = "") -> int:
     q = "SELECT COUNT(*) FROM players p"
     args: tuple = ()
     if search:
-        q += " WHERE ptg_player_search(?, p.name, p.first_name, p.last_name, p.username, p.student_id, p.major, p.education_level)"
+        q += " WHERE ptg_player_search(?, p.name, p.first_name, p.last_name, p.username, p.student_id, p.phone, p.major, p.education_level)"
         args = (str(search)[:100],)
     with connect() as con:
         return int(con.execute(q, args).fetchone()[0])
@@ -1836,6 +1934,17 @@ def update_profile(pid: int, *, first_name=None, last_name=None, phone=None,
         return
     vals.append(pid)
     with connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        normalized_sid = normalize_student_id_identity(student_id) if student_id is not None else ""
+        if normalized_sid:
+            expression = _student_id_sql_expression()
+            valid = f"length({expression}) BETWEEN 6 AND 15 AND {expression} NOT GLOB '*[^0-9]*'"
+            duplicate = con.execute(
+                f"SELECT 1 FROM players WHERE id<>? AND {expression}=? AND {valid} LIMIT 1",
+                (int(pid), normalized_sid),
+            ).fetchone()
+            if duplicate:
+                raise sqlite3.IntegrityError("duplicate student number")
         con.execute(f"UPDATE players SET {', '.join(fields)} WHERE id=?", tuple(vals))
 
 

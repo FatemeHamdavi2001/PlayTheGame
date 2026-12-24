@@ -217,7 +217,7 @@ html[data-ptg-theme] {
   --ptg-member-input: var(--ptg-ui-surface-2); --ptg-member-overlay: var(--ptg-ui-overlay);
 }
 
-/* One compact, labelled native control; its options remain fully keyboard-accessible. */
+/* One compact, labelled custom choice control for fast theme selection. */
 .ptg-theme-picker {
   position: relative;
   display: inline-flex;
@@ -258,40 +258,6 @@ html[data-ptg-theme] {
   border-radius: 6px;
   background: linear-gradient(135deg, var(--ptg-ui-accent) 0 48%, var(--ptg-ui-accent-2) 49% 72%, var(--ptg-ui-bg-soft) 73%);
 }
-.ptg-theme-picker select {
-  width: 150px;
-  min-width: 0;
-  min-height: 30px;
-  padding: 4px 6px 4px 23px;
-  border: 0;
-  border-radius: 6px;
-  appearance: none;
-  background-color: transparent;
-  background-image: none;
-  color: var(--ptg-ui-ink);
-  direction: ltr;
-  text-align: left;
-  font: 700 .7rem/1.3 var(--f-body, inherit);
-  cursor: pointer;
-}
-.ptg-theme-picker::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  margin-top: -5px;
-  border-right: 1.5px solid var(--ptg-ui-muted);
-  border-bottom: 1.5px solid var(--ptg-ui-muted);
-  transform: rotate(45deg);
-  pointer-events: none;
-}
-.ptg-theme-picker select:focus-visible {
-  outline: 2px solid var(--ptg-ui-focus);
-  outline-offset: 2px;
-}
-.ptg-theme-picker select option { background: var(--ptg-ui-surface); color: var(--ptg-ui-ink); }
 .ptg-theme-picker:focus-within { border-color: var(--ptg-ui-focus); }
 
 /* Shared pink mascot artwork: the signature pink stays fixed in every theme. */
@@ -469,5 +435,4 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
 @media (max-width: 390px) {
   .ptg-theme-picker { gap: 4px; min-height: 36px; padding: 3px 5px; }
   .ptg-theme-picker > span:not(.ptg-theme-swatch) { display: none; }
-  .ptg-theme-picker select { width: 150px; min-height: 28px; font-size: .66rem; }
 }

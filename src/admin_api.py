@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import html
 import io
 import json
 import re
@@ -51,6 +52,16 @@ LEGACY_REWARD_ICON_NAMES = {
 }
 
 # ---------------------------------------------------------------- صفحهٔ پنل
+def _choice_markup(control_id: str, label: str, options: list[tuple[str, str]], default: str = "") -> str:
+    safe_options = html.escape(json.dumps(options, ensure_ascii=False, separators=(",", ":")), quote=True)
+    safe_id = html.escape(control_id, quote=True)
+    safe_label = html.escape(label, quote=True)
+    safe_default = html.escape(default, quote=True)
+    return (f'<div id="{safe_id}" class="ptg-admin-choice" data-ptg-choice '
+            f'data-label="{safe_label}" data-options="{safe_options}" '
+            f'data-value="{safe_default}" data-default-value="{safe_default}"></div>')
+
+
 ADMIN_HTML = r'''<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -80,6 +91,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
 <style id="ptg-shared-theme-css">__PTG_SHARED_THEME_CSS__</style>
 <title>پنل مدیریت — PLAY THE GAME</title>
 <link rel="stylesheet" href="/admin.css">
+<link rel="stylesheet" href="/choice-control.css">
 </head>
 <body class="admin-page">
 <div id="ptg-admin-root">
@@ -152,13 +164,8 @@ ADMIN_HTML = r'''<!DOCTYPE html>
             <div id="f-games" class="game-checks" aria-label="انتخاب و ترتیب بازی‌های مرحله"></div>
             <p class="hint">هر بازی را لازم داری انتخاب کن؛ ترتیب انتخابی دقیقاً ترتیب اجرای بازیکن‌هاست. برای تغییر ترکیب، دست‌کم یک بازی نگه دار.</p>
           </fieldset>
-          <div class="field"><label>زبان کد</label><select id="f-lang">
-            <option value="js">JavaScript</option><option value="py">Python</option>
-            <option value="cpp">C++</option><option value="java">Java</option>
-          </select></div>
-          <div class="field"><label>سطح</label><select id="f-level">
-            <option value="1">آسان</option><option value="2" selected>متوسط</option><option value="3">سخت</option>
-          </select></div>
+          <div class="field"><label for="f-lang">زبان کد</label>@@PTG_CHOICE_f-lang@@</div>
+          <div class="field"><label for="f-level">سطح</label>@@PTG_CHOICE_f-level@@</div>
           <div class="field"><label>مدت شمارش معکوس (ثانیه)</label><input id="f-time" type="number" min="10" max="60" value="30"></div>
           <div class="field"><label>تعداد شیلد / خطای مجاز</label><input id="f-shields" type="number" min="0" max="3" value="1"><small class="hint">در بازی‌هایی که پاسخ نادرست را جریمه می‌کنند اعمال می‌شود؛ بعضی بازی‌ها امکان تلاش دوباره دارند و شیلد مصرف نمی‌کنند.</small></div>
           <div class="field"><label>پاداش زمان برای پیشرفت تازه (ثانیه)</label><input id="f-bonus" type="number" min="0" max="6" value="2"><small class="hint">به ازای هر پیشرفت تازه‌ای که سرور تأیید کند؛ زمان کل هر دور حداکثر ۶۰ ثانیه است.</small></div>
@@ -175,10 +182,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
           <div class="field"><label for="f-window">مدت بازبودن</label>
             <div class="schedule-duration-control">
               <input id="f-window" type="number" min="1" max="720" step="1" value="24" inputmode="numeric" dir="ltr" aria-label="مقدار مدت بازبودن">
-              <select id="f-window-unit" aria-label="واحد مدت بازبودن">
-                <option value="minutes">دقیقه</option><option value="hours" selected>ساعت</option>
-                <option value="days">روز</option><option value="seconds">ثانیه</option>
-              </select>
+              @@PTG_CHOICE_f-window-unit@@
             </div>
             <small class="hint">۲۴، ۴۸ و ۷۲ ساعت در دسترس است؛ حداکثر بازه ۳۰ روز است.</small>
           </div>
@@ -208,7 +212,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
         <p id="participant-purge-access" class="hint" role="status" aria-live="polite">در حال بررسی وضعیت مرحله؛ پاک‌سازی تا تأیید سرور غیرفعال است.</p>
         <div class="table-wrap">
           <table id="pl-table">
-            <thead><tr><th>#</th><th>نام</th><th>کاربری</th><th>دانشجویی</th><th>مقطع تحصیلی</th><th>رشته</th><th>مسابقه</th><th>بهترین</th><th>جوایز</th><th>عملیات</th></tr></thead>
+            <thead><tr><th>#</th><th>نام</th><th>کاربری</th><th>دانشجویی</th><th>تلفن همراه</th><th>مقطع تحصیلی</th><th>رشته / حوزه</th><th>مسابقه</th><th>بهترین</th><th>جوایز</th><th>عملیات</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -224,11 +228,11 @@ ADMIN_HTML = r'''<!DOCTYPE html>
           <p class="hint">به بازیکن‌های انتخاب‌شده، رتبه‌های اول تا سوم، یا برندهٔ قرعه‌کشی بین ۱۰ نفر اول جایزه بده.</p>
           <form id="reward-award-form">
             <div class="field"><label for="reward-target">روش تخصیص</label>
-              <select id="reward-target"><option value="players">بازیکن‌های انتخاب‌شده</option><option value="rank">رتبهٔ مشخص (۱ تا ۳)</option><option value="raffle">قرعه‌کشی از ۱۰ نفر اول</option></select>
+              @@PTG_CHOICE_reward-target@@
             </div>
-            <div class="field" id="reward-stage-wrap" hidden><label for="reward-stage">مرحلهٔ رتبه‌بندی</label><select id="reward-stage"></select></div>
+            <div class="field" id="reward-stage-wrap" hidden><label for="reward-stage">مرحلهٔ رتبه‌بندی</label>@@PTG_CHOICE_reward-stage@@</div>
             <div class="field" id="reward-rank-wrap" hidden><label for="reward-rank">رتبه</label>
-              <select id="reward-rank"><option value="1">رتبهٔ اول</option><option value="2">رتبهٔ دوم</option><option value="3">رتبهٔ سوم</option></select>
+              @@PTG_CHOICE_reward-rank@@
             </div>
             <div id="reward-player-picker-wrap">
               <div class="field"><label for="reward-player-search">جست‌وجوی بازیکن برای اهدا</label><input id="reward-player-search" type="search" autocomplete="off" placeholder="نام، نام کاربری یا شمارهٔ دانشجویی"></div>
@@ -237,15 +241,13 @@ ADMIN_HTML = r'''<!DOCTYPE html>
               <div class="pager" id="reward-candidates-pager"><button type="button" id="reward-candidates-prev" class="btn ghost sm">قبلی</button><span id="reward-candidates-pageinfo"></span><button type="button" id="reward-candidates-next" class="btn ghost sm">بعدی</button></div>
             </div>
             <div class="form-cols">
-              <div class="field"><label for="reward-award-kind">مناسبت</label><select id="reward-award-kind"><option value="win">برد مسابقه</option><option value="occasion">مناسبت</option><option value="gift" selected>هدیه</option><option value="other">سایر</option></select></div>
-              <div class="field"><label for="reward-award-type">نوع جایزه</label><select id="reward-award-type">
-                <option value="recharge_code">کد شارژ</option><option value="educational_subscription">اشتراک آموزشی</option><option value="ebook">کتاب الکترونیکی</option><option value="digital_certificate">گواهی دیجیتال</option><option value="special_badge">نشان ویژه</option><option value="mentoring_session">جلسهٔ منتورینگ</option><option value="discount_code">کد تخفیف</option><option value="other">سایر</option>
-              </select></div>
+              <div class="field"><label for="reward-award-kind">مناسبت</label>@@PTG_CHOICE_reward-award-kind@@</div>
+              <div class="field"><label for="reward-award-type">نوع جایزه</label>@@PTG_CHOICE_reward-award-type@@</div>
               <div class="field"><label for="reward-award-title">عنوان جایزه</label><input id="reward-award-title" maxlength="80" required placeholder="مثلاً اشتراک یک‌ماهه"></div>
               <div class="field"><label for="reward-award-value">ارزش، کد یا لینک امن</label><input id="reward-award-value" maxlength="1000" autocomplete="off" placeholder="اختیاری؛ فقط به دریافت‌کننده نمایش داده می‌شود"></div>
               <div class="field"><label for="reward-award-message">پیام همراه</label><textarea id="reward-award-message" maxlength="500" rows="3" placeholder="توضیح کوتاه برای دریافت‌کننده"></textarea></div>
-              <div class="field"><label for="reward-award-status">وضعیت جایزه</label><select id="reward-award-status"><option value="awarded">اهداشده</option><option value="redeemed">استفاده‌شده</option><option value="expired">منقضی‌شده</option><option value="cancelled">لغوشده</option></select></div>
-              <div class="field"><label for="reward-award-delivery">وضعیت تحویل</label><select id="reward-award-delivery"><option value="pending">در انتظار تحویل</option><option value="delivered">تحویل‌شده</option></select></div>
+              <div class="field"><label for="reward-award-status">وضعیت جایزه</label>@@PTG_CHOICE_reward-award-status@@</div>
+              <div class="field"><label for="reward-award-delivery">وضعیت تحویل</label>@@PTG_CHOICE_reward-award-delivery@@</div>
             </div>
             <p id="reward-award-feedback" class="save-status" role="status" aria-live="polite"></p>
             <button type="submit" id="reward-award-submit" class="btn primary">ثبت جایزه</button>
@@ -262,8 +264,8 @@ ADMIN_HTML = r'''<!DOCTYPE html>
         <div class="card-head"><h2>فهرست جوایز</h2></div>
         <div class="results-filters" aria-label="جست‌وجو و فیلتر جوایز">
           <label for="admin-rewards-search">جست‌وجو<input id="admin-rewards-search" type="search" autocomplete="off" placeholder="جایزه یا بازیکن"></label>
-          <label for="admin-rewards-status-filter">وضعیت جایزه<select id="admin-rewards-status-filter"><option value="">همه</option><option value="awarded">اهداشده</option><option value="redeemed">استفاده‌شده</option><option value="expired">منقضی‌شده</option><option value="cancelled">لغوشده</option></select></label>
-          <label for="admin-rewards-delivery-filter">وضعیت تحویل<select id="admin-rewards-delivery-filter"><option value="">همه</option><option value="pending">در انتظار تحویل</option><option value="delivered">تحویل‌شده</option></select></label>
+          <label for="admin-rewards-status-filter">وضعیت جایزه@@PTG_CHOICE_admin-rewards-status-filter@@</label>
+          <label for="admin-rewards-delivery-filter">وضعیت تحویل@@PTG_CHOICE_admin-rewards-delivery-filter@@</label>
         </div>
         <div class="table-wrap"><table id="admin-rewards-table"><thead><tr><th>بازیکن</th><th>جایزه / نوع</th><th>ارزش</th><th>وضعیت</th><th>تحویل</th><th>تاریخ اهدا</th><th>عملیات</th></tr></thead><tbody></tbody></table></div>
         <div class="pager" id="admin-rewards-pager"><button type="button" id="admin-rewards-prev" class="btn ghost sm">قبلی</button><span id="admin-rewards-pageinfo"></span><button type="button" id="admin-rewards-next" class="btn ghost sm">بعدی</button></div>
@@ -275,10 +277,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <div class="card">
         <div class="card-head">
           <div><h2>انتقادها و پیشنهادها</h2><p class="hint">پیام‌های کاربران اینجا مستقیم به برگزارکننده می‌رسند.</p></div>
-          <select id="feedback-filter" aria-label="فیلتر وضعیت پیام‌ها">
-            <option value="">همهٔ پیام‌ها</option><option value="new">جدید</option>
-            <option value="read">خوانده‌شده</option><option value="done">رسیدگی‌شده</option>
-          </select>
+          @@PTG_CHOICE_feedback-filter@@
         </div>
         <div id="feedback-list" class="feedback-list"><p class="hint">در حال دریافت پیام‌ها…</p></div>
         <div class="pager" id="feedback-pager"><button type="button" id="feedback-prev" class="btn ghost sm">قبلی</button><span id="feedback-pageinfo"></span><button type="button" id="feedback-next" class="btn ghost sm">بعدی</button></div>
@@ -297,12 +296,10 @@ ADMIN_HTML = r'''<!DOCTYPE html>
         <div class="results-filters" aria-label="فیلتر نتایج">
           <label for="res-search">جست‌وجوی بازیکن<input id="res-search" type="search" autocomplete="off" placeholder="نام، نام کاربری یا شمارهٔ دانشجویی"></label>
           <label for="res-stage-filter">مرحله
-            <select id="res-stage-filter"><option value="all">همهٔ مراحل</option></select>
+            @@PTG_CHOICE_res-stage-filter@@
           </label>
           <label for="res-flag-filter">پرچم
-            <select id="res-flag-filter"><option value="all">همهٔ نتایج</option>
-              <option value="flagged">پرچم‌دار</option><option value="unflagged">بدون پرچم</option>
-            </select>
+            @@PTG_CHOICE_res-flag-filter@@
           </label>
         </div>
         <div class="table-wrap">
@@ -363,7 +360,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <h2 id="result-edit-title">اصلاح نتیجه و رتبه</h2>
       <p id="result-edit-player" class="hint"></p>
       <div class="field"><label for="result-edit-score">امتیاز (۰ تا ۱٬۰۰۰٬۰۰۰)</label><input id="result-edit-score" type="number" min="0" max="1000000" step="1" inputmode="numeric" dir="ltr" required></div>
-      <div class="field"><label for="result-edit-outcome">نوع پایان دور</label><select id="result-edit-outcome"><option value="win">برد</option><option value="loss">باخت</option><option value="timeout">اتمام زمان</option><option value="quit">خروج بازیکن</option><option value="partial">پایان بدون برد/باخت</option></select></div>
+      <div class="field"><label for="result-edit-outcome">نوع پایان دور</label>@@PTG_CHOICE_result-edit-outcome@@</div>
       <div class="field"><label for="result-edit-reason">دلیل اصلاح (اجباری)</label><textarea id="result-edit-reason" maxlength="300" rows="3" required placeholder="دلیل قابل‌فهم برای سابقهٔ حسابرسی"></textarea></div>
       <p id="result-edit-status" class="save-status" role="status" aria-live="polite"></p>
       <div class="row"><button type="button" id="result-edit-cancel" class="btn ghost">انصراف</button><button type="submit" class="btn primary">ذخیرهٔ رتبه</button></div>
@@ -374,7 +371,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
     <p id="results-reset-summary" class="purge-warning" role="status"></p>
     <p class="hint">حساب بازیکن‌ها باقی می‌ماند. دورهای پایان‌یافته و پرچم‌های مربوط به نتایج همین محدوده حذف می‌شوند؛ دور فعال دست‌نخورده می‌ماند.</p>
     <form id="results-reset-form">
-      <div class="field"><label for="results-reset-stage">محدودهٔ پاک‌سازی</label><select id="results-reset-stage"><option value="all">همهٔ مراحل</option></select></div>
+      <div class="field"><label for="results-reset-stage">محدودهٔ پاک‌سازی</label>@@PTG_CHOICE_results-reset-stage@@</div>
       <div class="field"><label for="results-reset-confirm">برای تأیید، دقیقاً عبارت <b dir="ltr">حذف نتایج</b> را وارد کن</label><input id="results-reset-confirm" type="text" autocomplete="off" spellcheck="false" required></div>
       <p id="results-reset-status" class="save-status" role="status" aria-live="polite"></p>
       <div class="row"><button type="button" id="results-reset-cancel" class="btn ghost">انصراف</button><button type="submit" id="results-reset-submit" class="btn danger" disabled>پاک‌کردن نتایج</button></div>
@@ -386,13 +383,13 @@ ADMIN_HTML = r'''<!DOCTYPE html>
     <form id="reward-edit-form">
       <input id="reward-edit-id" type="hidden">
       <div class="form-cols">
-        <div class="field"><label for="reward-edit-kind">مناسبت</label><select id="reward-edit-kind"><option value="win">برد مسابقه</option><option value="occasion">مناسبت</option><option value="gift">هدیه</option><option value="other">سایر</option></select></div>
-        <div class="field"><label for="reward-edit-type">نوع جایزه</label><select id="reward-edit-type"><option value="recharge_code">کد شارژ</option><option value="educational_subscription">اشتراک آموزشی</option><option value="ebook">کتاب الکترونیکی</option><option value="digital_certificate">گواهی دیجیتال</option><option value="special_badge">نشان ویژه</option><option value="mentoring_session">جلسهٔ منتورینگ</option><option value="discount_code">کد تخفیف</option><option value="other">سایر</option></select></div>
+        <div class="field"><label for="reward-edit-kind">مناسبت</label>@@PTG_CHOICE_reward-edit-kind@@</div>
+        <div class="field"><label for="reward-edit-type">نوع جایزه</label>@@PTG_CHOICE_reward-edit-type@@</div>
         <div class="field"><label for="reward-edit-title-input">عنوان</label><input id="reward-edit-title-input" maxlength="80" required></div>
         <div class="field"><label for="reward-edit-value">ارزش، کد یا لینک</label><input id="reward-edit-value" maxlength="1000" autocomplete="off"></div>
         <div class="field"><label for="reward-edit-message">پیام</label><textarea id="reward-edit-message" maxlength="500" rows="3"></textarea></div>
-        <div class="field"><label for="reward-edit-status">وضعیت جایزه</label><select id="reward-edit-status"><option value="awarded">اهداشده</option><option value="redeemed">استفاده‌شده</option><option value="expired">منقضی‌شده</option><option value="cancelled">لغوشده</option></select></div>
-        <div class="field"><label for="reward-edit-delivery">وضعیت تحویل</label><select id="reward-edit-delivery"><option value="pending">در انتظار تحویل</option><option value="delivered">تحویل‌شده</option></select></div>
+        <div class="field"><label for="reward-edit-status">وضعیت جایزه</label>@@PTG_CHOICE_reward-edit-status@@</div>
+        <div class="field"><label for="reward-edit-delivery">وضعیت تحویل</label>@@PTG_CHOICE_reward-edit-delivery@@</div>
       </div>
       <p id="reward-edit-feedback" class="save-status" role="status" aria-live="polite"></p>
       <div class="row"><button type="button" id="reward-edit-cancel" class="btn ghost">انصراف</button><button type="submit" class="btn primary">ذخیرهٔ تغییرات</button></div>
@@ -404,8 +401,8 @@ ADMIN_HTML = r'''<!DOCTYPE html>
     <form id="player-reward-form">
       <input id="reward-player-id" type="hidden">
       <div class="form-cols">
-        <div class="field"><label for="reward-kind">مناسبت</label><select id="reward-kind"><option value="win">برد مسابقه</option><option value="occasion">مناسبت</option><option value="gift" selected>هدیه</option><option value="other">سایر</option></select></div>
-        <div class="field"><label for="reward-icon">نشان هدیه</label><select id="reward-icon"><option value="gift">جعبهٔ هدیه</option><option value="award">جام</option><option value="spark">درخشش</option><option value="target">هدف</option><option value="birthday">تولد</option><option value="star">ستاره</option><option value="diamond">الماس</option><option value="gamepad">بازی</option></select></div>
+        <div class="field"><label for="reward-kind">مناسبت</label>@@PTG_CHOICE_reward-kind@@</div>
+        <div class="field"><label for="reward-icon">نشان هدیه</label>@@PTG_CHOICE_reward-icon@@</div>
         <div class="field"><label for="reward-title">عنوان</label><input id="reward-title" maxlength="60" required placeholder="مثلاً قهرمان مرحلهٔ الگوریتم"></div>
         <div class="field"><label for="reward-message">پیام همراه</label><textarea id="reward-message" maxlength="320" rows="3" placeholder="پیام تبریک یا توضیح هدیه"></textarea></div>
       </div>
@@ -443,10 +440,43 @@ ADMIN_HTML = r'''<!DOCTYPE html>
 </div>
 
 <script id="ptg-mascot-runtime">__PTG_MASCOT_RUNTIME__</script>
+<script src="/choice-control.js"></script>
 <script src="/admin.js"></script>
 </body>
 </html>'''
 
+ADMIN_CHOICE_DEFS = {
+    "f-lang": ("زبان کد", [("js", "JavaScript"), ("py", "Python"), ("cpp", "C++"), ("java", "Java")], "js"),
+    "f-level": ("سطح", [("1", "آسان"), ("2", "متوسط"), ("3", "سخت")], "2"),
+    "f-window-unit": ("واحد مدت بازبودن", [("minutes", "دقیقه"), ("hours", "ساعت"), ("days", "روز"), ("seconds", "ثانیه")], "hours"),
+    "reward-target": ("روش تخصیص", [("players", "بازیکن‌های انتخاب‌شده"), ("rank", "رتبهٔ مشخص (۱ تا ۳)"), ("raffle", "قرعه‌کشی از ۱۰ نفر اول")], "players"),
+    "reward-stage": ("مرحلهٔ رتبه‌بندی", [], ""),
+    "reward-rank": ("رتبه", [("1", "رتبهٔ اول"), ("2", "رتبهٔ دوم"), ("3", "رتبهٔ سوم")], "1"),
+    "reward-award-kind": ("مناسبت", [("win", "برد مسابقه"), ("occasion", "مناسبت"), ("gift", "هدیه"), ("other", "سایر")], "gift"),
+    "reward-award-type": ("نوع جایزه", [("recharge_code", "کد شارژ"), ("educational_subscription", "اشتراک آموزشی"), ("ebook", "کتاب الکترونیکی"), ("digital_certificate", "گواهی دیجیتال"), ("special_badge", "نشان ویژه"), ("mentoring_session", "جلسهٔ منتورینگ"), ("discount_code", "کد تخفیف"), ("other", "سایر")], "recharge_code"),
+    "reward-award-status": ("وضعیت جایزه", [("awarded", "اهداشده"), ("redeemed", "استفاده‌شده"), ("expired", "منقضی‌شده"), ("cancelled", "لغوشده")], "awarded"),
+    "reward-award-delivery": ("وضعیت تحویل", [("pending", "در انتظار تحویل"), ("delivered", "تحویل‌شده")], "pending"),
+    "admin-rewards-status-filter": ("فیلتر وضعیت جایزه", [("", "همه"), ("awarded", "اهداشده"), ("redeemed", "استفاده‌شده"), ("expired", "منقضی‌شده"), ("cancelled", "لغوشده")], ""),
+    "admin-rewards-delivery-filter": ("فیلتر وضعیت تحویل", [("", "همه"), ("pending", "در انتظار تحویل"), ("delivered", "تحویل‌شده")], ""),
+    "feedback-filter": ("فیلتر وضعیت پیام‌ها", [("", "همهٔ پیام‌ها"), ("new", "جدید"), ("read", "خوانده‌شده"), ("done", "رسیدگی‌شده")], ""),
+    "res-stage-filter": ("فیلتر مرحله", [("all", "همهٔ مراحل")], "all"),
+    "res-flag-filter": ("پرچم نتیجه", [("all", "همهٔ نتایج"), ("flagged", "پرچم‌دار"), ("unflagged", "بدون پرچم")], "all"),
+    "result-edit-outcome": ("نوع پایان دور", [("win", "برد"), ("loss", "باخت"), ("timeout", "اتمام زمان"), ("quit", "خروج بازیکن"), ("partial", "پایان بدون برد/باخت")], "win"),
+    "results-reset-stage": ("محدودهٔ پاک‌سازی", [("all", "همهٔ مراحل")], "all"),
+    "reward-edit-kind": ("مناسبت", [("win", "برد مسابقه"), ("occasion", "مناسبت"), ("gift", "هدیه"), ("other", "سایر")], "win"),
+    "reward-edit-type": ("نوع جایزه", [("recharge_code", "کد شارژ"), ("educational_subscription", "اشتراک آموزشی"), ("ebook", "کتاب الکترونیکی"), ("digital_certificate", "گواهی دیجیتال"), ("special_badge", "نشان ویژه"), ("mentoring_session", "جلسهٔ منتورینگ"), ("discount_code", "کد تخفیف"), ("other", "سایر")], "recharge_code"),
+    "reward-edit-status": ("وضعیت جایزه", [("awarded", "اهداشده"), ("redeemed", "استفاده‌شده"), ("expired", "منقضی‌شده"), ("cancelled", "لغوشده")], "awarded"),
+    "reward-edit-delivery": ("وضعیت تحویل", [("pending", "در انتظار تحویل"), ("delivered", "تحویل‌شده")], "pending"),
+    "reward-kind": ("مناسبت", [("win", "برد مسابقه"), ("occasion", "مناسبت"), ("gift", "هدیه"), ("other", "سایر")], "gift"),
+    "reward-icon": ("نشان هدیه", [("gift", "جعبهٔ هدیه"), ("award", "جام"), ("spark", "درخشش"), ("target", "هدف"), ("birthday", "تولد"), ("star", "ستاره"), ("diamond", "الماس"), ("gamepad", "بازی")], "gift"),
+}
+for _choice_id, (_choice_label, _choice_options, _choice_default) in ADMIN_CHOICE_DEFS.items():
+    ADMIN_HTML = ADMIN_HTML.replace(
+        f"@@PTG_CHOICE_{_choice_id}@@",
+        _choice_markup(_choice_id, _choice_label, _choice_options, _choice_default),
+    )
+if "@@PTG_CHOICE_" in ADMIN_HTML:
+    raise RuntimeError("unexpanded organizer choice-control placeholder")
 
 ADMIN_HTML = ADMIN_HTML.replace("__PTG_SHARED_THEME_CSS__", SHARED_THEME_CSS)
 ADMIN_HTML = ADMIN_HTML.replace("__PTG_MASCOT_RUNTIME__", SHARED_MASCOT_JS)

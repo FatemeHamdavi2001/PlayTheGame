@@ -55,27 +55,6 @@ html[data-ptg-appearance] body :focus-visible {
   stroke-linejoin: round;
 }
 
-/* Keep the shared theme picker compact inside legacy form-control rules on mobile. */
-html[data-ptg-appearance] body #ov-profile .ptg-theme-picker select {
-  width: 150px !important;
-  min-height: 30px !important;
-  padding: 4px 6px 4px 23px !important;
-  border: 0 !important;
-  border-radius: 6px !important;
-  appearance: none !important;
-  background: transparent !important;
-  color: var(--ptg-ui-ink) !important;
-  font: 700 .7rem/1.3 var(--f-body, inherit) !important;
-  box-shadow: none !important;
-}
-@media (max-width: 390px) {
-  html[data-ptg-appearance] body #ov-profile .ptg-theme-picker select {
-    width: 150px !important;
-    min-height: 44px !important;
-    font-size: .66rem !important;
-  }
-}
-
 /* ------------------------------ Home ------------------------------ */
 html[data-ptg-appearance] body #scr-setup.lobby-active {
   position: relative;
@@ -738,6 +717,18 @@ html[data-ptg-appearance] body #ov-profile .pf-badge-help {
   color: var(--ptg-ui-muted);
   font-size: .75rem;
   line-height: 1.75;
+}
+html[data-ptg-appearance] body #ov-profile .pf-availability {
+  display: block;
+  min-height: 1.25em;
+  margin: 0;
+  color: var(--ptg-ui-muted);
+  font-size: .68rem;
+  line-height: 1.45;
+}
+html[data-ptg-appearance] body #ov-profile .pf-availability.is-success {
+  color: var(--ptg-ui-accent-strong);
+  font-weight: 700;
 }
 html[data-ptg-appearance] body #ov-profile .pf-avrow {
   grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
@@ -1927,6 +1918,18 @@ html[data-ptg-appearance] body #ov-login .access-field-error {
   line-height: 1.7;
 }
 html[data-ptg-appearance] body #ov-login .access-field-hint { color: var(--ptg-ui-muted); }
+html[data-ptg-appearance] body #ov-login .access-availability {
+  display: block;
+  min-height: 1.15em;
+  margin: 0;
+  color: var(--ptg-ui-muted);
+  font-size: .67rem;
+  line-height: 1.4;
+}
+html[data-ptg-appearance] body #ov-login .access-availability.is-success {
+  color: var(--ptg-ui-accent-strong);
+  font-weight: 700;
+}
 html[data-ptg-appearance] body #ov-login .access-field-error {
   color: var(--ptg-ui-danger);
   font-weight: 700;
@@ -2896,9 +2899,9 @@ html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-pick
     width: max-content;
     max-width: 100%;
   }
-  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker select {
+  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker .ptg-choice-control {
     flex: 0 1 150px;
-    width: 150px !important;
+    width: 150px;
     max-width: calc(100vw - 125px);
   }
 }

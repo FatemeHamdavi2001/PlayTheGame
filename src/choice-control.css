@@ -1,0 +1,153 @@
+/* Accessible custom choice/listbox used in place of native dropdown pickers. */
+.ptg-choice-control {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  color: var(--ptg-choice-ink, var(--ptg-ui-ink, var(--txt, #271c42)));
+  font: inherit;
+}
+.ptg-choice-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--ptg-choice-border, var(--ptg-ui-border, var(--line, #ded7ec)));
+  border-radius: 10px;
+  background: var(--ptg-choice-surface, var(--ptg-ui-surface-2, #fff));
+  color: inherit;
+  font: inherit;
+  line-height: 1.4;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ptg-choice-trigger:hover:not(:disabled) {
+  border-color: var(--ptg-choice-focus, var(--ptg-ui-focus, var(--violet, #5725af)));
+}
+.ptg-choice-trigger:focus-visible {
+  outline: 2px solid var(--ptg-choice-focus, var(--ptg-ui-focus, var(--violet, #5725af)));
+  outline-offset: 2px;
+}
+.ptg-choice-trigger:disabled {
+  opacity: .56;
+  cursor: not-allowed;
+}
+.ptg-choice-current {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ptg-choice-chevron {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .75;
+  transition: transform .15s ease;
+}
+.ptg-choice-trigger[aria-expanded="true"] .ptg-choice-chevron { transform: rotate(180deg); }
+.ptg-choice-panel {
+  position: absolute;
+  z-index: 1000;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  display: grid;
+  gap: 2px;
+  max-height: min(280px, 45vh);
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--ptg-choice-border, var(--ptg-ui-border, var(--line, #ded7ec)));
+  border-radius: 10px;
+  background: var(--ptg-choice-menu, var(--ptg-ui-surface, #fff));
+  color: inherit;
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--ptg-choice-shadow, #111827) 22%, transparent);
+  overscroll-behavior: contain;
+}
+.ptg-choice-panel[hidden] { display: none !important; }
+.ptg-choice-option {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.45;
+  text-align: start;
+  cursor: pointer;
+}
+.ptg-choice-option:hover,
+.ptg-choice-option:focus-visible,
+.ptg-choice-option.is-selected {
+  outline: 0;
+  background: var(--ptg-choice-active, var(--ptg-ui-bg-soft, rgba(87, 37, 175, .1)));
+  color: var(--ptg-choice-active-ink, var(--ptg-ui-accent-strong, var(--violet, #5725af)));
+}
+.ptg-choice-option:disabled { opacity: .55; cursor: not-allowed; }
+
+/* The compact site-theme control retains the same silhouette as its former picker. */
+.ptg-theme-picker .ptg-choice-control { width: 150px; }
+.ptg-theme-picker .ptg-choice-trigger {
+  min-height: 30px;
+  padding: 4px 23px 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ptg-ui-ink, inherit);
+  direction: ltr;
+  font: 700 .7rem/1.3 var(--f-body, inherit);
+  text-align: left;
+  box-shadow: none;
+}
+.ptg-theme-picker .ptg-choice-trigger:focus-visible { outline: 2px solid var(--ptg-ui-focus); outline-offset: 2px; }
+.ptg-theme-picker .ptg-choice-chevron { width: 13px; height: 13px; flex-basis: 13px; }
+.ptg-theme-picker .ptg-choice-panel { direction: ltr; text-align: left; }
+@media (max-width: 390px) {
+  .ptg-theme-picker .ptg-choice-control { width: 150px; }
+  .ptg-theme-picker .ptg-choice-trigger { min-height: 44px; font-size: .66rem; }
+}
+
+/* Organizer controls share the existing card and palette styling. */
+body.admin-page .ptg-choice-control {
+  --ptg-choice-ink: var(--txt, #271c42);
+  --ptg-choice-border: var(--line, #ded7ec);
+  --ptg-choice-surface: var(--surface, #fff);
+  --ptg-choice-menu: var(--surface, #fff);
+  --ptg-choice-focus: var(--violet, #5725af);
+  --ptg-choice-active: color-mix(in srgb, var(--violet, #5725af) 10%, var(--surface, #fff));
+  --ptg-choice-active-ink: var(--violet, #5725af);
+  --ptg-choice-shadow: #171126;
+}
+body.admin-page .ptg-choice-trigger { min-height: 46px; border-radius: 12px; }
+.results-filters .ptg-choice-control { min-width: 150px; }
+@media (max-width: 520px) {
+  .results-filters .ptg-choice-control { flex: 1; min-width: 0; }
+}
+
+/* Dialog controls inherit their dark free-play surfaces. */
+#ptg-free-play-dialog .ptg-choice-control {
+  --ptg-choice-ink: #eff8ff;
+  --ptg-choice-border: rgba(120,176,232,.38);
+  --ptg-choice-surface: #0a1730;
+  --ptg-choice-menu: #0a1730;
+  --ptg-choice-focus: #54dfff;
+  --ptg-choice-active: rgba(84,223,255,.14);
+  --ptg-choice-active-ink: #baf2ff;
+  --ptg-choice-shadow: #000;
+}
+#ptg-free-play-dialog .ptg-choice-trigger { border-radius: 10px; }
+#ptg-free-play-dialog .ptg-choice-panel { border-color: rgba(120,176,232,.38); }

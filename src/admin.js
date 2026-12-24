@@ -68,6 +68,7 @@ function applyAdminTheme(theme) {
   return selected;
 }
 applyAdminTheme(adminTheme());
+window.PTGChoiceControl?.enhanceAll(document);
 let passwordVisibilitySequence = 0;
 function installAdminPasswordVisibility(root = document) {
   root.querySelectorAll?.('input[type="password"]').forEach((input) => {
@@ -1045,7 +1046,7 @@ async function loadPlayers() {
   if (requestId !== PLAYER_REQUEST_ID || requestedPage !== PLAYER_PAGE || q !== $('#pl-search').value.trim()) return;
   const tb = $('#pl-table tbody');
   if (!d) {
-    tb.innerHTML = `<tr><td colspan="10" class="hint" style="text-align:center;padding:20px">بارگیری بازیکن‌ها ناموفق بود؛ دوباره تلاش کن.</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="11" class="hint" style="text-align:center;padding:20px">بارگیری بازیکن‌ها ناموفق بود؛ دوباره تلاش کن.</td></tr>`;
     return;
   }
   const pages = Math.max(1, Math.ceil((d.total || 0) / d.page_size));
@@ -1053,15 +1054,16 @@ async function loadPlayers() {
   $('#pl-pageinfo').textContent = `صفحهٔ ${fmt(requestedPage)} از ${fmt(pages)} · ${fmt(d.total)} بازیکن`;
   $('#pl-prev').disabled = requestedPage <= 1;
   $('#pl-next').disabled = requestedPage >= pages;
-  if (!d.players.length) { tb.innerHTML = `<tr><td colspan="10" class="hint" style="text-align:center;padding:20px">موردی با این جست‌وجو پیدا نشد.</td></tr>`; return; }
+  if (!d.players.length) { tb.innerHTML = `<tr><td colspan="11" class="hint" style="text-align:center;padding:20px">موردی با این جست‌وجو پیدا نشد.</td></tr>`; return; }
   tb.innerHTML = d.players.map((p, i) => `
     <tr>
       <td class="num" data-label="#">${fmt((PLAYER_PAGE - 1) * PAGE_SIZE + i + 1)}</td>
       <td data-label="نام"><b>${esc(p.name)}</b>${p.blocked ? ' <span class="badge flag">مسدود</span>' : ''}</td>
       <td data-label="کاربری" style="direction:ltr;text-align:right;font-family:var(--f-code);font-size:.8rem">${esc(p.username) || '—'}</td>
       <td class="num" data-label="شماره دانشجویی">${esc(p.student_id) || '—'}</td>
+      <td class="num" data-label="تلفن همراه" dir="ltr">${esc(p.phone) || '—'}</td>
       <td data-label="مقطع تحصیلی">${esc(p.education_level) || '—'}</td>
-      <td data-label="رشته">${esc(p.major) || '—'}</td>
+      <td data-label="رشته / حوزه">${esc(p.major) || '—'}</td>
       <td class="num" data-label="بازی‌ها">${fmt(p.plays)}</td>
       <td class="num" data-label="بهترین" style="color:var(--cyan)">${fmt(p.best)}</td>
       <td class="num" data-label="جوایز">${fmt(p.rewards)}</td>
@@ -1251,20 +1253,20 @@ async function loadRewardStages() {
   const requestId = ++REWARD_STAGE_REQUEST_ID;
   const select = $('#reward-stage');
   const previous = select.value;
-  select.innerHTML = '<option value="">در حال دریافت مرحله‌ها…</option>';
+  select.setOptions([["", "در حال دریافت مرحله‌ها…"]], "");
   try {
     const data = await api('/api/admin/results?page=1&page_size=1');
     if (requestId !== REWARD_STAGE_REQUEST_ID) return;
     const stages = (data.stages || []).map(Number).filter((stage) => stage > 0);
     if (!stages.length) {
-      select.innerHTML = '<option value="">هنوز نتیجه‌ای ثبت نشده</option>';
+      select.setOptions([["", "هنوز نتیجه‌ای ثبت نشده"]], "");
       return;
     }
-    select.replaceChildren(...stages.map((stage) => new Option(`مرحلهٔ ${fmt(stage)}`, String(stage))));
+    select.setOptions(stages.map((stage) => [String(stage), `مرحلهٔ ${fmt(stage)}`]));
     if (stages.includes(Number(previous))) select.value = previous;
   } catch (error) {
     if (requestId !== REWARD_STAGE_REQUEST_ID) return;
-    select.innerHTML = '<option value="">دریافت مرحله‌ها ناموفق بود</option>';
+    select.setOptions([["", "دریافت مرحله‌ها ناموفق بود"]], "");
     inlineSaveStatus('reward-award-feedback', 'error', `فهرست مرحله‌ها دریافت نشد: ${error.message}`);
   }
 }
@@ -1361,8 +1363,8 @@ async function loadResults() {
   const availableStages = Array.isArray(d.stages) ? d.stages.map(Number) : [];
   if (stageFilter) {
     const selectedStillExists = requestedStage === 'all' || availableStages.includes(Number(requestedStage));
-    stageFilter.replaceChildren(new Option('همهٔ مراحل', 'all'), ...availableStages.map((stage) =>
-      new Option(stage > 0 ? `مرحلهٔ ${fmt(stage)}` : 'داده‌های قدیمی / بدون مرحله', String(stage))));
+    stageFilter.setOptions([["all", "همهٔ مراحل"], ...availableStages.map((stage) =>
+      [String(stage), stage > 0 ? `مرحلهٔ ${fmt(stage)}` : 'داده‌های قدیمی / بدون مرحله'])]);
     stageFilter.value = selectedStillExists ? requestedStage : 'all';
     if (!selectedStillExists) { RESULT_PAGE = 1; return loadResults(); }
   }
@@ -1510,8 +1512,8 @@ async function openResultsReset() {
   } catch (error) { return toast(`فهرست نتایج دریافت نشد: ${error.message}`, 'err'); }
   const select = $('#results-reset-stage');
   const current = $('#res-stage-filter')?.value || 'all';
-  select.replaceChildren(new Option('همهٔ مراحل', 'all'), ...meta.stages.map((stage) =>
-    new Option(stage > 0 ? `مرحلهٔ ${fmt(stage)}` : 'داده‌های قدیمی / بدون مرحله', String(stage))));
+  select.setOptions([["all", "همهٔ مراحل"], ...meta.stages.map((stage) =>
+    [String(stage), stage > 0 ? `مرحلهٔ ${fmt(stage)}` : 'داده‌های قدیمی / بدون مرحله'])]);
   select.value = current === 'all' || meta.stages.includes(Number(current)) ? current : 'all';
   $('#results-reset-form').reset();
   select.value = current === 'all' || meta.stages.includes(Number(current)) ? current : 'all';
@@ -1962,7 +1964,7 @@ function bind() {
     clearTimeout(timer);
     PLAYER_PAGE = 1;
     ++PLAYER_REQUEST_ID;
-    $('#pl-table tbody').innerHTML = `<tr><td colspan="10" class="hint" style="text-align:center;padding:20px">در حال جست‌وجو…</td></tr>`;
+    $('#pl-table tbody').innerHTML = `<tr><td colspan="11" class="hint" style="text-align:center;padding:20px">در حال جست‌وجو…</td></tr>`;
     timer = setTimeout(loadPlayers, 300);
   };
   $('#pl-prev').onclick = () => { if (PLAYER_PAGE > 1) { PLAYER_PAGE--; loadPlayers(); } };

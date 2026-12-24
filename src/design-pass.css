@@ -682,7 +682,7 @@ html[data-ptg-appearance] body #ptg-finish-recovery-dialog {
   html[data-ptg-appearance] body #ov-profile .pf-theme-settings-copy { flex-basis: 100%; }
   html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot { flex: 1 1 100%; width: 100%; }
   html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker { width: max-content; max-width: 100%; }
-  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker select { max-width: calc(100vw - 126px); }
+  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker .ptg-choice-control { max-width: calc(100vw - 126px); }
   html[data-ptg-appearance] body #ov-profile #pf-logout { width: min(100%, 260px); }
   html[data-ptg-appearance] body #ov-login {
     align-items: stretch;
@@ -962,7 +962,7 @@ html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-pick
   font-weight: 800;
   line-height: 1.5;
 }
-html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker select {
+html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker .ptg-choice-control {
   flex: 0 1 150px;
   width: 150px !important;
   max-width: 100%;
@@ -1011,7 +1011,7 @@ html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-pick
   }
 }
 @media (max-width: 390px) {
-  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker select {
+  html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker .ptg-choice-control {
     width: clamp(120px, 38vw, 150px) !important;
     max-width: calc(100vw - 190px);
   }

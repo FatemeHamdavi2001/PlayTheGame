@@ -30,6 +30,8 @@ def find_base() -> Path:
 def patch(html: str) -> str:
     """قلاب‌های ONLINE — هر کدام دقیقاً یک نقطه‌ی مشخص در موتور بازی."""
     online = (SRC / "online.js").read_text(encoding="utf-8")
+    choice_control_js = (SRC / "choice-control.js").read_text(encoding="utf-8")
+    choice_control_css = (SRC / "choice-control.css").read_text(encoding="utf-8")
     mascot = (SRC / "mascot.js").read_text(encoding="utf-8")
     quiz_client = (SRC / "quiz_client.js").read_text(encoding="utf-8")
     quiz_css = (SRC / "quiz.css").read_text(encoding="utf-8")
@@ -91,6 +93,10 @@ def patch(html: str) -> str:
 /* ================= STATIC CODE CONSTELLATION BACKGROUND ================= */
 {code_constellation_css}
 </style>
+<style id="ptg-choice-control-style">
+/* ================= ACCESSIBLE CUSTOM CHOICE CONTROLS ================= */
+{choice_control_css}
+</style>
 <link rel="stylesheet" href="/profile-badges.css?v={profile_badge_css_version}">
 <script id="ptg-mascot-runtime">
 /* ================= PTG SHARED PINK MASCOT ================= */
@@ -103,6 +109,10 @@ def patch(html: str) -> str:
 <script>
 /* ================= PTG QUIZ ENGINE ================= */
 {quiz_client}
+</script>
+<script id="ptg-choice-control-runtime">
+/* ================= ACCESSIBLE CUSTOM CHOICE CONTROLS ================= */
+{choice_control_js}
 </script>
 <script>
 /* ================= PTG ONLINE PATCH ================= */
