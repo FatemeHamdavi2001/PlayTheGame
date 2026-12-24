@@ -648,6 +648,12 @@ class H(BaseHTTPRequestHandler):
                 if not f.exists():
                     return self._fail("font not found", 404)
                 return self._send(200, f.read_bytes(), "font/woff2", cacheable=True)
+            if p == "/profile-badges.css":
+                css = ROOT / "public" / "profile-badges.css"
+                if not css.exists():
+                    return self._fail("profile badge stylesheet not found", 404)
+                # The HTML carries a content-hashed URL; also avoid retaining stale CSS on phones/proxies.
+                return self._send(200, css.read_bytes(), "text/css; charset=utf-8")
             if p == "/admin.css":
                 return self._send(200, _asset("admin.css", ADMIN_CSS), "text/css; charset=utf-8")
             if p == "/admin.js":

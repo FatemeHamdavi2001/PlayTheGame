@@ -10,6 +10,7 @@
 اجرا:  python3 scripts/build.py
 """
 from pathlib import Path
+import hashlib
 import re
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,6 +42,8 @@ def patch(html: str) -> str:
     design_pass_css = (SRC / "design-pass.css").read_text(encoding="utf-8")
     design_correction_css = (SRC / "design-correction.css").read_text(encoding="utf-8")
     artwork_css = (SRC / "artwork.css").read_text(encoding="utf-8")
+    profile_badge_css = (SRC / "profile-badges.css").read_text(encoding="utf-8")
+    profile_badge_css_version = hashlib.sha256(profile_badge_css.encode("utf-8")).hexdigest()[:12]
     galaxy_js = (SRC / "galaxy.js").read_text(encoding="utf-8")
 
     # 2) جایگزینی تابع‌های محلی با نسخهٔ سروری
@@ -83,6 +86,7 @@ def patch(html: str) -> str:
 /* ================= PTG REGISTERED GAME AND BADGE ARTWORK ================= */
 {artwork_css}
 </style>
+<link rel="stylesheet" href="/profile-badges.css?v={profile_badge_css_version}">
 <script id="ptg-mascot-runtime">
 /* ================= PTG SHARED PINK MASCOT ================= */
 {mascot}
@@ -128,6 +132,7 @@ def main():
     out = patch(html)
     PUBLIC.mkdir(parents=True, exist_ok=True)
     (PUBLIC / "play-the-game.html").write_text(out, encoding="utf-8")
+    (PUBLIC / "profile-badges.css").write_text((SRC / "profile-badges.css").read_text(encoding="utf-8"), encoding="utf-8")
     print(f"build ok → {PUBLIC/'play-the-game.html'} ({len(out.encode())//1024}KB)")
 
 if __name__ == "__main__":

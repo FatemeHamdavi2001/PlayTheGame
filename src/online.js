@@ -3677,8 +3677,12 @@
         medals.push(`<span class="pf-medal speed ${["", "gold", "silver", "bronze"][row.speed_rank]}" dir="rtl" title="سریع‌ترین نتیجهٔ معتبر این بازی · رتبهٔ ${faNumber(row.speed_rank)}">${achievementArtwork("speed", "سرعت")}<span class="pf-medal-copy" dir="rtl" lang="fa">سرعت ${medalNames[row.speed_rank]} · <bdi class="pf-medal-value" dir="rtl" lang="fa">${seconds} ثانیه</bdi></span></span>`);
       }
       if (medalNames[row.precision_rank]) {
-        const mistakeCount = Number(row.fewest_mistakes || 0);
-        const mistakeLabel = mistakeCount === 0 ? "بدون خطا" : `${faNumber(mistakeCount)} خطا`;
+        const normalizedMistakes = String(row.fewest_mistakes ?? 0)
+          .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 0x06f0))
+          .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 0x0660));
+        const parsedMistakes = Number(normalizedMistakes);
+        const mistakeCount = Number.isSafeInteger(parsedMistakes) && parsedMistakes >= 0 ? parsedMistakes : null;
+        const mistakeLabel = mistakeCount === 0 ? "بدون خطا" : mistakeCount === null ? "—" : `${faNumber(mistakeCount)} خطا`;
         medals.push(`<span class="pf-medal precision ${["", "gold", "silver", "bronze"][row.precision_rank]}" dir="rtl" title="کم‌اشتباه‌ترین بردهای این بازی · رتبهٔ ${faNumber(row.precision_rank)}">${achievementArtwork("accuracy", "دقت")}<span class="pf-medal-copy" dir="rtl" lang="fa">دقت ${medalNames[row.precision_rank]} · <bdi class="pf-medal-value" dir="rtl" lang="fa">${mistakeLabel}</bdi></span></span>`);
       }
       if (row.flawless) medals.push(`<span class="pf-medal flawless" dir="rtl" title="یک برد را بدون هیچ اشتباهی تمام کردی.">${achievementArtwork("flawless", "بدون خطا")}<span class="pf-medal-copy" dir="rtl" lang="fa">بدون خطا</span></span>`);
