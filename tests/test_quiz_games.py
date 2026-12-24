@@ -1817,6 +1817,15 @@ class QuizApiTest(unittest.TestCase):
                    "student_id": "40999999", "phone": "09120000002", "major": "طراحی بازی",
                    "password": secrets.token_urlsafe(15) + "aA1"}
         self.api("register", account)
+        fixed_choice = {"username": "fixedmajor", "first_name": "نام", "last_name": "آزمایشی",
+                        "student_id": "40999997", "phone": "09120000003", "major": "علوم کامپیوتر",
+                        "password": secrets.token_urlsafe(15) + "aA1"}
+        fixed_player = self.api("register", fixed_choice)
+        self.assertEqual(fixed_player["major"], "علوم کامپیوتر")
+        updated_fixed_player = self.api("profile", {
+            "player_token": fixed_player["player_token"], "major": "مهندسی کامپیوتر",
+        })
+        self.assertEqual(updated_fixed_player["major"], "مهندسی کامپیوتر")
         self.api("admin/settings", {"registration_open": "0"}, self.admin)
         self.assertFalse(self.api("site", method="GET")["registration_open"])
         account.update(username="signupclosed", student_id="40999998")

@@ -311,7 +311,10 @@ def configured_majors() -> list[str]:
         if isinstance(raw, list):
             values = [str(value).strip()[:40] for value in raw if str(value).strip()][:20]
             if values:
-                return values
+                # The client intentionally presents the fixed signup choices from
+                # MAJORS_DEFAULT; retain those as valid even when an admin has
+                # configured additional or legacy majors on the site.
+                return list(dict.fromkeys([*state.MAJORS_DEFAULT, *values]))
     except (TypeError, ValueError):
         pass
     return list(state.MAJORS_DEFAULT)

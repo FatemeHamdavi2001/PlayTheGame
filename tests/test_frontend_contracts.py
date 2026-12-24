@@ -12,7 +12,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from src import practice_games, quiz_games
+from src import practice_games, quiz_games, state
 ONLINE = (ROOT / "src/online.js").read_text(encoding="utf-8")
 MASCOT = (ROOT / "src/mascot.js").read_text(encoding="utf-8")
 THEME_CSS = (ROOT / "src/theme.css").read_text(encoding="utf-8")
@@ -348,7 +348,7 @@ class FrontendContractTest(unittest.TestCase):
         second_step = login_sheet[login_sheet.index('id="signup-step-details"'):login_sheet.index('class="signup-actions"')]
         self.assertLess(first_step.index('id="su-first"'), first_step.index('id="su-last"'))
         self.assertLess(first_step.index('id="su-last"'), first_step.index('id="su-user"'))
-        for field_id in ("su-sid", "su-phone", "su-major", "su-pass"):
+        for field_id in ("su-sid", "su-phone", "su-major-group", "su-pass"):
             self.assertIn(f'id="{field_id}"', second_step)
         self.assertIn('id="signup-continue" type="button"', login_sheet)
         self.assertIn('id="signup-back" type="button"', login_sheet)
@@ -365,36 +365,68 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('role="alert" hidden', login_sheet)
         self.assertNotIn("ptg-theme-picker", login_sheet, "themes remain available only in profile settings")
 
-    def test_auth_escape_does_not_cancel_native_select_dismissal(self):
+    def test_signup_major_is_an_exact_in_page_radio_group_not_a_native_picker(self):
         login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
-        keydown_start = 'el.addEventListener("keydown", (event) => {'
-        wheel_start = 'el.addEventListener("wheel", (event) => {'
-        keydown = login_sheet[login_sheet.index(keydown_start):login_sheet.index(wheel_start)]
-        self.assertIn('const nativeSelect = target instanceof Element && target.closest("select");', keydown)
-        self.assertLess(
-            keydown.index("if (nativeSelect) return;"),
-            keydown.index("event.preventDefault();"),
-        )
-        self.assertIn(
-            "if (nativeSelect) return;\n        event.stopPropagation();\n        event.preventDefault();",
-            keydown,
-        )
-        self.assertNotIn("navigator.userAgent", keydown)
-        self.assertNotIn("userAgentData", keydown)
+        major_start = ONLINE.index("const MAJORS = [")
+        major_end = ONLINE.index("  ];", major_start)
+        majors = re.findall(r'^\s*"([^"]+)"', ONLINE[major_start:major_end], re.MULTILINE)
+        self.assertEqual(majors, [
+            "علوم کامپیوتر", "مهندسی کامپیوتر", "مهندسی نرم‌افزار",
+            "مهندسی فناوری اطلاعات (IT)", "مهندسی برق", "مهندسی پزشکی",
+            "ریاضیات و کاربردها", "آمار", "مهندسی مکانیک", "مهندسی عمران", "سایر رشته‌ها",
+        ])
+        self.assertEqual(majors, state.MAJORS_DEFAULT)
+        self.assertIn('role="radiogroup" aria-labelledby="su-major-label"', login_sheet)
+        self.assertIn('aria-required="true" aria-invalid="false"', login_sheet)
+        self.assertIn('majorRadioMarkup("su-major", "register-major")', login_sheet)
+        self.assertIn('aria-checked="${checked}"', ONLINE)
+        self.assertIn('type="radio" name="${name}"', ONLINE)
+        self.assertIn('major, other_major: major === "سایر رشته‌ها" ? g("su-other-major") : ""', ONLINE)
+        self.assertIn('"su-major-group": d.major ? "" : "رشتهٔ تحصیلی را انتخاب کن."', ONLINE)
+        self.assertNotIn('id="su-major"', login_sheet)
+        self.assertNotIn('select id="su-major"', login_sheet)
+        self.assertNotIn('— انتخاب رشته —', login_sheet)
+        self.assertNotIn('PTGSetMajorOptions', ONLINE)
+        self.assertNotIn('const nativeSelect = target instanceof Element && target.closest("select");', login_sheet)
+        self.assertNotIn('signupMajor?.addEventListener("change"', login_sheet)
+        profile = ONLINE[ONLINE.index("async function openProfile() {"):ONLINE.index("window.PTGOpenProfile = openProfile")]
+        self.assertIn('id="pf-major-group" class="pf-major-group ptg-major-group" role="radiogroup"', profile)
+        self.assertIn('MAJOR_PICKER.markup("pf-major", "profile-major")', profile)
+        self.assertIn('MAJOR_PICKER.value(profileMajorGroup)', profile)
+        self.assertNotIn('<select id="pf-major">', profile)
+        self.assertNotIn('PTGSetMajorOptions', ONLINE)
+
+    def test_major_radio_chips_keep_large_targets_focus_states_and_responsive_columns(self):
+        design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
+        major_styles = design[design.index("/* In-page major radios replace"):]
+        self.assertIn("grid-template-columns: repeat(2, minmax(0, 1fr));", major_styles)
+        self.assertIn("grid-template-columns: minmax(0, 1fr);", major_styles)
+        self.assertIn("min-height: 48px", major_styles)
+        self.assertIn("transform: translateY(-50%);", major_styles)
+        self.assertIn(":focus-visible + span", major_styles)
+        self.assertIn('input[type="radio"]:checked + span', major_styles)
+        self.assertIn('window.PTGMajorRadioGroup = Object.freeze({', ONLINE)
+        self.assertIn('radio.setAttribute("aria-checked", String(radio.value === selected));', ONLINE)
 
     def test_other_major_ui_is_conditional_required_and_sent_to_the_server(self):
-        self.assertIn('id="su-other-major-wrap"', ONLINE)
-        self.assertIn('id="pf-other-major-wrap"', ONLINE)
-        self.assertIn('const showOther = signupMajor?.value === "سایر رشته‌ها"', ONLINE)
-        self.assertIn('const showOther = sel.value === "سایر رشته‌ها"', ONLINE)
-        self.assertIn("otherMajorInput.required = !!showOther", ONLINE)
-        self.assertIn('otherMajorInput.setAttribute("aria-required", String(!!showOther))', ONLINE)
-        self.assertIn('id="su-other-major-required"', ONLINE)
-        self.assertIn("otherMajorRequiredMark.hidden = !showOther", ONLINE)
-        self.assertIn("if (!showOther) otherMajorInput.value = \"\"", ONLINE)
+        login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
+        profile = ONLINE[ONLINE.index("async function openProfile() {"):ONLINE.index("window.PTGOpenProfile = openProfile")]
+        self.assertIn('id="su-other-major-wrap"', login_sheet)
+        self.assertIn('id="pf-other-major-wrap"', profile)
+        self.assertIn('const showOther = selectedMajor === "سایر رشته‌ها";', login_sheet)
+        self.assertIn('const showOther = selectedMajor === "سایر رشته‌ها";', profile)
+        self.assertIn("otherMajorInput.required = showOther", login_sheet)
+        self.assertIn('otherMajorInput.setAttribute("aria-required", String(showOther))', login_sheet)
+        self.assertIn('id="su-other-major-required"', login_sheet)
+        self.assertIn("otherMajorRequiredMark.hidden = !showOther", login_sheet)
+        self.assertIn("if (!showOther) otherMajorInput.value = \"\"", login_sheet)
+        self.assertIn('major, other_major: major === "سایر رشته‌ها" ? g("su-other-major") : ""', ONLINE)
+        self.assertIn('other_major: major === "سایر رشته‌ها" ? otherMajorInput.value.trim() : ""', profile)
+        self.assertEqual(login_sheet.count("نام رشتهٔ تحصیلی"), 1)
+        self.assertEqual(profile.count("نام رشتهٔ تحصیلی"), 1)
         design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
         self.assertIn('#pane-signup #su-other-major-wrap[hidden] {\n  display: none !important;', design)
-        self.assertIn("other_major: g(\"su-other-major\")", ONLINE)
+        self.assertIn('html[data-ptg-appearance] body #ov-profile .pf-other-major-field[hidden]', design)
         self.assertIn("other_major: submitted.other_major", ONLINE)
 
     def test_auth_layout_fills_desktop_and_compacts_mobile_hero_without_clipping(self):
@@ -766,11 +798,14 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("grid-template-columns: minmax(0, 1fr);\n    width: 100%;\n    max-width: none;", final_pass)
 
     def test_profile_dirty_state_tracks_fields_avatar_theme_and_successful_save(self):
-        self.assertIn("const captureProfileState = () => ({", ONLINE)
-        for field in ("first_name:", "last_name:", "student_id:", "phone:", "major:", "other_major:", "bio:", "avatar:"):
+        capture_start = ONLINE.index("const captureProfileState = () => {")
+        capture_end = ONLINE.index("const profileFormIsValid = () => {", capture_start)
+        capture = ONLINE[capture_start:capture_end]
+        self.assertIn("const captureProfileState = () => {", capture)
+        for field in ("first_name:", "last_name:", "student_id:", "phone:", "major,", "other_major:", "bio:", "avatar:"):
             with self.subTest(field=field):
-                self.assertIn(field, ONLINE[ONLINE.index("const captureProfileState = () => ({"):ONLINE.index("const profileFormIsValid")])
-        self.assertIn("theme: window.PTGTheme?.current?.() || chosenTheme", ONLINE)
+                self.assertIn(field, capture)
+        self.assertIn("theme: window.PTGTheme?.current?.() || chosenTheme", capture)
         self.assertIn('window.addEventListener("ptg:profile-theme-state"', ONLINE)
         self.assertIn("originalProfileState.theme = state.theme", ONLINE)
         self.assertGreaterEqual(ONLINE.count("originalProfileState = captureProfileState();"), 2)

@@ -4727,6 +4727,127 @@ html[data-ptg-appearance] body #scr-game .hud > .btn.small {
     flex-basis: 30px;
   }
 }
+
+/* In-page major radios replace the mobile browser's native picker completely. */
+html[data-ptg-appearance] body #ov-login .access-form .ptg-major-group,
+html[data-ptg-appearance] body #ov-profile .pf-major-group {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  color: var(--ptg-ui-ink);
+}
+html[data-ptg-appearance] body #ov-login .ptg-major-legend,
+html[data-ptg-appearance] body #ov-profile .ptg-major-legend {
+  display: block;
+  width: 100%;
+  margin: 0 0 5px;
+  padding: 0;
+  color: var(--ptg-ui-ink);
+  font: 700 .8rem/1.5 var(--f-body, inherit);
+  text-align: right;
+}
+html[data-ptg-appearance] body #ov-login .ptg-major-options,
+html[data-ptg-appearance] body #ov-profile .ptg-major-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin: 7px 0 5px;
+}
+html[data-ptg-appearance] body #ov-login .ptg-major-option,
+html[data-ptg-appearance] body #ov-profile .ptg-major-option {
+  position: relative;
+  display: block !important;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 48px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: var(--ptg-ui-ink) !important;
+  cursor: pointer;
+  font: 600 .78rem/1.5 var(--f-body, inherit) !important;
+}
+html[data-ptg-appearance] body #ov-login .ptg-major-option > span,
+html[data-ptg-appearance] body #ov-profile .ptg-major-option > span {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 42px 8px 11px;
+  border: 1px solid var(--ptg-ui-border);
+  border-radius: 9px;
+  background: var(--ptg-ui-surface-2);
+  color: var(--ptg-ui-ink);
+  line-height: 1.55;
+  text-align: right;
+  overflow-wrap: anywhere;
+  transition: border-color .14s ease, background-color .14s ease, box-shadow .14s ease;
+}
+html[data-ptg-appearance] body #ov-login .ptg-major-option input[type="radio"],
+html[data-ptg-appearance] body #ov-profile .ptg-major-option input[type="radio"] {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  box-sizing: border-box;
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  min-height: 20px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  accent-color: var(--ptg-ui-accent);
+  color: var(--ptg-ui-ink) !important;
+  box-shadow: none !important;
+  appearance: auto;
+  cursor: pointer;
+}
+html[data-ptg-appearance] body #ov-login .ptg-major-option input[type="radio"]:checked + span,
+html[data-ptg-appearance] body #ov-profile .ptg-major-option input[type="radio"]:checked + span {
+  border-color: var(--ptg-ui-accent);
+  background: color-mix(in srgb, var(--ptg-ui-accent-soft) 72%, var(--ptg-ui-surface-2));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ptg-ui-accent) 36%, transparent);
+}
+html[data-ptg-appearance] body #ov-login .ptg-major-option input[type="radio"]:focus-visible + span,
+html[data-ptg-appearance] body #ov-profile .ptg-major-option input[type="radio"]:focus-visible + span {
+  outline: 2px solid var(--ptg-ui-focus);
+  outline-offset: 2px;
+}
+html[data-ptg-appearance] body #ov-login .ptg-major-option:hover > span,
+html[data-ptg-appearance] body #ov-profile .ptg-major-option:hover > span {
+  border-color: var(--ptg-ui-border-strong);
+}
+html[data-ptg-appearance] body #ov-login #su-major-group[aria-invalid="true"] .ptg-major-option > span {
+  border-color: color-mix(in srgb, var(--ptg-ui-danger) 46%, var(--ptg-ui-border));
+}
+html[data-ptg-appearance] body #ov-login #su-major-group[aria-invalid="true"] .ptg-major-option input[type="radio"]:checked + span {
+  border-color: var(--ptg-ui-danger);
+}
+html[data-ptg-appearance] body #ov-profile .pf-other-major-field {
+  display: block;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+html[data-ptg-appearance] body #ov-profile .pf-other-major-field[hidden] {
+  display: none !important;
+}
+@media (max-width: 760px) {
+  html[data-ptg-appearance] body #ov-login .ptg-major-options,
+  html[data-ptg-appearance] body #ov-profile .ptg-major-options {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
 @media (max-width: 640px) {
   html[data-ptg-appearance] body #scr-game .hud {
     display: grid !important;

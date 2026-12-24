@@ -152,7 +152,7 @@
 
     const isSignupField = target => target instanceof Element
       && !!target.closest("#pane-signup")
-      && target.matches('input:not([type="password"]), select, textarea');
+      && target.matches('input:not([type="password"]), textarea');
     const restorePose = () => {
       if (cleaned || robot.dataset.passwordActive === "true") return;
       robot.dataset.thinking = "false";
@@ -672,26 +672,46 @@
   }
 
   /* ---------------- فرم ورود / ثبت‌نام (دو تب) ---------------- */
-  let MAJORS = [
-    "مهندسی کامپیوتر", "مهندسی نرم‌افزار", "مهندسی فناوری اطلاعات (IT)",
-    "علوم کامپیوتر", "مهندسی برق", "مهندسی پزشکی", "ریاضیات و کاربردها",
-    "آمار", "مهندسی مکانیک", "مهندسی عمران", "سایر رشته‌ها",
+  const MAJORS = [
+    "علوم کامپیوتر",
+    "مهندسی کامپیوتر",
+    "مهندسی نرم‌افزار",
+    "مهندسی فناوری اطلاعات (IT)",
+    "مهندسی برق",
+    "مهندسی پزشکی",
+    "ریاضیات و کاربردها",
+    "آمار",
+    "مهندسی مکانیک",
+    "مهندسی عمران",
+    "سایر رشته‌ها",
   ];
   let SITE_INFO = null;
   let LOGIN_FORM_STATE = { username: "", password: "" };
   const htmlEscape = (value) => String(value ?? "").replace(/[&<>\"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  function setOptions(select, values, selected = "") {
-    if (!select) return;
-    select.replaceChildren(new Option("— انتخاب —", ""));
-    values.forEach((value) => {
-      const option = new Option(value, value);
-      select.add(option);
-    });
-    if (selected && !values.includes(selected)) {
-      select.add(new Option(selected, selected));
-    }
-    select.value = selected;
+  function majorRadioMarkup(idPrefix, name, selected = "") {
+    return MAJORS.map((major, index) => {
+      const id = `${idPrefix}-${index}`;
+      const checked = major === selected;
+      return `<label class="ptg-major-option" for="${id}"><input id="${id}" type="radio" name="${name}" value="${htmlEscape(major)}" aria-checked="${checked}"${checked ? " checked" : ""} required><span>${htmlEscape(major)}</span></label>`;
+    }).join("");
   }
+  function selectedRadioValue(group) {
+    return group?.querySelector('input[type="radio"]:checked')?.value || "";
+  }
+  function syncRadioGroupAria(group) {
+    if (!group) return "";
+    const selected = selectedRadioValue(group);
+    group.querySelectorAll('input[type="radio"]').forEach(radio => {
+      radio.setAttribute("aria-checked", String(radio.value === selected));
+    });
+    return selected;
+  }
+  window.PTGMajorRadioGroup = Object.freeze({
+    values: Object.freeze(MAJORS.slice()),
+    markup: majorRadioMarkup,
+    value: selectedRadioValue,
+    syncAria: syncRadioGroupAria,
+  });
   const stageScheduleDateFormat = new Intl.DateTimeFormat("fa-IR", {
     calendar: "persian", timeZone: "Asia/Tehran", weekday: "long",
     day: "numeric", month: "long", year: "numeric",
@@ -742,19 +762,9 @@
     }));
     gamesList.hidden = !games.length;
   }
-  window.PTGSetMajorOptions = setOptions;
   function applySiteSettings(site) {
     if (!site || typeof site !== "object") return;
     SITE_INFO = site;
-    if (Array.isArray(site.majors) && site.majors.length) {
-      MAJORS = site.majors.map((value) => String(value)).filter(value => value !== "سایر رشته‌ها").slice(0, 19);
-      MAJORS.push("سایر رشته‌ها");
-      window.PTG_MAJORS = MAJORS.slice();
-      const signupMajor = document.getElementById("su-major");
-      const profileMajor = document.getElementById("pf-major");
-      if (signupMajor) setOptions(signupMajor, MAJORS, signupMajor.value);
-      if (profileMajor) setOptions(profileMajor, MAJORS, profileMajor.value);
-    }
     const title = String(site.site_title || "PLAY THE GAME").trim();
     const subtitle = String(site.site_subtitle || "").trim();
     document.title = title + " — مسابقهٔ برنامه‌نویسی";
@@ -861,11 +871,11 @@
             <div class="access-field"><label for="su-phone" style="${labelCss}">شمارهٔ تلفن <span aria-hidden="true">*</span></label>
               <input id="su-phone" name="register-phone" inputmode="tel" autocomplete="off" placeholder="09123456789" dir="ltr" required aria-describedby="su-phone-hint su-phone-error" aria-invalid="false" style="${inputCss}">
               <small id="su-phone-hint" class="access-field-hint">نمونه: <bdi dir="ltr">09123456789</bdi></small><small id="su-phone-error" class="access-field-error" role="alert" hidden></small></div>
-            <div class="access-field"><label for="su-major" style="${labelCss}">رشتهٔ تحصیلی <span aria-hidden="true">*</span></label>
-              <select id="su-major" name="register-major" required aria-describedby="su-major-hint su-major-error" aria-invalid="false" style="${inputCss};appearance:none;text-align-last:right">
-                <option value="">— انتخاب رشته —</option>
-                ${MAJORS.map(m => `<option value="${htmlEscape(m)}">${htmlEscape(m)}</option>`).join("")}
-              </select><small id="su-major-hint" class="access-field-hint">رشتهٔ تحصیلی را انتخاب کن.</small><small id="su-major-error" class="access-field-error" role="alert" hidden></small></div>
+            <fieldset id="su-major-group" class="access-field span-all ptg-major-group" role="radiogroup" aria-labelledby="su-major-label" aria-describedby="su-major-hint su-major-group-error" aria-required="true" aria-invalid="false">
+              <legend id="su-major-label" class="ptg-major-legend">رشتهٔ تحصیلی <span aria-hidden="true">*</span></legend>
+              <div class="ptg-major-options">${majorRadioMarkup("su-major", "register-major")}</div>
+              <small id="su-major-hint" class="access-field-hint">رشتهٔ تحصیلی را انتخاب کن.</small><small id="su-major-group-error" class="access-field-error" role="alert" hidden></small>
+            </fieldset>
             <div class="access-field"><label for="su-pass" style="${labelCss}">رمز عبور <span aria-hidden="true">*</span></label>
               <input id="su-pass" name="register-secret" type="password" autocomplete="new-password" autocapitalize="off" data-lpignore="true" data-1p-ignore="true" placeholder="حداقل ۸ نویسه" dir="ltr" required aria-describedby="su-pass-hint su-pass-error" aria-invalid="false" style="${inputCss}">
               <small id="su-pass-hint" class="access-field-hint">دست‌کم ۸ نویسه و ترکیبی از حروف یا نشانه‌ها؛ فقط عدد نباشد.</small><small id="su-pass-error" class="access-field-error" role="alert" hidden></small>
@@ -918,17 +928,14 @@
     // Escape فرم را نمی‌بندد؛ خود ناحیهٔ auth نیز با کلیدهای صفحه پیمایش‌پذیر است.
     el.addEventListener("keydown", (event) => {
       const target = event.target;
-      const nativeSelect = target instanceof Element && target.closest("select");
       if (event.key === "Escape") {
-        // The native picker owns Escape/Back dismissal; do not consume that key.
-        if (nativeSelect) return;
         event.stopPropagation();
         event.preventDefault();
         return;
       }
       if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
       const nativeControl = target instanceof Element
-        && target.closest('input, select, textarea, [contenteditable="true"]');
+        && target.closest('input, textarea, [contenteditable="true"]');
       if (nativeControl) return;
       const pageStep = Math.max(120, Math.round(el.clientHeight * .82));
       let nextTop = null;
@@ -951,7 +958,7 @@
     el.addEventListener("wheel", (event) => {
       if (event.ctrlKey || event.defaultPrevented || el.scrollHeight <= el.clientHeight) return;
       const target = event.target;
-      if (target instanceof Element && target.closest('select, textarea, [contenteditable="true"]')) return;
+      if (target instanceof Element && target.closest('textarea, [contenteditable="true"]')) return;
       const maxTop = el.scrollHeight - el.clientHeight;
       const nextTop = Math.max(0, Math.min(maxTop, el.scrollTop + event.deltaY));
       if (nextTop === el.scrollTop) return;
@@ -977,9 +984,26 @@
     const signupStepIndicators = signupForm.querySelectorAll(".signup-step-indicators i");
     const signupStepFields = {
       1: ["su-first", "su-last", "su-user"],
-      2: ["su-sid", "su-phone", "su-major", "su-other-major", "su-pass"],
+      2: ["su-sid", "su-phone", "su-major-group", "su-other-major", "su-pass"],
     };
     const signupState = { step: 1, pending: false };
+    const signupMajorGroup = signupForm.querySelector("#su-major-group");
+    const otherMajorWrap = signupForm.querySelector("#su-other-major-wrap");
+    const otherMajorInput = signupForm.querySelector("#su-other-major");
+    const otherMajorRequiredMark = signupForm.querySelector("#su-other-major-required");
+    const syncSignupMajor = () => {
+      const selectedMajor = syncRadioGroupAria(signupMajorGroup);
+      const showOther = selectedMajor === "سایر رشته‌ها";
+      if (otherMajorWrap) otherMajorWrap.hidden = !showOther;
+      if (otherMajorInput) {
+        otherMajorInput.required = showOther;
+        otherMajorInput.setAttribute("aria-required", String(showOther));
+        if (!showOther) otherMajorInput.value = "";
+      }
+      if (otherMajorRequiredMark) otherMajorRequiredMark.hidden = !showOther;
+      return selectedMajor;
+    };
+    syncSignupMajor();
     const loginFieldRefs = {
       username: { input: loginForm.elements.namedItem("username"), error: loginForm.querySelector("#in-user-error") },
       password: { input: loginForm.elements.namedItem("password"), error: loginForm.querySelector("#in-pass-error") },
@@ -1058,7 +1082,9 @@
         const error = signupForm.querySelector(`#${id}-error`);
         if (!field || !error) return;
         if (forceSignupErrors && activeStepFields.has(id)) field.dataset.ptgTouched = "true";
-        const touched = field.dataset.ptgTouched === "true" || String(field.value || "").length > 0;
+        const hasValue = field.getAttribute("role") === "radiogroup"
+          ? !!selectedRadioValue(field) : String(field.value || "").length > 0;
+        const touched = field.dataset.ptgTouched === "true" || hasValue;
         const visible = activeStepFields.has(id) && !!message && touched
           && !(field.type === "hidden" || field.closest("[hidden]"));
         field.setAttribute("aria-invalid", String(visible));
@@ -1076,16 +1102,26 @@
         syncAccessSubmitButtons();
       }, true);
     });
+    const markSignupFieldTouched = target => {
+      if (!(target instanceof Element) || !target.matches("input,textarea")) return;
+      const field = target.closest("#su-major-group") || target;
+      field.dataset.ptgTouched = "true";
+    };
+    const syncMajorChoiceFromEvent = target => {
+      if (target instanceof Element && target.closest("#su-major-group")) syncSignupMajor();
+    };
     signupForm.addEventListener("input", (event) => {
-      if (event.target.matches("input,select,textarea")) event.target.dataset.ptgTouched = "true";
+      markSignupFieldTouched(event.target);
+      syncMajorChoiceFromEvent(event.target);
       syncAccessSubmitButtons();
     });
     signupForm.addEventListener("change", (event) => {
-      if (event.target.matches("input,select,textarea")) event.target.dataset.ptgTouched = "true";
+      markSignupFieldTouched(event.target);
+      syncMajorChoiceFromEvent(event.target);
       syncAccessSubmitButtons();
     });
     signupForm.addEventListener("focusout", (event) => {
-      if (event.target.matches("input,select,textarea")) event.target.dataset.ptgTouched = "true";
+      markSignupFieldTouched(event.target);
       syncAccessSubmitButtons();
     }, true);
     signupForm.addEventListener("submit", () => syncAccessSubmitButtons(true));
@@ -1095,7 +1131,12 @@
     };
     const focusSignupField = (id) => {
       const field = signupForm.querySelector(`#${id}`);
-      if (field && !field.closest("[hidden]")) field.focus({ preventScroll: true });
+      if (!field || field.closest("[hidden]")) return;
+      if (id === "su-major-group") {
+        field.querySelector('input[type="radio"]')?.focus({ preventScroll: true });
+        return;
+      }
+      field.focus({ preventScroll: true });
     };
     const setSignupStep = (step, focus = false) => {
       signupState.step = step === 2 ? 2 : 1;
@@ -1234,23 +1275,6 @@
       if (strength) strength.hidden = !v.length;
       if (bar) bar.style.width = Math.min(100, sc) + "%";
     });
-    const signupMajor = el.querySelector("#su-major");
-    const otherMajorWrap = el.querySelector("#su-other-major-wrap");
-    const otherMajorInput = el.querySelector("#su-other-major");
-    const otherMajorRequiredMark = el.querySelector("#su-other-major-required");
-    const syncOtherMajor = () => {
-      const showOther = signupMajor?.value === "سایر رشته‌ها";
-      if (otherMajorWrap) otherMajorWrap.hidden = !showOther;
-      if (otherMajorInput) {
-        otherMajorInput.required = !!showOther;
-        otherMajorInput.setAttribute("aria-required", String(!!showOther));
-        if (!showOther) otherMajorInput.value = "";
-      }
-      if (otherMajorRequiredMark) otherMajorRequiredMark.hidden = !showOther;
-    };
-    signupMajor?.addEventListener("change", syncOtherMajor);
-    syncOtherMajor();
-
     return el;
   }
 
@@ -1271,10 +1295,11 @@
   function collectSignup() {
     const g = (id) => (document.getElementById(id)?.value || "").trim();
     const rawPhone = g("su-phone");
+    const major = selectedRadioValue(document.getElementById("su-major-group"));
     return {
       first_name: g("su-first"), last_name: g("su-last"), username: g("su-user"),
       student_id: g("su-sid"), phone: normalizeIranPhone(rawPhone) || rawPhone,
-      major: g("su-major"), other_major: g("su-other-major"), password: g("su-pass"),
+      major, other_major: major === "سایر رشته‌ها" ? g("su-other-major") : "", password: g("su-pass"),
     };
   }
 
@@ -1287,7 +1312,7 @@
       "su-user": /^[A-Za-z0-9._]{3,20}$/.test(d.username) ? "" : "نام کاربری باید ۳ تا ۲۰ نویسهٔ انگلیسی، عدد، نقطه یا زیرخط باشد.",
       "su-sid": /^[0-9۰-۹]{6,12}$/.test(d.student_id) ? "" : "شمارهٔ دانشجویی باید ۶ تا ۱۲ رقم باشد.",
       "su-phone": normalizeIranPhone(d.phone) ? "" : "شمارهٔ تلفن را به شکل ۰۹… یا ‎+98 9… وارد کن.",
-      "su-major": d.major ? "" : "رشتهٔ تحصیلی را انتخاب کن.",
+      "su-major-group": d.major ? "" : "رشتهٔ تحصیلی را انتخاب کن.",
       "su-other-major": d.major !== "سایر رشته‌ها"
         || (d.other_major.length >= 2 && d.other_major.length <= 40 && !/[<>]/.test(d.other_major))
         ? "" : "نام رشتهٔ دیگر باید ۲ تا ۴۰ نویسه و بدون نویسهٔ نامعتبر باشد.",
@@ -3078,6 +3103,8 @@
 (function () {
   "use strict";
 
+  const MAJOR_PICKER = window.PTGMajorRadioGroup;
+  const MAJORS = MAJOR_PICKER.values;
   const API = (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "";
   const ON = window.PTG_ON || {};
   const robotSvg = window.PTGRobotSvg || (() => "");
@@ -3513,12 +3540,11 @@
           <label>شمارهٔ دانشجویی<input id="pf-student-id" inputmode="numeric" dir="ltr" minlength="6" maxlength="12" required aria-describedby="pf-student-id-hint"></label>
           <small id="pf-student-id-hint" class="pf-field-hint">اگر شمارهٔ قبلی آزاد شده، شمارهٔ معتبر تازه را اینجا ثبت کن تا بتوانی بازی کنی.</small>
           <label>شماره تلفن<input id="pf-phone" inputmode="tel" dir="ltr" required></label>
-          <label>رشتهٔ تحصیلی
-            <select id="pf-major">
-              <option value="">— انتخاب —</option>
-            </select>
-          </label>
-          <label id="pf-other-major-wrap" hidden>نام رشتهٔ دیگر
+          <fieldset id="pf-major-group" class="pf-major-group ptg-major-group" role="radiogroup" aria-labelledby="pf-major-label" aria-required="true" aria-invalid="false">
+            <legend id="pf-major-label" class="ptg-major-legend">رشتهٔ تحصیلی</legend>
+            <div class="ptg-major-options">${MAJOR_PICKER.markup("pf-major", "profile-major")}</div>
+          </fieldset>
+          <label id="pf-other-major-wrap" class="pf-other-major-field" hidden>نام رشتهٔ تحصیلی
             <input id="pf-other-major" maxlength="40" autocomplete="off" placeholder="نام دقیق رشته را بنویس">
           </label>
           <label>دربارهٔ من <small style="color:var(--muted);font-weight:400">(اختیاری — حداکثر ۱۶۰ نویسه)</small>
@@ -3736,13 +3762,14 @@
       bioEl.addEventListener("input", updateBioCount);
       updateBioCount();
     }
-    const sel = el.querySelector("#pf-major");
-    const majors = Array.isArray(window.PTG_MAJORS) && window.PTG_MAJORS.length
-      ? window.PTG_MAJORS.slice() : [d.major, "سایر رشته‌ها"].filter(Boolean);
-    if (!majors.includes("سایر رشته‌ها")) majors.push("سایر رشته‌ها");
+    const profileMajorGroup = el.querySelector("#pf-major-group");
+    const majors = MAJORS;
     const savedMajorIsListed = majors.includes(d.major) && d.major !== "سایر رشته‌ها";
     const initialMajorChoice = savedMajorIsListed ? d.major : "سایر رشته‌ها";
-    window.PTGSetMajorOptions?.(sel, majors, initialMajorChoice);
+    profileMajorGroup.querySelectorAll('input[type="radio"]').forEach(radio => {
+      radio.checked = radio.value === initialMajorChoice;
+    });
+    MAJOR_PICKER.syncAria(profileMajorGroup);
     const otherMajorWrap = el.querySelector("#pf-other-major-wrap");
     const otherMajorInput = el.querySelector("#pf-other-major");
     let chosen = d.avatar || "";
@@ -3750,25 +3777,34 @@
     let avatarProcessing = false;
     let profileSaving = false;
     const syncProfileOtherMajor = () => {
-      const showOther = sel.value === "سایر رشته‌ها";
+      const selectedMajor = MAJOR_PICKER.value(profileMajorGroup);
+      const showOther = selectedMajor === "سایر رشته‌ها";
+      profileMajorGroup.setAttribute("aria-invalid", String(!selectedMajor));
       otherMajorWrap.hidden = !showOther;
       otherMajorInput.required = showOther;
+      otherMajorInput.setAttribute("aria-required", String(showOther));
       if (!showOther) otherMajorInput.value = "";
     };
     otherMajorInput.value = savedMajorIsListed ? "" : (d.major || "");
-    sel.addEventListener("change", syncProfileOtherMajor);
-    syncProfileOtherMajor();
-    const captureProfileState = () => ({
-      first_name: el.querySelector("#pf-first").value.trim(),
-      last_name: el.querySelector("#pf-last").value.trim(),
-      student_id: latinDigits(el.querySelector("#pf-student-id").value.trim()),
-      phone: el.querySelector("#pf-phone").value.trim(),
-      major: sel.value,
-      other_major: sel.value === "سایر رشته‌ها" ? otherMajorInput.value.trim() : "",
-      bio: bioEl?.value || "",
-      avatar: chosen,
-      theme: window.PTGTheme?.current?.() || chosenTheme,
+    profileMajorGroup.addEventListener("change", () => {
+      MAJOR_PICKER.syncAria(profileMajorGroup);
+      syncProfileOtherMajor();
     });
+    syncProfileOtherMajor();
+    const captureProfileState = () => {
+      const major = MAJOR_PICKER.value(profileMajorGroup);
+      return {
+        first_name: el.querySelector("#pf-first").value.trim(),
+        last_name: el.querySelector("#pf-last").value.trim(),
+        student_id: latinDigits(el.querySelector("#pf-student-id").value.trim()),
+        phone: el.querySelector("#pf-phone").value.trim(),
+        major,
+        other_major: major === "سایر رشته‌ها" ? otherMajorInput.value.trim() : "",
+        bio: bioEl?.value || "",
+        avatar: chosen,
+        theme: window.PTGTheme?.current?.() || chosenTheme,
+      };
+    };
     let chosenTheme = applyGameTheme(d.theme || "brand");
     const profileForm = el.querySelector("#pf-form");
     const profileSaveButton = el.querySelector("#pf-save");
@@ -3789,7 +3825,7 @@
       const last = el.querySelector("#pf-last").value.trim();
       const studentId = latinDigits(el.querySelector("#pf-student-id").value.trim());
       const bio = bioEl?.value || "";
-      const major = sel.value;
+      const major = MAJOR_PICKER.value(profileMajorGroup);
       const otherMajor = otherMajorInput.value.trim();
       return first.length >= 2 && first.length <= 24
         && last.length >= 2 && last.length <= 32
@@ -4018,7 +4054,11 @@
         el.querySelector("#pf-phone").value = res.phone || "";
         const savedMajor = String(res.major || "");
         const savedMajorIsListed = majors.includes(savedMajor) && savedMajor !== "سایر رشته‌ها";
-        sel.value = savedMajorIsListed ? savedMajor : "سایر رشته‌ها";
+        const savedMajorChoice = savedMajorIsListed ? savedMajor : "سایر رشته‌ها";
+        profileMajorGroup.querySelectorAll('input[type="radio"]').forEach(radio => {
+          radio.checked = radio.value === savedMajorChoice;
+        });
+        MAJOR_PICKER.syncAria(profileMajorGroup);
         otherMajorInput.value = savedMajorIsListed ? "" : savedMajor;
         syncProfileOtherMajor();
         el.querySelector("#pf-name").textContent = res.name;
