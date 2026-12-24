@@ -77,6 +77,7 @@ PROFILE_THEMES = frozenset({
     "brand", "violet", "ocean", "mint", "sunset",
     "candy-robot", "mint-playground", "lavender-dream", "sky-quest",
     "peach-soda", "forest-buddy", "midnight-mascot", "royal-game",
+    "galaxy-violet", "night-emerald", "charcoal-rose",
 })
 AVATAR_PRESET_IDS = frozenset(
     path.stem for path in (ROOT / "assets" / "avatars").glob("*.webp")

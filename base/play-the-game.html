@@ -7,7 +7,15 @@
 <meta name="theme-color" content="#f3f5f7" id="ptg-theme-color" />
 <script>
 (() => {
-  const themes = ["candy-robot", "mint-playground", "lavender-dream", "sky-quest", "peach-soda", "forest-buddy", "midnight-mascot", "royal-game"];
+  const themes = ["candy-robot", "mint-playground", "lavender-dream", "sky-quest", "peach-soda", "forest-buddy", "midnight-mascot", "royal-game", "galaxy-violet", "night-emerald", "charcoal-rose"];
+  const darkThemes = new Set(["midnight-mascot", "galaxy-violet", "night-emerald", "charcoal-rose"]);
+  const themeColors = { "midnight-mascot": "#111827", "galaxy-violet": "#18152b", "night-emerald": "#102522", "charcoal-rose": "#211c23" };
+  const darkBootColors = {
+    "midnight-mascot": { bg: "#111827", surface: "#1c283b", ink: "#eff3fb", muted: "#bdc9dc", border: "#34465f", shadow: "0 20px 44px rgba(0, 0, 0, .3)" },
+    "galaxy-violet": { bg: "#18152b", surface: "#26213e", ink: "#f7f2ff", muted: "#cbbfdf", border: "#463b61", shadow: "0 20px 46px rgba(9, 5, 23, .36)" },
+    "night-emerald": { bg: "#102522", surface: "#16312d", ink: "#f0fbf5", muted: "#bfd5c9", border: "#385e52", shadow: "0 20px 46px rgba(2, 17, 13, .36)" },
+    "charcoal-rose": { bg: "#211c23", surface: "#302731", ink: "#fff2f4", muted: "#dec7ce", border: "#57434f", shadow: "0 20px 46px rgba(15, 7, 12, .38)" }
+  };
   const legacy = { brand: "candy-robot", violet: "lavender-dream", ocean: "sky-quest", mint: "mint-playground", sunset: "peach-soda" };
   let theme = "candy-robot";
   try {
@@ -18,18 +26,19 @@
   } catch {}
   const root = document.documentElement;
   root.dataset.ptgTheme = theme;
-  root.dataset.ptgAppearance = theme === "midnight-mascot" ? "dark" : "light";
+  root.dataset.ptgAppearance = darkThemes.has(theme) ? "dark" : "light";
+  for (const [token, value] of Object.entries(darkBootColors[theme] || {})) root.style.setProperty(`--ptg-boot-${token}`, value);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = theme === "midnight-mascot" ? "#111827" : "#fff8fc";
+  if (meta) meta.content = themeColors[theme] || "#fff8fc";
 })();
 </script>
 <style id="ptg-boot-screen-style">
-  body.auth-pending { overflow: hidden; background: var(--ptg-ui-bg, #fff8fc); }
-  .ptg-boot-screen { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; background: var(--ptg-ui-bg, #fff8fc); color: var(--ptg-ui-ink, #3d2441); font-family: "Vazirmatn", system-ui, sans-serif; text-align: center; }
-  .ptg-boot-card { display: grid; justify-items: center; gap: 12px; width: min(360px, 100%); padding: 30px 24px; border: 1px solid var(--ptg-ui-border, #ead8e8); border-radius: 24px; background: var(--ptg-ui-surface, #fff); box-shadow: var(--ptg-ui-shadow, 0 16px 40px rgba(76,40,91,.08)); }
+  body.auth-pending { overflow: hidden; background: var(--ptg-boot-bg, var(--ptg-ui-bg, #fff8fc)); }
+  .ptg-boot-screen { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; background: var(--ptg-boot-bg, var(--ptg-ui-bg, #fff8fc)); color: var(--ptg-boot-ink, var(--ptg-ui-ink, #3d2441)); font-family: "Vazirmatn", system-ui, sans-serif; text-align: center; }
+  .ptg-boot-card { display: grid; justify-items: center; gap: 12px; width: min(360px, 100%); padding: 30px 24px; border: 1px solid var(--ptg-boot-border, var(--ptg-ui-border, #ead8e8)); border-radius: 24px; background: var(--ptg-boot-surface, var(--ptg-ui-surface, #fff)); box-shadow: var(--ptg-boot-shadow, var(--ptg-ui-shadow, 0 16px 40px rgba(76,40,91,.08))); }
   .ptg-boot-mascot { display: grid; place-items: center; width: 112px; height: 124px; }
   .ptg-boot-card strong { font-size: 1rem; line-height: 1.7; }
-  .ptg-boot-card span { color: var(--ptg-ui-muted, #735b77); font-size: .86rem; line-height: 1.8; }
+  .ptg-boot-card span { color: var(--ptg-boot-muted, var(--ptg-ui-muted, #735b77)); font-size: .86rem; line-height: 1.8; }
   @media (prefers-reduced-motion: reduce) { .ptg-boot-screen *, .ptg-boot-screen *::before, .ptg-boot-screen *::after { animation: none !important; transition: none !important; } }
 </style>
 <title>PLAY THE GAME — Computer Science Association, Malayer University</title>

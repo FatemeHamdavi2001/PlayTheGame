@@ -71,7 +71,7 @@ html[data-ptg-appearance] body #ov-profile .ptg-theme-picker select {
 @media (max-width: 390px) {
   html[data-ptg-appearance] body #ov-profile .ptg-theme-picker select {
     width: 150px !important;
-    min-height: 28px !important;
+    min-height: 44px !important;
     font-size: .66rem !important;
   }
 }
@@ -1322,6 +1322,28 @@ html[data-ptg-appearance] body #scr-game .hud .clock {
   color: var(--ptg-ui-ink) !important;
   text-shadow: none !important;
   animation: none !important;
+}
+html[data-ptg-appearance] body #scr-game .hud > .clock.warn {
+  border: 1px solid var(--ptg-ui-warn) !important;
+  border-radius: 8px !important;
+  background: var(--ptg-ui-warn-soft) !important;
+  color: var(--ptg-ui-warn) !important;
+}
+html[data-ptg-appearance] body #scr-game .hud .pill.warn {
+  border-color: var(--ptg-ui-warn) !important;
+  background: var(--ptg-ui-warn-soft) !important;
+  color: var(--ptg-ui-ink) !important;
+}
+html[data-ptg-appearance] body #scr-game .hud .pill.warn #hud-shields {
+  color: var(--ptg-ui-warn) !important;
+}
+html[data-ptg-appearance] body #scr-game .hud .pill.danger {
+  border-color: var(--ptg-ui-danger) !important;
+  background: var(--ptg-ui-danger-soft) !important;
+  color: var(--ptg-ui-ink) !important;
+}
+html[data-ptg-appearance] body #scr-game .hud .pill.danger #hud-shields {
+  color: var(--ptg-ui-danger) !important;
 }
 html[data-ptg-appearance] body #scr-game .hud-fill {
   border-color: var(--ptg-ui-border) !important;

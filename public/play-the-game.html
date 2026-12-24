@@ -7,7 +7,15 @@
 <meta name="theme-color" content="#f3f5f7" id="ptg-theme-color" />
 <script>
 (() => {
-  const themes = ["candy-robot", "mint-playground", "lavender-dream", "sky-quest", "peach-soda", "forest-buddy", "midnight-mascot", "royal-game"];
+  const themes = ["candy-robot", "mint-playground", "lavender-dream", "sky-quest", "peach-soda", "forest-buddy", "midnight-mascot", "royal-game", "galaxy-violet", "night-emerald", "charcoal-rose"];
+  const darkThemes = new Set(["midnight-mascot", "galaxy-violet", "night-emerald", "charcoal-rose"]);
+  const themeColors = { "midnight-mascot": "#111827", "galaxy-violet": "#18152b", "night-emerald": "#102522", "charcoal-rose": "#211c23" };
+  const darkBootColors = {
+    "midnight-mascot": { bg: "#111827", surface: "#1c283b", ink: "#eff3fb", muted: "#bdc9dc", border: "#34465f", shadow: "0 20px 44px rgba(0, 0, 0, .3)" },
+    "galaxy-violet": { bg: "#18152b", surface: "#26213e", ink: "#f7f2ff", muted: "#cbbfdf", border: "#463b61", shadow: "0 20px 46px rgba(9, 5, 23, .36)" },
+    "night-emerald": { bg: "#102522", surface: "#16312d", ink: "#f0fbf5", muted: "#bfd5c9", border: "#385e52", shadow: "0 20px 46px rgba(2, 17, 13, .36)" },
+    "charcoal-rose": { bg: "#211c23", surface: "#302731", ink: "#fff2f4", muted: "#dec7ce", border: "#57434f", shadow: "0 20px 46px rgba(15, 7, 12, .38)" }
+  };
   const legacy = { brand: "candy-robot", violet: "lavender-dream", ocean: "sky-quest", mint: "mint-playground", sunset: "peach-soda" };
   let theme = "candy-robot";
   try {
@@ -18,18 +26,19 @@
   } catch {}
   const root = document.documentElement;
   root.dataset.ptgTheme = theme;
-  root.dataset.ptgAppearance = theme === "midnight-mascot" ? "dark" : "light";
+  root.dataset.ptgAppearance = darkThemes.has(theme) ? "dark" : "light";
+  for (const [token, value] of Object.entries(darkBootColors[theme] || {})) root.style.setProperty(`--ptg-boot-${token}`, value);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = theme === "midnight-mascot" ? "#111827" : "#fff8fc";
+  if (meta) meta.content = themeColors[theme] || "#fff8fc";
 })();
 </script>
 <style id="ptg-boot-screen-style">
-  body.auth-pending { overflow: hidden; background: var(--ptg-ui-bg, #fff8fc); }
-  .ptg-boot-screen { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; background: var(--ptg-ui-bg, #fff8fc); color: var(--ptg-ui-ink, #3d2441); font-family: "Vazirmatn", system-ui, sans-serif; text-align: center; }
-  .ptg-boot-card { display: grid; justify-items: center; gap: 12px; width: min(360px, 100%); padding: 30px 24px; border: 1px solid var(--ptg-ui-border, #ead8e8); border-radius: 24px; background: var(--ptg-ui-surface, #fff); box-shadow: var(--ptg-ui-shadow, 0 16px 40px rgba(76,40,91,.08)); }
+  body.auth-pending { overflow: hidden; background: var(--ptg-boot-bg, var(--ptg-ui-bg, #fff8fc)); }
+  .ptg-boot-screen { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; background: var(--ptg-boot-bg, var(--ptg-ui-bg, #fff8fc)); color: var(--ptg-boot-ink, var(--ptg-ui-ink, #3d2441)); font-family: "Vazirmatn", system-ui, sans-serif; text-align: center; }
+  .ptg-boot-card { display: grid; justify-items: center; gap: 12px; width: min(360px, 100%); padding: 30px 24px; border: 1px solid var(--ptg-boot-border, var(--ptg-ui-border, #ead8e8)); border-radius: 24px; background: var(--ptg-boot-surface, var(--ptg-ui-surface, #fff)); box-shadow: var(--ptg-boot-shadow, var(--ptg-ui-shadow, 0 16px 40px rgba(76,40,91,.08))); }
   .ptg-boot-mascot { display: grid; place-items: center; width: 112px; height: 124px; }
   .ptg-boot-card strong { font-size: 1rem; line-height: 1.7; }
-  .ptg-boot-card span { color: var(--ptg-ui-muted, #735b77); font-size: .86rem; line-height: 1.8; }
+  .ptg-boot-card span { color: var(--ptg-boot-muted, var(--ptg-ui-muted, #735b77)); font-size: .86rem; line-height: 1.8; }
   @media (prefers-reduced-motion: reduce) { .ptg-boot-screen *, .ptg-boot-screen *::before, .ptg-boot-screen *::after { animation: none !important; transition: none !important; } }
 </style>
 <title>PLAY THE GAME — Computer Science Association, Malayer University</title>
@@ -6645,7 +6654,7 @@ html[data-ptg-appearance] body #ov-profile .ptg-theme-picker select {
 @media (max-width: 390px) {
   html[data-ptg-appearance] body #ov-profile .ptg-theme-picker select {
     width: 150px !important;
-    min-height: 28px !important;
+    min-height: 44px !important;
     font-size: .66rem !important;
   }
 }
@@ -7896,6 +7905,28 @@ html[data-ptg-appearance] body #scr-game .hud .clock {
   color: var(--ptg-ui-ink) !important;
   text-shadow: none !important;
   animation: none !important;
+}
+html[data-ptg-appearance] body #scr-game .hud > .clock.warn {
+  border: 1px solid var(--ptg-ui-warn) !important;
+  border-radius: 8px !important;
+  background: var(--ptg-ui-warn-soft) !important;
+  color: var(--ptg-ui-warn) !important;
+}
+html[data-ptg-appearance] body #scr-game .hud .pill.warn {
+  border-color: var(--ptg-ui-warn) !important;
+  background: var(--ptg-ui-warn-soft) !important;
+  color: var(--ptg-ui-ink) !important;
+}
+html[data-ptg-appearance] body #scr-game .hud .pill.warn #hud-shields {
+  color: var(--ptg-ui-warn) !important;
+}
+html[data-ptg-appearance] body #scr-game .hud .pill.danger {
+  border-color: var(--ptg-ui-danger) !important;
+  background: var(--ptg-ui-danger-soft) !important;
+  color: var(--ptg-ui-ink) !important;
+}
+html[data-ptg-appearance] body #scr-game .hud .pill.danger #hud-shields {
+  color: var(--ptg-ui-danger) !important;
 }
 html[data-ptg-appearance] body #scr-game .hud-fill {
   border-color: var(--ptg-ui-border) !important;
@@ -10166,7 +10197,7 @@ html[data-ptg-appearance] body #ov-login .ptg-required-mark[hidden] { display: n
   }
 }
 
-/* ================= PTG EIGHT-THEME TOKENS ================= */
+/* ================= PTG SHARED-THEME TOKENS ================= */
 /* Shared eight-palette design tokens used by the player app and organizer. */
 html[data-ptg-theme="candy-robot"] {
   color-scheme: light;
@@ -10311,6 +10342,60 @@ html[data-ptg-theme="royal-game"] {
   --ptg-mascot-lilac: #a9a1d0; --ptg-mascot-lilac-light: #d6cee9;
   --ptg-mascot-screen: #242a40; --ptg-mascot-screen-top: #394462; --ptg-mascot-glow: #82e7ed;
   --ptg-mascot-cheek: #ef8bab; --ptg-mascot-gold: #d1a653;
+}
+html[data-ptg-theme="galaxy-violet"] {
+  color-scheme: dark;
+  --ptg-ui-bg: #18152b; --ptg-ui-bg-soft: #211d3a;
+  --ptg-ui-surface: #26213e; --ptg-ui-surface-2: #30294c;
+  --ptg-ui-ink: #f7f2ff; --ptg-ui-muted: #cbbfdf; --ptg-ui-subtle: var(--ptg-ui-muted);
+  --ptg-ui-border: #463b61; --ptg-ui-border-strong: #695886;
+  --ptg-ui-accent: #c5a8ff; --ptg-ui-accent-2: #efa0d0; --ptg-ui-accent-strong: #dec9ff;
+  --ptg-ui-on-accent: #251a38; --ptg-ui-accent-soft: #3c3157; --ptg-ui-focus: #e4cdff;
+  --ptg-ui-success: #91dfb3; --ptg-ui-success-soft: #263d3b;
+  --ptg-ui-danger: #ff9dad; --ptg-ui-danger-soft: #482d3a;
+  --ptg-ui-warn: #f1ca82; --ptg-ui-warn-soft: #453923;
+  --ptg-ui-overlay: rgba(8, 6, 20, .72); --ptg-ui-shadow: 0 20px 46px rgba(9, 5, 23, .36);
+  --ptg-mascot-shell: #fff9fd; --ptg-mascot-shell-shade: #f0dbea;
+  --ptg-mascot-outline: #c6b4ea;
+  --ptg-mascot-lilac: #a896d1; --ptg-mascot-lilac-light: #d7c8ef;
+  --ptg-mascot-screen: #211e35; --ptg-mascot-screen-top: #3b3155; --ptg-mascot-glow: #85e5ec;
+  --ptg-mascot-cheek: #ed8eb5; --ptg-mascot-gold: #f1ce83;
+}
+html[data-ptg-theme="night-emerald"] {
+  color-scheme: dark;
+  --ptg-ui-bg: #102522; --ptg-ui-bg-soft: #142e2a;
+  --ptg-ui-surface: #16312d; --ptg-ui-surface-2: #18342f;
+  --ptg-ui-ink: #f0fbf5; --ptg-ui-muted: #bfd5c9; --ptg-ui-subtle: var(--ptg-ui-muted);
+  --ptg-ui-border: #385e52; --ptg-ui-border-strong: #5b7e70;
+  --ptg-ui-accent: #91e2c2; --ptg-ui-accent-2: #e8c982; --ptg-ui-accent-strong: #b2f1d5;
+  --ptg-ui-on-accent: #14332b; --ptg-ui-accent-soft: #28443b; --ptg-ui-focus: #aff2d6;
+  --ptg-ui-success: #8de0b5; --ptg-ui-success-soft: #233d35;
+  --ptg-ui-danger: #ff9fac; --ptg-ui-danger-soft: #49303a;
+  --ptg-ui-warn: #f1ce7e; --ptg-ui-warn-soft: #443b2b;
+  --ptg-ui-overlay: rgba(3, 15, 13, .72); --ptg-ui-shadow: 0 20px 46px rgba(2, 17, 13, .36);
+  --ptg-mascot-shell: #fffafd; --ptg-mascot-shell-shade: #e7f0e7;
+  --ptg-mascot-outline: #9dd9bf;
+  --ptg-mascot-lilac: #83b89f; --ptg-mascot-lilac-light: #c1e0cf;
+  --ptg-mascot-screen: #18352f; --ptg-mascot-screen-top: #285044; --ptg-mascot-glow: #80ead3;
+  --ptg-mascot-cheek: #ed8eb5; --ptg-mascot-gold: #e8c779;
+}
+html[data-ptg-theme="charcoal-rose"] {
+  color-scheme: dark;
+  --ptg-ui-bg: #211c23; --ptg-ui-bg-soft: #2c252e;
+  --ptg-ui-surface: #302731; --ptg-ui-surface-2: #3b2f3a;
+  --ptg-ui-ink: #fff2f4; --ptg-ui-muted: #dec7ce; --ptg-ui-subtle: var(--ptg-ui-muted);
+  --ptg-ui-border: #57434f; --ptg-ui-border-strong: #755c6b;
+  --ptg-ui-accent: #f0a2b8; --ptg-ui-accent-2: #ffa48e; --ptg-ui-accent-strong: #ffcad8;
+  --ptg-ui-on-accent: #3b202c; --ptg-ui-accent-soft: #4a3642; --ptg-ui-focus: #ffc1d0;
+  --ptg-ui-success: #9adfba; --ptg-ui-success-soft: #293d38;
+  --ptg-ui-danger: #ffa1aa; --ptg-ui-danger-soft: #4a3038;
+  --ptg-ui-warn: #f0c983; --ptg-ui-warn-soft: #463b2d;
+  --ptg-ui-overlay: rgba(15, 9, 16, .74); --ptg-ui-shadow: 0 20px 46px rgba(15, 7, 12, .38);
+  --ptg-mascot-shell: #fff9fc; --ptg-mascot-shell-shade: #f2dce3;
+  --ptg-mascot-outline: #edb3c5;
+  --ptg-mascot-lilac: #d39ba4; --ptg-mascot-lilac-light: #f4d4d5;
+  --ptg-mascot-screen: #49302f; --ptg-mascot-screen-top: #65413e; --ptg-mascot-glow: #72e5e9;
+  --ptg-mascot-cheek: #ed8eb5; --ptg-mascot-gold: #f2bd69;
 }
 
 html[data-ptg-theme] {
@@ -17192,6 +17277,12 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#pt
     min-height: 44px !important;
   }
 }
+@media (max-width: 390px) {
+  html[data-ptg-appearance] body #ov-profile #pf-theme-picker .ptg-theme-picker select {
+    height: 44px !important;
+    min-height: 44px !important;
+  }
+}
 
 </style>
 <style id="ptg-artwork-style">
@@ -17967,11 +18058,15 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#pt
     const shieldsValue = $("hud-shields");
     if (shieldsValue) {
       shieldsValue.classList.remove("ptg-shield-count");
+      const shieldPill = shieldsValue.closest(".pill");
+      shieldPill?.classList.remove("warn", "danger");
       if (Q.practice) shieldsValue.textContent = "تمرین";
       else if (Q.shieldsApplicable) {
         const icon = window.PTGIcon?.("shield");
         shieldsValue.innerHTML = icon ? `${icon}<span>${fa(Q.shields)}</span>` : fa(Q.shields);
         shieldsValue.classList.toggle("ptg-shield-count", !!icon);
+        if (Q.shields <= 0) shieldPill?.classList.add("danger");
+        else if (Q.shields <= 1) shieldPill?.classList.add("warn");
       } else {
         shieldsValue.textContent = "کاربرد ندارد";
       }
@@ -19741,8 +19836,16 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#pt
     { id: "forest-buddy", label: "Forest Buddy" },
     { id: "midnight-mascot", label: "Midnight Mascot" },
     { id: "royal-game", label: "Royal Game" },
+    { id: "galaxy-violet", label: "بنفش کهکشانی" },
+    { id: "night-emerald", label: "زمرد شب" },
+    { id: "charcoal-rose", label: "رز زغالی" },
   ];
   const PTG_THEME_IDS = new Set(PTG_THEMES.map(theme => theme.id));
+  const PTG_DARK_THEME_IDS = new Set(["midnight-mascot", "galaxy-violet", "night-emerald", "charcoal-rose"]);
+  const PTG_THEME_COLORS = Object.freeze({
+    "midnight-mascot": "#111827", "galaxy-violet": "#18152b",
+    "night-emerald": "#102522", "charcoal-rose": "#211c23",
+  });
   const PTG_THEME_ALIASES = Object.freeze({
     brand: "candy-robot", violet: "lavender-dream", ocean: "sky-quest",
     mint: "mint-playground", sunset: "peach-soda",
@@ -19766,7 +19869,7 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#pt
   }
   function applySiteTheme(theme, persist = true) {
     const selected = normalizeSiteTheme(theme);
-    const appearance = selected === "midnight-mascot" ? "dark" : "light";
+    const appearance = PTG_DARK_THEME_IDS.has(selected) ? "dark" : "light";
     document.documentElement.dataset.ptgTheme = selected;
     document.documentElement.dataset.ptgAppearance = appearance;
     if (document.body) {
@@ -19781,7 +19884,7 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#pt
     }
     document.querySelectorAll("[data-ptg-theme-select]").forEach(select => { select.value = selected; });
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = selected === "midnight-mascot" ? "#111827" : "#fff8fc";
+    if (meta) meta.content = PTG_THEME_COLORS[selected] || "#fff8fc";
     return selected;
   }
   function createThemeControl() {
@@ -19790,7 +19893,7 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#pt
     label.innerHTML = `${ptgIcon("palette")}<span class="ptg-theme-label">تم</span><span class="ptg-theme-swatch" aria-hidden="true"></span>`;
     const select = document.createElement("select");
     select.dataset.ptgThemeSelect = "true";
-    select.setAttribute("aria-label", "انتخاب یکی از هشت تم رنگی");
+    select.setAttribute("aria-label", "انتخاب یکی از یازده تم رنگی");
     select.title = "رنگ‌بندی همهٔ بخش‌های سایت";
     select.dir = "ltr";
     select.replaceChildren(...PTG_THEMES.map(theme => new Option(theme.label, theme.id)));

@@ -75,7 +75,7 @@ def patch(html: str) -> str:
 <style id="ptg-appearance-style">
 /* ================= PTG APPEARANCE AND SHARED UI ================= */
 {appearance_css}
-/* ================= PTG EIGHT-THEME TOKENS ================= */
+/* ================= PTG SHARED-THEME TOKENS ================= */
 {theme_css}
 /* ================= PTG PLAYER DESIGN PASS ================= */
 {design_pass_css}

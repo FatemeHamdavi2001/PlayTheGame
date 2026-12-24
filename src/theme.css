@@ -143,6 +143,60 @@ html[data-ptg-theme="royal-game"] {
   --ptg-mascot-screen: #242a40; --ptg-mascot-screen-top: #394462; --ptg-mascot-glow: #82e7ed;
   --ptg-mascot-cheek: #ef8bab; --ptg-mascot-gold: #d1a653;
 }
+html[data-ptg-theme="galaxy-violet"] {
+  color-scheme: dark;
+  --ptg-ui-bg: #18152b; --ptg-ui-bg-soft: #211d3a;
+  --ptg-ui-surface: #26213e; --ptg-ui-surface-2: #30294c;
+  --ptg-ui-ink: #f7f2ff; --ptg-ui-muted: #cbbfdf; --ptg-ui-subtle: var(--ptg-ui-muted);
+  --ptg-ui-border: #463b61; --ptg-ui-border-strong: #695886;
+  --ptg-ui-accent: #c5a8ff; --ptg-ui-accent-2: #efa0d0; --ptg-ui-accent-strong: #dec9ff;
+  --ptg-ui-on-accent: #251a38; --ptg-ui-accent-soft: #3c3157; --ptg-ui-focus: #e4cdff;
+  --ptg-ui-success: #91dfb3; --ptg-ui-success-soft: #263d3b;
+  --ptg-ui-danger: #ff9dad; --ptg-ui-danger-soft: #482d3a;
+  --ptg-ui-warn: #f1ca82; --ptg-ui-warn-soft: #453923;
+  --ptg-ui-overlay: rgba(8, 6, 20, .72); --ptg-ui-shadow: 0 20px 46px rgba(9, 5, 23, .36);
+  --ptg-mascot-shell: #fff9fd; --ptg-mascot-shell-shade: #f0dbea;
+  --ptg-mascot-outline: #c6b4ea;
+  --ptg-mascot-lilac: #a896d1; --ptg-mascot-lilac-light: #d7c8ef;
+  --ptg-mascot-screen: #211e35; --ptg-mascot-screen-top: #3b3155; --ptg-mascot-glow: #85e5ec;
+  --ptg-mascot-cheek: #ed8eb5; --ptg-mascot-gold: #f1ce83;
+}
+html[data-ptg-theme="night-emerald"] {
+  color-scheme: dark;
+  --ptg-ui-bg: #102522; --ptg-ui-bg-soft: #142e2a;
+  --ptg-ui-surface: #16312d; --ptg-ui-surface-2: #18342f;
+  --ptg-ui-ink: #f0fbf5; --ptg-ui-muted: #bfd5c9; --ptg-ui-subtle: var(--ptg-ui-muted);
+  --ptg-ui-border: #385e52; --ptg-ui-border-strong: #5b7e70;
+  --ptg-ui-accent: #91e2c2; --ptg-ui-accent-2: #e8c982; --ptg-ui-accent-strong: #b2f1d5;
+  --ptg-ui-on-accent: #14332b; --ptg-ui-accent-soft: #28443b; --ptg-ui-focus: #aff2d6;
+  --ptg-ui-success: #8de0b5; --ptg-ui-success-soft: #233d35;
+  --ptg-ui-danger: #ff9fac; --ptg-ui-danger-soft: #49303a;
+  --ptg-ui-warn: #f1ce7e; --ptg-ui-warn-soft: #443b2b;
+  --ptg-ui-overlay: rgba(3, 15, 13, .72); --ptg-ui-shadow: 0 20px 46px rgba(2, 17, 13, .36);
+  --ptg-mascot-shell: #fffafd; --ptg-mascot-shell-shade: #e7f0e7;
+  --ptg-mascot-outline: #9dd9bf;
+  --ptg-mascot-lilac: #83b89f; --ptg-mascot-lilac-light: #c1e0cf;
+  --ptg-mascot-screen: #18352f; --ptg-mascot-screen-top: #285044; --ptg-mascot-glow: #80ead3;
+  --ptg-mascot-cheek: #ed8eb5; --ptg-mascot-gold: #e8c779;
+}
+html[data-ptg-theme="charcoal-rose"] {
+  color-scheme: dark;
+  --ptg-ui-bg: #211c23; --ptg-ui-bg-soft: #2c252e;
+  --ptg-ui-surface: #302731; --ptg-ui-surface-2: #3b2f3a;
+  --ptg-ui-ink: #fff2f4; --ptg-ui-muted: #dec7ce; --ptg-ui-subtle: var(--ptg-ui-muted);
+  --ptg-ui-border: #57434f; --ptg-ui-border-strong: #755c6b;
+  --ptg-ui-accent: #f0a2b8; --ptg-ui-accent-2: #ffa48e; --ptg-ui-accent-strong: #ffcad8;
+  --ptg-ui-on-accent: #3b202c; --ptg-ui-accent-soft: #4a3642; --ptg-ui-focus: #ffc1d0;
+  --ptg-ui-success: #9adfba; --ptg-ui-success-soft: #293d38;
+  --ptg-ui-danger: #ffa1aa; --ptg-ui-danger-soft: #4a3038;
+  --ptg-ui-warn: #f0c983; --ptg-ui-warn-soft: #463b2d;
+  --ptg-ui-overlay: rgba(15, 9, 16, .74); --ptg-ui-shadow: 0 20px 46px rgba(15, 7, 12, .38);
+  --ptg-mascot-shell: #fff9fc; --ptg-mascot-shell-shade: #f2dce3;
+  --ptg-mascot-outline: #edb3c5;
+  --ptg-mascot-lilac: #d39ba4; --ptg-mascot-lilac-light: #f4d4d5;
+  --ptg-mascot-screen: #49302f; --ptg-mascot-screen-top: #65413e; --ptg-mascot-glow: #72e5e9;
+  --ptg-mascot-cheek: #ed8eb5; --ptg-mascot-gold: #f2bd69;
+}
 
 html[data-ptg-theme] {
   /* The mascot keeps one pink identity independent of the active UI palette. */

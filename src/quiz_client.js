@@ -245,11 +245,15 @@
     const shieldsValue = $("hud-shields");
     if (shieldsValue) {
       shieldsValue.classList.remove("ptg-shield-count");
+      const shieldPill = shieldsValue.closest(".pill");
+      shieldPill?.classList.remove("warn", "danger");
       if (Q.practice) shieldsValue.textContent = "تمرین";
       else if (Q.shieldsApplicable) {
         const icon = window.PTGIcon?.("shield");
         shieldsValue.innerHTML = icon ? `${icon}<span>${fa(Q.shields)}</span>` : fa(Q.shields);
         shieldsValue.classList.toggle("ptg-shield-count", !!icon);
+        if (Q.shields <= 0) shieldPill?.classList.add("danger");
+        else if (Q.shields <= 1) shieldPill?.classList.add("warn");
       } else {
         shieldsValue.textContent = "کاربرد ندارد";
       }

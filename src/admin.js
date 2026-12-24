@@ -22,16 +22,18 @@ const formatDuration = (value) => {
 const num = (n, suffix = '') => `<span style="font-family:var(--f-body);font-variant-numeric:tabular-nums">${fmt(n)}${suffix}</span>`;
 const pad = (n) => String(n).padStart(2, '0');
 const THEME_KEY = 'ptg.theme';
-const ADMIN_THEMES = [
-  ['candy-robot', 'Candy Robot'], ['mint-playground', 'Mint Playground'],
-  ['lavender-dream', 'Lavender Dream'], ['sky-quest', 'Sky Quest'],
-  ['peach-soda', 'Peach Soda'], ['forest-buddy', 'Forest Buddy'],
-  ['midnight-mascot', 'Midnight Mascot'], ['royal-game', 'Royal Game'],
-];
-const ADMIN_THEME_IDS = new Set(ADMIN_THEMES.map(([id]) => id));
+const ADMIN_THEME_IDS = new Set([
+  'candy-robot', 'mint-playground', 'lavender-dream', 'sky-quest',
+  'peach-soda', 'forest-buddy', 'midnight-mascot', 'royal-game',
+  'galaxy-violet', 'night-emerald', 'charcoal-rose',
+]);
+const ADMIN_DARK_THEME_IDS = new Set(['midnight-mascot', 'galaxy-violet', 'night-emerald', 'charcoal-rose']);
+const ADMIN_THEME_COLORS = Object.freeze({
+  'midnight-mascot': '#111827', 'galaxy-violet': '#18152b',
+  'night-emerald': '#102522', 'charcoal-rose': '#211c23',
+});
 const ADMIN_THEME_ALIASES = { brand: 'candy-robot', violet: 'lavender-dream', ocean: 'sky-quest', mint: 'mint-playground', sunset: 'peach-soda' };
 const ADMIN_ICONS = {
-  palette: '<path d="M12 3a9 9 0 1 0 0 18h1.2a1.8 1.8 0 0 0 1.2-3.1 1.6 1.6 0 0 1 1.1-2.8H18a3 3 0 0 0 3-3C21 7 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/><circle cx="17" cy="11" r="1"/>',
   eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>',
   eyeOff: '<path d="m3 3 18 18M10.6 6.2A10.9 10.9 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.1 3.7M6.2 6.2C3.5 7.8 2 12 2 12s3.5 6 10 6c1.2 0 2.3-.2 3.3-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   gift: '<path d="M3 10h18v11H3zM2 6h20v4H2zM12 6v15m0-15H8.8a2.3 2.3 0 1 1 2.3-2.3V6Zm0 0h3.2a2.3 2.3 0 1 0-2.3-2.3V6Z"/>',
@@ -52,46 +54,20 @@ function adminTheme() {
   try { const saved = localStorage.getItem(THEME_KEY); if (saved) return normalizeAdminTheme(saved); } catch {}
   return normalizeAdminTheme(document.documentElement.dataset.ptgTheme);
 }
-function applyAdminTheme(theme, persist = true) {
+function applyAdminTheme(theme) {
   const selected = normalizeAdminTheme(theme);
-  const appearance = selected === 'midnight-mascot' ? 'dark' : 'light';
+  const appearance = ADMIN_DARK_THEME_IDS.has(selected) ? 'dark' : 'light';
   document.documentElement.dataset.ptgTheme = selected;
   document.documentElement.dataset.ptgAppearance = appearance;
   if (document.body) {
     document.body.dataset.ptgTheme = selected;
     document.body.dataset.ptgAppearance = appearance;
   }
-  if (persist) {
-    try { localStorage.setItem(THEME_KEY, selected); localStorage.setItem('ptg.appearance', appearance); } catch {}
-  }
-  $$('[data-ptg-theme-select]').forEach((select) => { select.value = selected; });
   const meta = $('meta[name="theme-color"]');
-  if (meta) meta.content = selected === 'midnight-mascot' ? '#111827' : '#fff8fc';
+  if (meta) meta.content = ADMIN_THEME_COLORS[selected] || '#fff8fc';
   return selected;
 }
-function createAdminThemeControl() {
-  const label = document.createElement('label');
-  label.className = 'ptg-theme-picker';
-  label.innerHTML = `${adminIcon('palette')}<span class="ptg-theme-label">تم</span><span class="ptg-theme-swatch" aria-hidden="true"></span>`;
-  const select = document.createElement('select');
-  select.dataset.ptgThemeSelect = 'true';
-  select.setAttribute('aria-label', 'انتخاب یکی از هشت تم رنگی');
-  select.title = 'رنگ‌بندی همهٔ بخش‌های سایت';
-  select.dir = 'ltr';
-  select.replaceChildren(...ADMIN_THEMES.map(([id, name]) => new Option(name, id)));
-  select.value = adminTheme();
-  label.append(select);
-  return label;
-}
-function mountAdminThemeControls() {
-  $$('.ptg-theme-slot').forEach((slot) => slot.replaceChildren(createAdminThemeControl()));
-}
-applyAdminTheme(adminTheme(), false);
-mountAdminThemeControls();
-document.addEventListener('change', (event) => {
-  const select = event.target.closest?.('[data-ptg-theme-select]');
-  if (select) applyAdminTheme(select.value);
-});
+applyAdminTheme(adminTheme());
 let passwordVisibilitySequence = 0;
 function installAdminPasswordVisibility(root = document) {
   root.querySelectorAll?.('input[type="password"]').forEach((input) => {

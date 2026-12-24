@@ -71,8 +71,16 @@
     { id: "forest-buddy", label: "Forest Buddy" },
     { id: "midnight-mascot", label: "Midnight Mascot" },
     { id: "royal-game", label: "Royal Game" },
+    { id: "galaxy-violet", label: "بنفش کهکشانی" },
+    { id: "night-emerald", label: "زمرد شب" },
+    { id: "charcoal-rose", label: "رز زغالی" },
   ];
   const PTG_THEME_IDS = new Set(PTG_THEMES.map(theme => theme.id));
+  const PTG_DARK_THEME_IDS = new Set(["midnight-mascot", "galaxy-violet", "night-emerald", "charcoal-rose"]);
+  const PTG_THEME_COLORS = Object.freeze({
+    "midnight-mascot": "#111827", "galaxy-violet": "#18152b",
+    "night-emerald": "#102522", "charcoal-rose": "#211c23",
+  });
   const PTG_THEME_ALIASES = Object.freeze({
     brand: "candy-robot", violet: "lavender-dream", ocean: "sky-quest",
     mint: "mint-playground", sunset: "peach-soda",
@@ -96,7 +104,7 @@
   }
   function applySiteTheme(theme, persist = true) {
     const selected = normalizeSiteTheme(theme);
-    const appearance = selected === "midnight-mascot" ? "dark" : "light";
+    const appearance = PTG_DARK_THEME_IDS.has(selected) ? "dark" : "light";
     document.documentElement.dataset.ptgTheme = selected;
     document.documentElement.dataset.ptgAppearance = appearance;
     if (document.body) {
@@ -111,7 +119,7 @@
     }
     document.querySelectorAll("[data-ptg-theme-select]").forEach(select => { select.value = selected; });
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = selected === "midnight-mascot" ? "#111827" : "#fff8fc";
+    if (meta) meta.content = PTG_THEME_COLORS[selected] || "#fff8fc";
     return selected;
   }
   function createThemeControl() {
@@ -120,7 +128,7 @@
     label.innerHTML = `${ptgIcon("palette")}<span class="ptg-theme-label">تم</span><span class="ptg-theme-swatch" aria-hidden="true"></span>`;
     const select = document.createElement("select");
     select.dataset.ptgThemeSelect = "true";
-    select.setAttribute("aria-label", "انتخاب یکی از هشت تم رنگی");
+    select.setAttribute("aria-label", "انتخاب یکی از یازده تم رنگی");
     select.title = "رنگ‌بندی همهٔ بخش‌های سایت";
     select.dir = "ltr";
     select.replaceChildren(...PTG_THEMES.map(theme => new Option(theme.label, theme.id)));

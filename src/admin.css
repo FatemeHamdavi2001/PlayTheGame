@@ -546,7 +546,7 @@ html, body { scroll-behavior: auto !important; }
 }
 
 /* Persistent day/night appearance shared with the player site. */
-/* Shared eight-theme tokens: admin is a view of the same site, not a separate palette. */
+/* Shared site-theme tokens keep organizer pages in sync with the saved player palette. */
 html[data-ptg-theme] body.admin-page #ptg-admin-root{
   --surface:var(--ptg-ui-surface);--surface2:var(--ptg-ui-surface-2);
   --line:var(--ptg-ui-border);--line2:var(--ptg-ui-border);
@@ -659,15 +659,6 @@ html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel .manage-close{b
 html[data-ptg-appearance] body.admin-page #ptg-admin-root #panel :is(.manage-editor,.result-editor)::backdrop,
 html[data-ptg-appearance] body.admin-page .admin-confirm-dialog::backdrop{background:rgba(15,25,35,.52)!important;backdrop-filter:none!important}
 html[data-ptg-appearance] body.admin-page #ptg-admin-root .toast{background:var(--surface)!important;color:var(--admin-ink)!important;border-color:var(--admin-border)!important}
-html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-picker{
-  display:inline-flex;align-items:center;gap:6px;min-height:38px;margin:0;padding:4px 7px;
-  border:1px solid var(--admin-border);border-radius:9px;background:var(--surface);color:var(--admin-ink)
-}
-html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-picker select{
-  width:150px;min-height:30px;padding:4px 6px 4px 23px;border:0;border-radius:6px;
-  background-color:transparent;color:var(--admin-ink);font:700 .7rem/1.3 var(--f-body);box-shadow:none
-}
-html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-picker > svg,
 html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-password-toggle svg{
   width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round
 }
@@ -787,30 +778,15 @@ html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .brand .admin-mascot
 }
 html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-mascot svg{display:block;width:100%;height:100%;overflow:visible}
 html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-login-card .admin-mascot{width:46px;height:46px;margin:0}
-html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-access-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-access-toolbar{display:flex;align-items:center;justify-content:flex-start;gap:10px}
 html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-access-toolbar .admin-kicker{margin:0;text-align:right}
-html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-slot{display:inline-flex;min-width:0}
-html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-picker{font:700 .7rem/1.3 var(--f-body);white-space:nowrap}
-html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-picker > svg{width:17px;height:17px;fill:none;stroke:var(--ptg-ui-accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-picker select{width:150px;min-height:30px;font-size:.7rem}
 html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-password-toggle{color:var(--ptg-ui-muted)}
 html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-password-toggle:hover{background:var(--ptg-ui-bg-soft);color:var(--ptg-ui-ink)}
 html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-site-footer{border-color:var(--ptg-ui-border);color:var(--ptg-ui-muted)}
 html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-site-footer b{color:var(--ptg-ui-ink)}
 @media(max-width:520px){
   html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-login-card{padding:22px 18px}
-  html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-access-toolbar{gap:8px}
-  html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-picker{gap:4px;padding:3px 5px}
-  html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-theme-picker select{width:150px;font-size:.66rem}
   html[data-ptg-theme] body.admin-page #ptg-admin-root .ptg-site-footer{gap:6px;flex-wrap:wrap}
-}
-html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .ptg-theme-picker select{
-  width:150px!important;min-height:30px!important;padding:4px 6px 4px 23px!important;
-  border:0!important;border-radius:6px!important;background-color:transparent!important;
-  color:var(--ptg-ui-ink)!important;font:700 .7rem/1.3 var(--f-body)!important;box-shadow:none!important
-}
-html[data-ptg-theme] body.admin-page #ptg-admin-root .admin-login-card .ptg-theme-picker{
-  display:inline-flex;margin:0;min-height:38px;color:var(--ptg-ui-ink)
 }
 html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .acts{align-items:center;flex-wrap:wrap}
 html[data-ptg-theme] body.admin-page #ptg-admin-root :is(.admin-login-card #admin-login-status,.err){color:var(--ptg-ui-danger)!important}
@@ -986,6 +962,5 @@ html[data-ptg-theme] body.admin-page #ptg-admin-root input:-webkit-autofill:acti
   #ptg-admin-root .results-filters label{display:grid;grid-template-columns:minmax(0,1fr);flex:1 1 100%;width:100%;min-width:0;gap:5px}
   #ptg-admin-root .results-filters :is(input,select){width:100%;min-width:0!important}
   #ptg-admin-root :is(.brand span,.stat span,.badge,.pill,.admin-clock,.admin-clock-label,.admin-clock-zone,.admin-kicker,.flag-review-caption,.flag-review-details dt,.admin-login-card footer,.ptg-site-footer,.audit-item .t){font-size:12px!important}
-  html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .ptg-theme-picker select{min-height:44px!important}
   html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .admin-clock :is(time,.admin-clock-label,.admin-clock-zone){font-size:12px!important}
 }

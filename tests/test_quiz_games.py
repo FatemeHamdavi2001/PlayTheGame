@@ -436,6 +436,7 @@ class QuizApiTest(unittest.TestCase):
         modern_themes = (
             "candy-robot", "mint-playground", "lavender-dream", "sky-quest",
             "peach-soda", "forest-buddy", "midnight-mascot", "royal-game",
+            "galaxy-violet", "night-emerald", "charcoal-rose",
         )
         for theme in modern_themes:
             with self.subTest(theme=theme):

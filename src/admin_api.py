@@ -59,7 +59,9 @@ ADMIN_HTML = r'''<!DOCTYPE html>
 <meta name="theme-color" content="#f3f5f7" id="ptg-theme-color">
 <script>
 (() => {
-  const themes = ["candy-robot", "mint-playground", "lavender-dream", "sky-quest", "peach-soda", "forest-buddy", "midnight-mascot", "royal-game"];
+  const themes = ["candy-robot", "mint-playground", "lavender-dream", "sky-quest", "peach-soda", "forest-buddy", "midnight-mascot", "royal-game", "galaxy-violet", "night-emerald", "charcoal-rose"];
+  const darkThemes = new Set(["midnight-mascot", "galaxy-violet", "night-emerald", "charcoal-rose"]);
+  const themeColors = { "midnight-mascot": "#111827", "galaxy-violet": "#18152b", "night-emerald": "#102522", "charcoal-rose": "#211c23" };
   const legacy = { brand: "candy-robot", violet: "lavender-dream", ocean: "sky-quest", mint: "mint-playground", sunset: "peach-soda" };
   let theme = "candy-robot";
   try {
@@ -70,9 +72,9 @@ ADMIN_HTML = r'''<!DOCTYPE html>
   } catch {}
   const root = document.documentElement;
   root.dataset.ptgTheme = theme;
-  root.dataset.ptgAppearance = theme === "midnight-mascot" ? "dark" : "light";
+  root.dataset.ptgAppearance = darkThemes.has(theme) ? "dark" : "light";
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = theme === "midnight-mascot" ? "#111827" : "#fff8fc";
+  if (meta) meta.content = themeColors[theme] || "#fff8fc";
 })();
 </script>
 <style id="ptg-shared-theme-css">__PTG_SHARED_THEME_CSS__</style>
@@ -84,7 +86,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
 <section id="admin-login" class="admin-login" aria-labelledby="admin-login-title" hidden>
   <form id="admin-login-form" class="admin-login-card" autocomplete="on">
     <div class="mark sm admin-mascot" data-ptg-mascot-slot data-ptg-mascot-class="ptg-admin-robot" data-ptg-mascot-pose="wave" data-ptg-mascot-prop="badge" data-ptg-mascot-section="admin-login" aria-hidden="true"></div>
-    <div class="admin-access-toolbar"><p class="admin-kicker">ADMIN ACCESS</p><span class="ptg-theme-slot"></span></div>
+    <div class="admin-access-toolbar"><p class="admin-kicker">ADMIN ACCESS</p></div>
     <h1 id="admin-login-title">ورود برگزارکننده</h1>
     <p class="hint">این درگاه فقط برای مدیریت مسابقه است؛ صفحهٔ بازیکنان جدا می‌ماند.</p>
     <label for="admin-login-password">رمز عبور ادمین</label>
@@ -115,7 +117,6 @@ ADMIN_HTML = r'''<!DOCTYPE html>
         <time id="admin-tehran-date"></time><span class="admin-clock-separator" aria-hidden="true"></span>
         <span class="admin-clock-label">ساعت</span><time id="admin-tehran-time" dir="ltr"></time><span class="admin-clock-zone">تهران</span>
       </div>
-      <span class="ptg-theme-slot"></span>
       <button id="logout" class="btn danger sm" title="بازگشت به صفحهٔ ورود">خروج از مدیریت</button>
     </div>
   </header>

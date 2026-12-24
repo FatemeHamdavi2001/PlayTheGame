@@ -242,6 +242,7 @@ class FrontendContractTest(unittest.TestCase):
         themes = (
             "candy-robot", "mint-playground", "lavender-dream", "sky-quest",
             "peach-soda", "forest-buddy", "midnight-mascot", "royal-game",
+            "galaxy-violet", "night-emerald", "charcoal-rose",
         )
         for theme in themes:
             with self.subTest(theme=theme):
@@ -294,6 +295,42 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('ptg-robot-result-win', public_html)
         self.assertIn('ptg-robot-result-lose', public_html)
         self.assertIn('ptg-mascot-success', THEME_CSS)
+
+    def test_new_dark_palettes_meet_wcag_aa_and_keep_game_states_legible(self):
+        themes = ("galaxy-violet", "night-emerald", "charcoal-rose")
+
+        def contrast(foreground, background):
+            def luminance(value):
+                channels = [int(value[index:index + 2], 16) / 255 for index in (1, 3, 5)]
+                linear = [channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4 for channel in channels]
+                return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+            lighter, darker = sorted((luminance(foreground), luminance(background)), reverse=True)
+            return (lighter + 0.05) / (darker + 0.05)
+
+        for theme in themes:
+            with self.subTest(theme=theme):
+                selector = f'html[data-ptg-theme="{theme}"] {{'
+                start = THEME_CSS.index(selector)
+                block = THEME_CSS[start:THEME_CSS.index("}", start)]
+                tokens = dict(re.findall(r"(--ptg-ui-[a-z0-9-]+):\s*(#[0-9a-f]{6})", block, re.I))
+                self.assertIn("color-scheme: dark", block)
+                surfaces = ("--ptg-ui-bg", "--ptg-ui-bg-soft", "--ptg-ui-surface", "--ptg-ui-surface-2")
+                for text_token in ("--ptg-ui-ink", "--ptg-ui-muted"):
+                    for surface_token in surfaces:
+                        ratio = contrast(tokens[text_token], tokens[surface_token])
+                        self.assertGreaterEqual(ratio, 4.5, f"{text_token} on {surface_token}: {ratio:.2f}:1")
+                for accent_token in ("--ptg-ui-accent", "--ptg-ui-accent-2", "--ptg-ui-accent-strong"):
+                    self.assertGreaterEqual(contrast(tokens[accent_token], tokens["--ptg-ui-surface-2"]), 4.5)
+                self.assertGreaterEqual(contrast(tokens["--ptg-ui-on-accent"], tokens["--ptg-ui-accent"]), 4.5)
+                for state in ("success", "danger", "warn"):
+                    self.assertGreaterEqual(contrast(tokens[f"--ptg-ui-{state}"], tokens[f"--ptg-ui-{state}-soft"]), 4.5)
+                self.assertIn("--ptg-mascot-outline:", block)
+                self.assertNotIn("--ptg-mascot-pink:", block)
+        self.assertIn('const PTG_DARK_THEME_IDS = new Set(["midnight-mascot", "galaxy-violet", "night-emerald", "charcoal-rose"]);', ONLINE)
+        self.assertIn('classList.add("warn")', QUIZ_CLIENT)
+        self.assertIn('classList.add("danger")', QUIZ_CLIENT)
+        self.assertIn(".hud > .clock.warn", (ROOT / "src/appearance.css").read_text(encoding="utf-8"))
+        self.assertIn(".hud .pill.warn", (ROOT / "src/appearance.css").read_text(encoding="utf-8"))
 
     def test_signup_first_open_clears_browser_injected_values_without_erasing_typing(self):
         login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
@@ -445,7 +482,21 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('window.show?.("scr-setup")', QUIZ_CLIENT)
         self.assertIn('if (id === "scr-setup") home();', ONLINE)
 
-    def test_shared_eight_theme_and_password_controls_are_site_wide(self):
+    def test_saved_dark_theme_bootstrap_sets_browser_and_boot_screen_palette_early(self):
+        self.assertIn('root.dataset.ptgAppearance = darkThemes.has(theme) ? "dark" : "light";', BASE_HTML)
+        self.assertIn('for (const [token, value] of Object.entries(darkBootColors[theme] || {}))', BASE_HTML)
+        self.assertIn('if (meta) meta.content = themeColors[theme] || "#fff8fc";', BASE_HTML)
+        self.assertIn('background: var(--ptg-boot-bg, var(--ptg-ui-bg, #fff8fc))', BASE_HTML)
+        for theme, background in (
+            ("midnight-mascot", "#111827"),
+            ("galaxy-violet", "#18152b"),
+            ("night-emerald", "#102522"),
+            ("charcoal-rose", "#211c23"),
+        ):
+            with self.subTest(theme=theme):
+                self.assertIn(f'"{theme}": {{ bg: "{background}"', BASE_HTML)
+
+    def test_shared_eleven_theme_and_password_controls_are_site_wide(self):
         appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
         theme_css = (ROOT / "src/theme.css").read_text(encoding="utf-8")
         self.assertIn('localStorage.getItem("ptg.theme")', BASE_HTML)
@@ -461,21 +512,25 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('html[data-ptg-appearance="dark"]', appearance)
         self.assertIn('localStorage.getItem("ptg.theme")', ADMIN_API)
         self.assertIn("SHARED_THEME_CSS", ADMIN_API)
-        self.assertIn('class="ptg-theme-slot"', ADMIN_API)
+        self.assertNotIn('class="ptg-theme-slot"', ADMIN_API)
+        self.assertNotIn("data-ptg-theme-select", ADMIN_API)
         self.assertNotIn("data-ptg-appearance-toggle", ADMIN_API)
         self.assertIn("function applyAdminTheme", ADMIN_JS)
-        self.assertIn("mountAdminThemeControls()", ADMIN_JS)
+        self.assertNotIn("mountAdminThemeControls()", ADMIN_JS)
+        self.assertNotIn("ptg-theme-picker", ADMIN_API + ADMIN_JS + ADMIN_CSS)
+        self.assertNotIn("ptg-theme-slot", ADMIN_CSS)
         self.assertIn("ptg-theme-picker", theme_css)
         self.assertIn("color-scheme: light", theme_css)
         self.assertIn("color-scheme: dark", theme_css)
         themes = (
             "candy-robot", "mint-playground", "lavender-dream", "sky-quest",
             "peach-soda", "forest-buddy", "midnight-mascot", "royal-game",
+            "galaxy-violet", "night-emerald", "charcoal-rose",
         )
         for theme in themes:
             with self.subTest(theme=theme):
                 self.assertIn(f'html[data-ptg-theme="{theme}"]', theme_css)
-                self.assertIn(f'[\'{theme}\'', ADMIN_JS)
+                self.assertIn(f"'{theme}'", ADMIN_JS)
         self.assertIn('function installPasswordVisibilityControls', ONLINE)
         self.assertIn('window.PTGInstallPasswordVisibilityControls?.(el)', ONLINE)
         self.assertIn('function installAdminPasswordVisibility', ADMIN_JS)
@@ -493,6 +548,10 @@ class FrontendContractTest(unittest.TestCase):
         self.assertNotIn("tehranClock.append(createThemeControl())", ONLINE)
         self.assertIn('id="pf-appearance-settings"', ONLINE)
         self.assertIn('id="pf-theme-picker"', ONLINE)
+        self.assertIn('{ id: "galaxy-violet", label: "بنفش کهکشانی" }', ONLINE)
+        self.assertIn('{ id: "night-emerald", label: "زمرد شب" }', ONLINE)
+        self.assertIn('{ id: "charcoal-rose", label: "رز زغالی" }', ONLINE)
+        self.assertIn('class="ptg-theme-swatch" aria-hidden="true"', ONLINE)
         self.assertEqual(ONLINE.count("append(window.PTGTheme.createControl())"), 1)
         lobby_builder = ONLINE[ONLINE.index("function buildLobby()"):ONLINE.index("async function startTodayRound()")]
         self.assertNotIn("PTGTheme.createControl", lobby_builder)

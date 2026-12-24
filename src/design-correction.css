@@ -5582,3 +5582,9 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#pt
     min-height: 44px !important;
   }
 }
+@media (max-width: 390px) {
+  html[data-ptg-appearance] body #ov-profile #pf-theme-picker .ptg-theme-picker select {
+    height: 44px !important;
+    min-height: 44px !important;
+  }
+}
