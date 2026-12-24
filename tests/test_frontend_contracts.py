@@ -1326,6 +1326,10 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("window.PTGRobotSvg = robotSvg", ONLINE)
         self.assertIn("const robotSvg = window.PTGRobotSvg", ONLINE)
 
+    def test_anticheat_empty_state_uses_the_text_only_review_message(self):
+        self.assertIn("<b>هیچ نتیجهٔ پرچمداری در انتظار بازبینی نیست.</b>", ADMIN_JS)
+        self.assertNotIn(chr(0x1F389), ADMIN_JS)
+
     def test_game_and_admin_ui_use_vector_icons_without_literal_emoji(self):
         pictograph = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]")
         source_roots = [ROOT / name for name in ("base", "src", "scripts", "tests", "public")]

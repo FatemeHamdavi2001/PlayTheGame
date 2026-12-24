@@ -1453,7 +1453,7 @@ async function loadAnticheat() {
 
   const list = $('#anticheat-list');
   if (!data.rows.length) {
-    list.innerHTML = '<div class="flag-review-empty" role="status"><b>پرچم بازی برای بررسی وجود ندارد</b><span>نتیجه‌های پرچم‌دار، همراه با دلیل ثبت‌شده، در این فهرست ظاهر می‌شوند.</span></div>';
+    list.innerHTML = '<div class="flag-review-empty" role="status"><b>هیچ نتیجهٔ پرچمداری در انتظار بازبینی نیست.</b><span>نتیجه‌های پرچم‌دار، همراه با دلیل ثبت‌شده، در این فهرست ظاهر می‌شوند.</span></div>';
     return;
   }
   list.innerHTML = data.rows.map((result) => {
