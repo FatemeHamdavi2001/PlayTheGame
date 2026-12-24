@@ -16379,6 +16379,49 @@ html[data-ptg-appearance] body #scr-game .hud > .btn.small {
   }
 }
 
+/* Live visual fixes: consistent practice choices, visible correct feedback, balanced nodes, and a cleaner win vignette. */
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-choice {
+  border-color: var(--ptg-ui-border);
+  background: var(--ptg-ui-bg-soft);
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-scroll-track {
+  display: none !important;
+}
+
+/* Disabled choice feedback also needs to win over the global disabled-button reset. */
+html[data-ptg-appearance] body #ptg-quiz .q-choice.correct {
+  border-color: var(--ptg-ui-success) !important;
+  background: color-mix(in srgb, var(--ptg-ui-success-soft) 78%, var(--ptg-ui-success)) !important;
+  color: var(--ptg-ui-ink) !important;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ptg-ui-success) 24%, transparent),
+    0 5px 18px color-mix(in srgb, var(--ptg-ui-success) 22%, transparent) !important;
+}
+html[data-ptg-appearance] body #ptg-quiz .q-choice.correct .q-key {
+  background: var(--ptg-ui-success) !important;
+  color: var(--ptg-ui-surface) !important;
+}
+
+/* Graph and DFA nodes stay circular within their responsive grid cells. */
+html[data-ptg-appearance] body #ptg-quiz .q-graph-node-grid > .q-node,
+html[data-ptg-appearance] body #ptg-quiz .q-dfa-node-grid > .q-node {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: clamp(48px, 5.5vw, 64px);
+  height: clamp(48px, 5.5vw, 64px);
+  min-width: 40px;
+  min-height: 40px;
+  justify-self: center;
+  padding: 0;
+  border-radius: 50%;
+  line-height: 1;
+}
+
+/* The win mascot already carries the site-style trophy, so omit the stray silhouette glyph. */
+html[data-ptg-appearance] body #ov-win #result-emblem-win {
+  display: none !important;
+}
+
 </style>
 <style id="ptg-artwork-style">
 /* ================= PTG REGISTERED GAME AND BADGE ARTWORK ================= */
@@ -18178,7 +18221,7 @@ html[data-ptg-appearance] body #scr-game .hud > .btn.small {
       if (x === current && !path.includes(y)) neighbors.push({ id: y, weight });
       if (y === current && !path.includes(x)) neighbors.push({ id: x, weight });
     });
-    const grid = make("div", "q-node-grid");
+    const grid = make("div", "q-node-grid q-graph-node-grid");
     (data.nodes || []).forEach((id) => {
       const name = String(id);
       const isNeighbor = neighbors.some((n) => n.id === name);
@@ -18491,7 +18534,7 @@ html[data-ptg-appearance] body #scr-game .hud > .btn.small {
       add(transitionList, make("span", "q-edge", `${from} —${symbol}→ ${to}`));
     }));
     add(card, transitionList);
-    const grid = make("div", "q-node-grid");
+    const grid = make("div", "q-node-grid q-dfa-node-grid");
     (dfa.states || []).forEach((state) => {
       const b = button(state, "q-node" + (state === Q.dfa.state ? " current" : ""), () => chooseDfaState(state));
       b.disabled = Q.busy || Q.dfa.at >= dfa.input.length;

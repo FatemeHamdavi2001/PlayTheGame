@@ -1272,7 +1272,7 @@
       if (x === current && !path.includes(y)) neighbors.push({ id: y, weight });
       if (y === current && !path.includes(x)) neighbors.push({ id: x, weight });
     });
-    const grid = make("div", "q-node-grid");
+    const grid = make("div", "q-node-grid q-graph-node-grid");
     (data.nodes || []).forEach((id) => {
       const name = String(id);
       const isNeighbor = neighbors.some((n) => n.id === name);
@@ -1585,7 +1585,7 @@
       add(transitionList, make("span", "q-edge", `${from} —${symbol}→ ${to}`));
     }));
     add(card, transitionList);
-    const grid = make("div", "q-node-grid");
+    const grid = make("div", "q-node-grid q-dfa-node-grid");
     (dfa.states || []).forEach((state) => {
       const b = button(state, "q-node" + (state === Q.dfa.state ? " current" : ""), () => chooseDfaState(state));
       b.disabled = Q.busy || Q.dfa.at >= dfa.input.length;
