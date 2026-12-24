@@ -3617,13 +3617,15 @@
       const nm = MODE_NAMES[mode] || "بازی";
       const medals = [];
       if (medalNames[row.speed_rank]) {
-        const seconds = Math.max(0, Number(row.fastest_ms || 0) / 1000).toLocaleString("fa-IR", { maximumFractionDigits: 1 });
-        medals.push(`<span class="pf-medal speed ${["", "gold", "silver", "bronze"][row.speed_rank]}" title="سریع‌ترین نتیجهٔ معتبر این بازی · رتبهٔ ${faNumber(row.speed_rank)}">${achievementArtwork("speed", "سرعت")} سرعت ${medalNames[row.speed_rank]} · ${seconds} ث</span>`);
+        const seconds = Math.max(0, Number(row.fastest_ms || 0) / 1000).toLocaleString("fa-IR", {
+          minimumFractionDigits: 1, maximumFractionDigits: 1,
+        });
+        medals.push(`<span class="pf-medal speed ${["", "gold", "silver", "bronze"][row.speed_rank]}" dir="rtl" title="سریع‌ترین نتیجهٔ معتبر این بازی · رتبهٔ ${faNumber(row.speed_rank)}">${achievementArtwork("speed", "سرعت")}<span class="pf-medal-copy" dir="rtl" lang="fa">سرعت ${medalNames[row.speed_rank]} · <bdi class="pf-medal-value" dir="rtl" lang="fa">${seconds} ثانیه</bdi></span></span>`);
       }
       if (medalNames[row.precision_rank]) {
-        medals.push(`<span class="pf-medal precision ${["", "gold", "silver", "bronze"][row.precision_rank]}" title="کم‌اشتباه‌ترین بردهای این بازی · رتبهٔ ${faNumber(row.precision_rank)}">${achievementArtwork("accuracy", "دقت")} دقت ${medalNames[row.precision_rank]} · ${faNumber(row.fewest_mistakes)} خطا</span>`);
+        medals.push(`<span class="pf-medal precision ${["", "gold", "silver", "bronze"][row.precision_rank]}" dir="rtl" title="کم‌اشتباه‌ترین بردهای این بازی · رتبهٔ ${faNumber(row.precision_rank)}">${achievementArtwork("accuracy", "دقت")}<span class="pf-medal-copy" dir="rtl" lang="fa">دقت ${medalNames[row.precision_rank]} · <bdi class="pf-medal-value" dir="rtl" lang="fa">${faNumber(row.fewest_mistakes)} خطا</bdi></span></span>`);
       }
-      if (row.flawless) medals.push(`<span class="pf-medal flawless" title="یک برد را بدون هیچ اشتباهی تمام کردی.">${achievementArtwork("flawless", "بدون خطا")} بدون خطا</span>`);
+      if (row.flawless) medals.push(`<span class="pf-medal flawless" dir="rtl" title="یک برد را بدون هیچ اشتباهی تمام کردی.">${achievementArtwork("flawless", "بدون خطا")}<span class="pf-medal-copy" dir="rtl" lang="fa">بدون خطا</span></span>`);
       const detail = `${faNumber(row.best_score)} امتیاز برتر · ${faNumber(row.wins)} برد`;
       const gameArtwork = window.PTGArtworkMarkup?.(mode, `نماد ${nm}`, "ptg-image-artwork ptg-profile-game-artwork") || "";
       return `<div class="pf-badge ${bg.key}" title="${esc(bg.label)}">

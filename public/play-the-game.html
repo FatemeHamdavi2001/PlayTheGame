@@ -16519,6 +16519,87 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #btn-board-top .lobby-boa
   }
 }
 
+/* Compact profile achievement chips: reserve one mobile column so every medal stays on one line. */
+@media (max-width: 520px) {
+  html[data-ptg-appearance] body #ov-profile #pf-badges {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  html[data-ptg-appearance] body #ov-profile #pf-badges > .pf-badge {
+    box-sizing: border-box;
+    min-width: 0;
+    overflow: visible;
+  }
+  html[data-ptg-appearance] body #ov-profile #pf-badges .pf-medals {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+    gap: 5px;
+  }
+  html[data-ptg-appearance] body #ov-profile #pf-badges .pf-medal {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    min-height: 40px;
+    padding: 6px 8px;
+    overflow: visible;
+    overflow-wrap: normal;
+    word-break: normal;
+    white-space: nowrap;
+    direction: rtl;
+    unicode-bidi: isolate;
+    line-height: 1.35;
+  }
+  html[data-ptg-appearance] body #ov-profile #pf-badges .pf-medal-copy {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: visible;
+    overflow-wrap: normal;
+    word-break: normal;
+    white-space: nowrap;
+    direction: rtl;
+    unicode-bidi: isolate;
+    font-family: var(--f-body, inherit);
+    font-size: 12px;
+    font-variant-numeric: normal;
+    line-height: 1.4;
+  }
+  html[data-ptg-appearance] body #ov-profile #pf-badges .pf-medal-value {
+    display: inline-block;
+    white-space: nowrap;
+    direction: rtl;
+    unicode-bidi: isolate;
+    font-family: var(--f-body, inherit);
+    font-size: inherit;
+    font-variant-numeric: normal;
+    font-feature-settings: normal;
+    line-height: inherit;
+  }
+  html[data-ptg-appearance] body #ov-profile #pf-badges .pf-medal > .ptg-achievement-artwork {
+    display: block;
+    box-sizing: content-box;
+    flex: 0 0 24px;
+    align-self: center;
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px;
+    min-height: 24px;
+    max-width: 24px;
+    max-height: 24px;
+    object-fit: contain;
+    object-position: center;
+    overflow: visible;
+  }
+}
+
 </style>
 <style id="ptg-artwork-style">
 /* ================= PTG REGISTERED GAME AND BADGE ARTWORK ================= */
@@ -22591,13 +22672,15 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #btn-board-top .lobby-boa
       const nm = MODE_NAMES[mode] || "بازی";
       const medals = [];
       if (medalNames[row.speed_rank]) {
-        const seconds = Math.max(0, Number(row.fastest_ms || 0) / 1000).toLocaleString("fa-IR", { maximumFractionDigits: 1 });
-        medals.push(`<span class="pf-medal speed ${["", "gold", "silver", "bronze"][row.speed_rank]}" title="سریع‌ترین نتیجهٔ معتبر این بازی · رتبهٔ ${faNumber(row.speed_rank)}">${achievementArtwork("speed", "سرعت")} سرعت ${medalNames[row.speed_rank]} · ${seconds} ث</span>`);
+        const seconds = Math.max(0, Number(row.fastest_ms || 0) / 1000).toLocaleString("fa-IR", {
+          minimumFractionDigits: 1, maximumFractionDigits: 1,
+        });
+        medals.push(`<span class="pf-medal speed ${["", "gold", "silver", "bronze"][row.speed_rank]}" dir="rtl" title="سریع‌ترین نتیجهٔ معتبر این بازی · رتبهٔ ${faNumber(row.speed_rank)}">${achievementArtwork("speed", "سرعت")}<span class="pf-medal-copy" dir="rtl" lang="fa">سرعت ${medalNames[row.speed_rank]} · <bdi class="pf-medal-value" dir="rtl" lang="fa">${seconds} ثانیه</bdi></span></span>`);
       }
       if (medalNames[row.precision_rank]) {
-        medals.push(`<span class="pf-medal precision ${["", "gold", "silver", "bronze"][row.precision_rank]}" title="کم‌اشتباه‌ترین بردهای این بازی · رتبهٔ ${faNumber(row.precision_rank)}">${achievementArtwork("accuracy", "دقت")} دقت ${medalNames[row.precision_rank]} · ${faNumber(row.fewest_mistakes)} خطا</span>`);
+        medals.push(`<span class="pf-medal precision ${["", "gold", "silver", "bronze"][row.precision_rank]}" dir="rtl" title="کم‌اشتباه‌ترین بردهای این بازی · رتبهٔ ${faNumber(row.precision_rank)}">${achievementArtwork("accuracy", "دقت")}<span class="pf-medal-copy" dir="rtl" lang="fa">دقت ${medalNames[row.precision_rank]} · <bdi class="pf-medal-value" dir="rtl" lang="fa">${faNumber(row.fewest_mistakes)} خطا</bdi></span></span>`);
       }
-      if (row.flawless) medals.push(`<span class="pf-medal flawless" title="یک برد را بدون هیچ اشتباهی تمام کردی.">${achievementArtwork("flawless", "بدون خطا")} بدون خطا</span>`);
+      if (row.flawless) medals.push(`<span class="pf-medal flawless" dir="rtl" title="یک برد را بدون هیچ اشتباهی تمام کردی.">${achievementArtwork("flawless", "بدون خطا")}<span class="pf-medal-copy" dir="rtl" lang="fa">بدون خطا</span></span>`);
       const detail = `${faNumber(row.best_score)} امتیاز برتر · ${faNumber(row.wins)} برد`;
       const gameArtwork = window.PTGArtworkMarkup?.(mode, `نماد ${nm}`, "ptg-image-artwork ptg-profile-game-artwork") || "";
       return `<div class="pf-badge ${bg.key}" title="${esc(bg.label)}">

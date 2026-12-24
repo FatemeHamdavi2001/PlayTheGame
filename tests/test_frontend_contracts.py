@@ -22,6 +22,7 @@ POSTER_CSS = (ROOT / "src/poster.css").read_text(encoding="utf-8")
 QUIZ_CSS = (ROOT / "src/quiz.css").read_text(encoding="utf-8")
 FREE_PLAY_CSS = (ROOT / "src/free_play.css").read_text(encoding="utf-8")
 ARTWORK_CSS = (ROOT / "src/artwork.css").read_text(encoding="utf-8")
+DESIGN_CORRECTION_CSS = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
 ADMIN_JS = (ROOT / "src/admin.js").read_text(encoding="utf-8")
 ADMIN_CSS = (ROOT / "src/admin.css").read_text(encoding="utf-8")
 ADMIN_API = (ROOT / "src/admin_api.py").read_text(encoding="utf-8")
@@ -1353,6 +1354,25 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("stageScheduleLabel(startAt)", ONLINE)
         self.assertIn("stageScheduleLabel(endAt)", ONLINE[ONLINE.index("function paintActiveCard()"):])
         self.assertIn("window.setInterval(() => {", ONLINE[ONLINE.index("async function boot2()") : ONLINE.index("async function boot2()") + 700])
+
+    def test_mobile_profile_badge_chips_isolate_persian_metrics_and_stay_on_one_line(self):
+        start = ONLINE.index("const medalNames = { 1: ")
+        end = ONLINE.index("const detail = `${faNumber(row.best_score)}", start)
+        badge_markup = ONLINE[start:end]
+        self.assertIn("minimumFractionDigits: 1, maximumFractionDigits: 1", badge_markup)
+        self.assertIn('class="pf-medal-copy" dir="rtl" lang="fa"', badge_markup)
+        self.assertIn('<bdi class="pf-medal-value" dir="rtl" lang="fa">', badge_markup)
+        self.assertIn("${seconds} ثانیه</bdi>", badge_markup)
+        self.assertNotIn("${seconds} ث</span>", badge_markup)
+        self.assertIn("${faNumber(row.fewest_mistakes)} خطا</bdi>", badge_markup)
+
+        self.assertIn("@media (max-width: 520px)", DESIGN_CORRECTION_CSS)
+        self.assertIn("#ov-profile #pf-badges {\n    grid-template-columns: minmax(0, 1fr);", DESIGN_CORRECTION_CSS)
+        self.assertIn("height: 40px;", DESIGN_CORRECTION_CSS)
+        self.assertIn("white-space: nowrap;", DESIGN_CORRECTION_CSS)
+        self.assertIn("unicode-bidi: isolate;", DESIGN_CORRECTION_CSS)
+        self.assertIn("width: 24px !important;", DESIGN_CORRECTION_CSS)
+        self.assertIn("font-family: var(--f-body, inherit);", DESIGN_CORRECTION_CSS)
 
     def test_registered_artwork_is_used_for_game_identity_and_achievement_surfaces(self):
         for source, contract in (
