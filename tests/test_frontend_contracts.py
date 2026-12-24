@@ -1409,24 +1409,39 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("stageScheduleLabel(endAt)", ONLINE[ONLINE.index("function paintActiveCard()"):])
         self.assertIn("window.setInterval(() => {", ONLINE[ONLINE.index("async function boot2()") : ONLINE.index("async function boot2()") + 700])
 
-    def test_mobile_profile_badge_chips_isolate_persian_metrics_and_stay_on_one_line(self):
+    def test_profile_badge_pills_are_centered_compact_and_keep_persian_metrics_readable(self):
         start = ONLINE.index("const medalNames = { 1: ")
-        end = ONLINE.index("const detail = `${faNumber(row.best_score)}", start)
+        end = ONLINE.index("const earnedRewards = Array.isArray(d.rewards)", start)
         badge_markup = ONLINE[start:end]
         self.assertIn("minimumFractionDigits: 1, maximumFractionDigits: 1", badge_markup)
+        self.assertIn('.replace(/[.\\/⁄∕／]/g, "٫")', badge_markup)
         self.assertIn('class="pf-medal-copy" dir="rtl" lang="fa"', badge_markup)
         self.assertIn('<bdi class="pf-medal-value" dir="rtl" lang="fa">', badge_markup)
         self.assertIn("${seconds} ثانیه</bdi>", badge_markup)
         self.assertNotIn("${seconds} ث</span>", badge_markup)
-        self.assertIn("${faNumber(row.fewest_mistakes)} خطا</bdi>", badge_markup)
+        self.assertIn("const mistakeCount = Number(row.fewest_mistakes || 0);", badge_markup)
+        self.assertIn('const mistakeLabel = mistakeCount === 0 ? "بدون خطا"', badge_markup)
+        self.assertIn("${mistakeLabel}</bdi>", badge_markup)
+        self.assertNotIn("${faNumber(row.fewest_mistakes)} خطا</bdi>", badge_markup)
+        self.assertIn('class="pf-badge-head" dir="rtl"', badge_markup)
+        self.assertIn('class="pf-badge-copy"', badge_markup)
+        self.assertIn('"ptg-image-artwork ptg-profile-game-artwork"', badge_markup)
 
-        self.assertIn("@media (max-width: 520px)", DESIGN_CORRECTION_CSS)
-        self.assertIn("#ov-profile #pf-badges {\n    grid-template-columns: minmax(0, 1fr);", DESIGN_CORRECTION_CSS)
-        self.assertIn("height: 40px;", DESIGN_CORRECTION_CSS)
-        self.assertIn("white-space: nowrap;", DESIGN_CORRECTION_CSS)
-        self.assertIn("unicode-bidi: isolate;", DESIGN_CORRECTION_CSS)
-        self.assertIn("width: 24px !important;", DESIGN_CORRECTION_CSS)
-        self.assertIn("font-family: var(--f-body, inherit);", DESIGN_CORRECTION_CSS)
+        badge_css = DESIGN_CORRECTION_CSS.split("/* Earned game badges:", 1)[1].split("/* 36 numbered avatar tiles:", 1)[0]
+        self.assertIn("grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));", badge_css)
+        self.assertIn("@media (max-width: 520px)", badge_css)
+        self.assertIn("grid-template-columns: minmax(0, 1fr);", badge_css)
+        self.assertIn("flex-wrap: wrap;", badge_css)
+        self.assertIn("justify-content: center;", badge_css)
+        self.assertIn("width: max-content;", badge_css)
+        self.assertIn("height: 42px;", badge_css)
+        self.assertIn("min-height: 42px;", badge_css)
+        self.assertIn("width: 28px !important;", badge_css)
+        self.assertIn("overflow: visible;", badge_css)
+        self.assertIn("color: var(--ptg-ui-ink);", badge_css)
+        self.assertIn("background: var(--ptg-ui-bg-soft);", badge_css)
+        self.assertNotIn("width: 24px !important;", badge_css)
+        self.assertNotIn("height: 40px;", badge_css)
 
     def test_registered_artwork_is_used_for_game_identity_and_achievement_surfaces(self):
         for source, contract in (

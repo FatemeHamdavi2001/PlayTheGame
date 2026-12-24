@@ -3673,19 +3673,25 @@
       if (medalNames[row.speed_rank]) {
         const seconds = Math.max(0, Number(row.fastest_ms || 0) / 1000).toLocaleString("fa-IR", {
           minimumFractionDigits: 1, maximumFractionDigits: 1,
-        });
+        }).replace(/[.\/⁄∕／]/g, "٫");
         medals.push(`<span class="pf-medal speed ${["", "gold", "silver", "bronze"][row.speed_rank]}" dir="rtl" title="سریع‌ترین نتیجهٔ معتبر این بازی · رتبهٔ ${faNumber(row.speed_rank)}">${achievementArtwork("speed", "سرعت")}<span class="pf-medal-copy" dir="rtl" lang="fa">سرعت ${medalNames[row.speed_rank]} · <bdi class="pf-medal-value" dir="rtl" lang="fa">${seconds} ثانیه</bdi></span></span>`);
       }
       if (medalNames[row.precision_rank]) {
-        medals.push(`<span class="pf-medal precision ${["", "gold", "silver", "bronze"][row.precision_rank]}" dir="rtl" title="کم‌اشتباه‌ترین بردهای این بازی · رتبهٔ ${faNumber(row.precision_rank)}">${achievementArtwork("accuracy", "دقت")}<span class="pf-medal-copy" dir="rtl" lang="fa">دقت ${medalNames[row.precision_rank]} · <bdi class="pf-medal-value" dir="rtl" lang="fa">${faNumber(row.fewest_mistakes)} خطا</bdi></span></span>`);
+        const mistakeCount = Number(row.fewest_mistakes || 0);
+        const mistakeLabel = mistakeCount === 0 ? "بدون خطا" : `${faNumber(mistakeCount)} خطا`;
+        medals.push(`<span class="pf-medal precision ${["", "gold", "silver", "bronze"][row.precision_rank]}" dir="rtl" title="کم‌اشتباه‌ترین بردهای این بازی · رتبهٔ ${faNumber(row.precision_rank)}">${achievementArtwork("accuracy", "دقت")}<span class="pf-medal-copy" dir="rtl" lang="fa">دقت ${medalNames[row.precision_rank]} · <bdi class="pf-medal-value" dir="rtl" lang="fa">${mistakeLabel}</bdi></span></span>`);
       }
       if (row.flawless) medals.push(`<span class="pf-medal flawless" dir="rtl" title="یک برد را بدون هیچ اشتباهی تمام کردی.">${achievementArtwork("flawless", "بدون خطا")}<span class="pf-medal-copy" dir="rtl" lang="fa">بدون خطا</span></span>`);
       const detail = `${faNumber(row.best_score)} امتیاز برتر · ${faNumber(row.wins)} برد`;
       const gameArtwork = window.PTGArtworkMarkup?.(mode, `نماد ${nm}`, "ptg-image-artwork ptg-profile-game-artwork") || "";
       return `<div class="pf-badge ${bg.key}" title="${esc(bg.label)}">
-        <span class="pf-b-ico">${gameArtwork}</span>
-        <span class="pf-b-nm">${esc(nm)}</span>
-        <span class="pf-b-sc">${esc(detail)}</span>
+        <div class="pf-badge-head" dir="rtl">
+          <span class="pf-b-ico">${gameArtwork}</span>
+          <span class="pf-badge-copy">
+            <span class="pf-b-nm">${esc(nm)}</span>
+            <span class="pf-b-sc">${esc(detail)}</span>
+          </span>
+        </div>
         ${medals.length ? `<span class="pf-medals">${medals.join("")}</span>` : ""}
       </div>`;
     }).join("") : `<div class="pf-empty-state pf-empty-badges"><span class="pf-empty-mascot" aria-hidden="true">${robotSvg("ptg-robot-empty ptg-robot-empty-badges", { pose: "wave", prop: "medal", section: "profile-empty" })}</span><div class="pf-empty-copy"><b>هنوز نشانی نگرفته‌ای</b><span>پس از نخستین برد معتبر، دستاوردها و نشان‌ها در این بخش نمایش داده می‌شوند.</span></div></div>`;
