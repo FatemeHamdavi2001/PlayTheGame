@@ -38,6 +38,7 @@ class PracticeSchemaMigrationTest(unittest.TestCase):
                     CREATE TABLE players (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         name TEXT NOT NULL,
+                        major TEXT NOT NULL DEFAULT '',
                         recover_token TEXT NOT NULL,
                         created_at INTEGER NOT NULL,
                         ip TEXT
@@ -68,8 +69,8 @@ class PracticeSchemaMigrationTest(unittest.TestCase):
                         duration_ms INTEGER,
                         round_id INTEGER
                     );
-                    INSERT INTO players(name,recover_token,created_at,ip)
-                        VALUES ('بازیکن قدیمی','legacy-recover-token',1700000000,'127.0.0.1');
+                    INSERT INTO players(name,major,recover_token,created_at,ip)
+                        VALUES ('بازیکن قدیمی','علوم کامپیوتر','legacy-recover-token',1700000000,'127.0.0.1');
                     INSERT INTO rounds(player_id,puzzle_key,mode,lang,level,lines,issued_at,status)
                         VALUES (1,'legacy-puzzle','sort','js',2,4,1700000001,'done');
                     INSERT INTO scores(player_id,name,mode,lang,level,lines,score,win,created_at,duration_ms,round_id)
@@ -86,6 +87,10 @@ class PracticeSchemaMigrationTest(unittest.TestCase):
                 self.assertEqual(
                     con.execute("SELECT id,name,recover_token FROM players").fetchall(),
                     [(1, "بازیکن قدیمی", "legacy-recover-token")],
+                )
+                self.assertEqual(
+                    con.execute("SELECT major,education_level FROM players WHERE id=1").fetchone(),
+                    ("علوم کامپیوتر", ""),
                 )
                 self.assertEqual(
                     con.execute("SELECT id,player_id,puzzle_key,status FROM rounds").fetchall(),

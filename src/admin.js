@@ -1045,7 +1045,7 @@ async function loadPlayers() {
   if (requestId !== PLAYER_REQUEST_ID || requestedPage !== PLAYER_PAGE || q !== $('#pl-search').value.trim()) return;
   const tb = $('#pl-table tbody');
   if (!d) {
-    tb.innerHTML = `<tr><td colspan="9" class="hint" style="text-align:center;padding:20px">بارگیری بازیکن‌ها ناموفق بود؛ دوباره تلاش کن.</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="10" class="hint" style="text-align:center;padding:20px">بارگیری بازیکن‌ها ناموفق بود؛ دوباره تلاش کن.</td></tr>`;
     return;
   }
   const pages = Math.max(1, Math.ceil((d.total || 0) / d.page_size));
@@ -1053,13 +1053,14 @@ async function loadPlayers() {
   $('#pl-pageinfo').textContent = `صفحهٔ ${fmt(requestedPage)} از ${fmt(pages)} · ${fmt(d.total)} بازیکن`;
   $('#pl-prev').disabled = requestedPage <= 1;
   $('#pl-next').disabled = requestedPage >= pages;
-  if (!d.players.length) { tb.innerHTML = `<tr><td colspan="9" class="hint" style="text-align:center;padding:20px">موردی با این جست‌وجو پیدا نشد.</td></tr>`; return; }
+  if (!d.players.length) { tb.innerHTML = `<tr><td colspan="10" class="hint" style="text-align:center;padding:20px">موردی با این جست‌وجو پیدا نشد.</td></tr>`; return; }
   tb.innerHTML = d.players.map((p, i) => `
     <tr>
       <td class="num" data-label="#">${fmt((PLAYER_PAGE - 1) * PAGE_SIZE + i + 1)}</td>
       <td data-label="نام"><b>${esc(p.name)}</b>${p.blocked ? ' <span class="badge flag">مسدود</span>' : ''}</td>
       <td data-label="کاربری" style="direction:ltr;text-align:right;font-family:var(--f-code);font-size:.8rem">${esc(p.username) || '—'}</td>
       <td class="num" data-label="شماره دانشجویی">${esc(p.student_id) || '—'}</td>
+      <td data-label="مقطع تحصیلی">${esc(p.education_level) || '—'}</td>
       <td data-label="رشته">${esc(p.major) || '—'}</td>
       <td class="num" data-label="بازی‌ها">${fmt(p.plays)}</td>
       <td class="num" data-label="بهترین" style="color:var(--cyan)">${fmt(p.best)}</td>
@@ -1961,7 +1962,7 @@ function bind() {
     clearTimeout(timer);
     PLAYER_PAGE = 1;
     ++PLAYER_REQUEST_ID;
-    $('#pl-table tbody').innerHTML = `<tr><td colspan="9" class="hint" style="text-align:center;padding:20px">در حال جست‌وجو…</td></tr>`;
+    $('#pl-table tbody').innerHTML = `<tr><td colspan="10" class="hint" style="text-align:center;padding:20px">در حال جست‌وجو…</td></tr>`;
     timer = setTimeout(loadPlayers, 300);
   };
   $('#pl-prev').onclick = () => { if (PLAYER_PAGE > 1) { PLAYER_PAGE--; loadPlayers(); } };

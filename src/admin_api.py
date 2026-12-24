@@ -208,7 +208,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
         <p id="participant-purge-access" class="hint" role="status" aria-live="polite">در حال بررسی وضعیت مرحله؛ پاک‌سازی تا تأیید سرور غیرفعال است.</p>
         <div class="table-wrap">
           <table id="pl-table">
-            <thead><tr><th>#</th><th>نام</th><th>کاربری</th><th>دانشجویی</th><th>رشته</th><th>مسابقه</th><th>بهترین</th><th>جوایز</th><th>عملیات</th></tr></thead>
+            <thead><tr><th>#</th><th>نام</th><th>کاربری</th><th>دانشجویی</th><th>مقطع تحصیلی</th><th>رشته</th><th>مسابقه</th><th>بهترین</th><th>جوایز</th><th>عملیات</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>

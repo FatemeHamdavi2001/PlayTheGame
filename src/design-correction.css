@@ -3049,9 +3049,6 @@ html[data-ptg-appearance] body #ov-login #pane-signup .signup-step > .access-fie
 html[data-ptg-appearance] body #ov-login #pane-signup .signup-step > .access-field.span-all {
   grid-column: 1 / -1;
 }
-html[data-ptg-appearance] body #ov-login #pane-signup #su-other-major-wrap[hidden] {
-  display: none !important;
-}
 html[data-ptg-appearance] body #ov-login #pane-signup .signup-step .access-field label {
   min-height: 0 !important;
   font-size: .77rem;
@@ -4728,9 +4725,9 @@ html[data-ptg-appearance] body #scr-game .hud > .btn.small {
   }
 }
 
-/* In-page major radios replace the mobile browser's native picker completely. */
-html[data-ptg-appearance] body #ov-login .access-form .ptg-major-group,
-html[data-ptg-appearance] body #ov-profile .pf-major-group {
+/* Degree chips stay native-radio accessible without invoking a platform picker. */
+html[data-ptg-appearance] body #ov-login .access-form .ptg-degree-group,
+html[data-ptg-appearance] body #ov-profile .pf-degree-group {
   box-sizing: border-box;
   display: block;
   width: 100%;
@@ -4740,8 +4737,8 @@ html[data-ptg-appearance] body #ov-profile .pf-major-group {
   border: 0 !important;
   color: var(--ptg-ui-ink);
 }
-html[data-ptg-appearance] body #ov-login .ptg-major-legend,
-html[data-ptg-appearance] body #ov-profile .ptg-major-legend {
+html[data-ptg-appearance] body #ov-login .ptg-degree-legend,
+html[data-ptg-appearance] body #ov-profile .ptg-degree-legend {
   display: block;
   width: 100%;
   margin: 0 0 5px;
@@ -4750,102 +4747,127 @@ html[data-ptg-appearance] body #ov-profile .ptg-major-legend {
   font: 700 .8rem/1.5 var(--f-body, inherit);
   text-align: right;
 }
-html[data-ptg-appearance] body #ov-login .ptg-major-options,
-html[data-ptg-appearance] body #ov-profile .ptg-major-options {
+html[data-ptg-appearance] body #ov-login .ptg-degree-options,
+html[data-ptg-appearance] body #ov-profile .ptg-degree-options {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
   width: 100%;
   min-width: 0;
   margin: 7px 0 5px;
 }
-html[data-ptg-appearance] body #ov-login .ptg-major-option,
-html[data-ptg-appearance] body #ov-profile .ptg-major-option {
+html[data-ptg-appearance] body #ov-login .ptg-degree-option,
+html[data-ptg-appearance] body #ov-profile .ptg-degree-option {
   position: relative;
   display: block !important;
   box-sizing: border-box;
   min-width: 0;
-  min-height: 48px !important;
+  min-height: 44px !important;
   margin: 0 !important;
   padding: 0 !important;
   color: var(--ptg-ui-ink) !important;
   cursor: pointer;
-  font: 600 .78rem/1.5 var(--f-body, inherit) !important;
+  font: 700 .72rem/1.2 var(--f-body, inherit) !important;
 }
-html[data-ptg-appearance] body #ov-login .ptg-major-option > span,
-html[data-ptg-appearance] body #ov-profile .ptg-major-option > span {
+html[data-ptg-appearance] body #ov-login .ptg-degree-option > span,
+html[data-ptg-appearance] body #ov-profile .ptg-degree-option > span {
   box-sizing: border-box;
   display: flex;
   align-items: center;
+  justify-content: center;
+  gap: 5px;
   min-width: 0;
-  min-height: 48px;
-  padding: 8px 42px 8px 11px;
+  min-height: 44px;
+  padding: 6px 4px;
   border: 1px solid var(--ptg-ui-border);
-  border-radius: 9px;
+  border-radius: 999px;
   background: var(--ptg-ui-surface-2);
   color: var(--ptg-ui-ink);
-  line-height: 1.55;
-  text-align: right;
-  overflow-wrap: anywhere;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
   transition: border-color .14s ease, background-color .14s ease, box-shadow .14s ease;
 }
-html[data-ptg-appearance] body #ov-login .ptg-major-option input[type="radio"],
-html[data-ptg-appearance] body #ov-profile .ptg-major-option input[type="radio"] {
+html[data-ptg-appearance] body #ov-login .ptg-degree-option > span::before,
+html[data-ptg-appearance] body #ov-profile .ptg-degree-option > span::before {
+  content: "";
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--ptg-ui-border-strong);
+  border-radius: 50%;
+  background: var(--ptg-ui-surface);
+}
+html[data-ptg-appearance] body #ov-login .ptg-degree-option input[type="radio"],
+html[data-ptg-appearance] body #ov-profile .ptg-degree-option input[type="radio"] {
   position: absolute;
   z-index: 1;
-  top: 50%;
-  right: 12px;
-  transform: translateY(-50%);
+  inset: 0;
   box-sizing: border-box;
-  width: 20px !important;
-  height: 20px !important;
-  min-width: 20px !important;
-  min-height: 20px !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
-  border-radius: 50% !important;
+  border-radius: inherit !important;
   background: transparent !important;
-  accent-color: var(--ptg-ui-accent);
-  color: var(--ptg-ui-ink) !important;
   box-shadow: none !important;
-  appearance: auto;
+  opacity: 0;
   cursor: pointer;
+  appearance: none;
 }
-html[data-ptg-appearance] body #ov-login .ptg-major-option input[type="radio"]:checked + span,
-html[data-ptg-appearance] body #ov-profile .ptg-major-option input[type="radio"]:checked + span {
+html[data-ptg-appearance] body #ov-login .ptg-degree-option input[type="radio"]:checked + span,
+html[data-ptg-appearance] body #ov-profile .ptg-degree-option input[type="radio"]:checked + span {
   border-color: var(--ptg-ui-accent);
   background: color-mix(in srgb, var(--ptg-ui-accent-soft) 72%, var(--ptg-ui-surface-2));
+  color: var(--ptg-ui-accent-strong);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ptg-ui-accent) 36%, transparent);
 }
-html[data-ptg-appearance] body #ov-login .ptg-major-option input[type="radio"]:focus-visible + span,
-html[data-ptg-appearance] body #ov-profile .ptg-major-option input[type="radio"]:focus-visible + span {
+html[data-ptg-appearance] body #ov-login .ptg-degree-option input[type="radio"]:checked + span::before,
+html[data-ptg-appearance] body #ov-profile .ptg-degree-option input[type="radio"]:checked + span::before {
+  border-color: var(--ptg-ui-accent);
+  background: radial-gradient(circle, var(--ptg-ui-accent) 0 43%, transparent 48%);
+}
+html[data-ptg-appearance] body #ov-login .ptg-degree-option input[type="radio"]:focus-visible + span,
+html[data-ptg-appearance] body #ov-profile .ptg-degree-option input[type="radio"]:focus-visible + span {
   outline: 2px solid var(--ptg-ui-focus);
   outline-offset: 2px;
 }
-html[data-ptg-appearance] body #ov-login .ptg-major-option:hover > span,
-html[data-ptg-appearance] body #ov-profile .ptg-major-option:hover > span {
+html[data-ptg-appearance] body #ov-login .ptg-degree-option:hover > span,
+html[data-ptg-appearance] body #ov-profile .ptg-degree-option:hover > span {
   border-color: var(--ptg-ui-border-strong);
 }
-html[data-ptg-appearance] body #ov-login #su-major-group[aria-invalid="true"] .ptg-major-option > span {
-  border-color: color-mix(in srgb, var(--ptg-ui-danger) 46%, var(--ptg-ui-border));
+html[data-ptg-appearance] body #ov-login #su-degree-group[aria-invalid="true"] .ptg-degree-option > span,
+html[data-ptg-appearance] body #ov-profile #pf-degree-group[aria-invalid="true"] .ptg-degree-option > span {
+  border-color: color-mix(in srgb, var(--ptg-ui-danger) 55%, var(--ptg-ui-border));
 }
-html[data-ptg-appearance] body #ov-login #su-major-group[aria-invalid="true"] .ptg-major-option input[type="radio"]:checked + span {
-  border-color: var(--ptg-ui-danger);
-}
-html[data-ptg-appearance] body #ov-profile .pf-other-major-field {
+html[data-ptg-appearance] body #ov-profile .pf-field-error {
   display: block;
-  grid-column: 1 / -1;
-  min-width: 0;
+  margin: 0;
+  color: var(--ptg-ui-danger);
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.5;
 }
-html[data-ptg-appearance] body #ov-profile .pf-other-major-field[hidden] {
+html[data-ptg-appearance] body #ov-profile .pf-field-error[hidden] {
   display: none !important;
 }
-@media (max-width: 760px) {
-  html[data-ptg-appearance] body #ov-login .ptg-major-options,
-  html[data-ptg-appearance] body #ov-profile .ptg-major-options {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
+@media (max-width: 420px) {
+  html[data-ptg-appearance] body #ov-login .ptg-degree-option,
+  html[data-ptg-appearance] body #ov-profile .ptg-degree-option {
+    font-size: .66rem !important;
+  }
+}
+@media (max-width: 350px) {
+  html[data-ptg-appearance] body #ov-login .ptg-degree-options,
+  html[data-ptg-appearance] body #ov-profile .ptg-degree-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  html[data-ptg-appearance] body #ov-login .ptg-degree-option:last-child,
+  html[data-ptg-appearance] body #ov-profile .ptg-degree-option:last-child {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 640px) {

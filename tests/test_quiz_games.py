@@ -402,7 +402,7 @@ class QuizApiTest(unittest.TestCase):
         account = {
             "username": "quizplayer", "first_name": "آزمایش", "last_name": "بازی",
             "student_id": "40123456", "phone": "09120000001",
-            "major": "علوم کامپیوتر", "password": self.player_password,
+            "education_level": "کارشناسی", "major": "علوم کامپیوتر", "password": self.player_password,
         }
         self.player = self.api("register", account)["player_token"]
         self.admin = self.api("login", {"username": "admin", "password": self.admin_password})["token"]
@@ -481,32 +481,63 @@ class QuizApiTest(unittest.TestCase):
         self.api("profile", {"player_token": self.player, "theme": "not-a-theme"}, status=400)
         self.assertEqual(self.api("profile", token=self.player, method="GET")["theme"], "ocean")
 
-    def test_other_major_registration_and_profile_save_validate_and_persist_text(self):
+    def test_registration_and_profile_normalize_free_text_major_and_validate_degree(self):
         account = {
-            "username": "custommajor", "first_name": "رشته", "last_name": "آزمایشی",
-            "student_id": "40777001", "phone": "09120000011", "major": "سایر رشته‌ها",
-            "other_major": "فیزیک محاسباتی", "password": secrets.token_urlsafe(15) + "xX3",
+            "username": "freemajor", "first_name": "رشته", "last_name": "آزمایشی",
+            "student_id": "40777001", "phone": "09120000011",
+            "education_level": "کارشناسی ارشد", "major": "  علوم   کامپیوتر  ",
+            "password": secrets.token_urlsafe(15) + "xX3",
         }
         created = self.api("register", account)
-        self.assertEqual(created["major"], "فیزیک محاسباتی")
+        self.assertEqual((created["education_level"], created["major"]),
+                         ("کارشناسی ارشد", "علوم کامپیوتر"))
         player_token = created["player_token"]
-        self.assertEqual(self.api("profile", token=player_token, method="GET")["major"], "فیزیک محاسباتی")
+        profile = self.api("profile", token=player_token, method="GET")
+        self.assertEqual((profile["education_level"], profile["major"]),
+                         ("کارشناسی ارشد", "علوم کامپیوتر"))
 
-        self.api("profile", {"player_token": player_token, "major": "سایر رشته‌ها"}, status=400)
-        self.api("profile", {
-            "player_token": player_token, "major": "سایر رشته‌ها", "other_major": "<رشته نامعتبر>",
-        }, status=400)
         updated = self.api("profile", {
-            "player_token": player_token, "major": "سایر رشته‌ها", "other_major": "علوم شناختی",
+            "player_token": player_token, "education_level": "دکتری", "major": "  Data   Science  ",
         })
-        self.assertEqual(updated["major"], "علوم شناختی")
-        self.assertEqual(self.api("profile", token=player_token, method="GET")["major"], "علوم شناختی")
+        self.assertEqual((updated["education_level"], updated["major"]), ("دکتری", "Data Science"))
+        invalid_degree = self.api("profile", {
+            "player_token": player_token, "education_level": "دیپلم",
+        }, status=400)
+        self.assertEqual(invalid_degree["error"], "مقطع تحصیلی را انتخاب کن.")
+        empty_degree = self.api("profile", {
+            "player_token": player_token, "education_level": "",
+        }, status=400)
+        self.assertEqual(empty_degree["error"], "مقطع تحصیلی را انتخاب کن.")
+        for invalid_major in ("   \t  ", "x" * 81):
+            with self.subTest(major=invalid_major[:8]):
+                self.api("profile", {"player_token": player_token, "major": invalid_major}, status=400)
 
-        invalid = dict(account, username="missingmajor", student_id="40777002")
-        invalid.pop("other_major")
-        self.api("register", invalid, status=400)
-        invalid["other_major"] = "x"
-        self.api("register", invalid, status=400)
+        without_degree = self.api("profile", {
+            "player_token": player_token, "major": "  رشتهٔ   قدیمی  ",
+        })
+        self.assertEqual((without_degree["education_level"], without_degree["major"]),
+                         ("دکتری", "رشتهٔ قدیمی"))
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            con.execute("UPDATE players SET education_level='' WHERE username='freemajor'")
+        legacy = self.api("profile", token=player_token, method="GET")
+        self.assertEqual((legacy["education_level"], legacy["major"]), ("", "رشتهٔ قدیمی"))
+        completed = self.api("profile", {
+            "player_token": player_token, "education_level": "کارشناسی", "major": legacy["major"],
+        })
+        self.assertEqual((completed["education_level"], completed["major"]),
+                         ("کارشناسی", "رشتهٔ قدیمی"))
+
+        missing_degree = dict(account, username="missingdegree", student_id="40777002")
+        missing_degree.pop("education_level")
+        missing_degree_error = self.api("register", missing_degree, status=400)
+        self.assertEqual(missing_degree_error["error"], "مقطع تحصیلی را انتخاب کن.")
+        invalid_degree = dict(account, username="invaliddegree", student_id="40777003", education_level="دیپلم")
+        self.api("register", invalid_degree, status=400)
+        blank_major = dict(account, username="blankmajor", student_id="40777004", major=" \t ")
+        blank_major_error = self.api("register", blank_major, status=400)
+        self.assertEqual(blank_major_error["error"], "رشتهٔ تحصیلی را وارد کن.")
+        long_major = dict(account, username="longmajor", student_id="40777005", major="ر" * 81)
+        self.api("register", long_major, status=400)
 
     def test_login_authenticates_registered_account_and_failed_login_is_rejected(self):
         signed_in = self.api("login", {
@@ -525,8 +556,8 @@ class QuizApiTest(unittest.TestCase):
 
         second = {
             "username": "secondplayer", "first_name": "بازیکن", "last_name": "دوم",
-            "student_id": "40123457", "phone": "09120000002", "major": "علوم کامپیوتر",
-            "password": secrets.token_urlsafe(15) + "aA1",
+            "student_id": "40123457", "phone": "09120000002", "education_level": "کارشناسی",
+            "major": "علوم کامپیوتر", "password": secrets.token_urlsafe(15) + "aA1",
         }
         self.api("register", second)
         self.api("profile", {"player_token": self.player, "student_id": "40123457"}, status=409)
@@ -845,8 +876,8 @@ class QuizApiTest(unittest.TestCase):
 
         second = self.api("register", {
             "username": "practiceguest", "first_name": "تمرین", "last_name": "مهمان",
-            "student_id": "40123457", "phone": "09120000002", "major": "علوم کامپیوتر",
-            "password": secrets.token_urlsafe(15) + "bB2",
+            "student_id": "40123457", "phone": "09120000002", "education_level": "کارشناسی",
+            "major": "علوم کامپیوتر", "password": secrets.token_urlsafe(15) + "bB2",
         })["player_token"]
         self.api("free-play/start", {"mode": "not-a-game", "lang": "js", "level": 2}, self.player, 400)
         with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
@@ -1055,8 +1086,8 @@ class QuizApiTest(unittest.TestCase):
                                      ("ranklow", "40999702", "رتبه")):
             response = self.api("register", {
                 "username": username, "first_name": first, "last_name": username,
-                "student_id": sid, "phone": "09120000012", "major": "علوم کامپیوتر",
-                "password": secrets.token_urlsafe(15) + "R7a",
+                "student_id": sid, "phone": "09120000012", "education_level": "کارشناسی",
+                "major": "علوم کامپیوتر", "password": secrets.token_urlsafe(15) + "R7a",
             })
             other_accounts.append(self.api("profile", token=response["player_token"], method="GET"))
         mine = self.api("profile", token=self.player, method="GET")
@@ -1110,7 +1141,7 @@ class QuizApiTest(unittest.TestCase):
                 "first_name": "رتبه", "last_name": f"بازیکن {index + 1}",
                 "student_id": f"409995{index + 1:02d}",
                 "phone": f"091200003{index + 1:02d}",
-                "major": "علوم کامپیوتر",
+                "education_level": "کارشناسی", "major": "علوم کامپیوتر",
                 "password": secrets.token_urlsafe(15) + "R7a",
             })
             other_players.append(self.api("profile", token=account["player_token"], method="GET"))
@@ -1814,12 +1845,12 @@ class QuizApiTest(unittest.TestCase):
                  self.admin, status=400)
         self.assertEqual(self.api("site", method="GET")["site_title"], settings["site_title"])
         account = {"username": "dynamicmajor", "first_name": "نام", "last_name": "آزمایشی",
-                   "student_id": "40999999", "phone": "09120000002", "major": "طراحی بازی",
-                   "password": secrets.token_urlsafe(15) + "aA1"}
+                   "student_id": "40999999", "phone": "09120000002", "education_level": "کارشناسی",
+                   "major": "طراحی بازی", "password": secrets.token_urlsafe(15) + "aA1"}
         self.api("register", account)
         fixed_choice = {"username": "fixedmajor", "first_name": "نام", "last_name": "آزمایشی",
-                        "student_id": "40999997", "phone": "09120000003", "major": "علوم کامپیوتر",
-                        "password": secrets.token_urlsafe(15) + "aA1"}
+                        "student_id": "40999997", "phone": "09120000003", "education_level": "کارشناسی",
+                        "major": "علوم کامپیوتر", "password": secrets.token_urlsafe(15) + "aA1"}
         fixed_player = self.api("register", fixed_choice)
         self.assertEqual(fixed_player["major"], "علوم کامپیوتر")
         updated_fixed_player = self.api("profile", {
@@ -2165,7 +2196,8 @@ class QuizApiTest(unittest.TestCase):
         finish_sort(133)
         other = self.api("register", {
             "username": "resetscope", "first_name": "مرحله", "last_name": "دوم",
-            "student_id": "40999132", "phone": "09120001332", "major": "علوم کامپیوتر",
+            "student_id": "40999132", "phone": "09120001332", "education_level": "کارشناسی",
+            "major": "علوم کامپیوتر",
             "password": secrets.token_urlsafe(15) + "aA1",
         })["player_token"]
         active = self.api("begin-round", {}, other)
@@ -2210,7 +2242,8 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual(before["games_played"], 1)
         active_token = self.api("register", {
             "username": "resetactive", "first_name": "فعال", "last_name": "آزمایش",
-            "student_id": "40999090", "phone": "09120000990", "major": "علوم کامپیوتر",
+            "student_id": "40999090", "phone": "09120000990", "education_level": "کارشناسی",
+            "major": "علوم کامپیوتر",
             "password": secrets.token_urlsafe(15) + "aA1",
         })["player_token"]
         active_round = self.api("begin-round", {}, active_token)
@@ -2323,8 +2356,8 @@ class QuizApiTest(unittest.TestCase):
         persian_name = "نازنین حمداوی"
         with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
             con.execute(
-                "UPDATE players SET name=?,first_name=?,last_name=? WHERE id=?",
-                (persian_name, "نازنین", "حمداوی", player_id),
+                "UPDATE players SET name=?,first_name=?,last_name=?,education_level=?,major=? WHERE id=?",
+                (persian_name, "نازنین", "حمداوی", "کارشناسی ارشد", "علوم داده", player_id),
             )
             con.execute(
                 """INSERT INTO scores(player_id,name,student_id,mode,lang,level,lines,score,win,outcome,
@@ -2340,6 +2373,16 @@ class QuizApiTest(unittest.TestCase):
             self.assertEqual((players["total"], players["players"][0]["id"]), (1, player_id), term)
             results = self.api(f"admin/results?search={encoded}", token=self.admin, method="GET")
             self.assertEqual((results["total"], results["rows"][0]["name"]), (1, persian_name), term)
+        degree_match = self.api(
+            f"admin/players?search={quote('کارشناسی ارشد')}", token=self.admin, method="GET",
+        )
+        self.assertEqual((degree_match["total"], degree_match["players"][0]["education_level"],
+                          degree_match["players"][0]["major"]), (1, "کارشناسی ارشد", "علوم داده"))
+        major_match = self.api(
+            f"admin/players?search={quote('علوم داده')}", token=self.admin, method="GET",
+        )
+        self.assertEqual((major_match["total"], major_match["players"][0]["education_level"]),
+                         (1, "کارشناسی ارشد"))
         arabic_yeh = self.api(
             f"admin/players?search={quote('نازنين')}", token=self.admin, method="GET",
         )

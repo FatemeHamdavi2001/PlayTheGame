@@ -79,7 +79,7 @@ srv.serve_forever()
             self.assertNotIn(b'id="scr-setup"', organizer_html)
         account = dict(username='Admin', first_name='سارا', last_name='آزمایشی',
                        student_id='40111111', phone='09120000000', major='علوم کامپیوتر',
-                       password=secrets.token_hex(12) + 'aA1')
+                       education_level='کارشناسی', password=secrets.token_hex(12) + 'aA1')
         self.api('register', account, status=409)
         self.api('login', account, status=401)
         admin = self.api('login', dict(username='admin', password=self.password))

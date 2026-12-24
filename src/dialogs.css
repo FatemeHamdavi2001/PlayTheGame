@@ -7,7 +7,7 @@
 #ov-login .access-form input:-webkit-autofill{animation:ptg-login-autofill-detected .01s}
 #ov-login .access-form input:autofill{animation:ptg-login-autofill-detected .01s}
 #ov-login .pw-strength{height:5px;margin-top:6px;overflow:hidden;border-radius:999px;background:#e7def4}
-#ov-login .pw-strength[hidden],#ov-profile #pf-other-major-wrap[hidden]{display:none!important}
+#ov-login .pw-strength[hidden]{display:none!important}
 #ov-login .pw-strength #pw-bar{width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ff3d7f,#b04cff,#30f0ff);transition:width .25s}
 #ptg-action-dialog{
   width:min(460px,calc(100vw - 28px));max-height:min(88dvh,680px);overflow:auto;

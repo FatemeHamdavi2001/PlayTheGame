@@ -348,7 +348,7 @@ class FrontendContractTest(unittest.TestCase):
         second_step = login_sheet[login_sheet.index('id="signup-step-details"'):login_sheet.index('class="signup-actions"')]
         self.assertLess(first_step.index('id="su-first"'), first_step.index('id="su-last"'))
         self.assertLess(first_step.index('id="su-last"'), first_step.index('id="su-user"'))
-        for field_id in ("su-sid", "su-phone", "su-major-group", "su-pass"):
+        for field_id in ("su-sid", "su-phone", "su-degree-group", "su-major", "su-pass"):
             self.assertIn(f'id="{field_id}"', second_step)
         self.assertIn('id="signup-continue" type="button"', login_sheet)
         self.assertIn('id="signup-back" type="button"', login_sheet)
@@ -365,69 +365,71 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('role="alert" hidden', login_sheet)
         self.assertNotIn("ptg-theme-picker", login_sheet, "themes remain available only in profile settings")
 
-    def test_signup_major_is_an_exact_in_page_radio_group_not_a_native_picker(self):
+    def test_education_level_chips_and_major_text_are_the_only_required_education_fields(self):
         login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
-        major_start = ONLINE.index("const MAJORS = [")
-        major_end = ONLINE.index("  ];", major_start)
-        majors = re.findall(r'^\s*"([^"]+)"', ONLINE[major_start:major_end], re.MULTILINE)
-        self.assertEqual(majors, [
-            "علوم کامپیوتر", "مهندسی کامپیوتر", "مهندسی نرم‌افزار",
-            "مهندسی فناوری اطلاعات (IT)", "مهندسی برق", "مهندسی پزشکی",
-            "ریاضیات و کاربردها", "آمار", "مهندسی مکانیک", "مهندسی عمران", "سایر رشته‌ها",
-        ])
-        self.assertEqual(majors, state.MAJORS_DEFAULT)
-        self.assertIn('role="radiogroup" aria-labelledby="su-major-label"', login_sheet)
-        self.assertIn('aria-required="true" aria-invalid="false"', login_sheet)
-        self.assertIn('majorRadioMarkup("su-major", "register-major")', login_sheet)
-        self.assertIn('aria-checked="${checked}"', ONLINE)
-        self.assertIn('type="radio" name="${name}"', ONLINE)
-        self.assertIn('major, other_major: major === "سایر رشته‌ها" ? g("su-other-major") : ""', ONLINE)
-        self.assertIn('"su-major-group": d.major ? "" : "رشتهٔ تحصیلی را انتخاب کن."', ONLINE)
-        self.assertNotIn('id="su-major"', login_sheet)
-        self.assertNotIn('select id="su-major"', login_sheet)
-        self.assertNotIn('— انتخاب رشته —', login_sheet)
-        self.assertNotIn('PTGSetMajorOptions', ONLINE)
-        self.assertNotIn('const nativeSelect = target instanceof Element && target.closest("select");', login_sheet)
-        self.assertNotIn('signupMajor?.addEventListener("change"', login_sheet)
+        profile_module = ONLINE[ONLINE.index("const EDUCATION_LEVEL_PICKER = window.PTGEducationLevelRadioGroup;"):ONLINE.index("window.PTGOpenProfile = openProfile")]
         profile = ONLINE[ONLINE.index("async function openProfile() {"):ONLINE.index("window.PTGOpenProfile = openProfile")]
-        self.assertIn('id="pf-major-group" class="pf-major-group ptg-major-group" role="radiogroup"', profile)
-        self.assertIn('MAJOR_PICKER.markup("pf-major", "profile-major")', profile)
-        self.assertIn('MAJOR_PICKER.value(profileMajorGroup)', profile)
-        self.assertNotIn('<select id="pf-major">', profile)
-        self.assertNotIn('PTGSetMajorOptions', ONLINE)
+        levels_start = ONLINE.index("const EDUCATION_LEVELS = [")
+        levels_end = ONLINE.index("];", levels_start)
+        levels = re.findall(r'"([^"]+)"', ONLINE[levels_start:levels_end])
+        self.assertEqual(levels, ["کارشناسی", "کارشناسی ارشد", "دکتری"])
+        self.assertIn('role="radiogroup" aria-labelledby="su-degree-label"', login_sheet)
+        self.assertIn('role="radiogroup" aria-labelledby="pf-degree-label"', profile)
+        self.assertIn('educationLevelRadioMarkup("su-degree", "register-education-level")', login_sheet)
+        self.assertIn('EDUCATION_LEVEL_PICKER.markup("pf-degree", "profile-education-level")', profile)
+        self.assertIn('id="su-major" name="register-major" type="text"', login_sheet)
+        self.assertIn('id="pf-major" name="profile-major" type="text"', profile)
+        self.assertIn('placeholder="مثلاً علوم کامپیوتر"', login_sheet)
+        self.assertIn('placeholder="مثلاً علوم کامپیوتر"', profile)
+        self.assertIn('maxlength="80"', login_sheet)
+        self.assertIn('maxlength="80"', profile)
+        self.assertIn('autocomplete="off"', login_sheet)
+        self.assertIn('autocorrect="off" spellcheck="false"', profile)
+        self.assertIn('"su-degree-group": d.education_level ? "" : "مقطع تحصیلی را انتخاب کن."', ONLINE)
+        self.assertIn('"su-major": !d.major ? "رشتهٔ تحصیلی را وارد کن."', ONLINE)
+        self.assertIn('const normalizeMajorText = value => String(value ?? "").replace(/\\s+/g, " ").trim();', profile_module)
+        self.assertIn('education_level: EDUCATION_LEVEL_PICKER.value(profileDegreeGroup)', profile)
+        self.assertIn('major: normalizeMajorText(profileMajorInput.value)', profile)
+        self.assertIn('education_level: submitted.education_level', ONLINE)
+        self.assertIn('major: submitted.major', ONLINE)
+        self.assertNotIn("سایر رشته‌ها", ONLINE)
+        self.assertNotIn("other_major", ONLINE)
+        self.assertNotIn("suggest", login_sheet.lower())
+        self.assertNotIn("datalist", login_sheet.lower())
 
-    def test_major_radio_chips_keep_large_targets_focus_states_and_responsive_columns(self):
+    def test_degree_chips_meet_touch_target_and_theme_and_wrap_requirements(self):
         design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
-        major_styles = design[design.index("/* In-page major radios replace"):]
-        self.assertIn("grid-template-columns: repeat(2, minmax(0, 1fr));", major_styles)
-        self.assertIn("grid-template-columns: minmax(0, 1fr);", major_styles)
-        self.assertIn("min-height: 48px", major_styles)
-        self.assertIn("transform: translateY(-50%);", major_styles)
-        self.assertIn(":focus-visible + span", major_styles)
-        self.assertIn('input[type="radio"]:checked + span', major_styles)
-        self.assertIn('window.PTGMajorRadioGroup = Object.freeze({', ONLINE)
+        degree_styles = design[design.index("/* Degree chips stay native-radio accessible"):
+                               design.index("@media (max-width: 640px)", design.index("/* Degree chips stay native-radio accessible"))]
+        self.assertIn("grid-template-columns: repeat(3, minmax(0, 1fr));", degree_styles)
+        self.assertIn("min-height: 44px", degree_styles)
+        self.assertIn("width: 100% !important", degree_styles)
+        self.assertIn(":focus-visible + span", degree_styles)
+        self.assertIn('input[type="radio"]:checked + span', degree_styles)
+        self.assertIn("var(--ptg-ui-surface-2)", degree_styles)
+        self.assertIn("var(--ptg-ui-ink)", degree_styles)
+        self.assertIn("@media (max-width: 420px)", degree_styles)
+        self.assertIn("@media (max-width: 350px)", degree_styles)
+        self.assertIn('window.PTGEducationLevelRadioGroup = Object.freeze({', ONLINE)
         self.assertIn('radio.setAttribute("aria-checked", String(radio.value === selected));', ONLINE)
 
-    def test_other_major_ui_is_conditional_required_and_sent_to_the_server(self):
-        login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
-        profile = ONLINE[ONLINE.index("async function openProfile() {"):ONLINE.index("window.PTGOpenProfile = openProfile")]
-        self.assertIn('id="su-other-major-wrap"', login_sheet)
-        self.assertIn('id="pf-other-major-wrap"', profile)
-        self.assertIn('const showOther = selectedMajor === "سایر رشته‌ها";', login_sheet)
-        self.assertIn('const showOther = selectedMajor === "سایر رشته‌ها";', profile)
-        self.assertIn("otherMajorInput.required = showOther", login_sheet)
-        self.assertIn('otherMajorInput.setAttribute("aria-required", String(showOther))', login_sheet)
-        self.assertIn('id="su-other-major-required"', login_sheet)
-        self.assertIn("otherMajorRequiredMark.hidden = !showOther", login_sheet)
-        self.assertIn("if (!showOther) otherMajorInput.value = \"\"", login_sheet)
-        self.assertIn('major, other_major: major === "سایر رشته‌ها" ? g("su-other-major") : ""', ONLINE)
-        self.assertIn('other_major: major === "سایر رشته‌ها" ? otherMajorInput.value.trim() : ""', profile)
-        self.assertEqual(login_sheet.count("نام رشتهٔ تحصیلی"), 1)
-        self.assertEqual(profile.count("نام رشتهٔ تحصیلی"), 1)
-        design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
-        self.assertIn('#pane-signup #su-other-major-wrap[hidden] {\n  display: none !important;', design)
-        self.assertIn('html[data-ptg-appearance] body #ov-profile .pf-other-major-field[hidden]', design)
-        self.assertIn("other_major: submitted.other_major", ONLINE)
+    def test_free_text_major_normalization_length_and_required_error_contract(self):
+        self.assertIn('const normalizeMajorText = value => String(value ?? "").replace(/\\s+/g, " ").trim();', ONLINE)
+        self.assertIn('const majorLength = Array.from(d.major).length;', ONLINE)
+        self.assertIn('majorLength > 80 ? "رشتهٔ تحصیلی باید حداکثر ۸۰ نویسه باشد."', ONLINE)
+        self.assertIn('major: !major ? "رشتهٔ تحصیلی را وارد کن."', ONLINE)
+        self.assertIn('return " ".join(raw.split())', SERVER)
+        self.assertIn('MAX_MAJOR_LENGTH = 80', SERVER)
+        self.assertIn('"مقطع تحصیلی را انتخاب کن."', SERVER)
+        self.assertIn('"رشتهٔ تحصیلی را وارد کن."', SERVER)
+        self.assertNotIn("SUGGEST", ONLINE.upper())
+        self.assertNotIn("datalist", ONLINE.lower())
+
+    def test_admin_player_list_displays_degree_and_searches_major_or_degree(self):
+        self.assertIn('<th>مقطع تحصیلی</th><th>رشته</th>', ADMIN_API)
+        self.assertIn('<td data-label="مقطع تحصیلی">${esc(p.education_level) ||', ADMIN_JS)
+        self.assertIn('p.student_id, p.major, p.education_level', STATE)
+        self.assertIn('p.student_id, p.major, p.education_level)', STATE)
 
     def test_auth_layout_fills_desktop_and_compacts_mobile_hero_without_clipping(self):
         login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
@@ -802,7 +804,7 @@ class FrontendContractTest(unittest.TestCase):
         capture_end = ONLINE.index("const profileFormIsValid = () => {", capture_start)
         capture = ONLINE[capture_start:capture_end]
         self.assertIn("const captureProfileState = () => {", capture)
-        for field in ("first_name:", "last_name:", "student_id:", "phone:", "major,", "other_major:", "bio:", "avatar:"):
+        for field in ("first_name:", "last_name:", "student_id:", "phone:", "education_level:", "major:", "bio:", "avatar:"):
             with self.subTest(field=field):
                 self.assertIn(field, capture)
         self.assertIn("theme: window.PTGTheme?.current?.() || chosenTheme", capture)

@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS players (
     auth_version INTEGER NOT NULL DEFAULT 0,
     student_id TEXT NOT NULL DEFAULT '',
     major TEXT NOT NULL DEFAULT '',        -- رشتهٔ تحصیلی
+    education_level TEXT NOT NULL DEFAULT '', -- مقطع تحصیلی
     bio TEXT NOT NULL DEFAULT '',          -- دربارهٔ من (پروفایل)
     theme TEXT NOT NULL DEFAULT 'brand',   -- تم انتخابی بازی
     phone TEXT NOT NULL DEFAULT '',
@@ -327,6 +328,7 @@ def init() -> None:
             ("password_hash", "TEXT NOT NULL DEFAULT ''"),
             ("auth_version", "INTEGER NOT NULL DEFAULT 0"),
             ("major", "TEXT NOT NULL DEFAULT ''"),
+            ("education_level", "TEXT NOT NULL DEFAULT ''"),
         ]:
             if add[0] not in pcols:
                 con.execute(f"ALTER TABLE players ADD COLUMN {add[0]} {add[1]}")
@@ -618,14 +620,14 @@ def practice_profile(player_id: int) -> dict:
 # ---------------- players ----------------
 def create_player(name: str, recover_token: str, ip: str, *, student_id: str = "", phone: str = "",
                   first_name: str = "", last_name: str = "", username: str = "",
-                  password_hash: str = "", major: str = "") -> int:
+                  password_hash: str = "", major: str = "", education_level: str = "") -> int:
     with connect() as con:
         cur = con.execute(
             """INSERT INTO players (name, first_name, last_name, username, password_hash,
-                                    student_id, major, phone, recover_token, created_at, ip)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                                    student_id, major, education_level, phone, recover_token, created_at, ip)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
             (name, first_name, last_name, username, password_hash,
-             student_id, major, phone, recover_token, int(time.time()), ip),
+             student_id, major, education_level, phone, recover_token, int(time.time()), ip),
         )
         return int(cur.lastrowid)
 
@@ -1655,7 +1657,7 @@ def score_stages() -> list[int]:
 
 def list_players(search: str = "", limit: int = 50, offset: int = 0):
     """برای ادمین: یک صفحه از شرکت‌کننده‌ها + بهترین امتیازشان."""
-    q = """SELECT p.id, p.name, p.username, p.student_id, p.major, p.phone, p.created_at,
+    q = """SELECT p.id, p.name, p.username, p.student_id, p.major, p.education_level, p.phone, p.created_at,
                   COALESCE(p.blocked,0) AS blocked,
                   COALESCE(MAX(s.score), 0) AS best,
                   COUNT(s.id) AS plays,
@@ -1663,7 +1665,7 @@ def list_players(search: str = "", limit: int = 50, offset: int = 0):
            FROM players p LEFT JOIN scores s ON s.player_id = p.id"""
     args: tuple = ()
     if search:
-        q += " WHERE ptg_player_search(?, p.name, p.first_name, p.last_name, p.username, p.student_id, p.major)"
+        q += " WHERE ptg_player_search(?, p.name, p.first_name, p.last_name, p.username, p.student_id, p.major, p.education_level)"
         args = (str(search)[:100],)
     q += " GROUP BY p.id ORDER BY p.id DESC LIMIT ? OFFSET ?"
     args += (max(1, min(200, int(limit))), max(0, int(offset)))
@@ -1676,7 +1678,7 @@ def count_players(search: str = "") -> int:
     q = "SELECT COUNT(*) FROM players p"
     args: tuple = ()
     if search:
-        q += " WHERE ptg_player_search(?, p.name, p.first_name, p.last_name, p.username, p.student_id, p.major)"
+        q += " WHERE ptg_player_search(?, p.name, p.first_name, p.last_name, p.username, p.student_id, p.major, p.education_level)"
         args = (str(search)[:100],)
     with connect() as con:
         return int(con.execute(q, args).fetchone()[0])
@@ -1686,7 +1688,7 @@ def list_players_all():
     """برای ادمین: هر شرکت‌کننده + بهترین امتیازش."""
     with connect() as con:
         rows = con.execute("""
-            SELECT p.id, p.name, p.username, p.student_id, p.major, p.phone, p.created_at,
+            SELECT p.id, p.name, p.username, p.student_id, p.major, p.education_level, p.phone, p.created_at,
                    COALESCE(MAX(s.score), 0) AS best,
                    COUNT(s.id) AS plays
             FROM players p LEFT JOIN scores s ON s.player_id = p.id
@@ -1815,7 +1817,7 @@ def flag_count() -> int:
 
 # ---------------- پروفایل و افتخارات ----------------
 def update_profile(pid: int, *, first_name=None, last_name=None, phone=None,
-                   student_id=None, major=None, avatar=None, bio=None, theme=None) -> None:
+                   student_id=None, major=None, education_level=None, avatar=None, bio=None, theme=None) -> None:
     """تکمیل/ویرایش پروفایل. فقط فیلدهای داده‌شده تغییر می‌کنند."""
     fields, vals = [], []
     if first_name is not None or last_name is not None:
@@ -1825,7 +1827,8 @@ def update_profile(pid: int, *, first_name=None, last_name=None, phone=None,
         fields += ["first_name=?", "last_name=?", "name=?"]
         vals += [fn, ln, (f"{fn} {ln}".strip() or row.get("name", ""))]
     for col, val in (("phone", phone), ("student_id", student_id), ("major", major),
-                     ("avatar", avatar), ("bio", bio), ("theme", theme)):
+                     ("education_level", education_level), ("avatar", avatar),
+                     ("bio", bio), ("theme", theme)):
         if val is not None:
             fields.append(f"{col}=?")
             vals.append(val)
@@ -2056,6 +2059,7 @@ def player_profile(pid: int) -> dict | None:
         "username": row.get("username", ""),
         "student_id": row.get("student_id", ""),
         "major": row.get("major", ""),
+        "education_level": row.get("education_level", ""),
         "phone": row.get("phone", ""),
         "avatar": row.get("avatar", ""),
         "bio": row.get("bio", ""),

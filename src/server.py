@@ -4,7 +4,7 @@ PLAY THE GAME — سرور (فقط پایتون استاندارد)
 مسیرها:
   GET  /                      بازی
   GET  /healthz               سلامت
-  POST /api/register          {first_name, last_name, username, student_id, major, phone, password}
+  POST /api/register          {first_name, last_name, username, student_id, education_level, major, phone, password}
   POST /api/login             {username, password} → {player_token, ...}
   POST /api/begin-round       {player_token, mode,lang,level,time,shields,bonus}
                                   → {round_token, round_id, shuffled_lines, output, seconds, ...}
@@ -295,29 +295,20 @@ def clean_name(raw, max_len=24) -> str:
     return (s or "بی‌نام")[:max_len]
 
 
-def clean_custom_major(raw) -> str:
-    """Validate and normalize the text supplied for the «other major» choice."""
+EDUCATION_LEVELS = ("کارشناسی", "کارشناسی ارشد", "دکتری")
+EDUCATION_LEVEL_SET = frozenset(EDUCATION_LEVELS)
+MAX_MAJOR_LENGTH = 80
+
+
+def normalize_education_level(raw) -> str:
+    return raw.strip() if isinstance(raw, str) else ""
+
+
+def normalize_major(raw) -> str:
+    """Trim and collapse whitespace in a user's free-text major."""
     if not isinstance(raw, str):
         return ""
-    value = raw.strip()
-    if len(value) < 2 or len(value) > 40 or any(ord(char) < 32 or char in "<>" for char in value):
-        return ""
-    return value
-
-
-def configured_majors() -> list[str]:
-    try:
-        raw = json.loads(state.get_setting("majors") or "[]")
-        if isinstance(raw, list):
-            values = [str(value).strip()[:40] for value in raw if str(value).strip()][:20]
-            if values:
-                # The client intentionally presents the fixed signup choices from
-                # MAJORS_DEFAULT; retain those as valid even when an admin has
-                # configured additional or legacy majors on the site.
-                return list(dict.fromkeys([*state.MAJORS_DEFAULT, *values]))
-    except (TypeError, ValueError):
-        pass
-    return list(state.MAJORS_DEFAULT)
+    return " ".join(raw.split())
 
 
 def admin_ok(headers) -> bool:
@@ -465,7 +456,8 @@ class H(BaseHTTPRequestHandler):
                                    "name": row["name"] if row else None,
                                    "username": row["username"] if row else None,
                                    "student_id": row["student_id"] if row else None,
-                                   "major": row["major"] if row else None})
+                                   "major": row["major"] if row else None,
+                                   "education_level": row.get("education_level", "") if row else None})
             if p == "/api/profile":
                 prof = state.player_profile(row["id"])
                 if not prof:
@@ -838,13 +830,8 @@ class H(BaseHTTPRequestHandler):
         last = clean_name(body.get("last_name"), 32)
         username = str(body.get("username") or "").strip().lower()
         sid = clean_digits(body.get("student_id"), 13)
-        raw_major = str(body.get("major") or "").strip()
-        if raw_major == "سایر رشته‌ها":
-            major = clean_custom_major(body.get("other_major"))
-            if major == "سایر رشته‌ها":
-                major = ""
-        else:
-            major = clean_name(raw_major, 40) if raw_major else ""
+        education_level = normalize_education_level(body.get("education_level"))
+        major = normalize_major(body.get("major"))
         phone = normalize_phone(body.get("phone"))
         password = str(body.get("password") or "")
 
@@ -860,12 +847,12 @@ class H(BaseHTTPRequestHandler):
             return self._fail("نام کاربری: ۳ تا ۲۰ کاراکتر، فقط حروف/عدد/نقطه/زیرخط", 400)
         if not valid_student_id(sid):
             return self._fail("شماره دانشجویی باید ۶ تا ۱۲ رقم باشد", 400)
-        if not raw_major or raw_major == "نامشخص":
-            return self._fail("رشتهٔ تحصیلی را انتخاب کن", 400)
+        if education_level not in EDUCATION_LEVEL_SET:
+            return self._fail("مقطع تحصیلی را انتخاب کن.", 400)
         if not major:
-            return self._fail("نام رشتهٔ دیگر را بین ۲ تا ۴۰ نویسه و بدون نویسهٔ نامعتبر بنویس", 400)
-        if raw_major != "سایر رشته‌ها" and major not in configured_majors():
-            return self._fail("رشتهٔ انتخاب‌شده در فهرست فعلی سایت نیست", 400)
+            return self._fail("رشتهٔ تحصیلی را وارد کن.", 400)
+        if len(major) > MAX_MAJOR_LENGTH:
+            return self._fail("رشتهٔ تحصیلی باید حداکثر ۸۰ نویسه باشد.", 400)
         if not valid_phone(phone):
             return self._fail("شماره تلفن باید شمارهٔ معتبر همراه ایران باشد (۰۹… یا ‎+۹۸۹…)", 400)
         pw_err = passwords.password_problem(password)
@@ -884,6 +871,7 @@ class H(BaseHTTPRequestHandler):
                 name, tmp, self._ip(),
                 student_id=sid, phone=phone, first_name=first, last_name=last,
                 username=username, password_hash=pw_hash, major=major,
+                education_level=education_level,
             )
         except sqlite3.IntegrityError:
             # The unique indexes are the final guard against simultaneous signups.
@@ -898,7 +886,7 @@ class H(BaseHTTPRequestHandler):
         return self._json({
             "ok": True, "player_token": final, "name": name, "first_name": first,
             "last_name": last, "username": username, "student_id": sid, "major": major,
-            "player_id": pid, "returning": False,
+            "education_level": education_level, "player_id": pid, "returning": False,
         })
 
     def login(self):
@@ -935,7 +923,8 @@ class H(BaseHTTPRequestHandler):
             "ok": True, "player_token": tok, "name": row["name"],
             "first_name": row.get("first_name", ""), "last_name": row.get("last_name", ""),
             "username": row.get("username", ""), "student_id": row.get("student_id", ""),
-            "major": row.get("major", ""), "player_id": pid, "returning": True,
+            "major": row.get("major", ""), "education_level": row.get("education_level", ""),
+            "player_id": pid, "returning": True,
         })
 
     # ---------- پروفایل کاربر ----------
@@ -987,19 +976,19 @@ class H(BaseHTTPRequestHandler):
             if duplicate and int(duplicate["id"]) != int(pid):
                 return self._fail("این شماره دانشجویی قبلاً به حساب دیگری اختصاص داده شده است", 409)
 
+        education_level = None
+        if "education_level" in body:
+            education_level = normalize_education_level(body.get("education_level"))
+            if education_level not in EDUCATION_LEVEL_SET:
+                return self._fail("مقطع تحصیلی را انتخاب کن.", 400)
+
         major = None
         if "major" in body:
-            raw_major = str(body.get("major") or "").strip()
-            if raw_major == "سایر رشته‌ها":
-                major = clean_custom_major(body.get("other_major"))
-                if major == "سایر رشته‌ها":
-                    major = ""
-            else:
-                major = clean_name(raw_major, 40) if raw_major else ""
-            if not major or raw_major == "نامشخص":
-                return self._fail("رشتهٔ تحصیلی را انتخاب کن؛ برای سایر رشته‌ها نام دقیق را بنویس", 400)
-            if raw_major != "سایر رشته‌ها" and major not in configured_majors():
-                return self._fail("رشتهٔ انتخاب‌شده در فهرست فعلی سایت نیست", 400)
+            major = normalize_major(body.get("major"))
+            if not major:
+                return self._fail("رشتهٔ تحصیلی را وارد کن.", 400)
+            if len(major) > MAX_MAJOR_LENGTH:
+                return self._fail("رشتهٔ تحصیلی باید حداکثر ۸۰ نویسه باشد.", 400)
 
         avatar = None
         if "avatar" in body:
@@ -1030,7 +1019,7 @@ class H(BaseHTTPRequestHandler):
         try:
             state.update_profile(pid, first_name=first, last_name=last,
                                  phone=phone, student_id=student_id, major=major,
-                                 avatar=avatar, bio=bio, theme=theme)
+                                 education_level=education_level, avatar=avatar, bio=bio, theme=theme)
         except sqlite3.IntegrityError:
             return self._fail("این شماره دانشجویی قبلاً به حساب دیگری اختصاص داده شده است", 409)
         prof = state.player_profile(pid)
