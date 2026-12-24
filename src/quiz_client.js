@@ -154,6 +154,7 @@
     setText("hud-lang", "—");
     setText("hud-level", "—");
     setText("hud-clock", "00:00");
+    $("hud-clock")?.classList.remove("pill");
     if ($("hud-bar")) $("hud-bar").style.width = "0%";
     if ($("hud-fill")) {
       $("hud-fill").textContent = "کدِ درست را می‌بینی — فقط بگو خروجی چیست (کلید ۱ تا ۴)";
@@ -265,7 +266,10 @@
     if (hudFill) hudFill.style.display = "none";
     setText("hud-clock", Q.practice ? "بدون محدودیت زمان" : formatClock(Q.remaining));
     const clock = $("hud-clock");
-    if (clock) clock.classList.toggle("warn", !Q.practice && Q.running && Q.remaining <= 6);
+    if (clock) {
+      clock.classList.toggle("pill", Q.practice);
+      clock.classList.toggle("warn", !Q.practice && Q.running && Q.remaining <= 6);
+    }
     const inner = Q.root.querySelector(".q-progress i");
     if (inner) inner.style.width = `${Math.min(100, 100 * Q.serverFixed / Math.max(1, Q.payload?.line_count || 1))}%`;
     const meta = Q.root.querySelector(".q-head .q-row");

@@ -16422,6 +16422,82 @@ html[data-ptg-appearance] body #ov-win #result-emblem-win {
   display: none !important;
 }
 
+/* Free-play has no countdown, so its label borrows the exact shared HUD-pill styling. */
+html[data-ptg-appearance] body #scr-game .hud > .clock.pill {
+  font-family: inherit !important;
+  font-size: clamp(12px, 1.05vw, 16px) !important;
+  font-weight: inherit !important;
+  font-variant-numeric: normal !important;
+  letter-spacing: normal !important;
+  line-height: normal !important;
+  direction: rtl !important;
+  text-align: start !important;
+  text-shadow: none !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  html[data-ptg-appearance] body #scr-game .hud > .clock.pill {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between !important;
+    gap: 4px 8px !important;
+    min-height: 42px !important;
+    padding: 7px 9px !important;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+  }
+}
+
+/* Keep the long Persian end-round label at its natural body-font width instead of squeezing it. */
+html[data-ptg-appearance] body #scr-game .hud > #btn-end-round {
+  display: inline-flex !important;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: max-content !important;
+  max-width: 100%;
+  font-family: var(--f-body, inherit) !important;
+  font-size: clamp(12px, 1.05vw, 16px) !important;
+  font-weight: 700 !important;
+  font-stretch: normal !important;
+  letter-spacing: 0 !important;
+  line-height: 1.4 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  overflow-wrap: normal !important;
+  text-overflow: clip !important;
+}
+@media (max-width: 640px) {
+  html[data-ptg-appearance] body #scr-game .hud > #btn-end-round {
+    flex: 0 1 auto;
+    width: 100% !important;
+    min-width: 0 !important;
+    font-size: 12px !important;
+  }
+}
+
+/* DFA fills have two explicit contrast pairs: dark ink on light nodes, light ink on dark nodes. */
+html[data-ptg-appearance] body #ptg-quiz .q-dfa-node-grid > .q-node:not(.current) {
+  background: var(--q-surface-hi) !important;
+  color: var(--ptg-ui-ink) !important;
+}
+html[data-ptg-appearance] body #ptg-quiz .q-dfa-node-grid > .q-node.current {
+  background: #14533f !important;
+  color: #f7fff9 !important;
+}
+
+/* The podium artwork takes the same compact 18px footprint as its neighboring nav icons. */
+html[data-ptg-appearance] body #scr-setup.lobby-active #btn-board-top .lobby-board-emblem {
+  width: 18px;
+  height: 18px;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #btn-board-top .lobby-board-emblem > .ptg-artwork {
+  width: 18px;
+  height: 18px;
+}
+
 </style>
 <style id="ptg-artwork-style">
 /* ================= PTG REGISTERED GAME AND BADGE ARTWORK ================= */
@@ -17103,6 +17179,7 @@ html[data-ptg-appearance] body #ov-win #result-emblem-win {
     setText("hud-lang", "—");
     setText("hud-level", "—");
     setText("hud-clock", "00:00");
+    $("hud-clock")?.classList.remove("pill");
     if ($("hud-bar")) $("hud-bar").style.width = "0%";
     if ($("hud-fill")) {
       $("hud-fill").textContent = "کدِ درست را می‌بینی — فقط بگو خروجی چیست (کلید ۱ تا ۴)";
@@ -17214,7 +17291,10 @@ html[data-ptg-appearance] body #ov-win #result-emblem-win {
     if (hudFill) hudFill.style.display = "none";
     setText("hud-clock", Q.practice ? "بدون محدودیت زمان" : formatClock(Q.remaining));
     const clock = $("hud-clock");
-    if (clock) clock.classList.toggle("warn", !Q.practice && Q.running && Q.remaining <= 6);
+    if (clock) {
+      clock.classList.toggle("pill", Q.practice);
+      clock.classList.toggle("warn", !Q.practice && Q.running && Q.remaining <= 6);
+    }
     const inner = Q.root.querySelector(".q-progress i");
     if (inner) inner.style.width = `${Math.min(100, 100 * Q.serverFixed / Math.max(1, Q.payload?.line_count || 1))}%`;
     const meta = Q.root.querySelector(".q-head .q-row");
@@ -19190,9 +19270,11 @@ html[data-ptg-appearance] body #ov-win #result-emblem-win {
       <path class="pta-page" d="M22 31q15-5 29 3v42q-15-8-29-3V31Zm68 0q-15-5-29 3v42q15-8 29-3V31Z"/>
       <path class="pta-line" d="M56 29v54m-28-41q10-3 18 1m-18 8q10-3 18 1m20-10q8-4 18-1m-18 10q8-4 18-1"/>
       <path class="pta-ribbon" d="M48 24q8 5 16 0v9q-8 5-16 0v-9Z"/><circle class="pta-node" cx="82" cy="17" r="4"/>`,
-    leaderboard: `<path class="pta-axis" d="M18 83h76M25 83V61h17v22m7 0V44h18v39m8 0V29h18v54"/>
-      <path class="pta-line" d="m27 52 18-12 15 7 22-26"/><circle class="pta-node" cx="27" cy="52" r="3.5"/><circle class="pta-node-alt" cx="45" cy="40" r="3.5"/><circle class="pta-node" cx="60" cy="47" r="3.5"/><circle class="pta-node-alt" cx="82" cy="21" r="3.5"/>
-      <path class="pta-line pta-detail" d="M76 21h6v6"/><ellipse class="pta-ground" cx="56" cy="92" rx="37" ry="4"/>`,
+    leaderboard: `<ellipse class="pta-ground" cx="56" cy="96" rx="34" ry="5"/>
+      <path class="pta-ribbon" d="m43 58-8 37 21-12 21 12-8-37"/>
+      <path class="pta-empty-sheet" d="M34 17h44v16c0 18-9 30-22 37-13-7-22-19-22-37V17Z"/>
+      <path class="pta-line" d="M34 27H22v8c0 11 8 18 18 18m32-26h18v8c0 11-8 18-18 18M56 70v13"/>
+      <path class="pta-stand" d="M41 89h30m-25-6h20"/><circle class="pta-node" cx="56" cy="29" r="4"/>`,
     badge: `<path class="pta-ribbon" d="m38 58-7 35 25-14 25 14-7-35"/>
       <path class="pta-medal" d="M56 12c5 0 8 6 13 7 5 2 12-1 15 3 3 4 0 10 2 15 2 5 8 9 7 14-1 5-7 8-9 13-2 5 1 12-3 15-4 3-10 0-15 2-5 2-9 8-14 8s-9-6-14-8c-5-2-11 1-15-2-4-3-1-10-3-15-2-5-8-8-9-13-1-5 5-9 7-14 2-5-1-11 2-15 3-4 10-1 15-3 5-1 8-7 13-7Z"/>
       <circle class="pta-medal-face" cx="56" cy="47" r="22"/><path class="pta-stitch" d="M40 48q2-14 16-16 14 2 16 16-2 14-16 16-14-2-16-16Z"/>`,

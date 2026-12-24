@@ -4849,3 +4849,79 @@ html[data-ptg-appearance] body #ptg-quiz .q-dfa-node-grid > .q-node {
 html[data-ptg-appearance] body #ov-win #result-emblem-win {
   display: none !important;
 }
+
+/* Free-play has no countdown, so its label borrows the exact shared HUD-pill styling. */
+html[data-ptg-appearance] body #scr-game .hud > .clock.pill {
+  font-family: inherit !important;
+  font-size: clamp(12px, 1.05vw, 16px) !important;
+  font-weight: inherit !important;
+  font-variant-numeric: normal !important;
+  letter-spacing: normal !important;
+  line-height: normal !important;
+  direction: rtl !important;
+  text-align: start !important;
+  text-shadow: none !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  html[data-ptg-appearance] body #scr-game .hud > .clock.pill {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between !important;
+    gap: 4px 8px !important;
+    min-height: 42px !important;
+    padding: 7px 9px !important;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+  }
+}
+
+/* Keep the long Persian end-round label at its natural body-font width instead of squeezing it. */
+html[data-ptg-appearance] body #scr-game .hud > #btn-end-round {
+  display: inline-flex !important;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: max-content !important;
+  max-width: 100%;
+  font-family: var(--f-body, inherit) !important;
+  font-size: clamp(12px, 1.05vw, 16px) !important;
+  font-weight: 700 !important;
+  font-stretch: normal !important;
+  letter-spacing: 0 !important;
+  line-height: 1.4 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  overflow-wrap: normal !important;
+  text-overflow: clip !important;
+}
+@media (max-width: 640px) {
+  html[data-ptg-appearance] body #scr-game .hud > #btn-end-round {
+    flex: 0 1 auto;
+    width: 100% !important;
+    min-width: 0 !important;
+    font-size: 12px !important;
+  }
+}
+
+/* DFA fills have two explicit contrast pairs: dark ink on light nodes, light ink on dark nodes. */
+html[data-ptg-appearance] body #ptg-quiz .q-dfa-node-grid > .q-node:not(.current) {
+  background: var(--q-surface-hi) !important;
+  color: var(--ptg-ui-ink) !important;
+}
+html[data-ptg-appearance] body #ptg-quiz .q-dfa-node-grid > .q-node.current {
+  background: #14533f !important;
+  color: #f7fff9 !important;
+}
+
+/* The podium artwork takes the same compact 18px footprint as its neighboring nav icons. */
+html[data-ptg-appearance] body #scr-setup.lobby-active #btn-board-top .lobby-board-emblem {
+  width: 18px;
+  height: 18px;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #btn-board-top .lobby-board-emblem > .ptg-artwork {
+  width: 18px;
+  height: 18px;
+}

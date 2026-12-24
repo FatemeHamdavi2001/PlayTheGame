@@ -317,9 +317,11 @@
       <path class="pta-page" d="M22 31q15-5 29 3v42q-15-8-29-3V31Zm68 0q-15-5-29 3v42q15-8 29-3V31Z"/>
       <path class="pta-line" d="M56 29v54m-28-41q10-3 18 1m-18 8q10-3 18 1m20-10q8-4 18-1m-18 10q8-4 18-1"/>
       <path class="pta-ribbon" d="M48 24q8 5 16 0v9q-8 5-16 0v-9Z"/><circle class="pta-node" cx="82" cy="17" r="4"/>`,
-    leaderboard: `<path class="pta-axis" d="M18 83h76M25 83V61h17v22m7 0V44h18v39m8 0V29h18v54"/>
-      <path class="pta-line" d="m27 52 18-12 15 7 22-26"/><circle class="pta-node" cx="27" cy="52" r="3.5"/><circle class="pta-node-alt" cx="45" cy="40" r="3.5"/><circle class="pta-node" cx="60" cy="47" r="3.5"/><circle class="pta-node-alt" cx="82" cy="21" r="3.5"/>
-      <path class="pta-line pta-detail" d="M76 21h6v6"/><ellipse class="pta-ground" cx="56" cy="92" rx="37" ry="4"/>`,
+    leaderboard: `<ellipse class="pta-ground" cx="56" cy="96" rx="34" ry="5"/>
+      <path class="pta-ribbon" d="m43 58-8 37 21-12 21 12-8-37"/>
+      <path class="pta-empty-sheet" d="M34 17h44v16c0 18-9 30-22 37-13-7-22-19-22-37V17Z"/>
+      <path class="pta-line" d="M34 27H22v8c0 11 8 18 18 18m32-26h18v8c0 11-8 18-18 18M56 70v13"/>
+      <path class="pta-stand" d="M41 89h30m-25-6h20"/><circle class="pta-node" cx="56" cy="29" r="4"/>`,
     badge: `<path class="pta-ribbon" d="m38 58-7 35 25-14 25 14-7-35"/>
       <path class="pta-medal" d="M56 12c5 0 8 6 13 7 5 2 12-1 15 3 3 4 0 10 2 15 2 5 8 9 7 14-1 5-7 8-9 13-2 5 1 12-3 15-4 3-10 0-15 2-5 2-9 8-14 8s-9-6-14-8c-5-2-11 1-15-2-4-3-1-10-3-15-2-5-8-8-9-13-1-5 5-9 7-14 2-5-1-11 2-15 3-4 10-1 15-3 5-1 8-7 13-7Z"/>
       <circle class="pta-medal-face" cx="56" cy="47" r="22"/><path class="pta-stitch" d="M40 48q2-14 16-16 14 2 16 16-2 14-16 16-14-2-16-16Z"/>`,
