@@ -538,6 +538,9 @@ html, body { scroll-behavior: auto !important; }
   min-height:1.3em;color:var(--ptg-ui-accent)!important;font-family:'Vazir Code','PTG Game','Vazirmatn',monospace!important;
   font-variant-numeric:tabular-nums;unicode-bidi:isolate
 }
+#ptg-admin-root #panel .stat b .stat-zero{
+  display:inline-block;transform:scaleY(2.25);transform-origin:center;font-weight:inherit
+}
 
 /* Persistent day/night appearance shared with the player site. */
 /* Shared eight-theme tokens: admin is a view of the same site, not a separate palette. */

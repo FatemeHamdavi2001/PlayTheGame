@@ -1075,6 +1075,17 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("بهترین امتیاز یک بازی", ONLINE)
         self.assertNotIn("بهترین امتیاز مسابقه", ONLINE)
 
+    def test_admin_duration_and_dashboard_zero_formatting_stay_finite_and_legible(self):
+        self.assertIn("const formatDuration = (value) => {", ADMIN_JS)
+        self.assertIn("Number.isFinite(milliseconds)", ADMIN_JS)
+        self.assertIn("(milliseconds / 1000).toLocaleString('fa-IR', { maximumFractionDigits: 1 })", ADMIN_JS)
+        self.assertIn("formatDuration(r.duration_ms)", ADMIN_JS)
+        self.assertNotIn("num((Number(r.duration_ms) / 1000).toLocaleString", ADMIN_JS)
+        self.assertIn("return Number.isFinite(value) ? value.toLocaleString('fa-IR') : '—';", ADMIN_JS)
+        self.assertIn("const statFmt = (n) => esc(fmt(n)).replace(/۰/g", ADMIN_JS)
+        self.assertIn(".stat b .stat-zero", ADMIN_CSS)
+        self.assertIn("transform:scaleY(2.25)", ADMIN_CSS)
+
     def test_mobile_390_layout_contracts_for_sort_game_and_admin(self):
         compact_sort = QUIZ_CSS[QUIZ_CSS.index("@media(max-width:600px) and (min-height:700px)"):]
         self.assertIn(".boardwrap.q-sort-active", compact_sort)

@@ -8,7 +8,17 @@ const adminRoot = () => document.getElementById('ptg-admin-root') || document;
 const $ = (s, r) => (r || adminRoot()).querySelector(s);
 const $$ = (s, r) => [...(r || adminRoot()).querySelectorAll(s)];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmt = (n) => Number(n || 0).toLocaleString('fa-IR');
+const fmt = (n) => {
+  const value = n == null || n === '' ? 0 : Number(n);
+  return Number.isFinite(value) ? value.toLocaleString('fa-IR') : '—';
+};
+const statFmt = (n) => esc(fmt(n)).replace(/۰/g, '<span class="stat-zero">۰</span>');
+const formatDuration = (value) => {
+  if (value == null || (typeof value === 'string' && !value.trim())) return '—';
+  const milliseconds = Number(value);
+  if (!Number.isFinite(milliseconds) || milliseconds < 0) return '—';
+  return `${(milliseconds / 1000).toLocaleString('fa-IR', { maximumFractionDigits: 1 })} ثانیه`;
+};
 const num = (n, suffix = '') => `<span style="font-family:var(--f-body);font-variant-numeric:tabular-nums">${fmt(n)}${suffix}</span>`;
 const pad = (n) => String(n).padStart(2, '0');
 const THEME_KEY = 'ptg.theme';
@@ -553,11 +563,11 @@ async function loadDash() {
   OVERVIEW = d;
   const s = d.stats;
   $('#stats').innerHTML = `
-    <div class="stat"><b>${fmt(s.players)}</b><span>بازیکن ثبت‌نام‌شده</span></div>
-    <div class="stat"><b>${fmt(s.participants)}</b><span>شرکت‌کنندهٔ مسابقه</span></div>
-    <div class="stat"><b>${fmt(s.results)}</b><span>نتیجهٔ ثبت‌شده</span></div>
-    <div class="stat"><b>${fmt(s.flags)}</b><span>پرچم ضدتقلب</span></div>
-    <div class="stat"><b>${fmt(s.new_feedback)}</b><span>بازخورد جدید</span></div>`;
+    <div class="stat"><b>${statFmt(s.players)}</b><span>بازیکن ثبت‌نام‌شده</span></div>
+    <div class="stat"><b>${statFmt(s.participants)}</b><span>شرکت‌کنندهٔ مسابقه</span></div>
+    <div class="stat"><b>${statFmt(s.results)}</b><span>نتیجهٔ ثبت‌شده</span></div>
+    <div class="stat"><b>${statFmt(s.flags)}</b><span>پرچم ضدتقلب</span></div>
+    <div class="stat"><b>${statFmt(s.new_feedback)}</b><span>بازخورد جدید</span></div>`;
 
   const st = d.stage;
   applyPurgeAvailability(st);
@@ -1223,7 +1233,7 @@ async function loadResults() {
         return `<span class="badge ${tone}">${label}</span>`;
       })()}</td>
       <td class="num" data-label="زمان باقی‌مانده">${r.time_left == null ? '—' : num(r.time_left, ' ثانیه')}</td>
-      <td class="num" data-label="مدت بازی">${r.duration_ms == null ? '—' : num((Number(r.duration_ms) / 1000).toLocaleString('fa-IR', { maximumFractionDigits: 1 }), ' ثانیه')}</td>
+      <td class="num" data-label="مدت بازی">${formatDuration(r.duration_ms)}</td>
       <td data-label="پرچم">${r.flag ? `<span class="badge flag" title="${esc(r.flag)}">تقلب</span>` : '<span class="badge ok">سالم</span>'}</td>
       <td class="ops"><button class="btn ghost sm" data-result-action="edit" data-result-id="${r.id}" data-result-score="${r.score}" data-result-win="${Number(r.win) ? 1 : 0}" data-result-outcome="${esc(r.outcome || (Number(r.win) ? 'win' : 'partial'))}" data-result-name="${esc(r.name)}">ویرایش نتیجه</button><button class="btn ghost sm" data-result-action="${r.flag ? 'unflag' : 'flag'}" data-result-id="${r.id}">${r.flag ? 'رفع پرچم' : 'پرچم‌گذاری'}</button><button class="btn danger sm" data-result-action="delete" data-result-id="${r.id}">حذف</button></td>
     </tr>`).join('');
