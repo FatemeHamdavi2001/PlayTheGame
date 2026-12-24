@@ -313,6 +313,23 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('role="alert" hidden', login_sheet)
         self.assertNotIn("ptg-theme-picker", login_sheet, "themes remain available only in profile settings")
 
+    def test_auth_escape_does_not_cancel_native_select_dismissal(self):
+        login_sheet = ONLINE[ONLINE.index("function loginSheet() {"):ONLINE.index("function signupFieldErrors")]
+        keydown_start = 'el.addEventListener("keydown", (event) => {'
+        wheel_start = 'el.addEventListener("wheel", (event) => {'
+        keydown = login_sheet[login_sheet.index(keydown_start):login_sheet.index(wheel_start)]
+        self.assertIn('const nativeSelect = target instanceof Element && target.closest("select");', keydown)
+        self.assertLess(
+            keydown.index("if (nativeSelect) return;"),
+            keydown.index("event.preventDefault();"),
+        )
+        self.assertIn(
+            "if (nativeSelect) return;\n        event.stopPropagation();\n        event.preventDefault();",
+            keydown,
+        )
+        self.assertNotIn("navigator.userAgent", keydown)
+        self.assertNotIn("userAgentData", keydown)
+
     def test_other_major_ui_is_conditional_required_and_sent_to_the_server(self):
         self.assertIn('id="su-other-major-wrap"', ONLINE)
         self.assertIn('id="pf-other-major-wrap"', ONLINE)

@@ -20493,13 +20493,16 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#pt
 
     // Escape فرم را نمی‌بندد؛ خود ناحیهٔ auth نیز با کلیدهای صفحه پیمایش‌پذیر است.
     el.addEventListener("keydown", (event) => {
+      const target = event.target;
+      const nativeSelect = target instanceof Element && target.closest("select");
       if (event.key === "Escape") {
+        // The native picker owns Escape/Back dismissal; do not consume that key.
+        if (nativeSelect) return;
         event.stopPropagation();
         event.preventDefault();
         return;
       }
       if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
-      const target = event.target;
       const nativeControl = target instanceof Element
         && target.closest('input, select, textarea, [contenteditable="true"]');
       if (nativeControl) return;
