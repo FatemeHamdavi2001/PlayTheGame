@@ -413,7 +413,7 @@
   .conf{position:fixed; inset:0; pointer-events:none; z-index:60; overflow:hidden}
   .conf i{position:absolute; width:11px; height:15px; border-radius:2px; animation:fall linear forwards}
   @keyframes fall{to{transform:translateY(108vh) rotate(680deg); opacity:.15}}
-  .toast{position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#221035; border:1px solid #3e1c61; padding:.7em 1.3em; border-radius:12px; font-size:14px; opacity:0; transition:.25s; z-index:70}
+  .toast{position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#221035; border:1px solid #3e1c61; padding:.7em 1.3em; border-radius:12px; font-size:14px; opacity:0; transition:.25s; z-index:70; pointer-events:none}
   .toast.on{opacity:1}
   .foot{display:flex; justify-content:space-between; align-items:center; gap:10px; color:#740cdd; font-size:clamp(11px,.85vw,12px); flex-wrap:wrap}
 </style>

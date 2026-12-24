@@ -4925,3 +4925,24 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #btn-board-top .lobby-boa
   width: 18px;
   height: 18px;
 }
+
+/* Keep earned-award and free-play record copy legible in the two-column mobile profile. */
+@media (max-width: 520px) {
+  html[data-ptg-appearance] body #ov-profile .pf-b-nm,
+  html[data-ptg-appearance] body #ov-profile .pf-b-sc,
+  html[data-ptg-appearance] body #ov-profile .pf-medal,
+  html[data-ptg-appearance] body #ov-profile .pf-record-copy > b,
+  html[data-ptg-appearance] body #ov-profile .pf-record-copy > span {
+    font-size: 12px;
+  }
+  html[data-ptg-appearance] body #ov-profile .pf-b-nm,
+  html[data-ptg-appearance] body #ov-profile .pf-b-sc,
+  html[data-ptg-appearance] body #ov-profile .pf-medal,
+  html[data-ptg-appearance] body #ov-profile .pf-record-copy > b,
+  html[data-ptg-appearance] body #ov-profile .pf-record-copy > span {
+    line-height: 1.55;
+  }
+  html[data-ptg-appearance] body #ov-profile .pf-medal {
+    padding: 5px 6px;
+  }
+}
