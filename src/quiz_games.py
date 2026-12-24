@@ -52,13 +52,23 @@ def _lines(code: str) -> list[str]:
     return [line.rstrip() for line in str(code).splitlines() if line.strip()]
 
 
+def _unique_ids(prefix: str, count: int, rng) -> list[str]:
+    """Generate distinct opaque IDs even if the random source collides."""
+    ids: list[str] = []
+    while len(ids) < count:
+        candidate = f"{prefix}{rng.randrange(10**9):09d}"
+        if candidate not in ids:
+            ids.append(candidate)
+    return ids
+
+
 def _choice_payload(options: list[str], answer: str, rng) -> tuple[list[dict], str]:
     """Create shuffled public choices whose ids do not encode the answer."""
     values = list(dict.fromkeys(str(x) for x in options))
     if str(answer) not in values:
         values.insert(0, str(answer))
     rng.shuffle(values)
-    ids = [f"o{rng.randrange(10**9):09d}" for _ in values]
+    ids = _unique_ids("o", len(values), rng)
     choices = [{"id": ids[i], "text": value} for i, value in enumerate(values)]
     correct_id = ids[values.index(str(answer))]
     return choices, correct_id
@@ -77,7 +87,7 @@ _CHALLENGE_BANK = {
             ("۲۰ درصدِ ۲۵۰ چقدر است؟", "50", ["25", "40", "50", "75"]),
         ],
         3: [
-            ("طبق قضیهٔ مستر، T(n)=2T(n/2)+n چه مرتبه‌ای دارد؟", "Θ(n log n)", ["Θ(log n)", "Θ(n)", "Θ(n log n)", "Θ(n²)"]),
+            ("با فرض T(1)=Θ(1)، طبق قضیهٔ مستر T(n)=2T(n/2)+n چه مرتبه‌ای دارد؟", "Θ(n log n)", ["Θ(log n)", "Θ(n)", "Θ(n log n)", "Θ(n²)"]),
             ("حاصل ۲ به توان ۱۰ چیست؟", "1024", ["512", "1000", "1024", "2048"]),
             ("در یک درخت دودویی کامل با ۳۱ گره، چند برگ وجود دارد؟", "16", ["8", "15", "16", "31"]),
         ],
@@ -373,7 +383,7 @@ def build(mode: str, lang: str, level: int, rng=None) -> tuple[dict, dict]:
             raise ValueError("پازل مرتب‌سازی باید دست‌کم دو خط داشته باشد")
         original = list(range(len(lines)))
         rng.shuffle(original)
-        ids_by_line = {i: f"i{rng.randrange(10**9):09d}" for i in range(len(lines))}
+        ids_by_line = dict(enumerate(_unique_ids("i", len(lines), rng)))
         items = [{"id": ids_by_line[i], "text": lines[i]} for i in original]
         answer_order = [ids_by_line[i] for i in range(len(lines))]
         base.update(prompt="خط‌های برنامه را به ترتیب درست بچین.", title=item["title"],
@@ -436,7 +446,9 @@ def build(mode: str, lang: str, level: int, rng=None) -> tuple[dict, dict]:
         refs = {
             1: [1, 2, 3, 1, 4, 2, 5],
             2: [1, 2, 3, 2, 4, 1, 5, 2, 1],
-            3: [1, 2, 3, 4, 2, 1, 5, 2, 4, 3, 1],
+            # Keep every OPT replacement decision unique: first evict page 1,
+            # then page 2; the remaining suffix pages are all cache hits.
+            3: [1, 2, 3, 4, 5, 4, 3, 2, 6, 5, 4, 3],
         }[level]
         capacity = {1: 3, 2: 3, 3: 4}[level]
         policy = {1: "FIFO", 2: "LRU", 3: "OPT"}[level]
@@ -474,7 +486,9 @@ def build(mode: str, lang: str, level: int, rng=None) -> tuple[dict, dict]:
                       "explanation": f"مسیر حالت‌ها: q0 → {' → '.join(path)}؛ رشته {'پذیرفته می‌شود' if state == 'q0' else 'رد می‌شود'}"}
 
     if mode == "sortlive":
-        values = {1: [5, 2, 4, 1], 2: [8, 3, 6, 2, 7], 3: [9, 4, 7, 1, 6, 3]}[level]
+        # Each question is tuned so its minimum adjacent-swap count equals n−1,
+        # the visible progress denominator used by this mode.
+        values = {1: [2, 4, 1, 3], 2: [4, 1, 2, 5, 3], 3: [4, 3, 1, 2, 5, 6]}[level]
         base.update(prompt="با جابه‌جایی همسایه‌ها، آرایه را صعودی مرتب کن.", title="مرتب‌سازی زنده — Bubble sort",
                     data={"values": values, "algorithm": "جابه‌جایی خانه‌های کنار هم"})
         return base, {"sorted": sorted(values), "units": len(values) - 1,
@@ -496,7 +510,7 @@ def build(mode: str, lang: str, level: int, rng=None) -> tuple[dict, dict]:
 
     if mode == "schedule":
         jobs, optimum = _schedule_jobs(level)
-        base.update(prompt="پردازش‌های سازگار را انتخاب کن تا مجموع ارزش بیشینه شود.",
+        base.update(prompt="بازهٔ هر کار نیم‌باز [شروع، پایان) است؛ پایان یک کار با شروع کار بعدی تداخل ندارد. کارهای بدون هم‌پوشانی را انتخاب کن تا مجموع ارزش بیشینه شود.",
                     title="زمان‌بندی پردازش‌ها", data={"jobs": jobs})
         return base, {"optimal_value": optimum, "jobs": jobs, "units": max(1, optimum),
                       "explanation": f"بیشترین ارزش زمان‌بندی: {optimum}"}

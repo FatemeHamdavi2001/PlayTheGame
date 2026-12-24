@@ -169,22 +169,27 @@ def _numeric_question(mode: str, level: int, rng) -> tuple[str, Any, list[Any], 
             seq = [start + step * i for i in range(4)]
             answer = start + step * 4
             rule = f"هر بار {step} تا اضافه می‌شود."
+            prompt_rule = "در دنبالهٔ حسابیِ زیر اختلاف جمله‌های پیاپی ثابت است."
         elif level == 2:
             start = rng.randint(2, 9)
             ratio = rng.randint(2, 4)
             seq = [start * ratio**i for i in range(4)]
             answer = start * ratio**4
             rule = f"هر عدد {ratio} برابر عدد قبلی است."
+            prompt_rule = "در دنبالهٔ هندسیِ زیر نسبت جمله‌های پیاپی ثابت است."
         else:
-            step1, step2 = rng.randint(2, 7), rng.randint(3, 9)
+            step1 = rng.randint(2, 7)
+            step2 = rng.choice([value for value in range(3, 10) if value != step1])
             start = rng.randint(1, 12)
             seq = [start]
             for i in range(1, 4):
                 seq.append(seq[-1] + (step1 if i % 2 else step2))
-            answer = seq[-1] + (step1 if 4 % 2 else step2)
-            rule = "افزایش‌ها یکی‌درمیان عوض می‌شوند."
+            answer = seq[-1] + step2
+            rule = f"افزایش‌ها به‌ترتیب {step1} و {step2} هستند و تکرار می‌شوند."
+            prompt_rule = "در دنبالهٔ زیر دو مقدار افزایش به‌صورت یکی‌درمیان تکرار می‌شوند."
         candidates = [answer - 1, answer + 1, answer + max(2, seq[-1] - seq[-2])]
-        return f"عدد بعدی دنباله چیست؟  {', '.join(map(str, seq))}, ؟", answer, candidates, f"{rule} پاسخ: {answer}"
+        question = f"{prompt_rule} عدد بعدی چیست؟ دنباله: {', '.join(map(str, seq))}, ؟"
+        return question, answer, candidates, f"{rule} پاسخ: {answer}"
 
     if mode == "practice_fractions":
         if level == 1:
@@ -292,7 +297,7 @@ def _numeric_question(mode: str, level: int, rng) -> tuple[str, Any, list[Any], 
             favorable = rng.randint(1, total - 1)
         divisor = math.gcd(total, favorable)
         answer = f"{favorable // divisor}/{total // divisor}"
-        question = f"از {total} مهره، {favorable} مهرهٔ مطلوب است. احتمال انتخاب مهرهٔ مطلوب را ساده کن."
+        question = f"اگر یک مهره را تصادفی و با احتمال برابر انتخاب کنیم، از {total} مهره، {favorable} مهرهٔ مطلوب است. احتمال انتخاب مهرهٔ مطلوب را ساده کن."
         options = _text_options(answer, [f"{favorable}/{total}", f"{total - favorable}/{total}", "1/2", "1/3"], rng)
         return question, answer, options, f"احتمال = حالت‌های مطلوب ÷ همهٔ حالت‌ها = {favorable}/{total} = {answer}."
 

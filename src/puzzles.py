@@ -153,12 +153,12 @@ def _predict(lang: str, level: int) -> list[dict]:
                 "choices": ["[1, 2, 3]", "[2, 4, 6]", "[3, 4, 5]", "[1, 4, 9]"],
             },
             "java": {
-                "code": "int[] nums = {1, 2, 3};\nfor (int i = 0; i < nums.length; i++) nums[i] *= 2;\nSystem.out.println(java.util.Arrays.toString(nums));",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        int[] nums = {1, 2, 3};\n        for (int i = 0; i < nums.length; i++) nums[i] *= 2;\n        System.out.println(java.util.Arrays.toString(nums));\n    }\n}",
                 "output": "[2, 4, 6]",
                 "choices": ["[1, 2, 3]", "[2, 4, 6]", "[3, 4, 5]", "[1, 4, 9]"],
             },
             "cpp": {
-                "code": 'int nums[] = {1, 2, 3};\nfor (int &n : nums) n *= 2;\nstd::cout << "[" << nums[0] << ", " << nums[1] << ", " << nums[2] << "]";',
+                "code": '#include <iostream>\nint main() {\n    int nums[] = {1, 2, 3};\n    for (int &n : nums) n *= 2;\n    std::cout << "[" << nums[0] << ", " << nums[1] << ", " << nums[2] << "]\\n";\n    return 0;\n}',
                 "output": "[2, 4, 6]",
                 "choices": ["[1, 2, 3]", "[2, 4, 6]", "[3, 4, 5]", "[1, 4, 9]"],
             },
@@ -175,12 +175,12 @@ def _predict(lang: str, level: int) -> list[dict]:
                 "choices": ["20", "31", "36", "40"],
             },
             "java": {
-                "code": "int[] nums = {2, 5, 8, 11};\nint total = 0;\nfor (int n : nums) {\n    if (n % 2 == 0) total += n * 2;\n    else total += n;\n}\nSystem.out.println(total);",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        int[] nums = {2, 5, 8, 11};\n        int total = 0;\n        for (int n : nums) {\n            if (n % 2 == 0) total += n * 2;\n            else total += n;\n        }\n        System.out.println(total);\n    }\n}",
                 "output": "36",
                 "choices": ["20", "31", "36", "40"],
             },
             "cpp": {
-                "code": "int nums[] = {2, 5, 8, 11};\nint total = 0;\nfor (int n : nums) {\n    if (n % 2 == 0) total += n * 2;\n    else total += n;\n}\nstd::cout << total;",
+                "code": '#include <iostream>\nint main() {\n    int nums[] = {2, 5, 8, 11};\n    int total = 0;\n    for (int n : nums) {\n        if (n % 2 == 0) total += n * 2;\n        else total += n;\n    }\n    std::cout << total;\n    return 0;\n}',
                 "output": "36",
                 "choices": ["20", "31", "36", "40"],
             },
@@ -197,12 +197,12 @@ def _predict(lang: str, level: int) -> list[dict]:
                 "choices": ["2", "4", "6", "8"],
             },
             "java": {
-                "code": "int[] nums = {2, 3, 5};\nint total = 0;\nfor (int i = 0; i < nums.length; i++) {\n    for (int j = i + 1; j < nums.length; j++) {\n        total += nums[j] - nums[i];\n    }\n}\nSystem.out.println(total);",
+                "code": "public class Main {\n    public static void main(String[] args) {\n        int[] nums = {2, 3, 5};\n        int total = 0;\n        for (int i = 0; i < nums.length; i++) {\n            for (int j = i + 1; j < nums.length; j++) {\n                total += nums[j] - nums[i];\n            }\n        }\n        System.out.println(total);\n    }\n}",
                 "output": "6",
                 "choices": ["2", "4", "6", "8"],
             },
             "cpp": {
-                "code": "int nums[] = {2, 3, 5};\nint total = 0;\nfor (int i = 0; i < 3; i++) {\n    for (int j = i + 1; j < 3; j++) {\n        total += nums[j] - nums[i];\n    }\n}\nstd::cout << total;",
+                "code": '#include <iostream>\nint main() {\n    int nums[] = {2, 3, 5};\n    int total = 0;\n    for (int i = 0; i < 3; i++) {\n        for (int j = i + 1; j < 3; j++) {\n            total += nums[j] - nums[i];\n        }\n    }\n    std::cout << total;\n    return 0;\n}',
                 "output": "6",
                 "choices": ["2", "4", "6", "8"],
             },
