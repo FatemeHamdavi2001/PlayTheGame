@@ -107,6 +107,7 @@ ADMIN_HTML = r'''<!DOCTYPE html>
       <button data-tab="rewards">جایزه‌ها</button>
       <button data-tab="feedback">بازخوردها</button>
       <button data-tab="results">نتایج</button>
+      <button data-tab="anticheat">ضدتقلب</button>
       <button data-tab="settings">تنظیمات</button>
     </nav>
     <div class="acts">
@@ -310,6 +311,22 @@ ADMIN_HTML = r'''<!DOCTYPE html>
           </table>
         </div>
         <div class="pager" id="results-pager"><button type="button" id="res-prev" class="btn ghost sm">قبلی</button><span id="res-pageinfo"></span><button type="button" id="res-next" class="btn ghost sm">بعدی</button></div>
+      </div>
+    </div>
+
+    <!-- بازبینی پرچم‌های ضدتقلب -->
+    <div class="tab" id="tab-anticheat">
+      <div class="card">
+        <div class="card-head">
+          <div><h2>بررسی نتایج پرچم‌دار</h2><p class="hint">پرچم فقط نشانهٔ نیاز به بررسی است؛ با «تأیید نتیجه» پرچم برداشته می‌شود و خود نتیجه می‌ماند.</p></div>
+          <span id="anticheat-count" class="badge flag" role="status" aria-live="polite">در حال دریافت…</span>
+        </div>
+        <div id="anticheat-list" class="flag-review-list" aria-live="polite"><p class="hint">در حال دریافت نتایج پرچم‌دار…</p></div>
+        <div class="pager" id="anticheat-pager" hidden>
+          <button type="button" id="anticheat-prev" class="btn ghost sm">قبلی</button>
+          <span id="anticheat-pageinfo"></span>
+          <button type="button" id="anticheat-next" class="btn ghost sm">بعدی</button>
+        </div>
       </div>
     </div>
 
@@ -666,7 +683,7 @@ def _audit_view(event: dict) -> dict:
         "player_block": "مسدودکردن بازیکن", "player_unblock": "آزادکردن بازیکن",
         "player_release_sid": "آزادکردن شمارهٔ دانشجویی", "player_delete": "حذف بازیکن",
         "player_reset_password": "بازنشانی رمز بازیکن", "result_flag": "پرچم‌گذاری نتیجه",
-        "result_unflag": "برداشتن پرچم نتیجه", "result_delete": "حذف نتیجه",
+        "result_unflag": "تأیید نتیجه (برداشتن پرچم)", "result_delete": "حذف نتیجه",
         "result_update": "اصلاح نتیجه", "results_reset": "پاک‌کردن نتایج",
         "participants_reset": "پاک‌سازی داده‌های شرکت‌کنندگان", "settings_save": "ذخیرهٔ تنظیمات سایت",
         "password_change": "تغییر رمز ادمین", "reward_create": "ثبت جایزه",
@@ -687,6 +704,27 @@ def _audit_view(event: dict) -> dict:
         games = parsed.get("games") or [parsed.get("mode", "sort")]
         names = [MODE_NAMES.get(str(game), str(game)) for game in games if game]
         summary = f"مرحلهٔ {int(parsed.get('stage') or 1)} · {'، '.join(names)}"
+    elif action in ("result_flag", "result_unflag", "result_delete") and isinstance(parsed, dict):
+        score_id = parsed.get("score_id", "—")
+        name = str(parsed.get("player_name") or "").strip()
+        player_id = parsed.get("player_id")
+        player = f"بازیکن «{name}»" if name else (f"بازیکن #{player_id}" if player_id else "بازیکن")
+        username = str(parsed.get("username") or "").strip()
+        if username:
+            player += f" (@{username})"
+        summary = f"{player} · نتیجهٔ #{score_id}"
+        stage = _strict_int(parsed.get("stage")) or 0
+        if stage > 0:
+            summary += f" · مرحلهٔ {stage}"
+        mode = str(parsed.get("mode") or "")
+        if mode:
+            summary += f" · {MODE_NAMES.get(mode, mode)}"
+        if "score" in parsed:
+            summary += f" · امتیاز {_strict_int(parsed.get('score')) or 0}"
+        if action == "result_flag" and parsed.get("reason"):
+            summary += f" · {str(parsed['reason'])[:100]}"
+        elif action == "result_unflag" and "flags_removed" in parsed:
+            summary += f" · {_strict_int(parsed.get('flags_removed')) or 0} پرچم برداشته شد · نتیجه حفظ شد"
     elif action == "result_update" and isinstance(parsed, dict):
         summary = f"نتیجهٔ #{parsed.get('score_id', '—')} · {str(parsed.get('reason') or '')[:180]}"
     elif action in ("participants_reset", "results_reset"):
@@ -698,6 +736,24 @@ def _audit_view(event: dict) -> dict:
         else:
             summary = (f"{pairs.get('players', '0')} حساب · {pairs.get('scores', '0')} نتیجه "
                        f"· {pairs.get('practice_results', '0')} تمرین پاک شد")
+    elif action == "player_block" and isinstance(parsed, dict):
+        player_id = parsed.get("player_id", "—")
+        name = str(parsed.get("player_name") or "").strip()
+        username = str(parsed.get("username") or "").strip()
+        summary = f"بازیکن «{name}»" if name else f"بازیکن #{player_id}"
+        if username:
+            summary += f" (@{username})"
+        result = parsed.get("result")
+        if isinstance(result, dict):
+            summary += f" · نتیجهٔ #{result.get('score_id', '—')}"
+            stage = _strict_int(result.get("stage")) or 0
+            if stage > 0:
+                summary += f" · مرحلهٔ {stage}"
+            mode = str(result.get("mode") or "")
+            if mode:
+                summary += f" · {MODE_NAMES.get(mode, mode)}"
+            if "score" in result:
+                summary += f" · امتیاز {_strict_int(result.get('score')) or 0}"
     elif action.startswith("player_"):
         match = re.search(r"pid=([0-9]+)", detail)
         summary = f"بازیکن #{match.group(1)}" if match else "حساب بازیکن"
@@ -751,7 +807,8 @@ def overview(h) -> None:
         "contests": contests,
         "results": state.count_scores(),
         "attempts": state.count_scores(),
-        "flags": state.flag_count(),
+        # Dashboard counter must match the anti-cheat list (one count per flagged result, not per flag event).
+        "flags": state.count_scores(flagged=True),
         "new_feedback": state.count_feedback("new"),
     }
     top = state.top_scores(10)
@@ -931,6 +988,15 @@ def player_action(h) -> None:
     if not row:
         return h._fail("بازیکن پیدا نشد", 404)
     action = str(b.get("action") or "")
+    review_context = None
+    raw_review_score_id = b.get("review_score_id")
+    if action == "block" and raw_review_score_id not in (None, ""):
+        review_score_id = _strict_int(raw_review_score_id)
+        if review_score_id is None or not 1 <= review_score_id <= 9_223_372_036_854_775_807:
+            return h._fail("شناسهٔ نتیجه برای مسدودسازی نامعتبر است", 400)
+        review_context = state.score_review_context(review_score_id)
+        if not review_context or int(review_context.get("player_id") or 0) != pid:
+            return h._fail("نتیجه به این بازیکن تعلق ندارد یا دیگر در دسترس نیست", 409)
     if action == "block":
         state.set_blocked(pid, 1)
     elif action == "unblock":
@@ -947,7 +1013,24 @@ def player_action(h) -> None:
         state.set_password(pid, hash_password(pw))
     else:
         return h._fail("عملیات نامعتبر", 400)
-    state.audit("admin", f"player_{action}", f"pid={pid}")
+    if action == "block":
+        audit_detail = {
+            "player_id": pid,
+            "player_name": str(row.get("name") or ""),
+            "username": str(row.get("username") or ""),
+        }
+        if review_context:
+            audit_detail["result"] = {
+                "score_id": int(review_context["id"]),
+                "stage": int(review_context.get("stage") or 0),
+                "mode": str(review_context.get("mode") or ""),
+                "score": int(review_context.get("score") or 0),
+                "created_at": int(review_context.get("created_at") or 0),
+            }
+        detail = json.dumps(audit_detail, ensure_ascii=False, separators=(",", ":"))
+    else:
+        detail = f"pid={pid}"
+    state.audit("admin", f"player_{action}", detail)
     return h._json({"ok": True})
 
 
@@ -1188,6 +1271,22 @@ def feedback_action(h) -> None:
     return h._fail("عملیات نامعتبر است", 400)
 
 
+def _result_audit_detail(context: dict | None, *, score_id: int, **extra) -> str:
+    context = context or {}
+    payload = {
+        "score_id": int(context.get("id") or score_id),
+        "player_id": context.get("player_id"),
+        "player_name": str(context.get("name") or ""),
+        "username": str(context.get("username") or ""),
+        "stage": int(context.get("stage") or 0),
+        "mode": str(context.get("mode") or ""),
+        "score": int(context.get("score") or 0),
+        "created_at": int(context.get("created_at") or 0),
+    }
+    payload.update(extra)
+    return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+
+
 def results(h, qs: dict) -> None:
     try:
         page = max(1, int((qs.get("page") or ["1"])[0]))
@@ -1228,22 +1327,25 @@ def result_action(h) -> None:
         detail = _safe_str(body.get("detail"), 300)
         if len(reason) < 2:
             return h._fail("دلیل پرچم را وارد کن", 400)
+        context = state.score_review_context(score_id)
         flag_id = state.add_flag(reason, detail, score_id=score_id)
         if not flag_id:
             return h._fail("نتیجه پیدا نشد", 404)
-        state.audit("admin", "result_flag", f"score_id={score_id}; reason={reason}")
+        state.audit("admin", "result_flag", _result_audit_detail(context, score_id=score_id, reason=reason))
         return h._json({"ok": True, "flag_id": flag_id, "score_id": score_id})
     if action == "unflag":
+        context = state.score_review_context(score_id)
         deleted = state.delete_score_flags(score_id)
         if deleted is None:
             return h._fail("نتیجه پیدا نشد", 404)
-        state.audit("admin", "result_unflag", f"score_id={score_id}; flags={deleted}")
+        state.audit("admin", "result_unflag",
+                    _result_audit_detail(context, score_id=score_id, flags_removed=deleted))
         return h._json({"ok": True, "deleted": deleted, "score_id": score_id})
     if action == "delete":
         deleted = state.delete_score(score_id)
         if not deleted:
             return h._fail("نتیجه پیدا نشد", 404)
-        state.audit("admin", "result_delete", f"score_id={score_id}; player_id={deleted['player_id']}")
+        state.audit("admin", "result_delete", _result_audit_detail(deleted, score_id=score_id))
         return h._json({"ok": True, "deleted": score_id})
     if action == "update":
         score = _strict_int(body.get("score"))

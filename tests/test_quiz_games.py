@@ -1411,6 +1411,88 @@ class QuizApiTest(unittest.TestCase):
         self.api("admin/results?stage=not-a-number", token=self.admin, method="GET", status=400)
         self.api("admin/results?flag=maybe", token=self.admin, method="GET", status=400)
 
+    def test_anticheat_review_counter_list_actions_and_activity_use_isolated_test_results(self):
+        """Flagged fixtures live only in QuizApiTest's disposable DATA_DIR."""
+        profile = self.api("profile", token=self.player, method="GET")
+
+        def finish_predict(stage):
+            self.set_stage("predict", stage)
+            game = self.api("begin-round", {}, self.player)
+            private = self.private_for(game["round_id"])["private"]
+            finished = self.api("finish-round", {
+                "round_token": game["round_token"], "response": correct_response("predict", private),
+            }, self.player)
+            self.assertTrue(finished["win"])
+            return self.api(f"admin/results?stage={stage}", token=self.admin, method="GET")["rows"][0]
+
+        # Duplicate flag events for one result must still be one review row and one dashboard count.
+        clear_result = finish_predict(190)
+        reasons = ["پایان غیرممکن در زمان کوتاه", "ناسازگاری زمان ثبت‌شده با زمان دور"]
+        for reason in reasons:
+            self.api("admin/result", {"action": "flag", "score_id": clear_result["id"], "reason": reason}, self.admin)
+        review = self.api("admin/results?page=1&page_size=100&flag=flagged", token=self.admin, method="GET")
+        overview = self.api("admin/overview", token=self.admin, method="GET")
+        self.assertEqual((overview["stats"]["flags"], review["total"], len(review["rows"])), (1, 1, 1))
+        row = review["rows"][0]
+        self.assertEqual((row["id"], row["player_id"], row["player_blocked"]),
+                         (clear_result["id"], profile["id"], 0))
+        self.assertEqual((row["username"], row["name"], row["student_id"], row["stage"], row["mode"], row["score"]),
+                         ("quizplayer", "آزمایش بازی", "40123456", 190, "predict", clear_result["score"]))
+        self.assertGreater(row["created_at"], 0)
+        self.assertEqual(row["flag"], " · ".join(reasons))
+
+        # Confirming a result preserves the score, clears all its flags, and refreshes the matching count.
+        cleared = self.api("admin/result", {"action": "unflag", "score_id": clear_result["id"]}, self.admin)
+        self.assertEqual(cleared["deleted"], 2)
+        self.assertEqual(self.api("admin/results?flag=flagged", token=self.admin, method="GET")["total"], 0)
+        self.assertEqual(self.api("admin/overview", token=self.admin, method="GET")["stats"]["flags"], 0)
+        retained = self.api("admin/results?stage=190&flag=unflagged", token=self.admin, method="GET")
+        self.assertEqual((retained["total"], retained["rows"][0]["id"], retained["rows"][0]["flag"]),
+                         (1, clear_result["id"], ""))
+
+        # Deletion removes the one result, not the account.
+        delete_result = finish_predict(191)
+        self.api("admin/result", {
+            "action": "flag", "score_id": delete_result["id"], "reason": "ارسال مکرر پاسخ نامعتبر",
+        }, self.admin)
+        deleted = self.api("admin/result", {"action": "delete", "score_id": delete_result["id"]}, self.admin)
+        self.assertEqual(deleted["deleted"], delete_result["id"])
+        self.assertEqual(self.api("admin/results?stage=191", token=self.admin, method="GET")["total"], 0)
+        self.assertEqual(self.api("profile", token=self.player, method="GET")["id"], profile["id"])
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            completed_attempt = con.execute(
+                "SELECT status FROM rounds WHERE player_id=? AND stage=? AND mode='predict'",
+                (profile["id"], 191),
+            ).fetchone()
+        self.assertEqual(completed_attempt[0], "done", "deleting a score must not erase its completed round")
+        denied_retry = self.api("begin-round", {}, self.player, status=403)
+        self.assertTrue(denied_retry["already_played"], "a deleted result must not grant another attempt")
+
+        # Blocking from review uses the existing block API and revokes the player's current session.
+        block_result = finish_predict(192)
+        self.api("admin/result", {
+            "action": "flag", "score_id": block_result["id"], "reason": "پاسخ نامعتبر تکراری",
+        }, self.admin)
+        self.api("admin/player", {
+            "player_id": profile["id"], "action": "block", "review_score_id": block_result["id"],
+        }, self.admin)
+        self.api("begin-round", {}, self.player, status=401)
+        blocked_review = self.api("admin/results?flag=flagged", token=self.admin, method="GET")
+        self.assertEqual((blocked_review["total"], blocked_review["rows"][0]["player_blocked"]), (1, 1))
+
+        activity = self.api("admin/overview", token=self.admin, method="GET")["audit"]
+        actions = {event["action"]: event for event in activity}
+        for action in ("result_unflag", "result_delete", "player_block"):
+            self.assertIn(action, actions)
+            self.assertTrue(actions[action]["action_label"])
+            self.assertTrue(actions[action]["detail_summary"])
+        self.assertIn("آزمایش بازی", actions["result_unflag"]["detail_summary"])
+        self.assertIn(f"#{clear_result['id']}", actions["result_unflag"]["detail_summary"])
+        self.assertIn("@quizplayer", actions["result_unflag"]["detail_summary"])
+        self.assertIn(f"#{delete_result['id']}", actions["result_delete"]["detail_summary"])
+        self.assertIn(f"#{block_result['id']}", actions["player_block"]["detail_summary"])
+        self.assertIn("مرحلهٔ 192", actions["player_block"]["detail_summary"])
+
     def test_admin_pagination_clamps_huge_page_numbers(self):
         players = self.api("admin/players?page=99999999999999999999&page_size=50", token=self.admin, method="GET")
         results = self.api("admin/results?page=99999999999999999999&page_size=50", token=self.admin, method="GET")

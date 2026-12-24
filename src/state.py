@@ -346,6 +346,9 @@ def init() -> None:
         fcols = {r["name"] for r in con.execute("PRAGMA table_info(flags)")}
         if "score_id" not in fcols:
             con.execute("ALTER TABLE flags ADD COLUMN score_id INTEGER")
+        # Both the result filter and anti-cheat counter/list match flags through one of these keys.
+        con.execute("CREATE INDEX IF NOT EXISTS idx_flags_score ON flags(score_id)")
+        con.execute("CREATE INDEX IF NOT EXISTS idx_flags_round ON flags(round_id)")
         rcols = {r["name"] for r in con.execute("PRAGMA table_info(rounds)")}
         if "stage" not in rcols:
             con.execute("ALTER TABLE rounds ADD COLUMN stage INTEGER NOT NULL DEFAULT 0")
@@ -1347,18 +1350,22 @@ def delete_player(pid: int) -> None:
 
 
 def delete_score(score_id: int) -> dict | None:
-    """Remove one leaderboard result and its round so that the player may retry."""
+    """Remove one leaderboard result and its flags; preserve its completed round/attempt."""
     with connect() as con:
         con.execute("BEGIN IMMEDIATE")
-        row = con.execute("SELECT id, player_id, round_id FROM scores WHERE id=?", (score_id,)).fetchone()
+        row = con.execute("""SELECT s.id, s.player_id, s.round_id, COALESCE(p.name,s.name) AS name,
+                   COALESCE(p.username,'') AS username,
+                   COALESCE(NULLIF(p.student_id,''),s.student_id,'') AS student_id,
+                   COALESCE(s.stage,0) AS stage, s.mode, s.score, s.created_at
+            FROM scores s LEFT JOIN players p ON p.id=s.player_id WHERE s.id=?""",
+            (score_id,)).fetchone()
         if not row:
             return None
         round_id = row["round_id"]
         con.execute("DELETE FROM flags WHERE score_id=? OR (? IS NOT NULL AND round_id=?)",
                     (score_id, round_id, round_id))
         con.execute("DELETE FROM scores WHERE id=?", (score_id,))
-        if round_id is not None:
-            con.execute("DELETE FROM rounds WHERE id=?", (round_id,))
+        # Keep the done round: removing its score must not reopen a one-attempt stage.
         return dict(row)
 
 
@@ -1590,12 +1597,28 @@ def _score_filter(stage: int | None = None, flagged: bool | None = None,
     return (" WHERE " + " AND ".join(clauses) if clauses else "", tuple(args))
 
 
+def score_review_context(score_id: int) -> dict | None:
+    """Current player identity plus immutable result facts for review/audit."""
+    with connect() as con:
+        row = con.execute("""SELECT s.id, s.player_id, COALESCE(p.name,s.name) AS name,
+                   COALESCE(p.username,'') AS username,
+                   COALESCE(NULLIF(p.student_id,''),s.student_id,'') AS student_id,
+                   COALESCE(s.stage,0) AS stage, s.mode, s.score, s.created_at
+            FROM scores s LEFT JOIN players p ON p.id=s.player_id WHERE s.id=?""",
+            (int(score_id),)).fetchone()
+    return dict(row) if row else None
+
+
 def all_scores(limit: int | None = 200, offset: int = 0, *, stage: int | None = None,
                flagged: bool | None = None, search: str = "") -> list[dict]:
     """Admin results with optional stage/flag/name filters; limit=None exports all rows."""
     where, filter_args = _score_filter(stage, flagged, search)
-    query = """SELECT s.id, s.name, COALESCE(p.username,'') AS username,
-                   COALESCE(p.student_id,'') AS student_id, COALESCE(p.major,'') AS major,
+    query = """SELECT s.id, s.player_id, s.name,
+                   COALESCE(p.name,s.name) AS player_name,
+                   COALESCE(p.username,'') AS username,
+                   COALESCE(NULLIF(p.student_id,''),s.student_id,'') AS student_id,
+                   COALESCE(p.major,s.major,'') AS major,
+                   COALESCE(p.blocked,0) AS player_blocked,
                    COALESCE(s.stage,0) AS stage, s.mode, s.lang, s.level, s.lines,
                    s.score, s.win, s.outcome, s.time_left, s.duration_ms,
                    COALESCE((SELECT GROUP_CONCAT(f.reason, ' · ') FROM flags f

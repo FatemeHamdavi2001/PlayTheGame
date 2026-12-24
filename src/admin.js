@@ -443,6 +443,8 @@ let SCHED = 'manual';
 let PLAYER_PAGE = 1;
 let FEEDBACK_PAGE = 1;
 let RESULT_PAGE = 1;
+let ANTICHEAT_PAGE = 1;
+let ANTICHEAT_REQUEST_ID = 0;
 let RESULTS_META = null;
 let RESULTS_RESET_REQUEST_ID = 0;
 let RESULT_EDIT_ID = null;
@@ -599,6 +601,7 @@ function showTab(tab) {
   if (tab === 'rewards') { loadAdminRewards(); loadRewardCandidates(); }
   if (tab === 'feedback') loadFeedback();
   if (tab === 'results') loadResults();
+  if (tab === 'anticheat') loadAnticheat();
   if (tab === 'settings') loadSettings();
 }
 
@@ -702,8 +705,11 @@ async function loadDash() {
     <div class="stat"><b>${statFmt(s.players)}</b><span>بازیکن ثبت‌نام‌شده</span></div>
     <div class="stat"><b>${statFmt(s.participants)}</b><span>شرکت‌کنندهٔ مسابقه</span></div>
     <div class="stat"><b>${statFmt(s.results)}</b><span>نتیجهٔ ثبت‌شده</span></div>
-    <div class="stat"><b>${statFmt(s.flags)}</b><span>پرچم ضدتقلب</span></div>
+    <button type="button" class="stat stat-action" id="stat-flags" aria-label="باز کردن فهرست بررسی پرچم‌های ضدتقلب" aria-controls="tab-anticheat">
+      <b>${statFmt(s.flags)}</b><span>پرچم ضدتقلب · بازبینی</span>
+    </button>
     <div class="stat"><b>${statFmt(s.new_feedback)}</b><span>بازخورد جدید</span></div>`;
+  $('#stat-flags').onclick = () => showTab('anticheat');
 
   const st = d.stage;
   applyPurgeAvailability(st);
@@ -1086,8 +1092,8 @@ async function loadPlayers() {
         <button class="btn primary sm" data-player-rewards="${p.id}" data-player-name="${esc(p.name)}">هدیه</button>
         <button class="btn ghost sm" data-player-password="${p.id}" data-player-name="${esc(p.name)}">رمز تازه</button>
         ${p.blocked
-          ? `<button class="btn ghost sm" data-pact="unblock" data-pid="${p.id}">آزاد</button>`
-          : `<button class="btn ghost sm" data-pact="block" data-pid="${p.id}">مسدود</button>`}
+          ? `<button class="btn ghost sm" data-pact="unblock" data-pid="${p.id}" data-pname="${esc(p.name)}">آزاد</button>`
+          : `<button class="btn ghost sm" data-pact="block" data-pid="${p.id}" data-pname="${esc(p.name)}" data-pusername="${esc(p.username || '')}">مسدود</button>`}
         ${p.student_id ? `<button class="btn ghost sm" data-pact="release_sid" data-pid="${p.id}" data-pname="${esc(p.name)}" title="اگر شماره اشتباه ثبت شده">آزادسازی شماره</button>` : ''}
         <button class="btn danger sm" data-pact="delete" data-pid="${p.id}" data-pname="${esc(p.name)}">حذف</button>
       </td>
@@ -1390,13 +1396,17 @@ async function loadResults() {
   $('#res-prev').disabled = requestedPage <= 1;
   $('#res-next').disabled = requestedPage >= pages;
   if (!d.rows.length) { tb.innerHTML = `<tr><td colspan="12" class="hint" style="text-align:center;padding:20px">هنوز نتیجه‌ای ثبت نشده</td></tr>`; return; }
-  tb.innerHTML = d.rows.map((r) => `
+  tb.innerHTML = d.rows.map((r) => {
+    const gameName = (OVERVIEW?.modes || {})[r.mode] || r.mode || 'بازی نامشخص';
+    const stageLabel = Number(r.stage) > 0 ? `مرحلهٔ ${fmt(r.stage)}` : 'مرحلهٔ نامشخص';
+    const resultContext = `${stageLabel} · ${gameName} · امتیاز ${fmt(r.score)} · پایان ${dateTime(r.created_at)}`;
+    return `
     <tr>
       <td class="num" data-label="شناسه">${fmt(r.id)}</td>
       <td data-label="نام"><b>${esc(r.name)}</b></td>
       <td data-label="کاربری" style="direction:ltr;text-align:right;font-family:var(--f-code);font-size:.8rem">${esc(r.username) || '—'}</td>
       <td data-label="رشته">${esc(r.major) || '—'}</td>
-      <td data-label="مرحله / بازی">مرحلهٔ ${fmt(r.stage)} · ${esc((OVERVIEW?.modes || {})[r.mode] || r.mode)}</td>
+      <td data-label="مرحله / بازی">${esc(stageLabel)} · ${esc(gameName)}</td>
       <td class="num" data-label="خطوط">${esc(r.lines)}</td>
       <td class="num" data-label="امتیاز" style="color:var(--cyan)">${fmt(r.score)}</td>
       <td data-label="وضعیت">${(() => {
@@ -1408,8 +1418,78 @@ async function loadResults() {
       <td class="num" data-label="زمان باقی‌مانده">${r.time_left == null ? '—' : num(r.time_left, ' ثانیه')}</td>
       <td class="num" data-label="مدت بازی">${formatDuration(r.duration_ms)}</td>
       <td data-label="پرچم">${r.flag ? `<span class="badge flag" title="${esc(r.flag)}">تقلب</span>` : '<span class="badge ok">سالم</span>'}</td>
-      <td class="ops"><button class="btn ghost sm" data-result-action="edit" data-result-id="${r.id}" data-result-score="${r.score}" data-result-win="${Number(r.win) ? 1 : 0}" data-result-outcome="${esc(r.outcome || (Number(r.win) ? 'win' : 'partial'))}" data-result-name="${esc(r.name)}">ویرایش نتیجه</button><button class="btn ghost sm" data-result-action="${r.flag ? 'unflag' : 'flag'}" data-result-id="${r.id}">${r.flag ? 'رفع پرچم' : 'پرچم‌گذاری'}</button><button class="btn danger sm" data-result-action="delete" data-result-id="${r.id}">حذف</button></td>
-    </tr>`).join('');
+      <td class="ops"><button class="btn ghost sm" data-result-action="edit" data-result-id="${r.id}" data-result-score="${r.score}" data-result-win="${Number(r.win) ? 1 : 0}" data-result-outcome="${esc(r.outcome || (Number(r.win) ? 'win' : 'partial'))}" data-result-name="${esc(r.name)}">ویرایش نتیجه</button><button class="btn ghost sm" data-result-action="${r.flag ? 'unflag' : 'flag'}" data-result-id="${r.id}" data-result-name="${esc(r.name)}" data-result-context="${esc(resultContext)}">${r.flag ? 'رفع پرچم' : 'پرچم‌گذاری'}</button><button class="btn danger sm" data-result-action="delete" data-result-id="${r.id}" data-result-name="${esc(r.name)}" data-result-context="${esc(resultContext)}">حذف</button></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ============================================================
+   بازبینی ضدتقلب
+   ============================================================ */
+async function loadAnticheat() {
+  const requestId = ++ANTICHEAT_REQUEST_ID;
+  const requestedPage = ANTICHEAT_PAGE;
+  const params = new URLSearchParams({ page: String(requestedPage), page_size: String(PAGE_SIZE), flag: 'flagged' });
+  const data = await api('/api/admin/results?' + params.toString()).catch((error) => {
+    if (requestId === ANTICHEAT_REQUEST_ID) {
+      $('#anticheat-count').textContent = '—';
+      $('#anticheat-list').innerHTML = `<p class="hint" role="alert">دریافت فهرست پرچم‌ها ناموفق بود: ${esc(error.message)}</p>`;
+      $('#anticheat-pager').hidden = true;
+      toast(error.message, 'err');
+    }
+    return null;
+  });
+  if (!data || requestId !== ANTICHEAT_REQUEST_ID || requestedPage !== ANTICHEAT_PAGE) return;
+
+  const total = Number(data.total || 0);
+  const pageSize = Number(data.page_size || PAGE_SIZE);
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  if (requestedPage > pages) { ANTICHEAT_PAGE = pages; return loadAnticheat(); }
+  $('#anticheat-count').textContent = `${fmt(total)} نتیجهٔ پرچم‌دار`;
+  $('#anticheat-pageinfo').textContent = `صفحهٔ ${fmt(requestedPage)} از ${fmt(pages)} · ${fmt(total)} نتیجهٔ پرچم‌دار`;
+  $('#anticheat-prev').disabled = requestedPage <= 1;
+  $('#anticheat-next').disabled = requestedPage >= pages;
+  $('#anticheat-pager').hidden = total <= pageSize;
+
+  const list = $('#anticheat-list');
+  if (!data.rows.length) {
+    list.innerHTML = '<div class="flag-review-empty" role="status"><b>پرچم بازی برای بررسی وجود ندارد</b><span>نتیجه‌های پرچم‌دار، همراه با دلیل ثبت‌شده، در این فهرست ظاهر می‌شوند.</span></div>';
+    return;
+  }
+  list.innerHTML = data.rows.map((result) => {
+    const playerName = result.player_name || result.name || 'بازیکن';
+    const username = result.username ? `@${result.username}` : 'نام کاربری ثبت نشده';
+    const stageLabel = Number(result.stage) > 0 ? `مرحلهٔ ${fmt(result.stage)}` : 'مرحلهٔ نامشخص';
+    const gameName = (OVERVIEW?.modes || {})[result.mode] || result.mode || 'بازی نامشخص';
+    const finishedAt = dateTime(result.created_at);
+    const resultContext = `${stageLabel} · ${gameName} · امتیاز ${fmt(result.score)} · پایان ${finishedAt}`;
+    const hasPlayer = Number.isSafeInteger(Number(result.player_id)) && Number(result.player_id) > 0;
+    const blocked = Number(result.player_blocked) === 1;
+    const blockAction = !hasPlayer
+      ? '<button type="button" class="btn ghost sm" disabled title="حساب بازیکن به این نتیجهٔ قدیمی متصل نیست">بازیکن در دسترس نیست</button>'
+      : blocked
+        ? '<button type="button" class="btn ghost sm" disabled>بازیکن مسدود است</button>'
+        : `<button type="button" class="btn ghost sm" data-pact="block" data-pid="${Number(result.player_id)}" data-pname="${esc(playerName)}" data-pusername="${esc(result.username || '')}" data-result-context="${esc(resultContext)}" data-review-score-id="${result.id}">مسدود کردن بازیکن</button>`;
+    return `<article class="flag-review-card" data-score-id="${result.id}">
+      <header class="flag-review-head">
+        <div><span class="flag-review-caption">نام نمایشی</span><h3>${esc(playerName)}</h3><p>نام کاربری: <bdi dir="ltr">${esc(username)}</bdi> · شمارهٔ دانشجویی: <bdi dir="ltr">${esc(result.student_id || '—')}</bdi></p></div>
+        <span class="badge flag">نیازمند بررسی</span>
+      </header>
+      <dl class="flag-review-details">
+        <div><dt>مرحله</dt><dd>${esc(stageLabel)}</dd></div>
+        <div><dt>بازی</dt><dd>${esc(gameName)}</dd></div>
+        <div><dt>امتیاز</dt><dd>${fmt(result.score)}</dd></div>
+        <div><dt>زمان پایان</dt><dd>${esc(finishedAt)}</dd></div>
+        <div><dt>شناسهٔ نتیجه</dt><dd>#${fmt(result.id)}</dd></div>
+      </dl>
+      <div class="flag-review-reason"><b>دلیل دقیق پرچم</b><p>${esc(result.flag || 'دلیل پرچم ثبت نشده است.')}</p></div>
+      <footer class="flag-review-actions">
+        <button type="button" class="btn primary sm" data-result-action="unflag" data-result-id="${result.id}" data-result-name="${esc(playerName)}" data-result-context="${esc(resultContext)}">تأیید نتیجه</button>
+        <button type="button" class="btn danger sm" data-result-action="delete" data-result-id="${result.id}" data-result-name="${esc(playerName)}" data-result-context="${esc(resultContext)}">حذف نتیجه</button>
+        ${blockAction}
+      </footer>
+    </article>`;
+  }).join('');
 }
 
 function updateResultsResetSubmit() {
@@ -1931,6 +2011,8 @@ function bind() {
   };
   $('#res-prev').onclick = () => { if (RESULT_PAGE > 1) { RESULT_PAGE--; loadResults(); } };
   $('#res-next').onclick = () => { RESULT_PAGE++; loadResults(); };
+  $('#anticheat-prev').onclick = () => { if (ANTICHEAT_PAGE > 1) { ANTICHEAT_PAGE--; loadAnticheat(); } };
+  $('#anticheat-next').onclick = () => { ANTICHEAT_PAGE++; loadAnticheat(); };
   adminRoot().addEventListener('click', async (e) => {
     const rewardButton = e.target.closest('[data-player-rewards]');
     if (rewardButton) {
@@ -2036,25 +2118,27 @@ function bind() {
         return;
       }
       if (resultAction === 'unflag') {
-        if (!(await askConfirmation(`همهٔ پرچم‌های نتیجهٔ #${fmt(scoreId)} برای «${resultButton.dataset.resultName || 'بازیکن'}» برداشته شوند؟`, {
-          title: 'برداشتن پرچم نتیجه', acceptText: 'برداشتن پرچم',
+        const resultContext = resultButton.dataset.resultContext ? ` (${resultButton.dataset.resultContext})` : '';
+        if (!(await askConfirmation(`پرچم‌های نتیجهٔ #${fmt(scoreId)} برای «${resultButton.dataset.resultName || 'بازیکن'}»${resultContext} برداشته شوند؟ خود نتیجه حفظ می‌شود.`, {
+          title: 'تأیید نتیجه', acceptText: 'تأیید و نگه‌داشتن نتیجه',
         }))) return;
         resultButton.disabled = true;
         try {
           await api('/api/admin/result', { action: 'unflag', score_id: scoreId });
-          toast('پرچم‌های نتیجه برداشته شد', 'ok');
-          await Promise.all([loadResults(), loadDash()]);
+          toast('پرچم‌ها برداشته شد؛ نتیجه حفظ شد', 'ok');
+          await Promise.all([loadResults(), loadDash(), $('#tab-anticheat').classList.contains('on') ? loadAnticheat() : Promise.resolve()]);
         } catch (err) { resultButton.disabled = false; toast(err.message, 'err'); }
         return;
       }
-      if (resultAction !== 'delete' || !(await askConfirmation(`نتیجهٔ #${fmt(scoreId)} برای «${resultButton.dataset.resultName || 'بازیکن'}» از رتبه‌بندی حذف شود؟ حساب بازیکن باقی می‌ماند و می‌تواند دوباره بازی کند.`, {
+      const resultContext = resultButton.dataset.resultContext ? ` (${resultButton.dataset.resultContext})` : '';
+      if (resultAction !== 'delete' || !(await askConfirmation(`نتیجهٔ #${fmt(scoreId)}${resultContext} برای «${resultButton.dataset.resultName || 'بازیکن'}» از رتبه‌بندی حذف شود؟ فقط همین نتیجه حذف می‌شود و حساب بازیکن باقی می‌ماند.`, {
         title: 'حذف نتیجهٔ مسابقه', acceptText: 'حذف نتیجه',
       }))) return;
       resultButton.disabled = true;
       try {
         await api('/api/admin/result', { action: 'delete', score_id: scoreId });
         toast('نتیجه حذف شد', 'ok');
-        await Promise.all([loadResults(), loadPlayers(), loadDash()]);
+        await Promise.all([loadResults(), loadPlayers(), loadDash(), $('#tab-anticheat').classList.contains('on') ? loadAnticheat() : Promise.resolve()]);
       } catch (err) { resultButton.disabled = false; toast(err.message, 'err'); }
       return;
     }
@@ -2062,6 +2146,17 @@ function bind() {
     if (!b) return;
     const pid = +b.dataset.pid, act = b.dataset.pact;
     const playerName = b.dataset.pname || 'بازیکن';
+    const reviewScoreId = b.dataset.reviewScoreId ? Number(b.dataset.reviewScoreId) : null;
+    if (act === 'block') {
+      const username = b.dataset.pusername ? ` (@${b.dataset.pusername})` : '';
+      const resultContext = b.dataset.resultContext;
+      const context = resultContext
+        ? ` به‌دلیل نتیجهٔ #${fmt(reviewScoreId)} (${resultContext})`
+        : '';
+      if (!(await askConfirmation(`بازیکن «${playerName}»${username}${context} مسدود شود؟ دسترسی او به بازی و نشست‌های فعلی قطع می‌شود.`, {
+        title: 'مسدودکردن بازیکن', acceptText: 'مسدود کردن بازیکن',
+      }))) return;
+    }
     if (act === 'delete' && !(await askConfirmation(`حساب «${playerName}» (#${fmt(pid)}) و همهٔ نتایج، تمرین‌ها و جوایز وابسته حذف شوند؟`, {
       title: 'حذف حساب بازیکن', acceptText: 'حذف حساب',
     }))) return;
@@ -2070,9 +2165,13 @@ function bind() {
     }))) return;
     b.disabled = true;
     try {
-      await api('/api/admin/player', { player_id: pid, action: act });
-      toast('انجام شد', 'ok');
-      await Promise.all([loadPlayers(), loadDash()]);
+      await api('/api/admin/player', {
+        player_id: pid, action: act,
+        ...(act === 'block' && Number.isSafeInteger(reviewScoreId) && reviewScoreId > 0
+          ? { review_score_id: reviewScoreId } : {}),
+      });
+      toast(act === 'block' ? 'بازیکن مسدود شد' : act === 'unblock' ? 'بازیکن آزاد شد' : 'انجام شد', 'ok');
+      await Promise.all([loadPlayers(), loadDash(), $('#tab-anticheat').classList.contains('on') ? loadAnticheat() : Promise.resolve()]);
     } catch (err) { b.disabled = false; toast(err.message, 'err'); }
   });
 }
