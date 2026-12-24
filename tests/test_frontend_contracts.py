@@ -360,6 +360,24 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("min-height: 72px;", signup_wizard)
         self.assertIn("min-height: 0 !important;", signup_wizard)
 
+    def test_desktop_signed_out_auth_uses_content_sized_contest_and_keeps_mobile_rules_separate(self):
+        design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
+        desktop_auth = design[design.index("/* Desktop signed-out auth: let the contest card follow its chip rows") :]
+        self.assertIn("@media (min-width: 761px)", desktop_auth)
+        self.assertIn('.access-card:has(#pane-signup[style*="display: grid"])', desktop_auth)
+        self.assertIn("height: auto !important;", desktop_auth)
+        self.assertIn("max-height: none !important;", desktop_auth)
+        self.assertIn("grid-template-rows: auto;", desktop_auth)
+        self.assertIn(".access-contest {", desktop_auth)
+        self.assertIn("height: auto;", desktop_auth)
+        self.assertIn("overflow: visible;", desktop_auth)
+        self.assertIn("padding: 12px clamp(13px, 1.2vw, 16px);", desktop_auth)
+        self.assertIn("height: clamp(150px, 21vh, 190px);", desktop_auth)
+        self.assertIn(".ptg-mascot-stage > .ptg-auth-robot {", desktop_auth)
+        self.assertIn("height: clamp(150px, 21vh, 190px);", desktop_auth)
+        self.assertIn("#site-auth-subtitle.is-organization-copy { display: none !important; }", desktop_auth)
+        self.assertNotIn("@media (max-width:", desktop_auth)
+
     def test_player_scrollbars_are_hidden_sitewide_without_disabling_native_scrolling(self):
         design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
         scrollbar_start = design.index("/* Hide every player-facing scrollbar")

@@ -16937,6 +16937,98 @@ html[data-ptg-appearance] body #ov-login .access-footer-credit { display: none !
   }
 }
 
+/* Desktop signed-out auth: let the contest card follow its chip rows, not the wizard viewport. */
+@media (min-width: 761px) {
+  html[data-ptg-appearance] body #ov-login .access-card,
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) {
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    grid-template-rows: auto;
+    overflow: hidden;
+  }
+
+  html[data-ptg-appearance] body #ov-login .access-card > .access-art,
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) > .access-art {
+    box-sizing: border-box;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    gap: clamp(12px, 1.8vh, 18px);
+    padding: clamp(18px, 1.6vw, 26px);
+  }
+
+  html[data-ptg-appearance] body #ov-login .ptg-mascot-stage {
+    box-sizing: border-box;
+    width: min(100%, 190px);
+    height: clamp(150px, 21vh, 190px);
+    flex: 0 0 auto;
+  }
+  html[data-ptg-appearance] body #ov-login .ptg-mascot-stage > .ptg-auth-robot {
+    width: auto;
+    height: clamp(150px, 21vh, 190px);
+    max-width: 100%;
+    max-height: none;
+    object-fit: contain;
+  }
+
+  html[data-ptg-appearance] body #ov-login .access-contest,
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) .access-contest {
+    box-sizing: border-box;
+    align-self: stretch;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    flex: 0 0 auto;
+    padding: 12px clamp(13px, 1.2vw, 16px);
+    overflow: visible;
+  }
+  html[data-ptg-appearance] body #ov-login #access-contest-title {
+    margin: 7px 0 4px;
+    font-size: clamp(1.2rem, 2.3vw, 1.7rem);
+    line-height: 1.45;
+  }
+  html[data-ptg-appearance] body #ov-login .access-contest-time { line-height: 1.65; }
+  html[data-ptg-appearance] body #ov-login .access-contest-games {
+    align-content: start;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    margin-top: 8px;
+    overflow: visible;
+  }
+  html[data-ptg-appearance] body #ov-login .access-game-chip {
+    box-sizing: border-box;
+    max-width: 100%;
+    height: auto;
+    max-height: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+  }
+
+  html[data-ptg-appearance] body #ov-login .access-card > .access-form {
+    box-sizing: border-box;
+    min-height: 0;
+    max-height: none;
+    padding: 20px clamp(20px, 1.8vw, 26px);
+    overflow: visible;
+  }
+  html[data-ptg-appearance] body #ov-login .access-card:has(#pane-signup[style*="display: grid"]) > .access-form {
+    padding: 18px clamp(18px, 1.8vw, 26px);
+  }
+  html[data-ptg-appearance] body #ov-login #site-auth-subtitle.is-organization-copy { display: none !important; }
+  html[data-ptg-appearance] body #ov-login .access-toolbar { margin-bottom: 7px; }
+  html[data-ptg-appearance] body #ov-login .access-form > div:has(> #tab-login) {
+    margin-top: 10px !important;
+    margin-bottom: 6px !important;
+  }
+}
+
 </style>
 <style id="ptg-artwork-style">
 /* ================= PTG REGISTERED GAME AND BADGE ARTWORK ================= */
