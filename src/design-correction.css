@@ -5536,3 +5536,49 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#pt
     transition: none !important;
   }
 }
+
+/* At the narrow leaderboard breakpoint, retain a readable 12px podium name. */
+@media (max-width: 360px) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active #rankings .rank-podium-name {
+    font-size: .75rem;
+  }
+}
+
+/* Responsive touch-size floor: keep the same composition while giving compact
+   phone/tablet controls a full 44px activation area. */
+@media (max-width: 1024px) {
+  html[data-ptg-appearance] body .ptg-password-toggle {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active #btn-profile {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  html[data-ptg-appearance] body #scr-setup.lobby-active .member-page #btn-back-home {
+    min-height: 44px;
+  }
+  html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-close {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  html[data-ptg-appearance] body #ptg-quiz .q-tool {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  html[data-ptg-appearance] body #ov-login .access-form:has(#pane-signup[style*="display: grid"]) > div:has(> #tab-login) .btn {
+    min-height: 44px !important;
+  }
+  html[data-ptg-appearance] body #ov-login .access-form > div:has(> #tab-login) .btn {
+    min-height: 44px !important;
+  }
+  html[data-ptg-appearance] body #ov-login .access-form :is(input, select):not([type="hidden"]) {
+    min-height: 44px !important;
+  }
+  html[data-ptg-appearance] body #ov-login #pane-signup .signup-step :is(input, select) {
+    min-height: 44px !important;
+  }
+}

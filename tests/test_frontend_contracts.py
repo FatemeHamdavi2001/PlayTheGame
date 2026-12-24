@@ -379,7 +379,9 @@ class FrontendContractTest(unittest.TestCase):
 
     def test_desktop_signed_out_auth_uses_content_sized_contest_and_keeps_mobile_rules_separate(self):
         design = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
-        desktop_auth = design[design.index("/* Desktop signed-out auth: let the contest card follow its chip rows") :]
+        desktop_auth_start = design.index("/* Desktop signed-out auth: let the contest card follow its chip rows")
+        desktop_auth_end = design.index("/* Lobby cards:", desktop_auth_start)
+        desktop_auth = design[desktop_auth_start:desktop_auth_end]
         self.assertIn("@media (min-width: 761px)", desktop_auth)
         self.assertIn('.access-card:has(#pane-signup[style*="display: grid"])', desktop_auth)
         self.assertIn("height: auto !important;", desktop_auth)
@@ -1194,7 +1196,9 @@ class FrontendContractTest(unittest.TestCase):
     def test_mobile_390_layout_contracts_for_sort_game_and_admin(self):
         compact_sort = QUIZ_CSS[QUIZ_CSS.index("@media(max-width:600px) and (min-height:700px)"):]
         self.assertIn(".boardwrap.q-sort-active", compact_sort)
-        self.assertIn(".q-list{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)", compact_sort)
+        self.assertIn(".q-list{flex:1;min-height:0;grid-auto-rows:minmax(44px,auto)", compact_sort)
+        self.assertIn("overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none", compact_sort)
+        self.assertIn(".q-item{min-height:44px;height:44px", compact_sort)
         self.assertIn(".q-tools{display:none!important}", compact_sort)
         self.assertIn(".q-sort-actions .q-button{min-height:44px", compact_sort)
         self.assertIn("q-sort-active", QUIZ_CLIENT)

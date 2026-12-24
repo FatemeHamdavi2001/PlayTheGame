@@ -86,7 +86,7 @@ body[data-ptg-theme] #ov-ready #btn-go{
 #ptg-quiz .q-tool{min-width:42px;min-height:42px;border:1px solid var(--q-border-strong);border-radius:11px;background:rgba(255,255,255,.035);color:var(--q-text);font-size:18px;touch-action:manipulation}
 #ptg-quiz button{font-family:inherit;cursor:pointer}
 #ptg-quiz button:disabled{opacity:.48;cursor:not-allowed}
-#ptg-quiz button:focus-visible{outline:2px solid var(--q-accent);outline-offset:3px}
+#ptg-quiz button:focus-visible,#ptg-quiz .q-item:focus-visible{outline:2px solid var(--q-accent);outline-offset:3px}
 #ptg-quiz .q-button{min-height:48px;padding:10px 16px;border:0;border-radius:14px;background:linear-gradient(135deg,var(--q-accent),var(--q-accent-2));color:#071626;font-weight:900;box-shadow:0 9px 24px var(--q-accent-wash);touch-action:manipulation}
 #ptg-quiz .q-button.secondary{background:rgba(255,255,255,.04);border:1px solid var(--q-border-strong);color:var(--q-text);box-shadow:none}
 #ptg-quiz .q-button.danger{background:#ff5677;color:#240610}
@@ -171,8 +171,9 @@ body[data-ptg-theme] #ov-ready #btn-go{
   #ptg-quiz.q-mode-sort .q-stage{flex:1;min-height:0;gap:3px;overflow:hidden}
   #ptg-quiz.q-mode-sort .q-card{flex:1;min-height:0;display:flex;flex-direction:column;gap:3px;padding:5px 6px;border-radius:10px;overflow:hidden}
   #ptg-quiz.q-mode-sort .q-card>.q-prompt{flex:none;margin:0;font-size:12px;line-height:1.35}
-  #ptg-quiz.q-mode-sort .q-list{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);gap:2px;overflow:hidden}
-  #ptg-quiz.q-mode-sort .q-item{min-height:0;height:100%;gap:5px;padding:2px 4px;border-radius:7px;overflow:hidden}
+  #ptg-quiz.q-mode-sort .q-list{flex:1;min-height:0;grid-auto-rows:minmax(44px,auto);align-content:start;gap:2px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none}
+  #ptg-quiz.q-mode-sort .q-list::-webkit-scrollbar{display:none}
+  #ptg-quiz.q-mode-sort .q-item{min-height:44px;height:44px;gap:5px;padding:2px 4px;border-radius:7px;overflow:hidden}
   #ptg-quiz.q-mode-sort .q-item>.q-pill{flex:none;padding:2px 4px;font-size:12px}
   #ptg-quiz.q-mode-sort .q-line{font-size:12px;line-height:1.1;overflow-wrap:anywhere}
   #ptg-quiz.q-mode-sort .q-tools{display:none!important}

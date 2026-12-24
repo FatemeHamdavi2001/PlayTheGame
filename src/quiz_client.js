@@ -1190,13 +1190,27 @@
       if (!item) return;
       const row = make("div", "q-item" + (Q.sortSelected === id ? " selected" : ""));
       row.tabIndex = 0;
+      row.setAttribute("role", "button");
+      row.setAttribute("aria-pressed", String(Q.sortSelected === id));
+      row.dataset.sortId = String(id);
       row.addEventListener("click", (event) => {
         if (event.target.closest("button")) return;
+        const keepFocus = document.activeElement === row;
+        const restoreFocus = () => {
+          const nextRow = [...Q.stage.querySelectorAll(".q-item")].find(candidate => candidate.dataset.sortId === String(id));
+          nextRow?.focus({ preventScroll: true });
+        };
         if (Q.sortSelected && Q.sortSelected !== id) {
           const other = Q.sortOrder.indexOf(Q.sortSelected);
           [Q.sortOrder[other], Q.sortOrder[index]] = [Q.sortOrder[index], Q.sortOrder[other]];
-          Q.sortSelected = null; renderMode(); void persistUiState();
-        } else { Q.sortSelected = id; renderMode(); void persistUiState(); }
+          Q.sortSelected = null; renderMode();
+          if (keepFocus) requestAnimationFrame(restoreFocus);
+          void persistUiState();
+        } else {
+          Q.sortSelected = id; renderMode();
+          if (keepFocus) requestAnimationFrame(restoreFocus);
+          void persistUiState();
+        }
       });
       add(row, make("span", "q-pill", fa(index + 1)));
       add(row, make("code", "q-line", item.text));
@@ -1899,6 +1913,12 @@
       }
       const tag = String(event.target?.tagName || "").toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select") return;
+      const sortRow = event.target instanceof Element ? event.target.closest("#ptg-quiz .q-item") : null;
+      if (sortRow && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault(); event.stopImmediatePropagation();
+        sortRow.click();
+        return;
+      }
       if (event.key === "Escape" || event.key === " ") {
         event.preventDefault(); event.stopImmediatePropagation();
         return;

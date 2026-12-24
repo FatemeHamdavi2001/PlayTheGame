@@ -975,3 +975,17 @@ html[data-ptg-theme] body.admin-page #ptg-admin-root input:-webkit-autofill:acti
   #ptg-admin-root #panel .flag-review-details{gap:6px}
   #ptg-admin-root #panel .flag-review-details>div{padding:7px}
 }
+
+/* Keep organizer controls comfortable on touch-first phone and tablet layouts. */
+@media(max-width:1024px){
+  #ptg-admin-root :is(button,.btn,a[href]){min-width:44px!important;min-height:44px!important}
+  #ptg-admin-root :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea){min-height:44px!important}
+  #ptg-admin-root .ptg-password-toggle{width:44px!important;min-width:44px!important;min-height:44px!important}
+  #ptg-admin-root .game-move{width:44px!important;height:44px!important}
+  #ptg-admin-root :is(.check,.game-choice,.reward-player-option){min-height:44px}
+  #ptg-admin-root .results-filters label{display:grid;grid-template-columns:minmax(0,1fr);flex:1 1 100%;width:100%;min-width:0;gap:5px}
+  #ptg-admin-root .results-filters :is(input,select){width:100%;min-width:0!important}
+  #ptg-admin-root :is(.brand span,.stat span,.badge,.pill,.admin-clock,.admin-clock-label,.admin-clock-zone,.admin-kicker,.flag-review-caption,.flag-review-details dt,.admin-login-card footer,.ptg-site-footer,.audit-item .t){font-size:12px!important}
+  html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .ptg-theme-picker select{min-height:44px!important}
+  html[data-ptg-theme] body.admin-page #ptg-admin-root #panel .admin-clock :is(time,.admin-clock-label,.admin-clock-zone){font-size:12px!important}
+}
