@@ -295,7 +295,8 @@ def clean_name(raw, max_len=24) -> str:
     return (s or "بی‌نام")[:max_len]
 
 
-EDUCATION_LEVELS = ("کارشناسی", "کارشناسی ارشد", "دکتری")
+NON_STUDENT_EDUCATION_LEVEL = "دانشجو نیستم"
+EDUCATION_LEVELS = ("کارشناسی", "کارشناسی ارشد", "دکتری", NON_STUDENT_EDUCATION_LEVEL)
 EDUCATION_LEVEL_SET = frozenset(EDUCATION_LEVELS)
 MAX_MAJOR_LENGTH = 80
 
@@ -849,7 +850,7 @@ class H(BaseHTTPRequestHandler):
             return self._fail("شماره دانشجویی باید ۶ تا ۱۲ رقم باشد", 400)
         if education_level not in EDUCATION_LEVEL_SET:
             return self._fail("مقطع تحصیلی را انتخاب کن.", 400)
-        if not major:
+        if not major and education_level != NON_STUDENT_EDUCATION_LEVEL:
             return self._fail("رشتهٔ تحصیلی را وارد کن.", 400)
         if len(major) > MAX_MAJOR_LENGTH:
             return self._fail("رشتهٔ تحصیلی باید حداکثر ۸۰ نویسه باشد.", 400)
@@ -985,10 +986,14 @@ class H(BaseHTTPRequestHandler):
         major = None
         if "major" in body:
             major = normalize_major(body.get("major"))
-            if not major:
-                return self._fail("رشتهٔ تحصیلی را وارد کن.", 400)
             if len(major) > MAX_MAJOR_LENGTH:
                 return self._fail("رشتهٔ تحصیلی باید حداکثر ۸۰ نویسه باشد.", 400)
+        if "major" in body or "education_level" in body:
+            effective_education_level = (education_level if education_level is not None
+                                         else row.get("education_level", ""))
+            effective_major = major if major is not None else normalize_major(row.get("major", ""))
+            if not effective_major and effective_education_level != NON_STUDENT_EDUCATION_LEVEL:
+                return self._fail("رشتهٔ تحصیلی را وارد کن.", 400)
 
         avatar = None
         if "avatar" in body:

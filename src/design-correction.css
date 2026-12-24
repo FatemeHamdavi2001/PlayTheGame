@@ -4750,7 +4750,7 @@ html[data-ptg-appearance] body #ov-profile .ptg-degree-legend {
 html[data-ptg-appearance] body #ov-login .ptg-degree-options,
 html[data-ptg-appearance] body #ov-profile .ptg-degree-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 7px;
   width: 100%;
   min-width: 0;
@@ -4854,20 +4854,14 @@ html[data-ptg-appearance] body #ov-profile .pf-field-error {
 html[data-ptg-appearance] body #ov-profile .pf-field-error[hidden] {
   display: none !important;
 }
-@media (max-width: 420px) {
-  html[data-ptg-appearance] body #ov-login .ptg-degree-option,
-  html[data-ptg-appearance] body #ov-profile .ptg-degree-option {
-    font-size: .66rem !important;
-  }
-}
-@media (max-width: 350px) {
+@media (max-width: 480px) {
   html[data-ptg-appearance] body #ov-login .ptg-degree-options,
   html[data-ptg-appearance] body #ov-profile .ptg-degree-options {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  html[data-ptg-appearance] body #ov-login .ptg-degree-option:last-child,
-  html[data-ptg-appearance] body #ov-profile .ptg-degree-option:last-child {
-    grid-column: 1 / -1;
+  html[data-ptg-appearance] body #ov-login .ptg-degree-option,
+  html[data-ptg-appearance] body #ov-profile .ptg-degree-option {
+    font-size: .66rem !important;
   }
 }
 @media (max-width: 640px) {

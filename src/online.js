@@ -672,7 +672,8 @@
   }
 
   /* ---------------- فرم ورود / ثبت‌نام (دو تب) ---------------- */
-  const EDUCATION_LEVELS = ["کارشناسی", "کارشناسی ارشد", "دکتری"];
+  const EDUCATION_LEVELS = ["کارشناسی", "کارشناسی ارشد", "دکتری", "دانشجو نیستم"];
+  const NON_STUDENT_EDUCATION_LEVEL = EDUCATION_LEVELS[3];
   let SITE_INFO = null;
   let LOGIN_FORM_STATE = { username: "", password: "" };
   const htmlEscape = (value) => String(value ?? "").replace(/[&<>\"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -697,6 +698,7 @@
   }
   window.PTGEducationLevelRadioGroup = Object.freeze({
     values: Object.freeze(EDUCATION_LEVELS.slice()),
+    nonStudentValue: NON_STUDENT_EDUCATION_LEVEL,
     markup: educationLevelRadioMarkup,
     value: selectedRadioValue,
     syncAria: syncRadioGroupAria,
@@ -865,8 +867,8 @@
               <div class="ptg-degree-options">${educationLevelRadioMarkup("su-degree", "register-education-level")}</div>
               <small id="su-degree-group-error" class="access-field-error" role="alert" hidden></small>
             </fieldset>
-            <div class="access-field span-all"><label for="su-major" style="${labelCss}">رشتهٔ تحصیلی <span aria-hidden="true">*</span></label>
-              <input id="su-major" name="register-major" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" placeholder="مثلاً علوم کامپیوتر" dir="auto" required aria-describedby="su-major-error" aria-invalid="false" style="${inputCss}">
+            <div class="access-field span-all"><label for="su-major" style="${labelCss}"><span id="su-major-label-text">رشتهٔ تحصیلی</span> <span id="su-major-required-mark" aria-hidden="true">*</span></label>
+              <input id="su-major" name="register-major" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" placeholder="مثلاً علوم کامپیوتر" dir="auto" required aria-required="true" aria-describedby="su-major-error" aria-invalid="false" style="${inputCss}">
               <small id="su-major-error" class="access-field-error" role="alert" hidden></small></div>
             <div class="access-field"><label for="su-pass" style="${labelCss}">رمز عبور <span aria-hidden="true">*</span></label>
               <input id="su-pass" name="register-secret" type="password" autocomplete="new-password" autocapitalize="off" data-lpignore="true" data-1p-ignore="true" placeholder="حداقل ۸ نویسه" dir="ltr" required aria-describedby="su-pass-hint su-pass-error" aria-invalid="false" style="${inputCss}">
@@ -976,7 +978,17 @@
     const signupState = { step: 1, pending: false };
     const signupDegreeGroup = signupForm.querySelector("#su-degree-group");
     const signupMajorInput = signupForm.querySelector("#su-major");
-    const syncSignupDegree = () => syncRadioGroupAria(signupDegreeGroup);
+    const signupMajorLabelText = signupForm.querySelector("#su-major-label-text");
+    const signupMajorRequiredMark = signupForm.querySelector("#su-major-required-mark");
+    const syncSignupDegree = () => {
+      const selectedLevel = syncRadioGroupAria(signupDegreeGroup);
+      const majorOptional = selectedLevel === window.PTGEducationLevelRadioGroup.nonStudentValue;
+      signupMajorLabelText.textContent = majorOptional ? "رشته یا حوزه فعالیت (اختیاری)" : "رشتهٔ تحصیلی";
+      signupMajorInput.required = !majorOptional;
+      signupMajorInput.setAttribute("aria-required", String(!majorOptional));
+      signupMajorRequiredMark.hidden = majorOptional;
+      return selectedLevel;
+    };
     syncSignupDegree();
     const loginFieldRefs = {
       username: { input: loginForm.elements.namedItem("username"), error: loginForm.querySelector("#in-user-error") },
@@ -1280,6 +1292,7 @@
 
   function signupFieldErrors(d) {
     const majorLength = Array.from(d.major).length;
+    const majorOptional = d.education_level === window.PTGEducationLevelRadioGroup.nonStudentValue;
     return {
       "su-first": d.first_name.length < 2 ? "نام را با دست‌کم ۲ نویسه کامل کن."
         : d.first_name.length > 24 ? "نام نباید بیش از ۲۴ نویسه باشد." : "",
@@ -1289,7 +1302,7 @@
       "su-sid": /^[0-9۰-۹]{6,12}$/.test(d.student_id) ? "" : "شمارهٔ دانشجویی باید ۶ تا ۱۲ رقم باشد.",
       "su-phone": normalizeIranPhone(d.phone) ? "" : "شمارهٔ تلفن را به شکل ۰۹… یا ‎+98 9… وارد کن.",
       "su-degree-group": d.education_level ? "" : "مقطع تحصیلی را انتخاب کن.",
-      "su-major": !d.major ? "رشتهٔ تحصیلی را وارد کن."
+      "su-major": !d.major && !majorOptional ? "رشتهٔ تحصیلی را وارد کن."
         : majorLength > 80 ? "رشتهٔ تحصیلی باید حداکثر ۸۰ نویسه باشد." : "",
       "su-pass": d.password.length < 8 ? "رمز عبور باید دست‌کم ۸ نویسه باشد."
         : (/^\d+$/.test(d.password) ? "رمز عبور نباید فقط از عدد تشکیل شود." : ""),
@@ -3520,8 +3533,8 @@
             <div class="ptg-degree-options">${EDUCATION_LEVEL_PICKER.markup("pf-degree", "profile-education-level")}</div>
             <small id="pf-degree-error" class="pf-field-error" role="alert" hidden></small>
           </fieldset>
-          <label id="pf-major-field" class="pf-major-field">رشتهٔ تحصیلی <span aria-hidden="true">*</span>
-            <input id="pf-major" name="profile-major" type="text" maxlength="80" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="مثلاً علوم کامپیوتر" dir="auto" required aria-describedby="pf-major-error" aria-invalid="false">
+          <label id="pf-major-field" class="pf-major-field"><span id="pf-major-label-text">رشتهٔ تحصیلی</span> <span id="pf-major-required-mark" aria-hidden="true">*</span>
+            <input id="pf-major" name="profile-major" type="text" maxlength="80" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="مثلاً علوم کامپیوتر" dir="auto" required aria-required="true" aria-describedby="pf-major-error" aria-invalid="false">
             <small id="pf-major-error" class="pf-field-error" role="alert" hidden></small>
           </label>
           <label>دربارهٔ من <small style="color:var(--muted);font-weight:400">(اختیاری — حداکثر ۱۶۰ نویسه)</small>
@@ -3748,9 +3761,21 @@
     EDUCATION_LEVEL_PICKER.syncAria(profileDegreeGroup);
     const profileMajorInput = el.querySelector("#pf-major");
     profileMajorInput.value = normalizeMajorText(d.major);
+    const profileMajorLabelText = el.querySelector("#pf-major-label-text");
+    const profileMajorRequiredMark = el.querySelector("#pf-major-required-mark");
     const profileDegreeError = el.querySelector("#pf-degree-error");
     const profileMajorError = el.querySelector("#pf-major-error");
     const profileMajorTouched = { education_level: false, major: false };
+    const syncProfileDegreeFields = () => {
+      const selectedLevel = EDUCATION_LEVEL_PICKER.value(profileDegreeGroup);
+      const majorOptional = selectedLevel === EDUCATION_LEVEL_PICKER.nonStudentValue;
+      profileMajorLabelText.textContent = majorOptional ? "رشته یا حوزه فعالیت (اختیاری)" : "رشتهٔ تحصیلی";
+      profileMajorInput.required = !majorOptional;
+      profileMajorInput.setAttribute("aria-required", String(!majorOptional));
+      profileMajorRequiredMark.hidden = majorOptional;
+      return selectedLevel;
+    };
+    syncProfileDegreeFields();
     let chosen = d.avatar || "";
     let originalProfileState = null;
     let avatarProcessing = false;
@@ -3759,10 +3784,11 @@
       const educationLevel = EDUCATION_LEVEL_PICKER.value(profileDegreeGroup);
       const major = normalizeMajorText(profileMajorInput.value);
       const majorLength = Array.from(major).length;
+      const majorOptional = educationLevel === EDUCATION_LEVEL_PICKER.nonStudentValue;
       return {
         education_level: EDUCATION_LEVEL_PICKER.values.includes(educationLevel)
           ? "" : "مقطع تحصیلی را انتخاب کن.",
-        major: !major ? "رشتهٔ تحصیلی را وارد کن."
+        major: !major && !majorOptional ? "رشتهٔ تحصیلی را وارد کن."
           : majorLength > 80 ? "رشتهٔ تحصیلی باید حداکثر ۸۰ نویسه باشد." : "",
       };
     };
@@ -3786,6 +3812,7 @@
     profileDegreeGroup.addEventListener("change", () => {
       profileMajorTouched.education_level = true;
       EDUCATION_LEVEL_PICKER.syncAria(profileDegreeGroup);
+      syncProfileDegreeFields();
       syncProfileMajorErrors();
     });
     const captureProfileState = () => {
@@ -4077,6 +4104,7 @@
           radio.checked = radio.value === savedEducationLevel;
         });
         EDUCATION_LEVEL_PICKER.syncAria(profileDegreeGroup);
+        syncProfileDegreeFields();
         profileMajorInput.value = normalizeMajorText(res.major);
         profileMajorTouched.education_level = false;
         profileMajorTouched.major = false;

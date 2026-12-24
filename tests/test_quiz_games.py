@@ -527,6 +527,36 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual((completed["education_level"], completed["major"]),
                          ("کارشناسی", "رشتهٔ قدیمی"))
 
+        nonstudent_account = {
+            "username": "notstudent", "first_name": "بدون", "last_name": "دانشجویی",
+            "student_id": "40777006", "phone": "09120000016",
+            "education_level": "دانشجو نیستم", "major": "  \t ",
+            "password": secrets.token_urlsafe(15) + "nN4",
+        }
+        nonstudent_created = self.api("register", nonstudent_account)
+        self.assertEqual((nonstudent_created["education_level"], nonstudent_created["major"]),
+                         ("دانشجو نیستم", ""))
+        nonstudent_token = nonstudent_created["player_token"]
+        nonstudent_profile = self.api("profile", token=nonstudent_token, method="GET")
+        self.assertEqual((nonstudent_profile["education_level"], nonstudent_profile["major"]),
+                         ("دانشجو نیستم", ""))
+        saved_nonstudent = self.api("profile", {
+            "player_token": nonstudent_token, "education_level": "دانشجو نیستم", "major": "",
+        })
+        self.assertEqual((saved_nonstudent["education_level"], saved_nonstudent["major"]),
+                         ("دانشجو نیستم", ""))
+        student_without_major = self.api("profile", {
+            "player_token": nonstudent_token, "education_level": "کارشناسی", "major": "",
+        }, status=400)
+        self.assertEqual(student_without_major["error"], "رشتهٔ تحصیلی را وارد کن.")
+        unchanged_nonstudent = self.api("profile", token=nonstudent_token, method="GET")
+        self.assertEqual((unchanged_nonstudent["education_level"], unchanged_nonstudent["major"]),
+                         ("دانشجو نیستم", ""))
+        nonstudent_without_major = dict(nonstudent_account, username="notstudentempty", student_id="40777007", major="")
+        accepted_empty_major = self.api("register", nonstudent_without_major)
+        self.assertEqual((accepted_empty_major["education_level"], accepted_empty_major["major"]),
+                         ("دانشجو نیستم", ""))
+
         missing_degree = dict(account, username="missingdegree", student_id="40777002")
         missing_degree.pop("education_level")
         missing_degree_error = self.api("register", missing_degree, status=400)
@@ -2383,6 +2413,16 @@ class QuizApiTest(unittest.TestCase):
         )
         self.assertEqual((major_match["total"], major_match["players"][0]["education_level"]),
                          (1, "کارشناسی ارشد"))
+        nonstudent_profile = self.api("profile", {
+            "player_token": self.player, "education_level": "دانشجو نیستم", "major": "",
+        })
+        nonstudent_match = self.api(
+            f"admin/players?search={quote('دانشجو نیستم')}", token=self.admin, method="GET",
+        )
+        self.assertEqual((nonstudent_match["total"], nonstudent_match["players"][0]["id"],
+                          nonstudent_match["players"][0]["education_level"],
+                          nonstudent_match["players"][0]["major"]),
+                         (1, nonstudent_profile["id"], "دانشجو نیستم", ""))
         arabic_yeh = self.api(
             f"admin/players?search={quote('نازنين')}", token=self.admin, method="GET",
         )
