@@ -1732,14 +1732,55 @@ class QuizApiTest(unittest.TestCase):
         authenticated_stage = self.api("active", token=self.player, method="GET")
         site = self.api("site", method="GET")
         contest = site["contest"]
-        self.assertEqual(set(contest), {"stage", "title", "games", "start_at"})
+        self.assertEqual(set(contest), {"stage", "title", "games", "state", "finished", "start_at"})
         self.assertEqual(contest["stage"], authenticated_stage["stage"])
         self.assertEqual(contest["title"], authenticated_stage["title"])
         self.assertEqual(contest["games"], authenticated_stage["games_names"])
+        self.assertEqual(contest["state"], authenticated_stage["state"])
+        self.assertEqual(contest["finished"], authenticated_stage["finished"])
         self.assertEqual(contest["start_at"], authenticated_stage["start_at"])
         self.assertTrue(contest["games"])
+        self.assertFalse(contest["finished"])
         self.assertNotIn("answer", contest)
         self.assertNotIn("private", contest)
+
+    def test_public_contest_status_tracks_open_schedule_closed_and_finished_states(self):
+        def contest():
+            return self.api("site", method="GET")["contest"]
+
+        default = contest()
+        self.assertEqual((default["state"], default["finished"], default["start_at"]),
+                         ("closed", False, 0))
+
+        self.api("admin/open", {}, self.admin)
+        manual_open = contest()
+        self.assertEqual(manual_open["state"], "open")
+        self.assertFalse(manual_open["finished"])
+
+        self.api("admin/close", {}, self.admin)
+        manually_finished = contest()
+        self.assertEqual(manually_finished["state"], "closed")
+        self.assertTrue(manually_finished["finished"])
+
+        base = self.api("admin/active", token=self.admin, method="GET")["stage"]
+        future_start = int(time.time()) + 600
+        scheduled = {
+            "title": base["title"], "stage": base["stage"], "games": base["games"],
+            "mode": base["games"][0], "lang": base["lang"], "level": base["level"],
+            "time": base["time"], "shields": base["shields"], "bonus": base["bonus"],
+            "open": 0, "auto": 1, "start_at": future_start, "window_min": 60,
+        }
+        self.api("admin/active", scheduled, self.admin)
+        future = contest()
+        self.assertEqual(future["state"], "soon")
+        self.assertEqual(future["start_at"], future_start)
+        self.assertFalse(future["finished"])
+
+        scheduled["start_at"] = int(time.time()) - 60
+        self.api("admin/active", scheduled, self.admin)
+        reached = contest()
+        self.assertEqual(reached["state"], "open")
+        self.assertFalse(reached["finished"])
 
     def test_admin_saves_return_the_server_canonical_stage_and_settings(self):
         title = "مرحله" * 25

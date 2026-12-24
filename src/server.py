@@ -531,6 +531,8 @@ class H(BaseHTTPRequestHandler):
                         "stage": stage["stage"],
                         "title": stage["title"],
                         "games": stage["games_names"],
+                        "state": stage["state"],
+                        "finished": stage["finished"],
                         "start_at": stage["start_at"],
                     },
                     "now": int(time.time()),

@@ -547,18 +547,69 @@ def stage_effective(*, include_progress: bool = False) -> dict:
     return v
 
 
+def _stage_has_opened(stage_number: int, now: int) -> bool:
+    """Read the active stage's existing lifecycle audit without changing stage controls."""
+    history = state.recent_audit(1000)
+    current_stage = 1
+    has_opened = False
+    scheduled_start = 0
+
+    for event in reversed(history):
+        action = str(event.get("action") or "")
+        event_at = int(event.get("at") or 0)
+        if action == "stage_save":
+            try:
+                saved = json.loads(event.get("detail") or "")
+                saved_stage = max(1, int(saved.get("stage") or 1))
+            except (AttributeError, TypeError, ValueError, json.JSONDecodeError):
+                continue
+            if saved_stage != current_stage:
+                current_stage = saved_stage
+                has_opened = False
+                scheduled_start = 0
+            if scheduled_start and scheduled_start <= event_at:
+                has_opened = True
+            try:
+                auto = int(saved.get("auto") or 0)
+                start_at = int(saved.get("start_at") or 0)
+                is_open = int(saved.get("open") or 0) == 1
+            except (TypeError, ValueError):
+                auto = start_at = 0
+                is_open = False
+            if auto and start_at:
+                scheduled_start = start_at
+                if start_at <= event_at:
+                    has_opened = True
+            else:
+                scheduled_start = 0
+                if is_open:
+                    has_opened = True
+        elif action == "stage_open":
+            has_opened = True
+            scheduled_start = 0
+        elif action == "stage_close":
+            if scheduled_start and scheduled_start <= event_at:
+                has_opened = True
+            scheduled_start = 0
+
+    if scheduled_start and scheduled_start <= now:
+        has_opened = True
+    return current_stage == int(stage_number) and has_opened
+
+
 def stage_public() -> dict:
     """نسخهٔ عمومی (بدون هیچ داده‌ای که بتواند تقلب را آسان کند)."""
     v = stage_effective()
     from src.puzzles import MODE_NAMES
     names = [MODE_NAMES.get(mode, mode) for mode in v["games"]]
+    finished = v["state"] == "closed" and _stage_has_opened(v["stage"], v["now"])
     return {
         "stage": v["stage"], "title": v["title"] or f"مرحلهٔ {v['stage']}",
         "mode": v["mode"], "games": v["games"], "games_names": names,
         "mode_name": names[0], "lang": v["lang"], "level": v["level"], "time": v["time"],
         "shields": v["shields"], "bonus": v["bonus"],
         "open": 1 if v["state"] == "open" else 0,
-        "state": v["state"], "starts_in": v["starts_in"],
+        "state": v["state"], "finished": finished, "starts_in": v["starts_in"],
         "start_at": v["start_at"], "end_at": v["end_at"], "now": v["now"],
     }
 

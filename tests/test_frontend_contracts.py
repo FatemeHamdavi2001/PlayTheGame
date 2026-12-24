@@ -1123,12 +1123,19 @@ class FrontendContractTest(unittest.TestCase):
     def test_readme_contains_only_the_centered_poster(self):
         self.assertEqual(README, '<p align="center">\n  <img src="poster.jpg" alt="Play The Game - چالش هفتگی علوم کامپیوتر" width="720">\n</p>')
 
-    def test_login_card_uses_only_public_contest_details(self):
+    def test_login_card_uses_server_stage_state_for_public_status_text(self):
         self.assertIn('paintAccessContest(site.contest)', ONLINE)
-        for field in ("stage", "title", "games", "start_at"):
+        for field in ("stage", "title", "games", "state", "finished", "start_at"):
             self.assertIn(f'contest?.{field}', ONLINE)
+        self.assertIn('if (state === "open")', ONLINE)
+        self.assertIn('state === "soon"', ONLINE)
+        self.assertIn('state === "closed" && contest?.finished === true', ONLINE)
+        self.assertIn("باز است؛ وارد شو و بازی کن", ONLINE)
+        self.assertIn("به پایان رسیده است", ONLINE)
         self.assertIn('"contest": {', SERVER)
         self.assertIn('"games": stage["games_names"]', SERVER)
+        self.assertIn('"state": stage["state"]', SERVER)
+        self.assertIn('"finished": stage["finished"]', SERVER)
         self.assertIn('"start_at": stage["start_at"]', SERVER)
         self.assertIn("test_public_site_exposes_only_login_safe_contest_details", (ROOT / "tests/test_quiz_games.py").read_text(encoding="utf-8"))
 

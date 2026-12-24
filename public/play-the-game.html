@@ -19665,11 +19665,15 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #btn-board-top .lobby-boa
     const gamesList = document.getElementById("access-contest-games");
     if (!stageLabel || !title || !start || !gamesList) return;
     const stageNumber = Number(contest?.stage);
-    stageLabel.textContent = Number.isFinite(stageNumber) && stageNumber > 0
+    const stageName = Number.isFinite(stageNumber) && stageNumber > 0
       ? `مرحلهٔ ${faNumber(stageNumber)}` : "مرحلهٔ مسابقه";
+    stageLabel.textContent = stageName;
     title.textContent = String(contest?.title || "جزئیات مسابقه");
+    const state = String(contest?.state || "");
     const startAt = Number(contest?.start_at || 0);
-    if (Number.isFinite(startAt) && startAt > 0) {
+    if (state === "open") {
+      start.textContent = `${stageName} باز است؛ وارد شو و بازی کن.`;
+    } else if (state === "soon" && Number.isFinite(startAt) && startAt > 0) {
       const date = new Date(startAt * 1000);
       const dateLabel = new Intl.DateTimeFormat("fa-IR", {
         calendar: "persian", timeZone: "Asia/Tehran", weekday: "long",
@@ -19679,6 +19683,8 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #btn-board-top .lobby-boa
         timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
       }).format(date);
       start.textContent = `شروع: ${dateLabel} · ساعت ${timeLabel} به وقت تهران`;
+    } else if (state === "closed" && contest?.finished === true) {
+      start.textContent = `${stageName} به پایان رسیده است.`;
     } else {
       start.textContent = "زمان شروع پس از تعیین زمان‌بندی اعلام می‌شود.";
     }
