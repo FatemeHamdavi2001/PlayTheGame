@@ -42,6 +42,7 @@ def patch(html: str) -> str:
     design_pass_css = (SRC / "design-pass.css").read_text(encoding="utf-8")
     design_correction_css = (SRC / "design-correction.css").read_text(encoding="utf-8")
     artwork_css = (SRC / "artwork.css").read_text(encoding="utf-8")
+    code_constellation_css = (SRC / "code-constellation.css").read_text(encoding="utf-8")
     profile_badge_css = (SRC / "profile-badges.css").read_text(encoding="utf-8")
     profile_badge_css_version = hashlib.sha256(profile_badge_css.encode("utf-8")).hexdigest()[:12]
     galaxy_js = (SRC / "galaxy.js").read_text(encoding="utf-8")
@@ -85,6 +86,10 @@ def patch(html: str) -> str:
 <style id="ptg-artwork-style">
 /* ================= PTG REGISTERED GAME AND BADGE ARTWORK ================= */
 {artwork_css}
+</style>
+<style id="ptg-code-constellation-style">
+/* ================= STATIC CODE CONSTELLATION BACKGROUND ================= */
+{code_constellation_css}
 </style>
 <link rel="stylesheet" href="/profile-badges.css?v={profile_badge_css_version}">
 <script id="ptg-mascot-runtime">

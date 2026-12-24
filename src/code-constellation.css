@@ -1,0 +1,129 @@
+/* Static code-constellation background. Kept isolated from the mascot and game UI. */
+html[data-ptg-theme="candy-robot"] { --ptg-constellation-a: #9845bd; --ptg-constellation-b: #df4b9b; }
+html[data-ptg-theme="mint-playground"] { --ptg-constellation-a: #8052c8; --ptg-constellation-b: #d54b98; }
+html[data-ptg-theme="lavender-dream"] { --ptg-constellation-a: #7951ca; --ptg-constellation-b: #db4a9f; }
+html[data-ptg-theme="sky-quest"] { --ptg-constellation-a: #6858c9; --ptg-constellation-b: #db508e; }
+html[data-ptg-theme="peach-soda"] { --ptg-constellation-a: #9b4fbd; --ptg-constellation-b: #e45487; }
+html[data-ptg-theme="forest-buddy"] { --ptg-constellation-a: #7959bd; --ptg-constellation-b: #d24d91; }
+html[data-ptg-theme="midnight-mascot"] { --ptg-constellation-a: #765ee3; --ptg-constellation-b: #dd58a8; }
+html[data-ptg-theme="royal-game"] { --ptg-constellation-a: #6459c9; --ptg-constellation-b: #d6509a; }
+html[data-ptg-theme="galaxy-violet"] { --ptg-constellation-a: #a06aff; --ptg-constellation-b: #f05bb5; }
+html[data-ptg-theme="night-emerald"] { --ptg-constellation-a: #6576d2; --ptg-constellation-b: #dc55a9; }
+html[data-ptg-theme="charcoal-rose"] { --ptg-constellation-a: #a253d0; --ptg-constellation-b: #ed528f; }
+
+/* Fixed page wash + fine center-fading grid; no scroll-bound repaint layer. */
+html[data-ptg-appearance] body.ptg-auth-open::before,
+html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on)::before {
+  content: "" !important;
+  display: block !important;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none !important;
+  opacity: .96;
+  background:
+    radial-gradient(ellipse 58vw 58vh at 0% 0%, color-mix(in srgb, var(--ptg-constellation-a) 39%, transparent), transparent 75%),
+    radial-gradient(ellipse 54vw 58vh at 100% 100%, color-mix(in srgb, var(--ptg-constellation-b) 35%, transparent), transparent 73%),
+    radial-gradient(circle, color-mix(in srgb, var(--ptg-constellation-a) 43%, transparent) 1.15px, transparent 1.9px) 0 0 / 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 61% 59% at 50% 50%, transparent 0%, rgba(0, 0, 0, .2) 30%, #000 78%);
+  mask-image: radial-gradient(ellipse 61% 59% at 50% 50%, transparent 0%, rgba(0, 0, 0, .2) 30%, #000 78%);
+}
+html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on)::before { opacity: .64; }
+
+/* One semantic-free SVG is shared by auth and signed-in pages, never game screens. */
+#ptg-code-constellation {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  pointer-events: none !important;
+  fill: none;
+}
+html[data-ptg-appearance] body.ptg-auth-open > #ptg-code-constellation {
+  display: block;
+  opacity: .92;
+}
+html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on) > #ptg-code-constellation {
+  display: block;
+  opacity: .5;
+}
+#ptg-code-constellation :is(path, circle, rect, line) {
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#ptg-code-constellation .ptg-constellation-track-a,
+#ptg-code-constellation .ptg-constellation-code-a {
+  stroke: var(--ptg-constellation-a);
+}
+#ptg-code-constellation .ptg-constellation-track-b,
+#ptg-code-constellation .ptg-constellation-code-b {
+  stroke: var(--ptg-constellation-b);
+}
+#ptg-code-constellation .ptg-constellation-track-a,
+#ptg-code-constellation .ptg-constellation-track-b {
+  stroke-width: 2.1;
+  opacity: .86;
+}
+#ptg-code-constellation .ptg-constellation-code-a,
+#ptg-code-constellation .ptg-constellation-code-b {
+  stroke-width: 2.6;
+  opacity: .9;
+}
+#ptg-code-constellation .ptg-constellation-node-a {
+  fill: var(--ptg-constellation-a);
+  stroke: var(--ptg-ui-bg);
+  stroke-width: 2.1;
+}
+#ptg-code-constellation .ptg-constellation-node-b {
+  fill: var(--ptg-constellation-b);
+  stroke: var(--ptg-ui-bg);
+  stroke-width: 1.8;
+}
+#ptg-code-constellation .ptg-constellation-secondary { opacity: .82; }
+
+/* Keep the static wash edge-weighted, give auth the full treatment, and leave
+   the lobby/member pages quieter. Existing game screens and timers are untouched. */
+html[data-ptg-appearance] body #ov-login {
+  isolation: isolate;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+html[data-ptg-appearance] body #ov-login::before,
+html[data-ptg-appearance] body #ov-login::after {
+  content: none !important;
+  display: none !important;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active.on {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active.on::before,
+html[data-ptg-appearance] body #scr-setup.lobby-active.on::after,
+html[data-ptg-appearance] body #scr-setup.lobby-active.on .lobby-main::before,
+html[data-ptg-appearance] body #scr-setup.lobby-active.on .lobby-main::after {
+  content: none !important;
+  display: none !important;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active.on .lobby-main {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+@media (max-width: 600px) {
+  html[data-ptg-appearance] body.ptg-auth-open > #ptg-code-constellation { opacity: .76; }
+  html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on) > #ptg-code-constellation { opacity: .4; }
+  #ptg-code-constellation .ptg-constellation-secondary,
+  #ptg-code-constellation .ptg-node-minor { display: none; }
+  #ptg-code-constellation .ptg-constellation-node-a,
+  #ptg-code-constellation .ptg-constellation-node-b {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scaleX(3.35);
+  }
+  html[data-ptg-appearance] body.ptg-auth-open::before { opacity: .86; }
+  html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on)::before { opacity: .54; }
+}

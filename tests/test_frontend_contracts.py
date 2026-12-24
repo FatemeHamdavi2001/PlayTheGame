@@ -24,6 +24,7 @@ FREE_PLAY_CSS = (ROOT / "src/free_play.css").read_text(encoding="utf-8")
 ARTWORK_CSS = (ROOT / "src/artwork.css").read_text(encoding="utf-8")
 PROFILE_BADGE_CSS = (ROOT / "src/profile-badges.css").read_text(encoding="utf-8")
 DESIGN_CORRECTION_CSS = (ROOT / "src/design-correction.css").read_text(encoding="utf-8")
+CODE_CONSTELLATION_CSS = (ROOT / "src/code-constellation.css").read_text(encoding="utf-8")
 ADMIN_JS = (ROOT / "src/admin.js").read_text(encoding="utf-8")
 ADMIN_CSS = (ROOT / "src/admin.css").read_text(encoding="utf-8")
 ADMIN_API = (ROOT / "src/admin_api.py").read_text(encoding="utf-8")
@@ -576,7 +577,7 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn('function installAdminPasswordVisibility', ADMIN_JS)
         self.assertIn('input.type = "password"', ONLINE)
 
-    def test_static_theme_background_scenes_cover_auth_player_game_and_reduced_motion(self):
+    def test_static_theme_code_constellation_is_edge_weighted_and_mobile_reduced(self):
         themes = (
             "candy-robot", "mint-playground", "lavender-dream", "sky-quest",
             "peach-soda", "forest-buddy", "midnight-mascot", "royal-game",
@@ -584,16 +585,28 @@ class FrontendContractTest(unittest.TestCase):
         )
         for theme in themes:
             with self.subTest(theme=theme):
-                scene_rule = next((line for line in THEME_CSS.splitlines() if line.startswith(f'html[data-ptg-theme="{theme}"] {{ --ptg-scene-a:')), "")
-                self.assertIn("--ptg-scene-b:", scene_rule)
-                self.assertIn("--ptg-scene-mark:", scene_rule)
-        self.assertIn("#ov-login::before", DESIGN_CORRECTION_CSS)
-        self.assertIn("#ov-login .ptg-mascot-stage", DESIGN_CORRECTION_CSS)
-        self.assertIn("#scr-setup.lobby-active::after", DESIGN_CORRECTION_CSS)
-        self.assertIn("#scr-setup.lobby-active .lobby-mascot::before", DESIGN_CORRECTION_CSS)
-        self.assertIn("#scr-game", DESIGN_CORRECTION_CSS)
-        self.assertIn("animation: none !important;", DESIGN_CORRECTION_CSS)
-        self.assertIn("@media (prefers-reduced-motion: reduce)", DESIGN_CORRECTION_CSS)
+                scene_rule = next((line for line in CODE_CONSTELLATION_CSS.splitlines() if line.startswith(f'html[data-ptg-theme="{theme}"] {{ --ptg-constellation-a:')), "")
+                self.assertIn("--ptg-constellation-b:", scene_rule)
+        self.assertEqual(BASE_HTML.count('<svg id="ptg-code-constellation"'), 1)
+        self.assertIn("ptg-constellation-track-a", BASE_HTML)
+        self.assertIn("ptg-constellation-code-a", BASE_HTML)
+        self.assertIn("body.ptg-auth-open > #ptg-code-constellation", CODE_CONSTELLATION_CSS)
+        self.assertIn("#scr-setup.lobby-active.on", CODE_CONSTELLATION_CSS)
+        self.assertIn("#ptg-code-constellation .ptg-constellation-secondary", CODE_CONSTELLATION_CSS)
+        self.assertIn("@media (max-width: 600px)", CODE_CONSTELLATION_CSS)
+        self.assertIn("pointer-events: none !important", CODE_CONSTELLATION_CSS)
+        self.assertNotIn("backdrop-filter", CODE_CONSTELLATION_CSS.lower())
+        self.assertNotIn("will-change", CODE_CONSTELLATION_CSS.lower())
+        self.assertNotIn("animation", CODE_CONSTELLATION_CSS.lower())
+        self.assertNotIn("transition", CODE_CONSTELLATION_CSS.lower())
+        self.assertNotIn("#scr-game", CODE_CONSTELLATION_CSS)
+        self.assertIn('code_constellation_css = (SRC / "code-constellation.css")', BUILD)
+        self.assertIn("{code_constellation_css}", BUILD)
+
+        svg_start = BASE_HTML.index('<svg id="ptg-code-constellation"')
+        svg_end = BASE_HTML.index("</svg>", svg_start) + len("</svg>")
+        added_asset_bytes = len(CODE_CONSTELLATION_CSS.encode("utf-8")) + len(BASE_HTML[svg_start:svg_end].encode("utf-8"))
+        self.assertLess(added_asset_bytes, 30 * 1024)
 
     def test_profile_theme_ui_uses_one_global_picker_only_in_signed_in_settings(self):
         self.assertNotIn("PROFILE_THEMES", ONLINE)

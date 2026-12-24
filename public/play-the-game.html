@@ -628,6 +628,63 @@ p,.hint2,.bl{text-wrap:pretty}
     <span>چند لحظه تا نمایش صفحهٔ بازی</span>
   </div>
 </div>
+<svg id="ptg-code-constellation" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g class="ptg-constellation-track-a">
+      <path d="M-22 138h94q26 0 26 26v70h88m-74-96h28V92h74l28 28h40"/>
+      <path d="M-20 326h76q28 0 28 28v48h92l30 30h92m-214-78v56h50l24 24"/>
+      <path d="M-18 654h106l40-40h72v-80h72m-80-170v56h42m-114 18h46v34"/>
+      <path d="M-18 782h64l34-34h62m-36-574h40m-78 270h34"/>
+      <path d="M1462 144h-96q-26 0-26 26v70h-88m74-96h-28V98h-74l-28 28h-40"/>
+      <path d="M1460 352h-78q-28 0-28 28v48h-92l-30 30h-92m214-78v56h-50l-24 24"/>
+      <path d="M1458 660h-106l-40-40h-72v-80h-72m80-170v56h-42m114 18h-46v34"/>
+      <path d="M1458 788h-64l-34-34h-62m36-574h-40m78 270h-34"/>
+    </g>
+    <g class="ptg-constellation-track-b">
+      <path d="M110 234v42h34l18 18h38m-78 80h32v38m-22 186v-42h34l24-24h64"/>
+      <path d="M1330 240v42h-34l-18 18h-38m78 80h-32v38m22 186v-42h-34l-24-24h-64"/>
+    </g>
+    <g class="ptg-constellation-code-a">
+      <path d="M58 230 42 242l16 12m31-24-15 24m31-24 16 12-16 12"/>
+      <path d="M124 500q-12 0-12 12v8q0 8-10 8 10 0 10 8v8q0 12 12 12m24-56q12 0 12 12v8q0 8 10 8-10 0-10 8v8q0 12-12 12"/>
+      <path d="M1382 238 1398 250l-16 12m-31-24 15 24m-31-24-16 12 16 12"/>
+      <path d="M1290 514q12 0 12 12v8q0 8 10 8-10 0-10 8v8q0 12-12 12m-24-56q-12 0-12 12v8q0 8-10 8 10 0 10 8v8q0 12 12 12"/>
+    </g>
+    <g class="ptg-constellation-secondary ptg-constellation-code-b">
+      <path d="M180 710h42m-30-12v24m14-24v24m34-12h34m-18-10 12 10-12 10"/>
+      <path d="M1260 710h-42m30-12v24m-14-24v24m-34-12h-34m18-10-12 10 12 10"/>
+      <path d="M90 364h18m10 0h26m-54 10h34m1190-10h-18m-10 0h-26m54 10h-34"/>
+    </g>
+  </g>
+  <g>
+    <circle class="ptg-constellation-node-a" cx="72" cy="138" r="6.5"/>
+    <circle class="ptg-constellation-node-b" cx="186" cy="234" r="6"/>
+    <circle class="ptg-constellation-node-a" cx="202" cy="326" r="7"/>
+    <circle class="ptg-constellation-node-b" cx="242" cy="432" r="6"/>
+    <circle class="ptg-constellation-node-a" cx="140" cy="614" r="7"/>
+    <circle class="ptg-constellation-node-b" cx="208" cy="534" r="6"/>
+    <circle class="ptg-constellation-node-a" cx="82" cy="748" r="6"/>
+    <circle class="ptg-constellation-node-b" cx="1368" cy="144" r="6.5"/>
+    <circle class="ptg-constellation-node-a" cx="1254" cy="240" r="6"/>
+    <circle class="ptg-constellation-node-b" cx="1238" cy="352" r="7"/>
+    <circle class="ptg-constellation-node-a" cx="1198" cy="458" r="6"/>
+    <circle class="ptg-constellation-node-b" cx="1300" cy="620" r="7"/>
+    <circle class="ptg-constellation-node-a" cx="1232" cy="540" r="6"/>
+    <circle class="ptg-constellation-node-b" cx="1358" cy="754" r="6"/>
+    <g class="ptg-constellation-secondary">
+      <circle class="ptg-constellation-node-a ptg-node-minor" cx="110" cy="276" r="4.5"/>
+      <circle class="ptg-constellation-node-b ptg-node-minor" cx="162" cy="298" r="4"/>
+      <circle class="ptg-constellation-node-a ptg-node-minor" cx="122" cy="458" r="4"/>
+      <circle class="ptg-constellation-node-b ptg-node-minor" cx="140" cy="500" r="4.5"/>
+      <circle class="ptg-constellation-node-a ptg-node-minor" cx="123" cy="574" r="4"/>
+      <circle class="ptg-constellation-node-b ptg-node-minor" cx="1330" cy="282" r="4.5"/>
+      <circle class="ptg-constellation-node-a ptg-node-minor" cx="1278" cy="304" r="4"/>
+      <circle class="ptg-constellation-node-b ptg-node-minor" cx="1318" cy="462" r="4"/>
+      <circle class="ptg-constellation-node-a ptg-node-minor" cx="1300" cy="504" r="4.5"/>
+      <circle class="ptg-constellation-node-b ptg-node-minor" cx="1317" cy="576" r="4"/>
+    </g>
+  </g>
+</svg>
 <div class="wrap">
 
   <!-- ============ SETUP ============ -->
@@ -10672,19 +10729,6 @@ html[data-ptg-appearance] body #ov-profile .pf-empty-badges {
   .ptg-theme-picker select { width: 150px; min-height: 28px; font-size: .66rem; }
 }
 
-/* Palette-tuned ambient background accents (kept separate from text tokens). */
-html[data-ptg-theme="candy-robot"] { --ptg-scene-a: #cf8cb8; --ptg-scene-b: #8bbbd3; --ptg-scene-mark: #79508f; }
-html[data-ptg-theme="mint-playground"] { --ptg-scene-a: #70bca0; --ptg-scene-b: #65bbb1; --ptg-scene-mark: #2e775d; }
-html[data-ptg-theme="lavender-dream"] { --ptg-scene-a: #9b83cb; --ptg-scene-b: #cb83ad; --ptg-scene-mark: #6b4e9d; }
-html[data-ptg-theme="sky-quest"] { --ptg-scene-a: #6eacd7; --ptg-scene-b: #68bccf; --ptg-scene-mark: #3c6994; }
-html[data-ptg-theme="peach-soda"] { --ptg-scene-a: #e69b79; --ptg-scene-b: #d77f8f; --ptg-scene-mark: #a64f38; }
-html[data-ptg-theme="forest-buddy"] { --ptg-scene-a: #8eb274; --ptg-scene-b: #6ea68f; --ptg-scene-mark: #4f6b3d; }
-html[data-ptg-theme="midnight-mascot"] { --ptg-scene-a: #62a9d0; --ptg-scene-b: #9b84d3; --ptg-scene-mark: #9dd7f2; }
-html[data-ptg-theme="royal-game"] { --ptg-scene-a: #6e8bc7; --ptg-scene-b: #c8a256; --ptg-scene-mark: #47618c; }
-html[data-ptg-theme="galaxy-violet"] { --ptg-scene-a: #a381e8; --ptg-scene-b: #d780b4; --ptg-scene-mark: #d6c4ff; }
-html[data-ptg-theme="night-emerald"] { --ptg-scene-a: #5eb99a; --ptg-scene-b: #bea35a; --ptg-scene-mark: #a7efce; }
-html[data-ptg-theme="charcoal-rose"] { --ptg-scene-a: #d6819d; --ptg-scene-b: #dc9279; --ptg-scene-mark: #f4b5ca; }
-
 /* ================= PTG PLAYER DESIGN PASS ================= */
 /* Focused public player design pass. Loaded after the legacy and theme rules. */
 
@@ -11769,7 +11813,6 @@ html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav {
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--ptg-ui-accent-soft) 55%, var(--ptg-ui-surface)), var(--ptg-ui-surface) 34% 72%, color-mix(in srgb, var(--ptg-ui-accent-soft) 45%, var(--ptg-ui-surface)));
   box-shadow: 0 10px 28px color-mix(in srgb, var(--ptg-ui-ink) 7%, transparent) !important;
-  backdrop-filter: blur(14px);
 }
 html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav::after {
   content: "";
@@ -17434,257 +17477,6 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#pt
   }
 }
 
-/*
- * Static, palette-tuned ambient scenes. These rules only paint backgrounds and
- * decorative pseudo-elements; page geometry and the existing content layers stay untouched.
- */
-html[data-ptg-appearance] body #ov-login {
-  background-color: var(--ptg-ui-bg) !important;
-  background-image:
-    radial-gradient(ellipse 42rem 34rem at 0% 2%, color-mix(in srgb, var(--ptg-scene-a) 17%, transparent), transparent 74%),
-    radial-gradient(ellipse 40rem 32rem at 100% 98%, color-mix(in srgb, var(--ptg-scene-b) 15%, transparent), transparent 75%),
-    radial-gradient(ellipse 62rem 24rem at 56% -10%, color-mix(in srgb, var(--ptg-scene-a) 5%, transparent), transparent 76%),
-    linear-gradient(150deg, var(--ptg-ui-bg) 0%, color-mix(in srgb, var(--ptg-ui-bg) 82%, var(--ptg-ui-surface-2)) 55%, var(--ptg-ui-bg) 100%) !important;
-  background-attachment: scroll !important;
-}
-html[data-ptg-appearance] body #ov-login::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  width: auto;
-  height: auto;
-  aspect-ratio: auto;
-  border: 0;
-  border-radius: 0;
-  background:
-    repeating-linear-gradient(135deg, color-mix(in srgb, var(--ptg-scene-mark) 10%, transparent) 0 1px, transparent 1px 18px),
-    radial-gradient(circle, color-mix(in srgb, var(--ptg-scene-mark) 13%, transparent) 0 1px, transparent 1.7px) 0 0 / 36px 36px;
-  box-shadow: none;
-  opacity: .16;
-  -webkit-mask-image: radial-gradient(ellipse at center, transparent 54%, #000 100%);
-  mask-image: radial-gradient(ellipse at center, transparent 54%, #000 100%);
-  pointer-events: none;
-  animation: none !important;
-}
-html[data-ptg-appearance] body #ov-login::after {
-  content: "" !important;
-  display: block !important;
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  width: auto;
-  height: auto;
-  aspect-ratio: auto;
-  border: 0;
-  border-radius: 0;
-  background:
-    radial-gradient(circle at center, transparent 0 61%, color-mix(in srgb, var(--ptg-scene-a) 28%, transparent) 61.4% 62%, transparent 62.6%) -210px -205px / 430px 430px no-repeat,
-    radial-gradient(circle at center, transparent 0 62%, color-mix(in srgb, var(--ptg-scene-b) 24%, transparent) 62.4% 63%, transparent 63.6%) calc(100% - 168px) calc(100% - 162px) / 390px 390px no-repeat,
-    radial-gradient(circle, color-mix(in srgb, var(--ptg-scene-mark) 30%, transparent) 0 1.5px, transparent 2px) 24px 28px / 46px 46px no-repeat,
-    radial-gradient(circle, color-mix(in srgb, var(--ptg-scene-mark) 24%, transparent) 0 1.25px, transparent 1.8px) calc(100% - 68px) calc(100% - 66px) / 42px 42px no-repeat;
-  box-shadow: none;
-  opacity: .42;
-  pointer-events: none;
-  animation: none !important;
-}
-html[data-ptg-appearance] body #ov-login .access-art {
-  background:
-    radial-gradient(ellipse 72% 50% at 50% 31%, color-mix(in srgb, var(--ptg-scene-a) 14%, transparent), transparent 74%),
-    linear-gradient(148deg, color-mix(in srgb, var(--ptg-scene-a) 8%, var(--ptg-ui-surface)), var(--ptg-ui-surface-2) 72%);
-}
-html[data-ptg-appearance] body #ov-login .access-art::before,
-html[data-ptg-appearance] body #ov-login .access-art::after {
-  animation: none !important;
-  opacity: .72;
-}
-html[data-ptg-appearance] body #ov-login .ptg-mascot-stage {
-  background:
-    radial-gradient(circle at 50% 56%, color-mix(in srgb, var(--ptg-scene-a) 19%, var(--ptg-ui-surface)) 0 18%, color-mix(in srgb, var(--ptg-scene-b) 11%, transparent) 48%, transparent 73%),
-    radial-gradient(circle, color-mix(in srgb, var(--ptg-ui-surface) 76%, transparent), transparent 72%);
-}
-html[data-ptg-appearance] body #ov-login .access-footer {
-  background: linear-gradient(100deg,
-    color-mix(in srgb, var(--ptg-scene-a) 9%, var(--ptg-ui-surface)),
-    var(--ptg-ui-surface) 48%,
-    color-mix(in srgb, var(--ptg-scene-b) 8%, var(--ptg-ui-surface)));
-}
-
-html[data-ptg-appearance] body #scr-setup.lobby-active.on {
-  background-color: var(--ptg-ui-bg) !important;
-  background-image:
-    radial-gradient(ellipse 40rem 30rem at 0% 8%, color-mix(in srgb, var(--ptg-scene-a) 14%, transparent), transparent 74%),
-    radial-gradient(ellipse 38rem 32rem at 100% 71%, color-mix(in srgb, var(--ptg-scene-b) 12%, transparent), transparent 75%),
-    radial-gradient(ellipse 68rem 24rem at 52% -9%, color-mix(in srgb, var(--ptg-scene-a) 4%, transparent), transparent 77%),
-    linear-gradient(148deg, var(--ptg-ui-bg) 0%, color-mix(in srgb, var(--ptg-ui-bg) 83%, var(--ptg-ui-surface-2)) 56%, var(--ptg-ui-bg) 100%) !important;
-  background-attachment: scroll !important;
-}
-html[data-ptg-appearance] body #scr-setup.lobby-active::before {
-  content: "" !important;
-  display: block !important;
-  position: fixed;
-  z-index: -1;
-  inset: 0;
-  width: auto;
-  height: auto;
-  aspect-ratio: auto;
-  border: 0;
-  border-radius: 0;
-  background:
-    repeating-linear-gradient(135deg, color-mix(in srgb, var(--ptg-scene-mark) 8%, transparent) 0 1px, transparent 1px 18px) left center / clamp(18px, 5vw, 64px) 100% no-repeat,
-    repeating-linear-gradient(45deg, color-mix(in srgb, var(--ptg-scene-mark) 8%, transparent) 0 1px, transparent 1px 18px) right center / clamp(18px, 5vw, 64px) 100% no-repeat;
-  box-shadow: none;
-  opacity: .14;
-  -webkit-mask-image: none !important;
-  mask-image: none !important;
-  pointer-events: none;
-  animation: none !important;
-}
-html[data-ptg-appearance] body #scr-setup.lobby-active::after {
-  content: "" !important;
-  display: block !important;
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  width: auto;
-  height: auto;
-  aspect-ratio: auto;
-  border: 0;
-  border-radius: 0;
-  background:
-    radial-gradient(circle at center, transparent 0 62%, color-mix(in srgb, var(--ptg-scene-a) 26%, transparent) 62.4% 63%, transparent 63.7%) -230px -225px / 450px 450px no-repeat,
-    radial-gradient(circle at center, transparent 0 63%, color-mix(in srgb, var(--ptg-scene-b) 22%, transparent) 63.4% 64%, transparent 64.7%) calc(100% - 180px) calc(100% - 178px) / 410px 410px no-repeat,
-    radial-gradient(circle, color-mix(in srgb, var(--ptg-scene-mark) 28%, transparent) 0 2px, transparent 2.6px) 26px 30px / 48px 48px no-repeat,
-    radial-gradient(circle, color-mix(in srgb, var(--ptg-scene-mark) 22%, transparent) 0 1.5px, transparent 2px) calc(100% - 64px) calc(100% - 58px) / 42px 42px no-repeat;
-  box-shadow: none;
-  -webkit-mask-image: none !important;
-  mask-image: none !important;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-size: auto;
-  mask-size: auto;
-  opacity: .38;
-  pointer-events: none;
-  animation: none !important;
-}
-html[data-ptg-appearance] body #scr-setup.lobby-active:has(> .member-page#rankings)::before {
-  content: "" !important;
-  display: block !important;
-  position: fixed;
-  z-index: -1;
-  inset: 0;
-  width: auto;
-  height: auto;
-  aspect-ratio: auto;
-  border: 0;
-  border-radius: 0;
-  background:
-    repeating-linear-gradient(135deg, color-mix(in srgb, var(--ptg-scene-mark) 7%, transparent) 0 1px, transparent 1px 19px) left center / clamp(18px, 5vw, 64px) 100% no-repeat,
-    repeating-linear-gradient(45deg, color-mix(in srgb, var(--ptg-scene-mark) 7%, transparent) 0 1px, transparent 1px 19px) right center / clamp(18px, 5vw, 64px) 100% no-repeat;
-  box-shadow: none;
-  opacity: .08;
-  -webkit-mask-image: none !important;
-  mask-image: none !important;
-  pointer-events: none;
-  animation: none !important;
-}
-html[data-ptg-appearance] body #scr-setup.lobby-active > .lobby-nav {
-  background: linear-gradient(90deg,
-    color-mix(in srgb, var(--ptg-scene-a) 10%, var(--ptg-ui-surface)),
-    var(--ptg-ui-surface) 38% 70%,
-    color-mix(in srgb, var(--ptg-scene-b) 9%, var(--ptg-ui-surface)));
-}
-html[data-ptg-appearance] body #scr-setup.lobby-active > .ptg-site-footer {
-  background: linear-gradient(100deg,
-    color-mix(in srgb, var(--ptg-scene-a) 9%, var(--ptg-ui-surface)),
-    var(--ptg-ui-surface) 48%,
-    color-mix(in srgb, var(--ptg-scene-b) 8%, var(--ptg-ui-surface)));
-}
-html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-mascot::before {
-  background:
-    radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--ptg-ui-surface) 66%, transparent) 0 28%, color-mix(in srgb, var(--ptg-scene-a) 14%, transparent) 52%, color-mix(in srgb, var(--ptg-scene-b) 8%, transparent) 68%, transparent 79%);
-}
-html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-main {
-  background:
-    radial-gradient(ellipse 38rem 24rem at 8% 10%, color-mix(in srgb, var(--ptg-scene-a) 10%, transparent), transparent 78%),
-    radial-gradient(ellipse 34rem 27rem at 92% 71%, color-mix(in srgb, var(--ptg-scene-b) 8%, transparent), transparent 80%),
-    repeating-linear-gradient(135deg, color-mix(in srgb, var(--ptg-scene-mark) 6%, transparent) 0 1px, transparent 1px 18px) left center / clamp(18px, 5vw, 64px) 100% no-repeat,
-    repeating-linear-gradient(45deg, color-mix(in srgb, var(--ptg-scene-mark) 6%, transparent) 0 1px, transparent 1px 18px) right center / clamp(18px, 5vw, 64px) 100% no-repeat,
-    linear-gradient(148deg, color-mix(in srgb, var(--ptg-ui-bg) 76%, var(--ptg-ui-surface)) 0%, var(--ptg-ui-surface-2) 58%, color-mix(in srgb, var(--ptg-ui-bg) 90%, var(--ptg-ui-surface-2)) 100%);
-}
-
-html[data-ptg-appearance] body #scr-game {
-  background-color: var(--ptg-ui-bg) !important;
-  background-image:
-    radial-gradient(ellipse 28rem 20rem at 0% 0%, color-mix(in srgb, var(--ptg-scene-a) 11%, transparent), transparent 76%),
-    radial-gradient(ellipse 26rem 18rem at 100% 100%, color-mix(in srgb, var(--ptg-scene-b) 9%, transparent), transparent 78%),
-    linear-gradient(150deg, var(--ptg-ui-bg) 0%, color-mix(in srgb, var(--ptg-ui-bg) 86%, var(--ptg-ui-surface-2)) 56%, var(--ptg-ui-bg) 100%) !important;
-}
-
-@media (max-width: 760px) {
-  html[data-ptg-appearance] body #ov-login {
-    background-image:
-      radial-gradient(ellipse 22rem 17rem at 0% 0%, color-mix(in srgb, var(--ptg-scene-a) 13%, transparent), transparent 76%),
-      radial-gradient(ellipse 19rem 16rem at 100% 100%, color-mix(in srgb, var(--ptg-scene-b) 11%, transparent), transparent 78%),
-      linear-gradient(150deg, var(--ptg-ui-bg) 0%, color-mix(in srgb, var(--ptg-ui-bg) 84%, var(--ptg-ui-surface-2)) 58%, var(--ptg-ui-bg) 100%) !important;
-  }
-  html[data-ptg-appearance] body #ov-login::before {
-    opacity: .11;
-    -webkit-mask-image: radial-gradient(ellipse at center, transparent 58%, #000 100%);
-    mask-image: radial-gradient(ellipse at center, transparent 58%, #000 100%);
-  }
-  html[data-ptg-appearance] body #ov-login::after {
-    background:
-      radial-gradient(circle at center, transparent 0 62%, color-mix(in srgb, var(--ptg-scene-a) 24%, transparent) 62.4% 63%, transparent 63.8%) -132px -126px / 270px 270px no-repeat,
-      radial-gradient(circle, color-mix(in srgb, var(--ptg-scene-mark) 25%, transparent) 0 1.3px, transparent 1.9px) calc(100% - 54px) 44px / 40px 40px no-repeat;
-    opacity: .28;
-  }
-  html[data-ptg-appearance] body #ov-login .access-art::before,
-  html[data-ptg-appearance] body #ov-login .access-art::after { opacity: .4; }
-  html[data-ptg-appearance] body #scr-setup.lobby-active.on {
-    background-image:
-      radial-gradient(ellipse 19rem 15rem at 0% 5%, color-mix(in srgb, var(--ptg-scene-a) 11%, transparent), transparent 78%),
-      radial-gradient(ellipse 17rem 14rem at 100% 83%, color-mix(in srgb, var(--ptg-scene-b) 9%, transparent), transparent 80%),
-      linear-gradient(148deg, var(--ptg-ui-bg) 0%, color-mix(in srgb, var(--ptg-ui-bg) 86%, var(--ptg-ui-surface-2)) 58%, var(--ptg-ui-bg) 100%) !important;
-  }
-  html[data-ptg-appearance] body #scr-setup.lobby-active::before {
-    opacity: .08;
-    -webkit-mask-image: none !important;
-    mask-image: none !important;
-  }
-  html[data-ptg-appearance] body #scr-setup.lobby-active:has(> .member-page#rankings)::before {
-    opacity: .06;
-    -webkit-mask-image: none !important;
-    mask-image: none !important;
-  }
-  html[data-ptg-appearance] body #scr-setup.lobby-active::after {
-    background:
-      radial-gradient(circle at center, transparent 0 62%, color-mix(in srgb, var(--ptg-scene-a) 22%, transparent) 62.4% 63%, transparent 63.8%) -120px -118px / 255px 255px no-repeat,
-      radial-gradient(circle, color-mix(in srgb, var(--ptg-scene-mark) 22%, transparent) 0 1.5px, transparent 2px) calc(100% - 52px) 40px / 38px 38px no-repeat;
-    opacity: .26;
-  }
-  html[data-ptg-appearance] body #scr-setup.lobby-active:has(> .member-page#rankings)::after { display: none !important; content: none !important; }
-  html[data-ptg-appearance] body #scr-game {
-    background-image:
-      radial-gradient(ellipse 17rem 13rem at 0% 0%, color-mix(in srgb, var(--ptg-scene-a) 9%, transparent), transparent 79%),
-      radial-gradient(ellipse 15rem 12rem at 100% 100%, color-mix(in srgb, var(--ptg-scene-b) 7%, transparent), transparent 82%),
-      linear-gradient(150deg, var(--ptg-ui-bg) 0%, color-mix(in srgb, var(--ptg-ui-bg) 88%, var(--ptg-ui-surface-2)) 58%, var(--ptg-ui-bg) 100%) !important;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html[data-ptg-appearance] body #ov-login::before,
-  html[data-ptg-appearance] body #ov-login::after,
-  html[data-ptg-appearance] body #ov-login .access-art::before,
-  html[data-ptg-appearance] body #ov-login .access-art::after,
-  html[data-ptg-appearance] body #scr-setup.lobby-active::before,
-  html[data-ptg-appearance] body #scr-setup.lobby-active::after {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
 </style>
 <style id="ptg-artwork-style">
 /* ================= PTG REGISTERED GAME AND BADGE ARTWORK ================= */
@@ -17793,6 +17585,139 @@ html[data-ptg-appearance] body #scr-game {
   #ov-profile .pf-b-ico > .ptg-profile-game-artwork { width: 48px; height: 48px; }
   #ptg-quiz .q-game-artwork { width: 42px; height: 42px; border-radius: 11px; }
   #ptg-quiz .q-heading-copy { flex-basis: 180px; }
+}
+
+</style>
+<style id="ptg-code-constellation-style">
+/* ================= STATIC CODE CONSTELLATION BACKGROUND ================= */
+/* Static code-constellation background. Kept isolated from the mascot and game UI. */
+html[data-ptg-theme="candy-robot"] { --ptg-constellation-a: #9845bd; --ptg-constellation-b: #df4b9b; }
+html[data-ptg-theme="mint-playground"] { --ptg-constellation-a: #8052c8; --ptg-constellation-b: #d54b98; }
+html[data-ptg-theme="lavender-dream"] { --ptg-constellation-a: #7951ca; --ptg-constellation-b: #db4a9f; }
+html[data-ptg-theme="sky-quest"] { --ptg-constellation-a: #6858c9; --ptg-constellation-b: #db508e; }
+html[data-ptg-theme="peach-soda"] { --ptg-constellation-a: #9b4fbd; --ptg-constellation-b: #e45487; }
+html[data-ptg-theme="forest-buddy"] { --ptg-constellation-a: #7959bd; --ptg-constellation-b: #d24d91; }
+html[data-ptg-theme="midnight-mascot"] { --ptg-constellation-a: #765ee3; --ptg-constellation-b: #dd58a8; }
+html[data-ptg-theme="royal-game"] { --ptg-constellation-a: #6459c9; --ptg-constellation-b: #d6509a; }
+html[data-ptg-theme="galaxy-violet"] { --ptg-constellation-a: #a06aff; --ptg-constellation-b: #f05bb5; }
+html[data-ptg-theme="night-emerald"] { --ptg-constellation-a: #6576d2; --ptg-constellation-b: #dc55a9; }
+html[data-ptg-theme="charcoal-rose"] { --ptg-constellation-a: #a253d0; --ptg-constellation-b: #ed528f; }
+
+/* Fixed page wash + fine center-fading grid; no scroll-bound repaint layer. */
+html[data-ptg-appearance] body.ptg-auth-open::before,
+html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on)::before {
+  content: "" !important;
+  display: block !important;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none !important;
+  opacity: .96;
+  background:
+    radial-gradient(ellipse 58vw 58vh at 0% 0%, color-mix(in srgb, var(--ptg-constellation-a) 39%, transparent), transparent 75%),
+    radial-gradient(ellipse 54vw 58vh at 100% 100%, color-mix(in srgb, var(--ptg-constellation-b) 35%, transparent), transparent 73%),
+    radial-gradient(circle, color-mix(in srgb, var(--ptg-constellation-a) 43%, transparent) 1.15px, transparent 1.9px) 0 0 / 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 61% 59% at 50% 50%, transparent 0%, rgba(0, 0, 0, .2) 30%, #000 78%);
+  mask-image: radial-gradient(ellipse 61% 59% at 50% 50%, transparent 0%, rgba(0, 0, 0, .2) 30%, #000 78%);
+}
+html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on)::before { opacity: .64; }
+
+/* One semantic-free SVG is shared by auth and signed-in pages, never game screens. */
+#ptg-code-constellation {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  pointer-events: none !important;
+  fill: none;
+}
+html[data-ptg-appearance] body.ptg-auth-open > #ptg-code-constellation {
+  display: block;
+  opacity: .92;
+}
+html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on) > #ptg-code-constellation {
+  display: block;
+  opacity: .5;
+}
+#ptg-code-constellation :is(path, circle, rect, line) {
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#ptg-code-constellation .ptg-constellation-track-a,
+#ptg-code-constellation .ptg-constellation-code-a {
+  stroke: var(--ptg-constellation-a);
+}
+#ptg-code-constellation .ptg-constellation-track-b,
+#ptg-code-constellation .ptg-constellation-code-b {
+  stroke: var(--ptg-constellation-b);
+}
+#ptg-code-constellation .ptg-constellation-track-a,
+#ptg-code-constellation .ptg-constellation-track-b {
+  stroke-width: 2.1;
+  opacity: .86;
+}
+#ptg-code-constellation .ptg-constellation-code-a,
+#ptg-code-constellation .ptg-constellation-code-b {
+  stroke-width: 2.6;
+  opacity: .9;
+}
+#ptg-code-constellation .ptg-constellation-node-a {
+  fill: var(--ptg-constellation-a);
+  stroke: var(--ptg-ui-bg);
+  stroke-width: 2.1;
+}
+#ptg-code-constellation .ptg-constellation-node-b {
+  fill: var(--ptg-constellation-b);
+  stroke: var(--ptg-ui-bg);
+  stroke-width: 1.8;
+}
+#ptg-code-constellation .ptg-constellation-secondary { opacity: .82; }
+
+/* Keep the static wash edge-weighted, give auth the full treatment, and leave
+   the lobby/member pages quieter. Existing game screens and timers are untouched. */
+html[data-ptg-appearance] body #ov-login {
+  isolation: isolate;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+html[data-ptg-appearance] body #ov-login::before,
+html[data-ptg-appearance] body #ov-login::after {
+  content: none !important;
+  display: none !important;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active.on {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active.on::before,
+html[data-ptg-appearance] body #scr-setup.lobby-active.on::after,
+html[data-ptg-appearance] body #scr-setup.lobby-active.on .lobby-main::before,
+html[data-ptg-appearance] body #scr-setup.lobby-active.on .lobby-main::after {
+  content: none !important;
+  display: none !important;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active.on .lobby-main {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+@media (max-width: 600px) {
+  html[data-ptg-appearance] body.ptg-auth-open > #ptg-code-constellation { opacity: .76; }
+  html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on) > #ptg-code-constellation { opacity: .4; }
+  #ptg-code-constellation .ptg-constellation-secondary,
+  #ptg-code-constellation .ptg-node-minor { display: none; }
+  #ptg-code-constellation .ptg-constellation-node-a,
+  #ptg-code-constellation .ptg-constellation-node-b {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scaleX(3.35);
+  }
+  html[data-ptg-appearance] body.ptg-auth-open::before { opacity: .86; }
+  html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on)::before { opacity: .54; }
 }
 
 </style>
