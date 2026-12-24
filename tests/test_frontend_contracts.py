@@ -248,8 +248,23 @@ class FrontendContractTest(unittest.TestCase):
                 selector = f'html[data-ptg-theme="{theme}"] {{'
                 start = THEME_CSS.index(selector)
                 block = THEME_CSS[start:THEME_CSS.index("}", start)]
-                for token in ("--ptg-mascot-shell:", "--ptg-mascot-pink:", "--ptg-mascot-pink-deep:", "--ptg-mascot-outline:"):
+                for token in ("--ptg-mascot-shell:", "--ptg-mascot-outline:"):
                     self.assertIn(token, block)
+                for token in ("--ptg-mascot-pink:", "--ptg-mascot-pink-light:", "--ptg-mascot-pink-deep:", "--ptg-mascot-pink-outline:"):
+                    self.assertNotIn(token, block)
+        fixed_pink_start = THEME_CSS.index("/* The mascot keeps one pink identity independent of the active UI palette. */")
+        fixed_pink = THEME_CSS[fixed_pink_start:THEME_CSS.index("}", fixed_pink_start)]
+        for token in (
+            "--ptg-mascot-pink: #ed8eb5;",
+            "--ptg-mascot-pink-light: #ffc3d9;",
+            "--ptg-mascot-pink-deep: #d66b98;",
+            "--ptg-mascot-pink-outline: #c3537e;",
+        ):
+            self.assertIn(token, fixed_pink)
+        self.assertIn("stroke: var(--ptg-mascot-pink-outline);", THEME_CSS)
+        self.assertIn(".ptg-robot-svg:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-mascot-arm-rest", THEME_CSS)
+        self.assertIn("drop-shadow(0 0 1.2px var(--ptg-mascot-pink-outline))", THEME_CSS)
+        self.assertIn("transparent)) !important;", THEME_CSS)
         for contract in (
             'const VALID_POSES = new Set(["neutral", "wave", "think", "present", "celebrate", "gamepad", "book", "profile"]);',
             'const VALID_PROPS = new Set(["none", "trophy", "gamepad", "book", "badge", "bulb", "medal", "heart", "star"]);',
