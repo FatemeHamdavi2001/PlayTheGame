@@ -684,6 +684,21 @@
     }
     select.value = selected;
   }
+  const stageScheduleDateFormat = new Intl.DateTimeFormat("fa-IR", {
+    calendar: "persian", timeZone: "Asia/Tehran", weekday: "long",
+    day: "numeric", month: "long", year: "numeric",
+  });
+  function stageScheduleLabel(value) {
+    const timestamp = Number(value || 0);
+    if (!Number.isFinite(timestamp) || timestamp <= 0) return "";
+    const date = new Date(timestamp * 1000);
+    const time = new Intl.DateTimeFormat("fa-IR", {
+      timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit",
+      ...(Math.trunc(timestamp) % 60 !== 0 ? { second: "2-digit" } : {}),
+      hourCycle: "h23",
+    }).format(date);
+    return `${stageScheduleDateFormat.format(date)} · ساعت ${time}`;
+  }
   function paintAccessContest(contest) {
     const stageLabel = document.getElementById("access-contest-stage");
     const title = document.getElementById("access-contest-title");
@@ -697,18 +712,13 @@
     title.textContent = String(contest?.title || "جزئیات مسابقه");
     const state = String(contest?.state || "");
     const startAt = Number(contest?.start_at || 0);
+    const endAt = Number(contest?.end_at || 0);
     if (state === "open") {
-      start.textContent = `${stageName} باز است؛ وارد شو و بازی کن.`;
+      start.textContent = endAt > 0
+        ? `پایان مسابقه: ${stageScheduleLabel(endAt)} به وقت تهران`
+        : `${stageName} باز است؛ وارد شو و بازی کن.`;
     } else if (state === "soon" && Number.isFinite(startAt) && startAt > 0) {
-      const date = new Date(startAt * 1000);
-      const dateLabel = new Intl.DateTimeFormat("fa-IR", {
-        calendar: "persian", timeZone: "Asia/Tehran", weekday: "long",
-        day: "numeric", month: "long", year: "numeric",
-      }).format(date);
-      const timeLabel = new Intl.DateTimeFormat("fa-IR", {
-        timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-      }).format(date);
-      start.textContent = `شروع: ${dateLabel} · ساعت ${timeLabel} به وقت تهران`;
+      start.textContent = `شروع: ${stageScheduleLabel(startAt)} به وقت تهران`;
     } else if (state === "closed" && contest?.finished === true) {
       start.textContent = `${stageName} به پایان رسیده است.`;
     } else {
@@ -2115,15 +2125,27 @@
     if (a.state === "soon" && a.starts_in > 0) {
       if (openEl) { openEl.textContent = "به‌زودی"; openEl.dataset.state = "soon"; }
       if (btn) { btn.disabled = true; btn.textContent = "در انتظار شروع…"; }
-      if (cd) { cd.hidden = false; startCountdown(cd, a.now + a.starts_in); }
+      if (cd) { cd.hidden = false; cd.dataset.state = "soon"; startCountdown(cd, a.now + a.starts_in); }
     } else if (a.open) {
       if (openEl) { openEl.textContent = "فعال"; openEl.dataset.state = "active"; }
       if (btn) { btn.disabled = false; btn.textContent = "شروع مسابقه"; }
-      if (cd) cd.hidden = true;
+      if (cd) {
+        clearInterval(_cdTimer);
+        _cdTimer = 0;
+        const endAt = Number(a.end_at || 0);
+        if (endAt > 0) {
+          cd.hidden = false;
+          cd.dataset.state = "closing";
+          cd.textContent = `پایان مسابقه: ${stageScheduleLabel(endAt)} به وقت تهران`;
+        } else {
+          cd.hidden = true;
+          delete cd.dataset.state;
+        }
+      }
     } else {
       if (openEl) { openEl.textContent = "پایان یافته"; openEl.dataset.state = "closed"; }
       if (btn) { btn.disabled = true; btn.textContent = "این مرحله بسته است"; }
-      if (cd) cd.hidden = true;
+      if (cd) { clearInterval(_cdTimer); _cdTimer = 0; cd.hidden = true; }
     }
     syncStageState();
   }
@@ -2935,6 +2957,10 @@
   async function boot2() {
     const site = await api("/api/site", null, "GET").catch(() => null);
     applySiteSettings(site);
+    window.setInterval(() => {
+      if (document.hidden || !document.getElementById("access-contest-time")) return;
+      api("/api/site", null, "GET").then((latest) => paintAccessContest(latest?.contest)).catch(() => {});
+    }, 20_000);
     if (sessionStorage.getItem("ptg.admin") && await openAdminPanel()) { hideInitialBootScreen(); return; }
     if (ON.playerToken) {
       try {

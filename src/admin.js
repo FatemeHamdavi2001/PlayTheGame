@@ -146,6 +146,17 @@ function dateTime(value) {
   const timestamp = Number(value || 0);
   return timestamp > 0 ? adminDateTimeFormat.format(new Date(timestamp * 1000)) : '—';
 }
+function scheduleDateTime(value) {
+  const timestamp = Number(value || 0);
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return '—';
+  const options = {
+    calendar: 'persian', timeZone: ADMIN_TIME_ZONE, weekday: 'long',
+    day: 'numeric', month: 'long', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  };
+  if (Math.trunc(timestamp) % 60 !== 0) options.second = '2-digit';
+  return new Intl.DateTimeFormat('fa-IR', options).format(new Date(timestamp * 1000));
+}
 const adminClockDateFormat = new Intl.DateTimeFormat('fa-IR', {
   calendar: 'persian', timeZone: ADMIN_TIME_ZONE, weekday: 'long',
   year: 'numeric', month: 'long', day: 'numeric',
@@ -264,7 +275,36 @@ function selectedStageGames() {
   return GAME_ORDER.filter((mode) => selected.has(mode));
 }
 
-const RESULT_AFFECTING_STAGE_FIELDS = ['games', 'time', 'shields', 'bonus', 'lang', 'level'];
+const RESULT_AFFECTING_STAGE_FIELDS = [
+  'games', 'time', 'shields', 'bonus', 'lang', 'level', 'auto', 'start_at', 'end_at',
+];
+const MAX_STAGE_WINDOW_SECONDS = 30 * 24 * 60 * 60;
+const STAGE_SCHEDULE_UNITS = Object.freeze({
+  seconds: { seconds: 1, max: MAX_STAGE_WINDOW_SECONDS, label: 'ثانیه' },
+  minutes: { seconds: 60, max: MAX_STAGE_WINDOW_SECONDS / 60, label: 'دقیقه' },
+  hours: { seconds: 60 * 60, max: MAX_STAGE_WINDOW_SECONDS / 3600, label: 'ساعت' },
+  days: { seconds: 24 * 60 * 60, max: 30, label: 'روز' },
+});
+function stageDurationFromSeconds(value) {
+  const seconds = Number(value);
+  if (!Number.isSafeInteger(seconds) || seconds <= 0) return { value: '', unit: 'hours' };
+  if (seconds % STAGE_SCHEDULE_UNITS.days.seconds === 0) {
+    return { value: String(seconds / STAGE_SCHEDULE_UNITS.days.seconds), unit: 'days' };
+  }
+  if (seconds % STAGE_SCHEDULE_UNITS.hours.seconds === 0) {
+    return { value: String(seconds / STAGE_SCHEDULE_UNITS.hours.seconds), unit: 'hours' };
+  }
+  if (seconds % STAGE_SCHEDULE_UNITS.minutes.seconds === 0) {
+    return { value: String(seconds / STAGE_SCHEDULE_UNITS.minutes.seconds), unit: 'minutes' };
+  }
+  return { value: String(seconds), unit: 'seconds' };
+}
+function setStageWindowBounds() {
+  const input = $('#f-window');
+  const unit = $('#f-window-unit')?.value || 'hours';
+  if (!input) return;
+  input.max = String(STAGE_SCHEDULE_UNITS[unit]?.max || STAGE_SCHEDULE_UNITS.hours.max);
+}
 function stageResultsWouldBeAffected(saved, next) {
   return Number(saved?.stage) === Number(next?.stage)
     && RESULT_AFFECTING_STAGE_FIELDS.some((field) => JSON.stringify(saved?.[field]) !== JSON.stringify(next?.[field]));
@@ -285,11 +325,91 @@ function stageFormBody() {
     auto: SCHED === 'auto' ? 1 : 0,
   };
   if (SCHED === 'auto') {
-    const start = $('#f-start')?.value || '';
-    body.start_at = start ? tehranInputToUnix(start) : null;
-    body.window_min = +($('#f-window')?.value || 0) || 60;
+    const startInput = $('#f-start');
+    const durationInput = $('#f-window');
+    const unitInput = $('#f-window-unit');
+    const startValue = startInput?.value || '';
+    const durationValue = durationInput?.value.trim() || '';
+    const durationUnit = unitInput?.value || 'hours';
+    const originalStartValue = startInput?.dataset.originalValue || '';
+    const originalDurationValue = durationInput?.dataset.originalValue || '';
+    const originalDurationUnit = durationInput?.dataset.originalUnit || '';
+    const unchanged = startValue === originalStartValue
+      && durationValue === originalDurationValue && durationUnit === originalDurationUnit;
+    const originalStartAt = Number(startInput?.dataset.originalEpoch || 0);
+    const originalEndAt = Number(durationInput?.dataset.originalEndEpoch || 0);
+    const sameStart = startValue === originalStartValue && originalStartAt > 0;
+    const startAt = sameStart ? originalStartAt : (startValue ? tehranInputToUnix(startValue) : null);
+    const sameDuration = durationValue === originalDurationValue && durationUnit === originalDurationUnit;
+    const originalDurationSeconds = Number(durationInput?.dataset.originalSeconds || 0);
+    const unit = STAGE_SCHEDULE_UNITS[durationUnit];
+    const numericValue = /^-?\d+$/.test(durationValue) ? Number(durationValue) : NaN;
+    const durationSeconds = sameDuration
+      ? originalDurationSeconds
+      : (Number.isSafeInteger(numericValue) && unit ? numericValue * unit.seconds : null);
+    body.start_at = startAt;
+    body.end_at = unchanged && originalStartAt > 0
+      ? originalEndAt
+      : (startAt != null && durationSeconds != null ? startAt + durationSeconds : null);
   }
   return body;
+}
+
+function stageScheduleMatchesSaved(formBody, savedForm = null) {
+  const saved = savedForm || (STAGE_SAVED_FORM ? JSON.parse(STAGE_SAVED_FORM) : null);
+  return Number(saved?.auto) === 1
+    && Number(saved?.start_at) === Number(formBody?.start_at)
+    && Number(saved?.end_at) === Number(formBody?.end_at);
+}
+
+function validateStageSchedule(formBody, savedForm = null) {
+  if (SCHED !== 'auto') return '';
+  const saved = savedForm || (STAGE_SAVED_FORM ? JSON.parse(STAGE_SAVED_FORM) : null);
+  const unchanged = stageScheduleMatchesSaved(formBody, saved);
+  const startAt = Number(formBody?.start_at);
+  const endAt = Number(formBody?.end_at);
+  if (!Number.isSafeInteger(startAt) || startAt <= 0) {
+    return 'برای زمان‌بندی خودکار، تاریخ و ساعت شروع را به وقت تهران وارد کن.';
+  }
+  if (unchanged && endAt === 0) return '';
+  if (!Number.isSafeInteger(endAt) || endAt <= startAt) {
+    return 'زمان پایان باید پس از زمان شروع باشد.';
+  }
+  if (endAt - startAt > MAX_STAGE_WINDOW_SECONDS && !unchanged) {
+    return 'مدت مسابقه نمی‌تواند بیشتر از ۳۰ روز باشد.';
+  }
+  if (startAt <= Math.floor(Date.now() / 1000) && !unchanged) {
+    return 'زمان شروع نمی‌تواند در گذشته باشد؛ زمان آینده‌ای انتخاب کن.';
+  }
+  return '';
+}
+
+function updateSchedulePreview() {
+  const preview = $('#f-schedule-preview');
+  if (!preview) return;
+  if (SCHED !== 'auto') {
+    preview.dataset.state = 'idle';
+    preview.textContent = 'در حالت دستی، مرحله تا زمان بستن دستی باز می‌ماند.';
+    return;
+  }
+  const formBody = stageFormBody();
+  const validation = validateStageSchedule(formBody);
+  if (validation) {
+    preview.dataset.state = 'error';
+    preview.textContent = validation;
+    return;
+  }
+  if (Number(formBody.end_at) === 0) {
+    preview.dataset.state = 'idle';
+    preview.textContent = 'این زمان‌بندی قدیمی پایان ثبت‌شده ندارد؛ برای زمان‌بندی تازه، مدت را وارد کن.';
+    return;
+  }
+  const value = Number($('#f-window')?.value);
+  const unit = STAGE_SCHEDULE_UNITS[$('#f-window-unit')?.value || 'hours'];
+  const durationLabel = Number.isSafeInteger(value) && unit
+    ? `${fmt(value)} ${unit.label}` : `${fmt(Number(formBody.end_at) - Number(formBody.start_at))} ثانیه`;
+  preview.dataset.state = 'success';
+  preview.textContent = `بازهٔ مسابقه به وقت تهران — شروع: ${scheduleDateTime(formBody.start_at)} · پایان: ${scheduleDateTime(formBody.end_at)} · مدت: ${durationLabel}.`;
 }
 
 function settingsFormBody() {
@@ -591,14 +711,19 @@ async function loadDash() {
   $('#state-pill').textContent = names[st.state] || st.state;
   $('#state-pill').className = 'pill' + (st.state === 'open' ? '' : st.state === 'soon' ? ' soon' : ' off');
   const levelName = { 1: 'آسان', 2: 'متوسط', 3: 'سخت' }[st.level] || st.level;
+  const scheduleDetails = Number(st.auto) === 1 && Number(st.start_at) > 0
+    ? `<span>شروع: <b style="color:var(--txt)">${esc(scheduleDateTime(st.start_at))} به وقت تهران</b></span>
+       <span>پایان: <b style="color:var(--txt)">${Number(st.end_at) > 0 ? `${esc(scheduleDateTime(st.end_at))} به وقت تهران` : 'برای این زمان‌بندی پایان ثبت نشده'}</b></span>`
+    : '<span>زمان‌بندی: <b style="color:var(--txt)">دستی — باز یا بسته‌کردن با برگزارکننده است</b></span>';
   $('#current-info').innerHTML = `
     <div style="font-family:var(--f-title);font-size:1.3rem;color:var(--txt);margin-bottom:8px">${esc(st.title || 'مرحلهٔ ' + st.stage)}</div>
-    <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:.82rem">
+    <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:.82rem;line-height:1.8">
       <span>بازی‌ها: <b style="color:var(--txt)">${esc((st.games || [st.mode]).map((m) => (OVERVIEW.modes || {})[m] || m).join('، '))}</b></span>
       <span>سطح: <b style="color:var(--txt)">${esc(levelName)}</b></span>
       <span>زمان: <b style="color:var(--txt)">${num(st.time, ' ثانیه')}</b></span>
       <span>شیلد: <b style="color:var(--txt)">${num(st.shields)}</b></span>
       <span>جایزه: <b style="color:var(--txt)">${num(st.bonus, ' ثانیه')}</b></span>
+      ${scheduleDetails}
     </div>`;
   $('#audit').innerHTML = (d.audit || []).slice(0, 14).map((a) =>
     `<div class="audit-item"><time class="t" datetime="${new Date(a.at * 1000).toISOString()}">${esc(dateTime(a.at))}</time>` +
@@ -638,11 +763,39 @@ function stageBodyFromServer(stage) {
     auto: Number(stage.auto) ? 1 : 0,
   };
   if (body.auto) {
-    const startAt = Number(stage.start_at) || 0;
-    body.start_at = startAt;
-    body.window_min = Math.max(1, Math.min(600, Math.round(((Number(stage.end_at) || 0) - startAt) / 60) || 60));
+    body.start_at = Number(stage.start_at) || 0;
+    body.end_at = Number(stage.end_at) || 0;
   }
   return body;
+}
+
+function applyStageScheduleForm(stage) {
+  const startInput = $('#f-start');
+  const durationInput = $('#f-window');
+  const unitInput = $('#f-window-unit');
+  const automatic = Number(stage.auto) === 1;
+  const startAt = automatic ? Number(stage.start_at) || 0 : 0;
+  const endAt = automatic ? Number(stage.end_at) || 0 : 0;
+  const durationSeconds = startAt > 0 && endAt > startAt ? endAt - startAt : 0;
+  const parts = stageDurationFromSeconds(durationSeconds);
+  startInput.value = startAt > 0 ? tehranDateTimeInput(startAt) : '';
+  if (durationSeconds > 0) {
+    durationInput.value = parts.value;
+    unitInput.value = parts.unit;
+  } else if (automatic && startAt > 0) {
+    durationInput.value = '';
+    unitInput.value = 'hours';
+  } else {
+    durationInput.value = '24';
+    unitInput.value = 'hours';
+  }
+  startInput.dataset.originalValue = startInput.value;
+  startInput.dataset.originalEpoch = String(startAt);
+  durationInput.dataset.originalValue = durationInput.value;
+  durationInput.dataset.originalUnit = unitInput.value;
+  durationInput.dataset.originalSeconds = String(durationSeconds || (automatic && startAt > 0 ? 0 : 24 * 3600));
+  durationInput.dataset.originalEndEpoch = String(endAt);
+  setStageWindowBounds();
 }
 
 function paintStageNote(stage) {
@@ -671,7 +824,9 @@ function paintStageNote(stage) {
     tick();
     STAGE_COUNTDOWN_TIMER = setInterval(tick, 1000);
   } else if (stage.state === 'open') {
-    note.textContent = 'مرحله باز است — بازیکن‌ها می‌توانند بازی کنند.';
+    const closing = Number(stage.auto) === 1 && Number(stage.end_at) > 0
+      ? ` پایان زمان‌بندی‌شده: ${scheduleDateTime(stage.end_at)} به وقت تهران.` : '';
+    note.textContent = `مرحله باز است — بازیکن‌ها می‌توانند بازی کنند.${closing}`;
   } else {
     note.textContent = 'مرحله بسته است.';
   }
@@ -698,15 +853,11 @@ function applyStageForm(stage) {
   SCHED = Number(stage.auto) ? 'auto' : 'manual';
   $$('#sched-seg button').forEach((button) => button.classList.toggle('on', button.dataset.mode === SCHED));
   $('#sched-auto').hidden = SCHED !== 'auto';
-  $('#f-start').value = '';
-  $('#f-window').value = 60;
-  if (stage.start_at) {
-    $('#f-start').value = tehranDateTimeInput(stage.start_at);
-    $('#f-window').value = Math.max(1, Math.round(((Number(stage.end_at) || 0) - Number(stage.start_at)) / 60) || 60);
-  }
+  applyStageScheduleForm(stage);
   $('#stage-editor').hidden = false;
   applyPurgeAvailability(stage);
   paintStageNote(stage);
+  updateSchedulePreview();
 }
 
 function markStageEdited(eventOrField) {
@@ -720,12 +871,14 @@ function markStageEdited(eventOrField) {
   const field = typeof eventOrField === 'string' ? eventOrField
     : target?.closest?.('#f-games') ? 'f-games' : target?.id || '';
   if (field) STAGE_TOUCHED_FIELDS.add(field);
+  if (field === 'f-window-unit') setStageWindowBounds();
   STAGE_EDIT_VERSION++;
   updateStageSaveStatus();
+  updateSchedulePreview();
 }
 
 function captureStageDraft() {
-  const ids = ['f-title', 'f-stage', 'f-lang', 'f-level', 'f-time', 'f-shields', 'f-bonus', 'f-start', 'f-window'];
+  const ids = ['f-title', 'f-stage', 'f-lang', 'f-level', 'f-time', 'f-shields', 'f-bonus', 'f-start', 'f-window', 'f-window-unit'];
   const values = Object.fromEntries(ids.map((id) => [id, $('#' + id)?.value ?? '']));
   return {
     touched: new Set(STAGE_TOUCHED_FIELDS), values, sched: SCHED,
@@ -799,6 +952,8 @@ async function loadStage() {
   if (draft) restoreStageDraft(draft);
   STAGE_SAVED_FORM = JSON.stringify(stageBodyFromServer(s));
   STAGE_TOUCHED_FIELDS.clear();
+  setStageWindowBounds();
+  updateSchedulePreview();
   if (JSON.stringify(stageFormBody()) !== STAGE_SAVED_FORM) updateStageSaveStatus();
   else inlineSaveStatus('save-msg', 'success', 'تنظیمات مرحله از سرور بارگیری شد؛ همهٔ تغییرات ذخیره شده‌اند.');
 }
@@ -813,15 +968,20 @@ async function saveStage() {
     inlineSaveStatus('save-msg', 'error', 'حداقل یک بازی انتخاب کن؛ تغییرات هنوز ذخیره نشده‌اند.');
     return toast('حداقل یک بازی برای مسابقه انتخاب کن', 'err');
   }
-  if (SCHED === 'auto' && !$('#f-start').value) {
-    inlineSaveStatus('save-msg', 'error', 'تاریخ و ساعت شروع را وارد کن؛ تغییرات هنوز ذخیره نشده‌اند.');
-    return toast('تاریخ و ساعت شروع را وارد کن', 'err');
-  }
   const savedForm = JSON.parse(STAGE_SAVED_FORM);
+  const scheduleError = validateStageSchedule(formBody, savedForm);
+  if (scheduleError) {
+    const preview = $('#f-schedule-preview');
+    if (preview) { preview.dataset.state = 'error'; preview.textContent = scheduleError; }
+    inlineSaveStatus('save-msg', 'error', `${scheduleError} تغییرات ذخیره نشده‌اند.`);
+    if (scheduleError.includes('شروع')) $('#f-start')?.focus();
+    else $('#f-window')?.focus();
+    return toast(scheduleError, 'err');
+  }
   let confirmProgressChange = false;
   if (stageResultsWouldBeAffected(savedForm, formBody) && Number(STAGE_PROGRESS.results) > 0) {
     const accepted = await askConfirmation(
-      `برای مرحلهٔ ${fmt(savedForm.stage || formBody.stage)} تاکنون ${fmt(STAGE_PROGRESS.results)} نتیجه ثبت شده است. تغییر بازی‌ها یا ترتیب آن‌ها، زمان، تعداد شیلد، پاداش زمانی، زبان یا سطح دشواری ممکن است نتایج این مرحله را ناعادلانه یا ناسازگار کند. اگر با آگاهی از این اثر می‌خواهی ادامه بدهی، «تأیید و ذخیره» را بزن؛ با «لغو تغییر» هیچ تنظیمی ذخیره نمی‌شود.`,
+      `برای مرحلهٔ ${fmt(savedForm.stage || formBody.stage)} تاکنون ${fmt(STAGE_PROGRESS.results)} نتیجه ثبت شده است. تغییر بازی‌ها یا ترتیب آن‌ها، زمان، تعداد شیلد، پاداش زمانی، زبان، سطح دشواری یا بازهٔ زمان‌بندی و ساعت شروع و پایان ممکن است نتایج این مرحله را ناعادلانه یا ناسازگار کند. اگر با آگاهی از این اثر می‌خواهی ادامه بدهی، «تأیید و ذخیره» را بزن؛ با «لغو تغییر» هیچ تنظیمی ذخیره نمی‌شود.`,
       { title: 'تأیید تغییر تنظیمات مرحله', acceptText: 'تأیید و ذخیره', cancelText: 'لغو تغییر', tone: 'danger' },
     );
     if (!accepted) {

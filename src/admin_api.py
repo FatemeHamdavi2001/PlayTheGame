@@ -4,7 +4,7 @@ API و صفحهٔ پنل ادمین — همهٔ مدیریت سایت از ای
 
 قابلیت‌ها:
   • انتخاب یک یا چند بازی به ترتیب، همراه زبان/سطح/زمان/شیلد/جایزه/مرحله
-  • زمان‌بندی خودکار مرحله (روز و ساعت شروع + مدت باز بودن)
+  • زمان‌بندی خودکار مرحله با ساعت تهران و بازهٔ بازبودن تا ۳۰ روز
   • باز/بسته‌کردن دستی + شمارش معکوس واقعی روی صفحهٔ اول
   • مدیریت بازیکن‌ها: مسدود/آزاد، آزادکردن شمارهٔ دانشجویی، بازنشانی رمز، حذف
   • کنترل رتبه: اصلاح امتیاز/برد، حذف نتیجهٔ تکی، پاک‌کردن همهٔ نتایج، CSV و بکاپ
@@ -166,11 +166,21 @@ ADMIN_HTML = r'''<!DOCTYPE html>
         <h3>زمان‌بندی</h3>
         <div class="seg" id="sched-seg">
           <button type="button" data-mode="manual" class="on">دستی (همین حالا باز کنم)</button>
-          <button type="button" data-mode="auto">خودکار (تاریخ و ساعت)</button>
+          <button type="button" data-mode="auto">خودکار (تاریخ و ساعت تهران)</button>
         </div>
         <div class="form-cols" id="sched-auto" hidden>
-          <div class="field"><label>شروع</label><input id="f-start" type="datetime-local"></div>
-          <div class="field"><label>مدت باز بودن (دقیقه)</label><input id="f-window" type="number" min="1" max="600" value="60"></div>
+          <div class="field"><label for="f-start">شروع به وقت تهران</label><input id="f-start" type="datetime-local" step="60"></div>
+          <div class="field"><label for="f-window">مدت بازبودن</label>
+            <div class="schedule-duration-control">
+              <input id="f-window" type="number" min="1" max="720" step="1" value="24" inputmode="numeric" dir="ltr" aria-label="مقدار مدت بازبودن">
+              <select id="f-window-unit" aria-label="واحد مدت بازبودن">
+                <option value="minutes">دقیقه</option><option value="hours" selected>ساعت</option>
+                <option value="days">روز</option><option value="seconds">ثانیه</option>
+              </select>
+            </div>
+            <small class="hint">۲۴، ۴۸ و ۷۲ ساعت در دسترس است؛ حداکثر بازه ۳۰ روز است.</small>
+          </div>
+          <p id="f-schedule-preview" class="save-status schedule-window-preview" role="status" aria-live="polite" data-state="idle">زمان شروع و مدت را وارد کن تا پنجرهٔ دقیق مسابقه به وقت تهران نمایش داده شود.</p>
         </div>
 
         <div class="row">
@@ -535,7 +545,7 @@ def stage_effective(*, include_progress: bool = False) -> dict:
     if v["auto"] and v["start_at"]:
         if now < v["start_at"]:
             v["state"] = "soon"
-        elif v["end_at"] and now > v["end_at"]:
+        elif v["end_at"] and now >= v["end_at"]:
             v["state"] = "closed"
             v["open"] = 0
         else:
@@ -811,25 +821,67 @@ def stage_save(h) -> None:
         updates["open"] = 1 if str(b.get("open") or "0").strip().lower() in ("1", "true", "on") else 0
 
     if "auto" in b:
-        auto = 1 if str(b.get("auto") or "0").strip().lower() in ("1", "true", "on") else 0
+        raw_auto = str(b.get("auto") or "0").strip().lower()
+        if raw_auto in ("1", "true", "on"):
+            auto = 1
+        elif raw_auto in ("0", "false", "off", ""):
+            auto = 0
+        else:
+            return h._fail("حالت زمان‌بندی نامعتبر است", 400)
         updates["auto"] = auto
         if auto:
-            raw_start = b.get("start_at")
-            if isinstance(raw_start, bool):
-                start_at = 0
+            start_at = _strict_int(b.get("start_at"))
+            if start_at is None or start_at <= 0:
+                return h._fail("برای زمان‌بندی خودکار، تاریخ و ساعت شروع را به وقت تهران وارد کن", 400)
+
+            has_window_value = "window_value" in b or "window_unit" in b
+            if "end_at" in b and ("window_min" in b or has_window_value):
+                return h._fail("برای مدت مسابقه فقط یک روش زمان‌بندی بفرست", 400)
+            if "end_at" in b:
+                end_at = _strict_int(b.get("end_at"))
+                if end_at is None:
+                    return h._fail("زمان پایان مسابقه را مشخص کن", 400)
+                duration = end_at - start_at
+            elif has_window_value:
+                value = _strict_int(b.get("window_value"))
+                unit = str(b.get("window_unit") or "").strip().lower()
+                unit_seconds = {"seconds": 1, "minutes": 60, "hours": 3600, "days": 86400}
+                if value is None or unit not in unit_seconds:
+                    return h._fail("مدت یا واحد باز بودن نامعتبر است", 400)
+                if value <= 0:
+                    return h._fail("زمان پایان باید پس از زمان شروع باشد", 400)
+                duration = value * unit_seconds[unit]
+                end_at = start_at + duration
+            elif "window_min" in b:
+                window_min = _strict_int(b.get("window_min"))
+                if window_min is None:
+                    return h._fail("مدت باز بودن نامعتبر است", 400)
+                if window_min <= 0:
+                    return h._fail("زمان پایان باید پس از زمان شروع باشد", 400)
+                duration = window_min * 60
+                end_at = start_at + duration
             else:
-                try:
-                    start_at = int(raw_start)
-                except (TypeError, ValueError):
-                    start_at = 0
-            if start_at <= 0:
-                return h._fail("برای زمان‌بندی خودکار، تاریخ و ساعت شروع را بده", 400)
-            try:
-                window = int(b.get("window_min", 60))
-            except (TypeError, ValueError):
-                return h._fail("مدت باز بودن نامعتبر است", 400)
+                return h._fail("مدت باز بودن را مشخص کن", 400)
+
+            current_auto = _strict_int(current.get("auto")) or 0
+            current_start = _strict_int(current.get("start_at")) or 0
+            current_end = _strict_int(current.get("end_at")) or 0
+            legacy_open_unchanged = (
+                current_auto == 1 and current_start == start_at and current_end == 0
+                and "end_at" in b and end_at == 0 and duration <= 0
+            )
+            if not legacy_open_unchanged and duration <= 0:
+                return h._fail("زمان پایان باید پس از زمان شروع باشد", 400)
+            if not legacy_open_unchanged and duration > state.MAX_STAGE_WINDOW_SECONDS:
+                return h._fail("مدت مسابقه نمی‌تواند بیشتر از ۳۰ روز باشد", 400)
+
+            same_saved_window = (
+                current_auto == 1 and current_start == start_at and current_end == end_at
+            )
+            if start_at <= int(time.time()) and not (same_saved_window or legacy_open_unchanged):
+                return h._fail("زمان شروع نمی‌تواند در گذشته باشد؛ زمان آینده‌ای انتخاب کن", 400)
             updates["start_at"] = start_at
-            updates["end_at"] = start_at + max(1, min(600, window)) * 60
+            updates["end_at"] = end_at
         else:
             updates["start_at"] = 0
             updates["end_at"] = 0

@@ -293,10 +293,11 @@ def _player_search_match(query, *values) -> int:
 def _active_is_open(cfg: dict, now: int | None = None) -> bool:
     """Match the organizer's effective manual/automatic stage-open rules."""
     now = int(time.time()) if now is None else int(now)
+    cfg = _migrate_active_schedule(cfg)
     start_at = int(cfg.get("start_at") or 0)
     end_at = int(cfg.get("end_at") or 0)
     if int(cfg.get("auto") or 0) and start_at:
-        return now >= start_at and (not end_at or now <= end_at)
+        return now >= start_at and (not end_at or now < end_at)
     return bool(int(cfg.get("open") or 0))
 
 
@@ -1048,6 +1049,35 @@ ACTIVE_DEFAULT = {
     "title": "مرحلهٔ ۱",
     "auto": 0, "start_at": 0, "end_at": 0,
 }
+MAX_STAGE_WINDOW_SECONDS = 30 * 24 * 60 * 60
+MAX_STAGE_WINDOW_MINUTES = MAX_STAGE_WINDOW_SECONDS // 60
+
+
+def _migrate_active_schedule(cfg: dict) -> dict:
+    """Normalize legacy minute-based scheduled windows without changing saved epochs."""
+    normalized = dict(cfg)
+    try:
+        automatic = int(normalized.get("auto") or 0) == 1
+        start_at = int(normalized.get("start_at") or 0)
+        end_at = int(normalized.get("end_at") or 0)
+    except (TypeError, ValueError):
+        return normalized
+    if not automatic or start_at <= 0:
+        return normalized
+
+    if end_at <= start_at:
+        raw_minutes = normalized.get("window_min", normalized.get("duration_minutes"))
+        try:
+            window_minutes = int(raw_minutes)
+        except (TypeError, ValueError):
+            window_minutes = 0
+        if 1 <= window_minutes <= MAX_STAGE_WINDOW_MINUTES:
+            normalized["end_at"] = start_at + window_minutes * 60
+            end_at = normalized["end_at"]
+    if end_at > start_at:
+        normalized.pop("window_min", None)
+        normalized.pop("duration_minutes", None)
+    return normalized
 
 
 def get_setting(key: str) -> str | None:
@@ -1073,7 +1103,7 @@ def get_active() -> dict:
     try:
         cfg = dict(ACTIVE_DEFAULT)
         cfg.update(_json.loads(raw))
-        return cfg
+        return _migrate_active_schedule(cfg)
     except Exception:
         return dict(ACTIVE_DEFAULT)
 
@@ -1092,7 +1122,9 @@ def set_active(cfg: dict) -> dict:
                     cur.update(saved)
             except (TypeError, ValueError):
                 pass
+        cur = _migrate_active_schedule(cur)
         cur.update({k: v for k, v in cfg.items() if v is not None})
+        cur = _migrate_active_schedule(cur)
         con.execute(
             "INSERT INTO settings (key,value,updated_at) VALUES ('active',?,?) "
             "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
@@ -1145,6 +1177,7 @@ def save_active_stage(cfg: dict, *, stage: int, games: list[str],
                     current.update(saved)
             except (TypeError, ValueError):
                 pass
+        current = _migrate_active_schedule(current)
 
         current_stage = max(1, int(current.get("stage") or 1))
         requested_stage = max(1, int(stage))
@@ -1164,7 +1197,8 @@ def save_active_stage(cfg: dict, *, stage: int, games: list[str],
             result_affecting_change = (
                 _configured_game_order(candidate) != _configured_game_order(current)
                 or any(candidate.get(key) != current.get(key)
-                       for key in ("lang", "level", "time", "shields", "bonus"))
+                       for key in ("lang", "level", "time", "shields", "bonus",
+                                   "auto", "start_at", "end_at"))
             )
             if result_affecting_change:
                 progress = _stage_progress_counts(con, current_stage)

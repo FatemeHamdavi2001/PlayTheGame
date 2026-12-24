@@ -920,3 +920,20 @@ html[data-ptg-theme] body.admin-page #ptg-admin-root input:-webkit-autofill:acti
   box-shadow: 0 0 0 1000px var(--ptg-ui-surface-2) inset !important;
   caret-color: var(--ptg-ui-ink) !important;
 }
+#tab-stage .schedule-duration-control {
+  display: grid;
+  grid-template-columns: minmax(86px, .65fr) minmax(0, 1.35fr);
+  gap: 8px;
+  min-width: 0;
+}
+#tab-stage .schedule-duration-control input { min-width: 0; }
+#tab-stage .schedule-window-preview {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+  line-height: 1.9;
+}
+@media(max-width:520px){
+  #tab-stage .schedule-duration-control { grid-template-columns: minmax(82px, .7fr) minmax(0, 1.3fr); gap: 6px; }
+}

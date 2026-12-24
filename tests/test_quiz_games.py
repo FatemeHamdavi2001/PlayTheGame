@@ -1732,13 +1732,14 @@ class QuizApiTest(unittest.TestCase):
         authenticated_stage = self.api("active", token=self.player, method="GET")
         site = self.api("site", method="GET")
         contest = site["contest"]
-        self.assertEqual(set(contest), {"stage", "title", "games", "state", "finished", "start_at"})
+        self.assertEqual(set(contest), {"stage", "title", "games", "state", "finished", "start_at", "end_at"})
         self.assertEqual(contest["stage"], authenticated_stage["stage"])
         self.assertEqual(contest["title"], authenticated_stage["title"])
         self.assertEqual(contest["games"], authenticated_stage["games_names"])
         self.assertEqual(contest["state"], authenticated_stage["state"])
         self.assertEqual(contest["finished"], authenticated_stage["finished"])
         self.assertEqual(contest["start_at"], authenticated_stage["start_at"])
+        self.assertEqual(contest["end_at"], authenticated_stage["end_at"])
         self.assertTrue(contest["games"])
         self.assertFalse(contest["finished"])
         self.assertNotIn("answer", contest)
@@ -1776,11 +1777,148 @@ class QuizApiTest(unittest.TestCase):
         self.assertEqual(future["start_at"], future_start)
         self.assertFalse(future["finished"])
 
-        scheduled["start_at"] = int(time.time()) - 60
-        self.api("admin/active", scheduled, self.admin)
+        scheduled["start_at"] = int(time.time()) + 2
+        scheduled_stage = self.api("admin/active", scheduled, self.admin)["stage"]
+        time.sleep(max(0, scheduled["start_at"] - time.time() + 0.1))
         reached = contest()
         self.assertEqual(reached["state"], "open")
+        self.assertEqual(reached["end_at"], scheduled["start_at"] + 60 * 60)
+        self.assertEqual(scheduled_stage["end_at"], reached["end_at"])
         self.assertFalse(reached["finished"])
+
+    def test_scheduled_windows_support_24_48_72_hours_and_the_30_day_maximum(self):
+        base = self.api("admin/active", token=self.admin, method="GET")["stage"]
+        cases = ((24, "hours", 24 * 3600), (48, "hours", 48 * 3600),
+                 (72, "hours", 72 * 3600), (30, "days", 30 * 24 * 3600))
+        for value, unit, duration in cases:
+            with self.subTest(value=value, unit=unit):
+                start_at = int(time.time()) + 3600
+                payload = {
+                    "title": base["title"], "stage": base["stage"],
+                    "games": base["games"], "mode": base["mode"], "lang": base["lang"],
+                    "level": base["level"], "time": base["time"],
+                    "shields": base["shields"], "bonus": base["bonus"],
+                    "open": 0, "auto": 1, "start_at": start_at,
+                    "window_value": value, "window_unit": unit,
+                }
+                saved = self.api("admin/active", payload, self.admin)["stage"]
+                self.assertEqual(saved["start_at"], start_at)
+                self.assertEqual(saved["end_at"], start_at + duration)
+                reloaded = self.api("admin/active", token=self.admin, method="GET")["stage"]
+                self.assertEqual((reloaded["start_at"], reloaded["end_at"]),
+                                 (start_at, start_at + duration))
+                base = reloaded
+
+        public = self.api("site", method="GET")["contest"]
+        self.assertEqual(public["start_at"], base["start_at"])
+        self.assertEqual(public["end_at"], base["end_at"])
+
+    def test_legacy_minute_windows_are_not_clamped_or_reinterpreted(self):
+        base = self.api("admin/active", token=self.admin, method="GET")["stage"]
+        for window_min in (60, 600, 43_200):
+            with self.subTest(window_min=window_min):
+                start_at = int(time.time()) + 3600
+                saved = self.api("admin/active", {
+                    "title": base["title"], "stage": base["stage"],
+                    "games": base["games"], "mode": base["mode"], "lang": base["lang"],
+                    "level": base["level"], "time": base["time"],
+                    "shields": base["shields"], "bonus": base["bonus"],
+                    "open": 0, "auto": 1, "start_at": start_at, "window_min": window_min,
+                }, self.admin)["stage"]
+                self.assertEqual(saved["end_at"] - saved["start_at"], window_min * 60)
+                base = saved
+
+        legacy_start = int(time.time()) + 3600
+        self.set_stage("sort", base["stage"], auto=1, start_at=legacy_start,
+                       end_at=0, window_min=90, open=0)
+        migrated = self.api("admin/active", token=self.admin, method="GET")["stage"]
+        self.assertEqual(migrated["end_at"], legacy_start + 90 * 60)
+        saved = self.api("admin/active", {"title": "برنامهٔ قدیمی"}, self.admin)["stage"]
+        self.assertEqual(saved["end_at"], legacy_start + 90 * 60)
+        with sqlite3.connect(Path(self.data.name) / "ptg.sqlite3") as con:
+            raw = json.loads(con.execute("SELECT value FROM settings WHERE key='active'").fetchone()[0])
+        self.assertEqual(raw["end_at"], legacy_start + 90 * 60)
+        self.assertNotIn("window_min", raw)
+
+    def test_invalid_schedule_windows_return_persian_errors_without_saving(self):
+        base = self.api("admin/active", token=self.admin, method="GET")["stage"]
+        valid_start = int(time.time()) + 3600
+        valid = {
+            "title": base["title"], "stage": base["stage"], "games": base["games"],
+            "mode": base["mode"], "lang": base["lang"], "level": base["level"],
+            "time": base["time"], "shields": base["shields"], "bonus": base["bonus"],
+            "open": 0, "auto": 1, "start_at": valid_start,
+            "window_value": 24, "window_unit": "hours",
+        }
+        self.api("admin/active", valid, self.admin)
+        before = self.api("admin/active", token=self.admin, method="GET")["stage"]
+        cases = (
+            ({**valid, "title": "آغاز گذشته", "start_at": int(time.time()) - 5}, "زمان شروع نمی‌تواند در گذشته باشد"),
+            ({**valid, "title": "مدت صفر", "window_value": 0}, "زمان پایان باید پس از زمان شروع باشد"),
+            ({**{key: value for key, value in valid.items() if key not in ("window_value", "window_unit")},
+              "title": "پایان زودتر", "end_at": valid_start - 1},
+             "زمان پایان باید پس از زمان شروع باشد"),
+            ({**valid, "title": "بیش از سقف", "window_value": 31, "window_unit": "days"},
+             "بیشتر از ۳۰ روز"),
+        )
+        for payload, expected_error in cases:
+            with self.subTest(error=expected_error):
+                response = self.api("admin/active", payload, self.admin, status=400)
+                self.assertIn(expected_error, response["error"])
+                after = self.api("admin/active", token=self.admin, method="GET")["stage"]
+                self.assertEqual((after["title"], after["start_at"], after["end_at"], after["auto"]),
+                                 (before["title"], before["start_at"], before["end_at"], before["auto"]))
+
+    def test_scheduled_stage_opens_and_closes_automatically_but_manual_open_does_not_expire(self):
+        base = self.api("admin/active", token=self.admin, method="GET")["stage"]
+        start_at = int(time.time()) + 3
+        end_at = start_at + 3
+        saved = self.api("admin/active", {
+            "title": base["title"], "stage": base["stage"], "games": base["games"],
+            "mode": base["mode"], "lang": base["lang"], "level": base["level"],
+            "time": base["time"], "shields": base["shields"], "bonus": base["bonus"],
+            "open": 0, "auto": 1, "start_at": start_at, "end_at": end_at,
+        }, self.admin)["stage"]
+        self.assertEqual(saved["state"], "soon")
+        time.sleep(max(0, start_at - time.time() + 0.15))
+        opened = self.api("admin/active", token=self.admin, method="GET")["stage"]
+        self.assertEqual(opened["state"], "open")
+        time.sleep(max(0, end_at - time.time() + 0.15))
+        closed = self.api("admin/active", token=self.admin, method="GET")["stage"]
+        self.assertEqual(closed["state"], "closed")
+
+        manual = self.api("admin/open", {}, self.admin)["stage"]
+        self.assertEqual((manual["state"], manual["auto"], manual["start_at"], manual["end_at"]),
+                         ("open", 0, 0, 0))
+        time.sleep(1.1)
+        still_open = self.api("admin/active", token=self.admin, method="GET")["stage"]
+        self.assertEqual(still_open["state"], "open")
+        self.api("admin/close", {}, self.admin)
+
+    def test_schedule_window_changes_with_results_require_confirmation(self):
+        self.set_stage("sort", 207)
+        game = self.api("begin-round", {}, self.player)
+        self.api("round-start", {"round_token": game["round_token"]}, self.player)
+        private = self.private_for(game["round_id"])["private"]
+        self.api("finish-round", {
+            "round_token": game["round_token"], "response": correct_response("sort", private),
+        }, self.player)
+        base = self.api("admin/active", token=self.admin, method="GET")["stage"]
+        start_at = int(time.time()) + 3600
+        payload = {
+            "title": base["title"], "stage": base["stage"], "games": base["games"],
+            "mode": base["mode"], "lang": base["lang"], "level": base["level"],
+            "time": base["time"], "shields": base["shields"], "bonus": base["bonus"],
+            "open": 0, "auto": 1, "start_at": start_at, "end_at": start_at + 86400,
+        }
+        blocked = self.api("admin/active", payload, self.admin, status=409)
+        self.assertIn("نتیجهٔ ثبت‌شده", blocked["error"])
+        unchanged = self.api("admin/active", token=self.admin, method="GET")["stage"]
+        self.assertEqual((unchanged["auto"], unchanged["start_at"], unchanged["end_at"]), (0, 0, 0))
+        payload["confirm_progress_change"] = True
+        confirmed = self.api("admin/active", payload, self.admin)["stage"]
+        self.assertEqual((confirmed["auto"], confirmed["start_at"], confirmed["end_at"]),
+                         (1, start_at, start_at + 86400))
 
     def test_admin_saves_return_the_server_canonical_stage_and_settings(self):
         title = "مرحله" * 25
