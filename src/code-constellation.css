@@ -1,4 +1,5 @@
-/* Static code-constellation background. Kept isolated from the mascot and game UI. */
+/* Static edge-weighted code constellation: one shared SVG, no repaint-driven effects. */
+/* Keep each saved theme's lilac and pink anchors available to the shared scene. */
 html[data-ptg-theme="candy-robot"] { --ptg-constellation-a: #9845bd; --ptg-constellation-b: #df4b9b; }
 html[data-ptg-theme="mint-playground"] { --ptg-constellation-a: #8052c8; --ptg-constellation-b: #d54b98; }
 html[data-ptg-theme="lavender-dream"] { --ptg-constellation-a: #7951ca; --ptg-constellation-b: #db4a9f; }
@@ -10,8 +11,30 @@ html[data-ptg-theme="royal-game"] { --ptg-constellation-a: #6459c9; --ptg-conste
 html[data-ptg-theme="galaxy-violet"] { --ptg-constellation-a: #a06aff; --ptg-constellation-b: #f05bb5; }
 html[data-ptg-theme="night-emerald"] { --ptg-constellation-a: #6576d2; --ptg-constellation-b: #dc55a9; }
 html[data-ptg-theme="charcoal-rose"] { --ptg-constellation-a: #a253d0; --ptg-constellation-b: #ed528f; }
+html[data-ptg-appearance="light"] {
+  --ptg-constellation-base: #fffaff;
+  --ptg-constellation-base-soft: #fff6fb;
+  --ptg-constellation-lilac: #a36bc8;
+  --ptg-constellation-pink: #de579f;
+  --ptg-constellation-mint: #60bba8;
+  --ptg-constellation-wash-lilac: rgba(190, 139, 222, .30);
+  --ptg-constellation-wash-pink: rgba(242, 147, 195, .24);
+}
+html[data-ptg-appearance="dark"] {
+  --ptg-constellation-base: #17111f;
+  --ptg-constellation-base-soft: #211629;
+  --ptg-constellation-lilac: #c39aff;
+  --ptg-constellation-pink: #ff83c6;
+  --ptg-constellation-mint: #95e8d2;
+  --ptg-constellation-wash-lilac: rgba(125, 69, 169, .55);
+  --ptg-constellation-wash-pink: rgba(156, 54, 111, .42);
+}
 
-/* Fixed page wash + fine center-fading grid; no scroll-bound repaint layer. */
+html[data-ptg-appearance] body.ptg-auth-open,
+html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on) {
+  background-color: var(--ptg-constellation-base) !important;
+  background-image: none !important;
+}
 html[data-ptg-appearance] body.ptg-auth-open::before,
 html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on)::before {
   content: "" !important;
@@ -20,83 +43,17 @@ html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on)::before {
   inset: 0;
   z-index: 0;
   pointer-events: none !important;
-  opacity: .96;
+  opacity: 1;
   background:
-    radial-gradient(ellipse 58vw 58vh at 0% 0%, color-mix(in srgb, var(--ptg-constellation-a) 39%, transparent), transparent 75%),
-    radial-gradient(ellipse 54vw 58vh at 100% 100%, color-mix(in srgb, var(--ptg-constellation-b) 35%, transparent), transparent 73%),
-    radial-gradient(circle, color-mix(in srgb, var(--ptg-constellation-a) 43%, transparent) 1.15px, transparent 1.9px) 0 0 / 24px 24px;
-  -webkit-mask-image: radial-gradient(ellipse 61% 59% at 50% 50%, transparent 0%, rgba(0, 0, 0, .2) 30%, #000 78%);
-  mask-image: radial-gradient(ellipse 61% 59% at 50% 50%, transparent 0%, rgba(0, 0, 0, .2) 30%, #000 78%);
+    radial-gradient(ellipse 48vw 56vh at 0% 0%, var(--ptg-constellation-wash-lilac), transparent 76%),
+    radial-gradient(ellipse 40vw 48vh at 100% 0%, var(--ptg-constellation-wash-pink), transparent 77%),
+    radial-gradient(ellipse 44vw 48vh at 100% 100%, var(--ptg-constellation-wash-lilac), transparent 75%),
+    radial-gradient(ellipse 37vw 40vh at 0% 100%, var(--ptg-constellation-wash-pink), transparent 76%),
+    linear-gradient(132deg, var(--ptg-constellation-base), var(--ptg-constellation-base-soft) 54%, var(--ptg-constellation-base));
 }
-html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on)::before { opacity: .64; }
-
-/* One semantic-free SVG is shared by auth and signed-in pages, never game screens. */
-#ptg-code-constellation {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  width: 100vw;
-  height: 100dvh;
-  overflow: hidden;
-  pointer-events: none !important;
-  fill: none;
-}
-html[data-ptg-appearance] body.ptg-auth-open > #ptg-code-constellation {
-  display: block;
-  opacity: .92;
-}
-html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on) > #ptg-code-constellation {
-  display: block;
-  opacity: .5;
-}
-#ptg-code-constellation :is(path, circle, rect, line) {
-  vector-effect: non-scaling-stroke;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-#ptg-code-constellation .ptg-constellation-track-a,
-#ptg-code-constellation .ptg-constellation-code-a {
-  stroke: var(--ptg-constellation-a);
-}
-#ptg-code-constellation .ptg-constellation-track-b,
-#ptg-code-constellation .ptg-constellation-code-b {
-  stroke: var(--ptg-constellation-b);
-}
-#ptg-code-constellation .ptg-constellation-track-a,
-#ptg-code-constellation .ptg-constellation-track-b {
-  stroke-width: 2.1;
-  opacity: .86;
-}
-#ptg-code-constellation .ptg-constellation-code-a,
-#ptg-code-constellation .ptg-constellation-code-b {
-  stroke-width: 2.6;
-  opacity: .9;
-}
-#ptg-code-constellation .ptg-constellation-node-a {
-  fill: var(--ptg-constellation-a);
-  stroke: var(--ptg-ui-bg);
-  stroke-width: 2.1;
-}
-#ptg-code-constellation .ptg-constellation-node-b {
-  fill: var(--ptg-constellation-b);
-  stroke: var(--ptg-ui-bg);
-  stroke-width: 1.8;
-}
-#ptg-code-constellation .ptg-constellation-secondary { opacity: .82; }
-
-/* Keep the static wash edge-weighted, give auth the full treatment, and leave
-   the lobby/member pages quieter. Existing game screens and timers are untouched. */
-html[data-ptg-appearance] body #ov-login {
-  isolation: isolate;
-  background-color: transparent !important;
-  background-image: none !important;
-}
-html[data-ptg-appearance] body #ov-login::before,
-html[data-ptg-appearance] body #ov-login::after {
-  content: none !important;
-  display: none !important;
-}
+html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on)::before { opacity: .48; }
+html[data-ptg-appearance] body.ptg-auth-open > .wrap,
+html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on) > .wrap { z-index: 2 !important; }
 html[data-ptg-appearance] body #scr-setup.lobby-active.on {
   background-color: transparent !important;
   background-image: none !important;
@@ -113,17 +70,115 @@ html[data-ptg-appearance] body #scr-setup.lobby-active.on .lobby-main {
   background-image: none !important;
 }
 
+/* One fixed inline SVG. A radial mask keeps the middle quiet and the game UI clear. */
+#ptg-code-constellation {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  fill: none;
+  pointer-events: none !important;
+  mask-image: radial-gradient(ellipse 39% 46% at 50% 49%, transparent 0%, rgba(0, 0, 0, .03) 38%, rgba(0, 0, 0, .34) 73%, #000 100%);
+  -webkit-mask-image: radial-gradient(ellipse 39% 46% at 50% 49%, transparent 0%, rgba(0, 0, 0, .03) 38%, rgba(0, 0, 0, .34) 73%, #000 100%);
+}
+html[data-ptg-appearance] body.ptg-auth-open > #ptg-code-constellation {
+  display: block;
+  opacity: .88;
+}
+html[data-ptg-appearance="dark"] body.ptg-auth-open > #ptg-code-constellation { opacity: 1; }
+html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on) > #ptg-code-constellation {
+  display: block;
+  opacity: .30;
+}
+html[data-ptg-appearance="dark"] body:has(#scr-setup.lobby-active.on) > #ptg-code-constellation { opacity: .42; }
+#ptg-code-constellation :is(path, circle, rect) { vector-effect: non-scaling-stroke; }
+#ptg-code-constellation .ptg-link {
+  fill: none;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#ptg-code-constellation .ptg-link-lilac { stroke: var(--ptg-constellation-lilac); opacity: .58; }
+#ptg-code-constellation .ptg-link-pink { stroke: var(--ptg-constellation-pink); opacity: .54; }
+#ptg-code-constellation .ptg-link-mint { stroke: var(--ptg-constellation-mint); opacity: .48; }
+#ptg-code-constellation .ptg-star { opacity: .96; }
+#ptg-code-constellation .ptg-constellation-secondary { opacity: .94; }
+#ptg-code-constellation .ptg-star-glow { stroke: none; }
+#ptg-code-constellation .ptg-star-pink .ptg-star-glow { fill: url(#ptg-glow-pink); }
+#ptg-code-constellation .ptg-star-lilac .ptg-star-glow { fill: url(#ptg-glow-lilac); }
+#ptg-code-constellation .ptg-star-mint .ptg-star-glow { fill: url(#ptg-glow-mint); }
+#ptg-code-constellation .ptg-star-core { fill: #fff; stroke: rgba(255,255,255,.72); stroke-width: .7; }
+#ptg-code-constellation .ptg-sparkle { stroke-width: .75; stroke-linejoin: round; }
+#ptg-code-constellation .ptg-sparkle-pink { fill: #fff; stroke: var(--ptg-constellation-pink); opacity: .76; }
+#ptg-code-constellation .ptg-sparkle-lilac { fill: #fff; stroke: var(--ptg-constellation-lilac); opacity: .70; }
+#ptg-code-constellation .ptg-sparkle-mint { fill: #fff; stroke: var(--ptg-constellation-mint); opacity: .70; }
+#ptg-code-constellation .ptg-chip-shadow { fill: rgba(83, 45, 104, .18); stroke: none; }
+#ptg-code-constellation .ptg-chip-face { stroke: rgba(255,255,255,.78); stroke-width: 1.3; }
+#ptg-code-constellation .ptg-chip-pink .ptg-chip-face { fill: url(#ptg-chip-pink-fill); }
+#ptg-code-constellation .ptg-chip-mint .ptg-chip-face { fill: url(#ptg-chip-mint-fill); }
+#ptg-code-constellation .ptg-chip-lilac .ptg-chip-face { fill: url(#ptg-chip-lilac-fill); }
+#ptg-code-constellation .ptg-chip-glyph {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#ptg-code-constellation .ptg-constellation-mobile { display: none; }
+
+/* Let the fixed sky layer show around the card and through the softly glazed art panel. */
+html[data-ptg-appearance] body #ov-login {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+/* Reveal the sky through the art panel only; keep the actual form surface quiet and solid. */
+html[data-ptg-appearance] body #ov-login .access-card { background: transparent !important; }
+html[data-ptg-appearance] body #ov-login .access-form { background: var(--ptg-ui-surface) !important; }
+html[data-ptg-appearance] body #ov-login .access-art {
+  isolation: isolate;
+  background-color: transparent !important;
+  background-image:
+    radial-gradient(ellipse 30% 24% at 50% 39%, color-mix(in srgb, var(--ptg-constellation-pink) 24%, transparent), transparent 78%),
+    radial-gradient(ellipse 54% 54% at 0% 0%, color-mix(in srgb, var(--ptg-constellation-lilac) 14%, transparent), transparent 78%),
+    radial-gradient(ellipse 48% 46% at 100% 100%, color-mix(in srgb, var(--ptg-constellation-pink) 12%, transparent), transparent 79%),
+    linear-gradient(145deg, color-mix(in srgb, var(--ptg-ui-surface) 30%, transparent), transparent 72%) !important;
+}
+html[data-ptg-appearance] body #ov-login .access-footer {
+  background-color: transparent !important;
+  background-image: linear-gradient(104deg,
+    color-mix(in srgb, var(--ptg-ui-bg) 84%, var(--ptg-constellation-lilac) 16%),
+    color-mix(in srgb, var(--ptg-ui-bg) 91%, var(--ptg-constellation-pink) 9%) 50%,
+    color-mix(in srgb, var(--ptg-ui-bg) 84%, var(--ptg-constellation-lilac) 16%)) !important;
+  border-top-color: color-mix(in srgb, var(--ptg-constellation-lilac) 36%, transparent) !important;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active > .ptg-site-footer {
+  background: linear-gradient(105deg,
+    color-mix(in srgb, var(--ptg-ui-bg) 86%, var(--ptg-constellation-lilac) 14%),
+    color-mix(in srgb, var(--ptg-ui-bg) 92%, var(--ptg-constellation-pink) 8%) 50%,
+    color-mix(in srgb, var(--ptg-ui-bg) 86%, var(--ptg-constellation-lilac) 14%));
+  border-top: 1px solid color-mix(in srgb, var(--ptg-constellation-lilac) 34%, transparent);
+}
+html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on) .ptg-chip-art-panel,
+html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on) .ptg-chip-footer { display: none !important; }
+
 @media (max-width: 600px) {
-  html[data-ptg-appearance] body.ptg-auth-open > #ptg-code-constellation { opacity: .76; }
-  html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on) > #ptg-code-constellation { opacity: .4; }
-  #ptg-code-constellation .ptg-constellation-secondary,
-  #ptg-code-constellation .ptg-node-minor { display: none; }
-  #ptg-code-constellation .ptg-constellation-node-a,
-  #ptg-code-constellation .ptg-constellation-node-b {
-    transform-box: fill-box;
-    transform-origin: center;
-    transform: scaleX(3.35);
+  html[data-ptg-appearance] body.ptg-auth-open::before { opacity: .80; }
+  html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on)::before { opacity: .37; }
+  html[data-ptg-appearance] body.ptg-auth-open > #ptg-code-constellation { opacity: .68; }
+  html[data-ptg-appearance="dark"] body.ptg-auth-open > #ptg-code-constellation { opacity: .88; }
+  html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on) > #ptg-code-constellation { opacity: .18; }
+  html[data-ptg-appearance="dark"] body:has(#scr-setup.lobby-active.on) > #ptg-code-constellation { opacity: .26; }
+  #ptg-code-constellation {
+    mask-image: radial-gradient(ellipse 28% 42% at 50% 50%, transparent 0%, rgba(0,0,0,.02) 44%, rgba(0,0,0,.42) 78%, #000 100%);
+    -webkit-mask-image: radial-gradient(ellipse 28% 42% at 50% 50%, transparent 0%, rgba(0,0,0,.02) 44%, rgba(0,0,0,.42) 78%, #000 100%);
   }
-  html[data-ptg-appearance] body.ptg-auth-open::before { opacity: .86; }
-  html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on)::before { opacity: .54; }
+  #ptg-code-constellation .ptg-constellation-desktop { display: none; }
+  #ptg-code-constellation .ptg-constellation-mobile { display: inline; }
+  #ptg-code-constellation .ptg-constellation-links { opacity: .76; }
+  html[data-ptg-appearance] body.ptg-auth-open .ptg-mobile-auth-chip { display: inline; }
+  html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on) .ptg-mobile-auth-chip { display: none !important; }
+  html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on) .ptg-chip-top-right { display: none !important; }
 }
