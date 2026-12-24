@@ -389,7 +389,7 @@ html[data-ptg-appearance] body #scr-setup.lobby-active #btn-play-now::before { c
 html[data-ptg-appearance] body #scr-setup.lobby-active #btn-play-now:enabled:hover {
   transform: none;
   filter: none;
-  background: var(--ptg-ui-accent-strong);
+  background-color: var(--ptg-ui-accent-strong);
   border-color: var(--ptg-ui-accent-strong);
   box-shadow: none;
 }
@@ -466,7 +466,7 @@ html[data-ptg-appearance] body #scr-setup.lobby-active button.practice-action {
   cursor: pointer;
 }
 html[data-ptg-appearance] body #scr-setup.lobby-active button.practice-action:hover {
-  background: var(--ptg-ui-accent-soft);
+  background-color: var(--ptg-ui-accent-soft);
 }
 
 /* ------------------------- Footer and member pages ------------------------- */
@@ -2751,7 +2751,6 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .practice-preview .practi
     0 10px 20px color-mix(in srgb, var(--ptg-ui-ink) 8%, transparent);
 }
 html[data-ptg-appearance] body #scr-setup.lobby-active .practice-preview .practice-action:hover {
-  transform: translateY(-1px);
   border-color: var(--ptg-ui-accent);
 }
 html[data-ptg-appearance] body #scr-setup.lobby-active .learning-coming-soon .learning-soon {

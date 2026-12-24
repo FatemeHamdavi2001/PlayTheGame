@@ -434,7 +434,7 @@ html[data-ptg-appearance] body #scr-setup.lobby-active .learning-soon {
   text-align: center;
 }
 html[data-ptg-appearance] body #scr-setup.lobby-active .practice-action:hover {
-  background: var(--ptg-ui-accent-soft);
+  background-color: var(--ptg-ui-accent-soft);
   border-color: var(--ptg-ui-accent);
 }
 html[data-ptg-appearance] body #scr-setup.lobby-active .learning-soon {
@@ -5435,5 +5435,104 @@ html[data-ptg-appearance] body #ov-login .access-footer-credit { display: none !
   html[data-ptg-appearance] body #ov-login .access-form > div:has(> #tab-login) {
     margin-top: 10px !important;
     margin-bottom: 6px !important;
+  }
+}
+
+/* Lobby cards: feedback is paint-only, with layout space reserved at rest. */
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b),
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) {
+  box-sizing: border-box !important;
+  transform: none !important;
+  transition: box-shadow 190ms ease, border-color 190ms ease, background-color 190ms ease !important;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) #btn-play-now,
+html[data-ptg-appearance] body #scr-setup.lobby-active .practice-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .practice-action {
+  transform: none !important;
+  transition: border-color 190ms ease, background-color 190ms ease !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b):hover,
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b):hover {
+    transform: none !important;
+    border-color: color-mix(in srgb, var(--ptg-ui-accent) 58%, var(--ptg-ui-border)) !important;
+    background-color: color-mix(in srgb, var(--ptg-ui-accent-soft) 20%, var(--ptg-ui-surface)) !important;
+    box-shadow:
+      0 15px 34px color-mix(in srgb, var(--ptg-ui-ink) 14%, transparent),
+      inset 0 0 0 999px color-mix(in srgb, var(--ptg-ui-accent-soft) 18%, transparent) !important;
+  }
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b):focus-visible,
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b):has(:focus-visible),
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b):focus-visible,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b):has(:focus-visible) {
+  transform: none !important;
+  border-color: color-mix(in srgb, var(--ptg-ui-accent) 58%, var(--ptg-ui-border)) !important;
+  background-color: color-mix(in srgb, var(--ptg-ui-accent-soft) 20%, var(--ptg-ui-surface)) !important;
+  box-shadow:
+    0 15px 34px color-mix(in srgb, var(--ptg-ui-ink) 14%, transparent),
+    inset 0 0 0 999px color-mix(in srgb, var(--ptg-ui-accent-soft) 18%, transparent) !important;
+}
+
+/* Keep all mascot geometry fixed; only face details ease between expressions. */
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .lobby-mascot,
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .lobby-mascot > .ptg-robot-svg,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .learning-icon,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .learning-icon > .ptg-robot-svg {
+  transform: none !important;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-eyes,
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-eye,
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-cheek,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-eyes,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-eye,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-cheek {
+  transition: transform 190ms ease, opacity 190ms ease !important;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-mouth,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-mouth {
+  display: block !important;
+  opacity: 0 !important;
+  transition: opacity 190ms ease !important;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-lids,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-lids {
+  display: block !important;
+  opacity: 0 !important;
+  transition: opacity 190ms ease !important;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg[data-expression="neutral"] .ptg-mascot-mouth-neutral,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg[data-expression="neutral"] .ptg-mascot-mouth-neutral,
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg[data-expression="happy"] .ptg-mascot-mouth-happy,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg[data-expression="happy"] .ptg-mascot-mouth-happy,
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg[data-expression="wink"] .ptg-mascot-mouth-happy,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg[data-expression="wink"] .ptg-mascot-mouth-happy,
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg[data-expression="surprised"] .ptg-mascot-mouth-surprised,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg[data-expression="surprised"] .ptg-mascot-mouth-surprised,
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg[data-expression="thinking"] .ptg-mascot-mouth-thinking,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg[data-expression="thinking"] .ptg-mascot-mouth-thinking,
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg[data-expression="sad"] .ptg-mascot-mouth-sad,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg[data-expression="sad"] .ptg-mascot-mouth-sad {
+  opacity: 1 !important;
+}
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg[data-expression="wink"] .ptg-mascot-lids,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg[data-expression="wink"] .ptg-mascot-lids,
+html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg[data-blink="true"] .ptg-mascot-lids,
+html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg[data-blink="true"] .ptg-mascot-lids {
+  opacity: 1 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b),
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b),
+  html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-eyes,
+  html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-eye,
+  html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-cheek,
+  html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-mouth,
+  html[data-ptg-appearance] body #scr-setup.lobby-active #today-card:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-lids,
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-eyes,
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-eye,
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-cheek,
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-mouth,
+  html[data-ptg-appearance] body #scr-setup.lobby-active .learning-preview:not(#ptg-static-never-a):not(#ptg-static-never-b) .ptg-robot-svg .ptg-mascot-lids {
+    transition: none !important;
   }
 }

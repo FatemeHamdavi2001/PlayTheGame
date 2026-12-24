@@ -262,6 +262,7 @@
     robot.dataset.passwordActive ||= "false";
     robot.dataset.blink ||= "false";
     robot.dataset.celebrating ||= "false";
+    const hoverTarget = robot.closest("#today-card, .learning-preview") || robot;
     let pointer = null;
     let hovered = false;
     let holdTimer = 0;
@@ -276,14 +277,14 @@
         robot.dataset.pose = robot.dataset.poseBase || "neutral";
       }
     };
-    robot.addEventListener("pointerenter", event => {
+    hoverTarget.addEventListener("pointerenter", event => {
       if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
       hovered = true;
       if (pointer === null && robot.dataset.passwordActive !== "true" && robot.dataset.thinking !== "true") {
         robot.dataset.expression = "happy";
       }
     });
-    robot.addEventListener("pointerleave", event => {
+    hoverTarget.addEventListener("pointerleave", event => {
       if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
       hovered = false;
       if (pointer === null && robot.dataset.passwordActive !== "true" && robot.dataset.thinking !== "true") {
@@ -313,7 +314,7 @@
       holdTimer = 0;
       robot.dataset.hold = "false";
       if (event.pointerType === "touch") hovered = false;
-      else hovered = robot.matches(":hover");
+      else hovered = hoverTarget.matches(":hover");
       resetTimer = window.setTimeout(restore, 260);
     };
     robot.addEventListener("pointerup", release);

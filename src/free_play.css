@@ -3,9 +3,9 @@
   min-height:44px;padding:8px 13px;border:1px solid rgba(83,213,255,.42);border-radius:10px;
   background:linear-gradient(120deg,rgba(34,211,255,.15),rgba(47,123,255,.17));
   color:#b7edff;font:800 .78rem var(--f-body);cursor:pointer;white-space:nowrap;
-  transition:transform .16s ease,border-color .16s ease,background .16s ease
+  transition:border-color .19s ease,background-color .19s ease
 }
-#scr-setup.lobby-active .practice-action:hover{transform:translateY(-2px);border-color:#48dfff;background:rgba(34,211,255,.23)}
+#scr-setup.lobby-active .practice-action:hover{border-color:#48dfff;background-color:rgba(34,211,255,.23)}
 #scr-setup.lobby-active .practice-action:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #ptg-free-play-dialog{
   width:min(560px,calc(100vw - 28px));max-height:min(90dvh,760px);overflow:auto;

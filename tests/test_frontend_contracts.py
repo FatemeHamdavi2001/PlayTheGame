@@ -766,6 +766,28 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("overflow-wrap: anywhere", appearance)
         self.assertNotIn(chr(0x1F3C6), ONLINE)
 
+    def test_lobby_card_hover_and_focus_are_layout_invariant(self):
+        marker = "/* Lobby cards: feedback is paint-only, with layout space reserved at rest. */"
+        self.assertIn(marker, DESIGN_CORRECTION_CSS)
+        self.assertIn(marker, PUBLIC_HTML)
+        interaction_css = DESIGN_CORRECTION_CSS.split(marker, 1)[1]
+        self.assertIn("@media (hover: hover) and (pointer: fine)", interaction_css)
+        self.assertIn(":has(:focus-visible)", interaction_css)
+        self.assertIn("transition: box-shadow 190ms ease, border-color 190ms ease, background-color 190ms ease !important;", interaction_css)
+        self.assertIn("0 15px 34px", interaction_css)
+        self.assertIn("border-color:", interaction_css)
+        self.assertIn("background-color:", interaction_css)
+        self.assertNotIn("border-width:", interaction_css)
+        self.assertNotIn("padding:", interaction_css)
+        self.assertNotIn("translateY(", interaction_css)
+        self.assertIn('robot.closest("#today-card, .learning-preview")', MASCOT)
+        self.assertIn('hoverTarget.matches(":hover")', MASCOT)
+        self.assertNotIn("translateY(-2px)", FREE_PLAY_CSS)
+        self.assertNotIn("transition:transform", FREE_PLAY_CSS)
+        appearance = (ROOT / "src/appearance.css").read_text(encoding="utf-8")
+        practice_hover = appearance[appearance.index(".practice-preview .practice-action:hover"):appearance.index(".learning-coming-soon .learning-soon", appearance.index(".practice-preview .practice-action:hover"))]
+        self.assertNotIn("transform:", practice_hover)
+
     def test_profile_logout_requires_custom_confirmation_before_clearing_session(self):
         start = ONLINE.index('el.querySelector("#pf-logout").onclick')
         end = ONLINE.index("const d = await fetchProfile();", start)
