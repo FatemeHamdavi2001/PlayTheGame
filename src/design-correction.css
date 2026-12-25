@@ -3070,6 +3070,15 @@ html[data-ptg-appearance] body #ov-login #pane-signup .signup-step :is(input, se
   padding-block: 6px !important;
   padding-inline: 9px !important;
 }
+/* Keep student-only and phone rows full-width without tying the layout to the form markup classes. */
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step > #su-sid-field,
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step > .access-field:has(> #su-phone) {
+  grid-column: 1 / -1;
+}
+/* Reserve the password-eye hit area after the shared signup input padding rules. */
+html[data-ptg-appearance] body #ov-login #pane-signup .signup-step .ptg-password-control > input {
+  padding-inline-end: 52px !important;
+}
 html[data-ptg-appearance] body #ov-login #pane-signup .signup-step :is(.access-field-hint, .access-field-error) {
   font-size: .67rem;
   line-height: 1.4;
