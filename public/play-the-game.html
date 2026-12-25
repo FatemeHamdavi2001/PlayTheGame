@@ -12652,7 +12652,7 @@ html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-pick
   margin: 0 !important;
 }
 html[data-ptg-appearance] body #ov-profile .pf-theme-picker-slot .ptg-theme-picker .ptg-choice-trigger {
-  min-height: 34px !important;
+  min-height: 44px !important;
   font-size: .77rem !important;
 }
 html[data-ptg-appearance] body #ov-profile #pf-theme-status { font-size: .78rem; }
@@ -12677,6 +12677,12 @@ html[data-ptg-appearance] body #ov-profile .pf-edit > summary {
 html[data-ptg-appearance] body #ov-profile .pf-edit[open] > summary {
   border-bottom: 1px solid var(--ptg-ui-border);
   background: linear-gradient(90deg, var(--ptg-ui-accent-soft), var(--ptg-ui-surface-2));
+}
+/* The theme menu must escape the rounded details card instead of losing every option but the first. */
+html[data-ptg-appearance] body #ov-profile #pf-appearance-settings:has(.ptg-choice-panel:not([hidden])) {
+  position: relative;
+  z-index: 2;
+  overflow: visible;
 }
 html[data-ptg-appearance] body #ov-profile .pf-edit > :not(summary) { margin-inline: clamp(14px, 2vw, 24px); }
 html[data-ptg-appearance] body #ov-profile .pf-edit > .pf-badge-help,
@@ -14889,7 +14895,7 @@ html[data-ptg-appearance] body #ov-login #pane-signup .signup-actions #signup-co
   grid-column: 1 / -1;
 }
 html[data-ptg-appearance] body #ov-login #pane-signup .signup-actions .btn {
-  min-height: 40px !important;
+  min-height: 44px !important;
   margin: 0 !important;
   padding: 6px 12px !important;
   font-size: .82rem !important;
@@ -16507,6 +16513,7 @@ html[data-ptg-appearance] body #scr-game .hud > .clock {
 }
 html[data-ptg-appearance] body #scr-game .hud > .btn.small {
   height: auto;
+  min-height: 44px !important;
   white-space: normal !important;
   overflow: hidden !important;
   overflow-wrap: anywhere;
@@ -17917,7 +17924,7 @@ html[data-ptg-appearance] body:has(#scr-setup.lobby-active.on) .ptg-chip-footer 
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   padding: 7px 10px;
   border: 0;
   border-radius: 7px;
