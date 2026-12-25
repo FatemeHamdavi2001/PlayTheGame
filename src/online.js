@@ -71,9 +71,9 @@
     { id: "forest-buddy", label: "Forest Buddy" },
     { id: "midnight-mascot", label: "Midnight Mascot" },
     { id: "royal-game", label: "Royal Game" },
-    { id: "galaxy-violet", label: "بنفش کهکشانی" },
-    { id: "night-emerald", label: "زمرد شب" },
-    { id: "charcoal-rose", label: "رز زغالی" },
+    { id: "galaxy-violet", label: "Galaxy Violet" },
+    { id: "night-emerald", label: "Night Emerald" },
+    { id: "charcoal-rose", label: "Charcoal Rose" },
   ];
   const PTG_THEME_IDS = new Set(PTG_THEMES.map(theme => theme.id));
   const PTG_DARK_THEME_IDS = new Set(["midnight-mascot", "galaxy-violet", "night-emerald", "charcoal-rose"]);

@@ -620,9 +620,9 @@ class FrontendContractTest(unittest.TestCase):
         self.assertNotIn("tehranClock.append(createThemeControl())", ONLINE)
         self.assertIn('id="pf-appearance-settings"', ONLINE)
         self.assertIn('id="pf-theme-picker"', ONLINE)
-        self.assertIn('{ id: "galaxy-violet", label: "بنفش کهکشانی" }', ONLINE)
-        self.assertIn('{ id: "night-emerald", label: "زمرد شب" }', ONLINE)
-        self.assertIn('{ id: "charcoal-rose", label: "رز زغالی" }', ONLINE)
+        self.assertIn('{ id: "galaxy-violet", label: "Galaxy Violet" }', ONLINE)
+        self.assertIn('{ id: "night-emerald", label: "Night Emerald" }', ONLINE)
+        self.assertIn('{ id: "charcoal-rose", label: "Charcoal Rose" }', ONLINE)
         self.assertIn('class="ptg-theme-swatch" aria-hidden="true"', ONLINE)
         self.assertEqual(ONLINE.count("append(window.PTGTheme.createControl())"), 1)
         lobby_builder = ONLINE[ONLINE.index("function buildLobby()"):ONLINE.index("async function startTodayRound()")]
