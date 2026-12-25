@@ -6528,11 +6528,6 @@ body[data-ptg-theme="sunset"]{--ptg-member-bg:#fff3eb;--ptg-member-bg-2:#ffe3d5;
 .ptg-free-play-close{width:42px;height:42px;flex:none;border:1px solid rgba(125,178,227,.28);border-radius:10px;background:rgba(255,255,255,.05);color:#dcedff;font-size:26px;cursor:pointer}
 .ptg-free-play-copy{margin:9px 0 18px;color:#9fb6d2;font-size:.84rem;line-height:1.9}
 #ptg-free-play-dialog label{display:block;margin:10px 0 6px;color:#c9def4;font-size:.78rem;font-weight:800}
-#ptg-free-play-dialog select{width:100%;min-height:46px;padding:8px 11px;border:1px solid rgba(120,176,232,.3);border-radius:10px;background:#0a1730;color:#eff8ff;font:inherit}
-#ptg-free-play-dialog select:focus-visible{outline:2px solid #54dfff;outline-offset:2px}
-#ptg-free-play-dialog select:disabled{opacity:.55}
-#ptg-free-play-dialog optgroup{color:#80dfff;font-weight:900}
-#ptg-free-play-dialog option{background:#0a1730;color:#eff8ff}
 #ptg-free-play-dialog #ptg-free-play-lang-wrap[hidden]{display:none!important}
 .ptg-free-play-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ptg-free-play-description{min-height:2.8em;margin:7px 0 10px;padding:9px 11px;border:1px solid rgba(103,183,238,.16);border-radius:10px;background:rgba(255,255,255,.035);color:#b5c9e1;font-size:.76rem;line-height:1.85}
@@ -8369,21 +8364,6 @@ html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-kicker { col
 html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-head h2 { color: var(--ptg-ui-ink); }
 html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-copy { color: var(--ptg-ui-muted); }
 html[data-ptg-appearance] body #ptg-free-play-dialog label { color: var(--ptg-ui-ink); }
-html[data-ptg-appearance] body #ptg-free-play-dialog select {
-  border-color: var(--ptg-ui-border-strong);
-  border-radius: 8px;
-  background: var(--ptg-ui-surface-2);
-  color: var(--ptg-ui-ink);
-}
-html[data-ptg-appearance] body #ptg-free-play-dialog select:focus-visible {
-  outline: 2px solid var(--ptg-ui-focus) !important;
-  outline-offset: 2px;
-}
-html[data-ptg-appearance] body #ptg-free-play-dialog optgroup { color: var(--ptg-ui-accent-strong); }
-html[data-ptg-appearance] body #ptg-free-play-dialog option {
-  background: var(--ptg-ui-surface-2);
-  color: var(--ptg-ui-ink);
-}
 html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-description {
   border-color: var(--ptg-ui-border);
   background: var(--ptg-ui-bg-soft);
@@ -15378,6 +15358,108 @@ html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-description 
 }
 html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-status { margin: 8px 0; }
 html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-actions { margin-top: 12px; }
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip-field {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip-field[hidden] { display: none !important; }
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip-field > .ptg-free-play-label {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 6px 0 0;
+  padding: 0;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  color: var(--ptg-ui-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px 13px;
+  border: 1px solid var(--ptg-ui-border-strong);
+  border-radius: 999px;
+  background: var(--ptg-ui-surface-2);
+  color: var(--ptg-ui-ink);
+  font: 800 .82rem/1.35 var(--f-body, inherit);
+  text-align: center;
+  white-space: nowrap;
+  transition: border-color .14s ease, background-color .14s ease, box-shadow .14s ease, color .14s ease;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip > input[type="radio"] {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  opacity: 0;
+  outline: none !important;
+  cursor: pointer;
+  appearance: none;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip:hover > span {
+  border-color: var(--ptg-ui-accent);
+  background: var(--ptg-ui-accent-soft);
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip > input[type="radio"]:checked + span {
+  border-color: var(--ptg-ui-accent-strong);
+  background: var(--ptg-ui-accent-strong);
+  color: var(--ptg-ui-on-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ptg-ui-accent-strong) 74%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--ptg-ui-accent) 18%, transparent);
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip > input[type="radio"]:focus-visible + span {
+  outline: 2px solid var(--ptg-ui-focus);
+  outline-offset: 2px;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip-field:disabled .ptg-free-play-chip {
+  cursor: not-allowed;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip-field:disabled .ptg-free-play-chip > span {
+  opacity: .58;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip > input[type="radio"]:disabled {
+  cursor: not-allowed;
+}
 
 @media (max-width: 760px) {
   html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-side-cards {
@@ -15538,6 +15620,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-actions { ma
   html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-picker-trigger,
   html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chevron,
   html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-choice,
+  html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip > span,
   html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-scroll-hint svg {
     transition: none !important;
   }
@@ -23024,13 +23107,18 @@ body.admin-page .ptg-choice-trigger { min-height: 46px; border-radius: 12px; }
       </div>
       <p id="ptg-free-play-description" class="ptg-free-play-description" aria-live="polite"></p>
       <div class="ptg-free-play-options">
-        <div id="ptg-free-play-lang-wrap"><label for="ptg-free-play-lang">زبان</label><div id="ptg-free-play-lang" data-ptg-choice data-label="زبان" data-options="[]" data-disabled="true"></div></div>
-        <div><label for="ptg-free-play-level">سطح</label><div id="ptg-free-play-level" data-ptg-choice data-label="سطح" data-options="[]" data-disabled="true"></div></div>
+        <fieldset id="ptg-free-play-lang-wrap" class="ptg-free-play-chip-field" disabled hidden>
+          <legend id="ptg-free-play-lang-label" class="ptg-free-play-label">زبان</legend>
+          <div id="ptg-free-play-lang" class="ptg-free-play-chip-group" role="radiogroup" aria-labelledby="ptg-free-play-lang-label" aria-disabled="true"></div>
+        </fieldset>
+        <fieldset id="ptg-free-play-level-wrap" class="ptg-free-play-chip-field" disabled>
+          <legend id="ptg-free-play-level-label" class="ptg-free-play-label">سطح</legend>
+          <div id="ptg-free-play-level" class="ptg-free-play-chip-group" role="radiogroup" aria-labelledby="ptg-free-play-level-label" aria-disabled="true"></div>
+        </fieldset>
       </div>
       <p id="ptg-free-play-status" class="ptg-free-play-status" role="status" aria-live="polite"></p>
       <div class="ptg-free-play-actions"><button id="ptg-free-play-retry" class="ptg-free-play-retry" type="button" hidden>تلاش دوباره برای دریافت فهرست</button><button id="ptg-free-play-start" type="button" disabled>شروع تمرین</button><button id="ptg-free-play-cancel" type="button">انصراف</button></div>`;
     document.body.appendChild(dialog);
-    window.PTGChoiceControl?.enhanceAll(dialog);
     const close = () => dialog.close();
     dialog.querySelector("#ptg-free-play-close").onclick = close;
     dialog.querySelector("#ptg-free-play-cancel").onclick = close;
@@ -23045,6 +23133,9 @@ body.admin-page .ptg-choice-trigger { min-height: 46px; border-radius: 12px; }
     const scrollHint = dialog.querySelector("#ptg-free-play-scroll-hint");
     const scrollTrack = dialog.querySelector("#ptg-free-play-scroll-track");
     const languageWrap = dialog.querySelector("#ptg-free-play-lang-wrap");
+    const levelWrap = dialog.querySelector("#ptg-free-play-level-wrap");
+    const languageGroup = dialog.querySelector("#ptg-free-play-lang");
+    const levelGroup = dialog.querySelector("#ptg-free-play-level");
     const description = dialog.querySelector("#ptg-free-play-description");
     let activeChoiceIndex = -1;
     let typeahead = "";
@@ -23106,8 +23197,13 @@ body.admin-page .ptg-choice-trigger { min-height: 46px; border-radius: 12px; }
     const refreshGameDescription = () => {
       const mode = modeSelect.value;
       const selected = (dialog._ptgGames || []).find(game => String(game.mode) === mode);
+      const usesLanguage = !String(mode).startsWith("practice_");
       description.textContent = selected?.description || "";
-      languageWrap.hidden = String(mode).startsWith("practice_");
+      languageWrap.hidden = !usesLanguage;
+      languageWrap.disabled = !dialog._ptgGames?.length || !usesLanguage;
+      levelWrap.disabled = !dialog._ptgGames?.length;
+      languageGroup.setAttribute("aria-disabled", String(languageWrap.disabled));
+      levelGroup.setAttribute("aria-disabled", String(levelWrap.disabled));
       syncSelectedChoice();
     };
     const closeGamePicker = (returnFocus = false) => {
@@ -23162,9 +23258,12 @@ body.admin-page .ptg-choice-trigger { min-height: 46px; border-radius: 12px; }
       } else if (event.key === "Tab") {
         event.preventDefault();
         closeGamePicker();
+        const nextGroup = languageWrap.hidden ? levelGroup : languageGroup;
         const nextControl = event.shiftKey
           ? modeTrigger
-          : languageWrap.hidden ? dialog.querySelector("#ptg-free-play-level") : dialog.querySelector("#ptg-free-play-lang");
+          : nextGroup.querySelector('input[type="radio"]:checked')
+            || nextGroup.querySelector('input[type="radio"]')
+            || dialog.querySelector("#ptg-free-play-start");
         nextControl?.focus();
       } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
@@ -23205,8 +23304,8 @@ body.admin-page .ptg-choice-trigger { min-height: 46px; border-radius: 12px; }
       const start = dialog.querySelector("#ptg-free-play-start");
       const status = dialog.querySelector("#ptg-free-play-status");
       const mode = dialog.querySelector("#ptg-free-play-mode").value;
-      const lang = dialog.querySelector("#ptg-free-play-lang").value;
-      const level = Number(dialog.querySelector("#ptg-free-play-level").value);
+      const lang = dialog.querySelector('#ptg-free-play-lang input[type="radio"]:checked')?.value || "js";
+      const level = Number(dialog.querySelector('#ptg-free-play-level input[type="radio"]:checked')?.value || "2");
       start.disabled = true;
       status.textContent = "در حال ساخت بازی تمرینی…";
       try {
@@ -23232,10 +23331,15 @@ body.admin-page .ptg-choice-trigger { min-height: 46px; border-radius: 12px; }
     const modeList = dialog.querySelector("#ptg-free-play-mode-list");
     const selectedName = dialog.querySelector("#ptg-free-play-selected-name");
     const selectedIcon = dialog.querySelector("#ptg-free-play-selected-icon");
-    const langSelect = dialog.querySelector("#ptg-free-play-lang");
-    const levelSelect = dialog.querySelector("#ptg-free-play-level");
+    const languageWrap = dialog.querySelector("#ptg-free-play-lang-wrap");
+    const levelWrap = dialog.querySelector("#ptg-free-play-level-wrap");
+    const langGroup = dialog.querySelector("#ptg-free-play-lang");
+    const levelGroup = dialog.querySelector("#ptg-free-play-level");
     const start = dialog.querySelector("#ptg-free-play-start");
     const retry = dialog.querySelector("#ptg-free-play-retry");
+    const previousMode = modeSelect.value;
+    const previousLanguage = langGroup.querySelector('input[type="radio"]:checked')?.value || "";
+    const previousLevel = levelGroup.querySelector('input[type="radio"]:checked')?.value || "";
     status.textContent = "در حال دریافت فهرست بازی‌ها…";
     selectedName.textContent = "در حال دریافت فهرست بازی‌ها…";
     selectedIcon.replaceChildren();
@@ -23243,7 +23347,10 @@ body.admin-page .ptg-choice-trigger { min-height: 46px; border-radius: 12px; }
     modeTrigger.setAttribute("aria-expanded", "false");
     modePanel.hidden = true;
     modeList.replaceChildren();
-    modeSelect.disabled = langSelect.disabled = levelSelect.disabled = true;
+    modeSelect.disabled = true;
+    languageWrap.disabled = levelWrap.disabled = true;
+    langGroup.setAttribute("aria-disabled", "true");
+    levelGroup.setAttribute("aria-disabled", "true");
     start.disabled = true;
     retry.hidden = true;
     retry.disabled = true;
@@ -23287,14 +23394,52 @@ body.admin-page .ptg-choice-trigger { min-height: 46px; border-radius: 12px; }
         choice.append(icon, name);
         listGroups.get(category).append(choice);
       });
-      modeSelect.value = String(catalog.games[0]?.mode || "");
+      const modeStillAvailable = catalog.games.some(game => String(game.mode) === previousMode);
+      modeSelect.value = modeStillAvailable ? previousMode : String(catalog.games[0]?.mode || "");
       modeList.replaceChildren(...listGroups.values());
-      langSelect.setOptions(catalog.languages.map((language) => [language.code, language.name]));
-      levelSelect.setOptions(catalog.levels.map((level) => [String(level.value), level.name]));
-      modeSelect.disabled = langSelect.disabled = levelSelect.disabled = false;
+      const languageOptions = catalog.languages.map(language => ({
+        value: String(language.code),
+        name: String(language.name || language.code),
+      }));
+      const levelOptions = catalog.levels.map(level => ({
+        value: String(level.value),
+        name: String(level.name || level.value),
+      }));
+      const renderChipOptions = (group, options, preferredValue) => {
+        const selectedValue = options.some(option => option.value === String(preferredValue))
+          ? String(preferredValue)
+          : String(options[0]?.value || "");
+        const choices = document.createDocumentFragment();
+        options.forEach((option, index) => {
+          const chip = document.createElement("label");
+          chip.className = "ptg-free-play-chip";
+          const radio = document.createElement("input");
+          radio.type = "radio";
+          radio.name = group.id;
+          radio.id = `${group.id}-option-${index + 1}`;
+          radio.value = option.value;
+          radio.checked = option.value === selectedValue;
+          const text = document.createElement("span");
+          text.className = "ptg-free-play-chip-text";
+          text.textContent = option.name;
+          chip.append(radio, text);
+          choices.append(chip);
+        });
+        group.replaceChildren(choices);
+      };
+      const defaultLanguage = languageOptions.find(option => option.value === "js")?.value
+        || languageOptions[0]?.value || "";
+      const selectedLanguage = languageOptions.some(option => option.value === previousLanguage)
+        ? previousLanguage : defaultLanguage;
+      const selectedLevel = levelOptions.some(option => option.value === previousLevel)
+        ? previousLevel : "2";
+      renderChipOptions(langGroup, languageOptions, selectedLanguage);
+      renderChipOptions(levelGroup, levelOptions, selectedLevel);
+      modeSelect.disabled = false;
+      languageWrap.disabled = levelWrap.disabled = false;
       dialog._ptgRefreshGameDescription?.();
       modeTrigger.disabled = !catalog.games.length;
-      start.disabled = !catalog.games.length;
+      start.disabled = !catalog.games.length || !languageOptions.length;
       const categoryCount = new Set(catalog.games.map(game => String(game.category || "بازی‌های آزاد"))).size;
       status.textContent = catalog.games.length
         ? `${faNumber(catalog.games.length)} بازی در ${faNumber(categoryCount)} دسته آماده است؛ امتیاز تمرین از جدول مسابقه جداست.`

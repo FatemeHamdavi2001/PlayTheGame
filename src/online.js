@@ -2407,13 +2407,18 @@
       </div>
       <p id="ptg-free-play-description" class="ptg-free-play-description" aria-live="polite"></p>
       <div class="ptg-free-play-options">
-        <div id="ptg-free-play-lang-wrap"><label for="ptg-free-play-lang">زبان</label><div id="ptg-free-play-lang" data-ptg-choice data-label="زبان" data-options="[]" data-disabled="true"></div></div>
-        <div><label for="ptg-free-play-level">سطح</label><div id="ptg-free-play-level" data-ptg-choice data-label="سطح" data-options="[]" data-disabled="true"></div></div>
+        <fieldset id="ptg-free-play-lang-wrap" class="ptg-free-play-chip-field" disabled hidden>
+          <legend id="ptg-free-play-lang-label" class="ptg-free-play-label">زبان</legend>
+          <div id="ptg-free-play-lang" class="ptg-free-play-chip-group" role="radiogroup" aria-labelledby="ptg-free-play-lang-label" aria-disabled="true"></div>
+        </fieldset>
+        <fieldset id="ptg-free-play-level-wrap" class="ptg-free-play-chip-field" disabled>
+          <legend id="ptg-free-play-level-label" class="ptg-free-play-label">سطح</legend>
+          <div id="ptg-free-play-level" class="ptg-free-play-chip-group" role="radiogroup" aria-labelledby="ptg-free-play-level-label" aria-disabled="true"></div>
+        </fieldset>
       </div>
       <p id="ptg-free-play-status" class="ptg-free-play-status" role="status" aria-live="polite"></p>
       <div class="ptg-free-play-actions"><button id="ptg-free-play-retry" class="ptg-free-play-retry" type="button" hidden>تلاش دوباره برای دریافت فهرست</button><button id="ptg-free-play-start" type="button" disabled>شروع تمرین</button><button id="ptg-free-play-cancel" type="button">انصراف</button></div>`;
     document.body.appendChild(dialog);
-    window.PTGChoiceControl?.enhanceAll(dialog);
     const close = () => dialog.close();
     dialog.querySelector("#ptg-free-play-close").onclick = close;
     dialog.querySelector("#ptg-free-play-cancel").onclick = close;
@@ -2428,6 +2433,9 @@
     const scrollHint = dialog.querySelector("#ptg-free-play-scroll-hint");
     const scrollTrack = dialog.querySelector("#ptg-free-play-scroll-track");
     const languageWrap = dialog.querySelector("#ptg-free-play-lang-wrap");
+    const levelWrap = dialog.querySelector("#ptg-free-play-level-wrap");
+    const languageGroup = dialog.querySelector("#ptg-free-play-lang");
+    const levelGroup = dialog.querySelector("#ptg-free-play-level");
     const description = dialog.querySelector("#ptg-free-play-description");
     let activeChoiceIndex = -1;
     let typeahead = "";
@@ -2489,8 +2497,13 @@
     const refreshGameDescription = () => {
       const mode = modeSelect.value;
       const selected = (dialog._ptgGames || []).find(game => String(game.mode) === mode);
+      const usesLanguage = !String(mode).startsWith("practice_");
       description.textContent = selected?.description || "";
-      languageWrap.hidden = String(mode).startsWith("practice_");
+      languageWrap.hidden = !usesLanguage;
+      languageWrap.disabled = !dialog._ptgGames?.length || !usesLanguage;
+      levelWrap.disabled = !dialog._ptgGames?.length;
+      languageGroup.setAttribute("aria-disabled", String(languageWrap.disabled));
+      levelGroup.setAttribute("aria-disabled", String(levelWrap.disabled));
       syncSelectedChoice();
     };
     const closeGamePicker = (returnFocus = false) => {
@@ -2545,9 +2558,12 @@
       } else if (event.key === "Tab") {
         event.preventDefault();
         closeGamePicker();
+        const nextGroup = languageWrap.hidden ? levelGroup : languageGroup;
         const nextControl = event.shiftKey
           ? modeTrigger
-          : languageWrap.hidden ? dialog.querySelector("#ptg-free-play-level") : dialog.querySelector("#ptg-free-play-lang");
+          : nextGroup.querySelector('input[type="radio"]:checked')
+            || nextGroup.querySelector('input[type="radio"]')
+            || dialog.querySelector("#ptg-free-play-start");
         nextControl?.focus();
       } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
@@ -2588,8 +2604,8 @@
       const start = dialog.querySelector("#ptg-free-play-start");
       const status = dialog.querySelector("#ptg-free-play-status");
       const mode = dialog.querySelector("#ptg-free-play-mode").value;
-      const lang = dialog.querySelector("#ptg-free-play-lang").value;
-      const level = Number(dialog.querySelector("#ptg-free-play-level").value);
+      const lang = dialog.querySelector('#ptg-free-play-lang input[type="radio"]:checked')?.value || "js";
+      const level = Number(dialog.querySelector('#ptg-free-play-level input[type="radio"]:checked')?.value || "2");
       start.disabled = true;
       status.textContent = "در حال ساخت بازی تمرینی…";
       try {
@@ -2615,10 +2631,15 @@
     const modeList = dialog.querySelector("#ptg-free-play-mode-list");
     const selectedName = dialog.querySelector("#ptg-free-play-selected-name");
     const selectedIcon = dialog.querySelector("#ptg-free-play-selected-icon");
-    const langSelect = dialog.querySelector("#ptg-free-play-lang");
-    const levelSelect = dialog.querySelector("#ptg-free-play-level");
+    const languageWrap = dialog.querySelector("#ptg-free-play-lang-wrap");
+    const levelWrap = dialog.querySelector("#ptg-free-play-level-wrap");
+    const langGroup = dialog.querySelector("#ptg-free-play-lang");
+    const levelGroup = dialog.querySelector("#ptg-free-play-level");
     const start = dialog.querySelector("#ptg-free-play-start");
     const retry = dialog.querySelector("#ptg-free-play-retry");
+    const previousMode = modeSelect.value;
+    const previousLanguage = langGroup.querySelector('input[type="radio"]:checked')?.value || "";
+    const previousLevel = levelGroup.querySelector('input[type="radio"]:checked')?.value || "";
     status.textContent = "در حال دریافت فهرست بازی‌ها…";
     selectedName.textContent = "در حال دریافت فهرست بازی‌ها…";
     selectedIcon.replaceChildren();
@@ -2626,7 +2647,10 @@
     modeTrigger.setAttribute("aria-expanded", "false");
     modePanel.hidden = true;
     modeList.replaceChildren();
-    modeSelect.disabled = langSelect.disabled = levelSelect.disabled = true;
+    modeSelect.disabled = true;
+    languageWrap.disabled = levelWrap.disabled = true;
+    langGroup.setAttribute("aria-disabled", "true");
+    levelGroup.setAttribute("aria-disabled", "true");
     start.disabled = true;
     retry.hidden = true;
     retry.disabled = true;
@@ -2670,14 +2694,52 @@
         choice.append(icon, name);
         listGroups.get(category).append(choice);
       });
-      modeSelect.value = String(catalog.games[0]?.mode || "");
+      const modeStillAvailable = catalog.games.some(game => String(game.mode) === previousMode);
+      modeSelect.value = modeStillAvailable ? previousMode : String(catalog.games[0]?.mode || "");
       modeList.replaceChildren(...listGroups.values());
-      langSelect.setOptions(catalog.languages.map((language) => [language.code, language.name]));
-      levelSelect.setOptions(catalog.levels.map((level) => [String(level.value), level.name]));
-      modeSelect.disabled = langSelect.disabled = levelSelect.disabled = false;
+      const languageOptions = catalog.languages.map(language => ({
+        value: String(language.code),
+        name: String(language.name || language.code),
+      }));
+      const levelOptions = catalog.levels.map(level => ({
+        value: String(level.value),
+        name: String(level.name || level.value),
+      }));
+      const renderChipOptions = (group, options, preferredValue) => {
+        const selectedValue = options.some(option => option.value === String(preferredValue))
+          ? String(preferredValue)
+          : String(options[0]?.value || "");
+        const choices = document.createDocumentFragment();
+        options.forEach((option, index) => {
+          const chip = document.createElement("label");
+          chip.className = "ptg-free-play-chip";
+          const radio = document.createElement("input");
+          radio.type = "radio";
+          radio.name = group.id;
+          radio.id = `${group.id}-option-${index + 1}`;
+          radio.value = option.value;
+          radio.checked = option.value === selectedValue;
+          const text = document.createElement("span");
+          text.className = "ptg-free-play-chip-text";
+          text.textContent = option.name;
+          chip.append(radio, text);
+          choices.append(chip);
+        });
+        group.replaceChildren(choices);
+      };
+      const defaultLanguage = languageOptions.find(option => option.value === "js")?.value
+        || languageOptions[0]?.value || "";
+      const selectedLanguage = languageOptions.some(option => option.value === previousLanguage)
+        ? previousLanguage : defaultLanguage;
+      const selectedLevel = levelOptions.some(option => option.value === previousLevel)
+        ? previousLevel : "2";
+      renderChipOptions(langGroup, languageOptions, selectedLanguage);
+      renderChipOptions(levelGroup, levelOptions, selectedLevel);
+      modeSelect.disabled = false;
+      languageWrap.disabled = levelWrap.disabled = false;
       dialog._ptgRefreshGameDescription?.();
       modeTrigger.disabled = !catalog.games.length;
-      start.disabled = !catalog.games.length;
+      start.disabled = !catalog.games.length || !languageOptions.length;
       const categoryCount = new Set(catalog.games.map(game => String(game.category || "بازی‌های آزاد"))).size;
       status.textContent = catalog.games.length
         ? `${faNumber(catalog.games.length)} بازی در ${faNumber(categoryCount)} دسته آماده است؛ امتیاز تمرین از جدول مسابقه جداست.`

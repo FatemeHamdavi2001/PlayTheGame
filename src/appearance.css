@@ -1649,21 +1649,6 @@ html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-kicker { col
 html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-head h2 { color: var(--ptg-ui-ink); }
 html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-copy { color: var(--ptg-ui-muted); }
 html[data-ptg-appearance] body #ptg-free-play-dialog label { color: var(--ptg-ui-ink); }
-html[data-ptg-appearance] body #ptg-free-play-dialog select {
-  border-color: var(--ptg-ui-border-strong);
-  border-radius: 8px;
-  background: var(--ptg-ui-surface-2);
-  color: var(--ptg-ui-ink);
-}
-html[data-ptg-appearance] body #ptg-free-play-dialog select:focus-visible {
-  outline: 2px solid var(--ptg-ui-focus) !important;
-  outline-offset: 2px;
-}
-html[data-ptg-appearance] body #ptg-free-play-dialog optgroup { color: var(--ptg-ui-accent-strong); }
-html[data-ptg-appearance] body #ptg-free-play-dialog option {
-  background: var(--ptg-ui-surface-2);
-  color: var(--ptg-ui-ink);
-}
 html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-description {
   border-color: var(--ptg-ui-border);
   background: var(--ptg-ui-bg-soft);

@@ -20,11 +20,6 @@
 .ptg-free-play-close{width:42px;height:42px;flex:none;border:1px solid rgba(125,178,227,.28);border-radius:10px;background:rgba(255,255,255,.05);color:#dcedff;font-size:26px;cursor:pointer}
 .ptg-free-play-copy{margin:9px 0 18px;color:#9fb6d2;font-size:.84rem;line-height:1.9}
 #ptg-free-play-dialog label{display:block;margin:10px 0 6px;color:#c9def4;font-size:.78rem;font-weight:800}
-#ptg-free-play-dialog select{width:100%;min-height:46px;padding:8px 11px;border:1px solid rgba(120,176,232,.3);border-radius:10px;background:#0a1730;color:#eff8ff;font:inherit}
-#ptg-free-play-dialog select:focus-visible{outline:2px solid #54dfff;outline-offset:2px}
-#ptg-free-play-dialog select:disabled{opacity:.55}
-#ptg-free-play-dialog optgroup{color:#80dfff;font-weight:900}
-#ptg-free-play-dialog option{background:#0a1730;color:#eff8ff}
 #ptg-free-play-dialog #ptg-free-play-lang-wrap[hidden]{display:none!important}
 .ptg-free-play-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ptg-free-play-description{min-height:2.8em;margin:7px 0 10px;padding:9px 11px;border:1px solid rgba(103,183,238,.16);border-radius:10px;background:rgba(255,255,255,.035);color:#b5c9e1;font-size:.76rem;line-height:1.85}

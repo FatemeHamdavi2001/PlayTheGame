@@ -3574,6 +3574,108 @@ html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-description 
 }
 html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-status { margin: 8px 0; }
 html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-actions { margin-top: 12px; }
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip-field {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip-field[hidden] { display: none !important; }
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip-field > .ptg-free-play-label {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 6px 0 0;
+  padding: 0;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  color: var(--ptg-ui-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px 13px;
+  border: 1px solid var(--ptg-ui-border-strong);
+  border-radius: 999px;
+  background: var(--ptg-ui-surface-2);
+  color: var(--ptg-ui-ink);
+  font: 800 .82rem/1.35 var(--f-body, inherit);
+  text-align: center;
+  white-space: nowrap;
+  transition: border-color .14s ease, background-color .14s ease, box-shadow .14s ease, color .14s ease;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip > input[type="radio"] {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  opacity: 0;
+  outline: none !important;
+  cursor: pointer;
+  appearance: none;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip:hover > span {
+  border-color: var(--ptg-ui-accent);
+  background: var(--ptg-ui-accent-soft);
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip > input[type="radio"]:checked + span {
+  border-color: var(--ptg-ui-accent-strong);
+  background: var(--ptg-ui-accent-strong);
+  color: var(--ptg-ui-on-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ptg-ui-accent-strong) 74%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--ptg-ui-accent) 18%, transparent);
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip > input[type="radio"]:focus-visible + span {
+  outline: 2px solid var(--ptg-ui-focus);
+  outline-offset: 2px;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip-field:disabled .ptg-free-play-chip {
+  cursor: not-allowed;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip-field:disabled .ptg-free-play-chip > span {
+  opacity: .58;
+}
+html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip > input[type="radio"]:disabled {
+  cursor: not-allowed;
+}
 
 @media (max-width: 760px) {
   html[data-ptg-appearance] body #scr-setup.lobby-active .lobby-side-cards {
@@ -3734,6 +3836,7 @@ html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-actions { ma
   html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-picker-trigger,
   html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chevron,
   html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-choice,
+  html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-chip > span,
   html[data-ptg-appearance] body #ptg-free-play-dialog .ptg-free-play-scroll-hint svg {
     transition: none !important;
   }
