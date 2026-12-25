@@ -3079,6 +3079,13 @@ html[data-ptg-appearance] body #ov-login #pane-signup .signup-step > .access-fie
 html[data-ptg-appearance] body #ov-login #pane-signup .signup-step .ptg-password-control > input {
   padding-inline-end: 52px !important;
 }
+/* Keep both signup password placeholders fully inside the narrow phone text area. */
+@media (max-width: 405px) {
+  html[data-ptg-appearance] body #ov-login #pane-signup #su-pass::placeholder,
+  html[data-ptg-appearance] body #ov-login #pane-signup #su-pass-confirm::placeholder {
+    font-size: clamp(10px, calc(7.15vw - 12.88px), 16px) !important;
+  }
+}
 html[data-ptg-appearance] body #ov-login #pane-signup .signup-step :is(.access-field-hint, .access-field-error) {
   font-size: .67rem;
   line-height: 1.4;

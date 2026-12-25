@@ -886,7 +886,7 @@
               <small id="su-pass-hint" class="access-field-hint">دست‌کم ۸ نویسه و ترکیبی از حروف یا نشانه‌ها؛ فقط عدد نباشد.</small><small id="su-pass-error" class="access-field-error" role="alert" hidden></small>
               <div id="pw-strength" class="pw-strength" hidden><div id="pw-bar"></div></div></div>
             <div class="access-field"><label for="su-pass-confirm" style="${labelCss}">تکرار رمز عبور <span aria-hidden="true">*</span></label>
-              <input id="su-pass-confirm" name="register-secret-confirm" type="password" autocomplete="new-password" autocapitalize="off" data-lpignore="true" data-1p-ignore="true" placeholder="رمز را دوباره بنویس" dir="ltr" required aria-describedby="su-pass-confirm-error" aria-invalid="false" style="${inputCss}">
+              <input id="su-pass-confirm" name="register-secret-confirm" type="password" autocomplete="new-password" autocapitalize="off" data-lpignore="true" data-1p-ignore="true" placeholder="دوباره بنویس" dir="ltr" required aria-describedby="su-pass-confirm-error" aria-invalid="false" style="${inputCss}">
               <small id="su-pass-confirm-error" class="access-field-error" role="alert" hidden></small></div>
           </section>
           <div class="signup-actions">
