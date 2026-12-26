@@ -1723,6 +1723,27 @@ class FrontendContractTest(unittest.TestCase):
         self.assertNotIn("width: 24px !important;", badge_css)
         self.assertNotIn("height: 40px;", badge_css)
 
+    def test_profile_reward_cards_render_private_delivery_details_safely(self):
+        start = ONLINE.index("const earnedRewards = Array.isArray(d.rewards)")
+        end = ONLINE.index("// فرم ویرایش", start)
+        reward_render = ONLINE[start:end]
+        self.assertIn("const REWARD_TYPE_NAMES = Object.freeze({", ONLINE)
+        self.assertIn('const rewardType = REWARD_TYPE_NAMES[reward.reward_type] || REWARD_TYPE_NAMES.other;', reward_render)
+        self.assertIn('reward.delivery_status === "delivered"', reward_render)
+        self.assertIn('نوع جایزه:', reward_render)
+        self.assertIn('وضعیت تحویل:', reward_render)
+        self.assertIn('پیام برگزارکننده:', reward_render)
+        self.assertIn('پیامی برای این جایزه ثبت نشده است.', reward_render)
+        self.assertIn('target="_blank" rel="noopener noreferrer"', reward_render)
+        self.assertIn('مشاهده / دریافت جایزه', reward_render)
+        self.assertIn('<code class="pf-reward-code" dir="ltr">${esc(secureValue)}</code>', reward_render)
+        self.assertIn('data-pf-reward-copy="${esc(secureValue)}"', reward_render)
+        self.assertIn('navigator.clipboard.writeText(button.dataset.pfRewardCopy || "")', reward_render)
+        self.assertIn('const url = new URL(String(value || "").trim());', ONLINE)
+        self.assertIn('url.protocol === "http:" || url.protocol === "https:"', ONLINE)
+        self.assertIn(".pf-reward-actions{display:flex;align-items:center;flex-wrap:wrap;", POSTER_CSS)
+        self.assertIn(".pf-reward-code{display:block;min-width:0;max-width:100%;", POSTER_CSS)
+
     def test_registered_artwork_is_used_for_game_identity_and_achievement_surfaces(self):
         for source, contract in (
             (BASE_HTML, "ptgArtworkMarkup(S.mode"),

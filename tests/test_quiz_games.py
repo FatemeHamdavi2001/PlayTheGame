@@ -726,6 +726,55 @@ class QuizApiTest(unittest.TestCase):
         }, self.admin)
         self.assertEqual(self.api("profile", token=self.player, method="GET")["rewards"], [])
 
+    def test_profile_reward_details_cover_url_code_empty_value_and_owner_scope(self):
+        owner_profile = self.api("profile", token=self.player, method="GET")
+        owner_id = owner_profile["id"]
+        url_value = "https://prizes.example.test/claim?token=owner-url-secret"
+        code_value = "PTG-OWNER-CODE-8451"
+        fixtures = [
+            ("گواهی دیجیتال خصوصی", "digital_certificate", url_value, "پیام لینک خصوصی"),
+            ("کد شارژ خصوصی", "recharge_code", code_value, "پیام کد خصوصی"),
+            ("کتاب بدون ارزش", "ebook", "", "پیام بدون لینک یا کد"),
+        ]
+        for title, reward_type, value, message in fixtures:
+            result = self.api("admin/player-reward", {
+                "player_id": owner_id, "kind": "gift", "reward_type": reward_type,
+                "title": title, "value": value, "message": message,
+                "status": "awarded", "delivery_status": "delivered",
+            }, self.admin)
+            self.assertGreater(result["reward_id"], 0)
+
+        owner_rewards = self.api("profile", token=self.player, method="GET")["rewards"]
+        rewards_by_title = {reward["title"]: reward for reward in owner_rewards}
+        self.assertEqual(rewards_by_title[fixtures[0][0]]["value"], url_value)
+        self.assertEqual(rewards_by_title[fixtures[0][0]]["reward_type"], "digital_certificate")
+        self.assertEqual(rewards_by_title[fixtures[0][0]]["message"], fixtures[0][3])
+        self.assertEqual(rewards_by_title[fixtures[0][0]]["delivery_status"], "delivered")
+        self.assertEqual(rewards_by_title[fixtures[1][0]]["value"], code_value)
+        self.assertEqual(rewards_by_title[fixtures[1][0]]["reward_type"], "recharge_code")
+        self.assertEqual(rewards_by_title[fixtures[1][0]]["message"], fixtures[1][3])
+        self.assertEqual(rewards_by_title[fixtures[1][0]]["delivery_status"], "delivered")
+        self.assertEqual(rewards_by_title[fixtures[2][0]]["value"], "")
+        self.assertEqual(rewards_by_title[fixtures[2][0]]["message"], fixtures[2][3])
+        self.assertEqual(rewards_by_title[fixtures[2][0]]["delivery_status"], "delivered")
+
+        other = self.api("register", {
+            "username": "rewardviewer", "first_name": "بازبین", "last_name": "جایزه",
+            "student_id": "40123457", "phone": "09120000002",
+            "education_level": "کارشناسی", "major": "علوم کامپیوتر",
+            "password": secrets.token_urlsafe(15) + "aA1",
+        })
+        other_profile = self.api(
+            f"profile?player_id={owner_id}", token=other["player_token"], method="GET",
+        )
+        self.assertEqual(other_profile["id"], other["player_id"])
+        self.assertEqual(other_profile["rewards"], [])
+        serialized_other_profile = json.dumps(other_profile, ensure_ascii=False)
+        for secret in (url_value, code_value, fixtures[0][3], fixtures[1][3]):
+            self.assertNotIn(secret, serialized_other_profile)
+        self.api("profile?player_id=" + str(owner_id), method="GET", status=401)
+        self.api(f"admin/player-rewards?player_id={owner_id}", token=other["player_token"], method="GET", status=403)
+
     def test_server_records_win_loss_timeout_quit_and_partial_outcomes(self):
         cases = [
             (101, "mistake", True, "loss"),

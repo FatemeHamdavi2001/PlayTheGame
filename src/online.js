@@ -3524,6 +3524,17 @@
     const named = { gift: "gift", award: "award", spark: "spark", target: "target", birthday: "cake", star: "star", diamond: "diamond", gamepad: "gamepad" };
     return window.PTGIcon(named[key] || LEGACY_REWARD_ICONS.get(key) || "gift");
   }
+  const REWARD_TYPE_NAMES = Object.freeze({
+    recharge_code: "کد شارژ", educational_subscription: "اشتراک آموزشی", ebook: "کتاب الکترونیکی",
+    digital_certificate: "گواهی دیجیتال", special_badge: "نشان ویژه", mentoring_session: "جلسهٔ منتورینگ",
+    discount_code: "کد تخفیف", other: "سایر",
+  });
+  function safeRewardUrl(value) {
+    try {
+      const url = new URL(String(value || "").trim());
+      return url.protocol === "http:" || url.protocol === "https:" ? url.href : "";
+    } catch { return ""; }
+  }
 
   function badgeOf(row) {
     if (!row || Number(row.wins || 0) < 1) return null;
@@ -3918,12 +3929,35 @@
     const rewardSection = el.querySelector("#pf-rewards-section");
     if (earnedRewards.length) {
       rewardSection.hidden = false;
-      el.querySelector("#pf-rewards").innerHTML = earnedRewards.map((reward) => {
+      const rewardList = el.querySelector("#pf-rewards");
+      rewardList.innerHTML = earnedRewards.map((reward) => {
         const day = new Date(Number(reward.created_at || 0) * 1000)
           .toLocaleDateString("fa-IR", { year: "numeric", month: "short", day: "numeric" });
+        const rewardType = REWARD_TYPE_NAMES[reward.reward_type] || REWARD_TYPE_NAMES.other;
+        const deliveryStatus = reward.delivery_status === "delivered" ? "تحویل‌شده" : "در انتظار تحویل";
+        const secureValue = reward.delivery_status === "delivered" ? String(reward.value || "").trim() : "";
+        const secureUrl = secureValue ? safeRewardUrl(secureValue) : "";
+        const secureMarkup = secureUrl
+          ? `<div class="pf-reward-actions"><a class="btn ghost pf-reward-link" href="${esc(secureUrl)}" target="_blank" rel="noopener noreferrer">مشاهده / دریافت جایزه</a></div>`
+          : secureValue
+            ? `<div class="pf-reward-actions"><code class="pf-reward-code" dir="ltr">${esc(secureValue)}</code><button class="btn ghost pf-reward-copy" type="button" data-pf-reward-copy="${esc(secureValue)}">کپی کد</button></div>`
+            : "";
         return `<article class="pf-reward"><span class="pf-reward-icon" aria-hidden="true">${rewardIcon(reward.emoji)}</span>
-          <div><b>${esc(reward.title)}</b><p>${esc(reward.message || "")}</p><time>${esc(day)}</time></div></article>`;
+          <div class="pf-reward-content"><b>${esc(reward.title)}</b>
+            <p class="pf-reward-meta"><span>نوع جایزه:</span> ${esc(rewardType)} · <span>وضعیت تحویل:</span> ${esc(deliveryStatus)}</p>
+            <p class="pf-reward-message"><span>پیام برگزارکننده:</span> ${esc(reward.message || "پیامی برای این جایزه ثبت نشده است.")}</p>
+            <time>${esc(day)}</time>${secureMarkup}</div></article>`;
       }).join("");
+      rewardList.querySelectorAll("[data-pf-reward-copy]").forEach(button => {
+        button.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(button.dataset.pfRewardCopy || "");
+            button.textContent = "کپی شد";
+          } catch {
+            button.textContent = "کپی انجام نشد";
+          }
+        });
+      });
     }
 
     // فرم ویرایش

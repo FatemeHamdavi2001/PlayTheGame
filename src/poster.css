@@ -1322,6 +1322,10 @@ tr:nth-child(2) td { color: var(--p-gold) !important; }   /* رتبهٔ ۱ طل�
 .pf-reward b{display:block;color:#fff;font:700 .9rem var(--f-title)}
 .pf-reward p{margin:3px 0;color:var(--p-dim);font-size:.78rem;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
 .pf-reward time{color:var(--p-gold);font: .65rem var(--f-code)}
+.pf-reward-meta{display:flex;flex-wrap:wrap;gap:0 4px}
+.pf-reward-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:7px}
+.pf-reward-actions .btn{display:inline-flex;align-items:center;justify-content:center;max-width:100%;text-align:center;text-decoration:none;white-space:normal}
+.pf-reward-code{display:block;min-width:0;max-width:100%;padding:4px 7px;border:1px solid rgba(70,160,255,.3);background:rgba(0,0,0,.04);color:inherit;font: .76rem var(--f-code);line-height:1.6;direction:ltr;unicode-bidi:plaintext;overflow-wrap:anywhere;word-break:break-word}
 
 /* Neon tournament lobby: a focused arena rather than a generic landing-page card. */
 #scr-setup.lobby-active{
