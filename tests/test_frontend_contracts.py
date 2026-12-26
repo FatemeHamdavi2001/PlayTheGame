@@ -250,8 +250,8 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn(".admin-confirm-dialog .btn.ghost", ADMIN_CSS)
         self.assertIn("background:#dcecff", ADMIN_CSS)
 
-    def test_readme_contains_only_the_centered_poster(self):
-        self.assertEqual(README, '<p align="center">\n  <img src="poster.jpg" alt="Play The Game - چالش هفتگی علوم کامپیوتر" width="720">\n</p>')
+    def test_readme_contains_only_the_centered_banner(self):
+        self.assertEqual(README, '<p align="center">\n  <img src="readme-banner.png" alt="Play The Game - چالش هفتگی علوم کامپیوتر" width="100%">\n</p>')
 
 
 if __name__ == "__main__":
