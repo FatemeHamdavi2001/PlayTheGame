@@ -1406,8 +1406,8 @@ class FrontendContractTest(unittest.TestCase):
         self.assertIn("background:var(--surface)!important", ADMIN_CSS)
         self.assertIn("--admin-accent:var(--ptg-ui-accent)", ADMIN_CSS)
 
-    def test_readme_contains_only_the_centered_poster(self):
-        self.assertEqual(README, '<p align="center">\n  <img src="poster.jpg" alt="Play The Game - چالش هفتگی علوم کامپیوتر" width="720">\n</p>')
+    def test_readme_contains_only_the_centered_banner(self):
+        self.assertEqual(README, '<p align="center">\n  <img src="readme-banner.png" alt="Play The Game - چالش هفتگی علوم کامپیوتر" width="100%">\n</p>')
 
     def test_login_card_uses_server_stage_state_for_public_status_text(self):
         self.assertIn('paintAccessContest(site.contest)', ONLINE)
